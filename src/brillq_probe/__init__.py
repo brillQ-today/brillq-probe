@@ -1,0 +1,37 @@
+"""brillQ Probe: test an MCP server the way an agent experiences it."""
+
+from .checks import Finding, definitions, scan_text
+from .client import Client, HttpTransport, ProtocolError, Session, StdioTransport, Transport
+from .probe import (
+    Report,
+    compare_lock,
+    cross_server,
+    lint,
+    load_config,
+    looks_read_only,
+    make_lock,
+    probe,
+)
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "Client",
+    "Finding",
+    "HttpTransport",
+    "ProtocolError",
+    "Report",
+    "Session",
+    "StdioTransport",
+    "Transport",
+    "__version__",
+    "compare_lock",
+    "cross_server",
+    "definitions",
+    "lint",
+    "load_config",
+    "looks_read_only",
+    "make_lock",
+    "probe",
+    "scan_text",
+]

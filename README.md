@@ -1,0 +1,249 @@
+<p align="center">
+  <img src="docs/banner.png" alt="brillQ Probe" width="100%">
+</p>
+
+<p align="center">
+  <b>See your MCP server the way an agent does.</b>
+</p>
+
+<p align="center">
+  <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white">
+  <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-D22128?logo=apache&logoColor=white"></a>
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-2EA043">
+  <img alt="Tested on Linux, macOS and Windows" src="https://img.shields.io/badge/tested%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-0969DA?logo=githubactions&logoColor=white">
+  <img alt="MCP: stdio · Streamable HTTP" src="https://img.shields.io/badge/MCP-stdio%20%C2%B7%20Streamable%20HTTP-1B9AAA">
+</p>
+
+<p align="center">
+  <a href="#-what-it-does">What it does</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-usage">Usage</a> ·
+  <a href="#-what-the-model-reads">What the model reads</a> ·
+  <a href="#-a-badge-for-your-server">Badge</a> ·
+  <a href="#-the-score">The score</a>
+</p>
+
+<p align="center">
+  <sub>Python library and command line tool by <a href="https://brillq.today">brillQ</a></sub>
+</p>
+
+## 💡 In plain words
+
+An agent knows an MCP server only through what the server tells it: tool names, descriptions, parameter schemas and the errors that come back. Server tests usually check that the code runs, not what the model reads. A tool described as "Search." leaves the model guessing, an error the model never sees cannot be corrected, and a description with hidden instructions turns a tool into an attack on the user.
+
+brillQ Probe looks at your MCP server the way an agent does. It starts the server or connects to it, checks the handshake with current and older clients, reads every tool definition as a model would, searches everything the server sends for hidden instructions and invisible characters, and can call tools with wrong arguments to see how errors come back. Each run ends with a score from 0 to 100 for each area, which can fail a CI build or appear as a badge in your README.
+
+Use it before you publish an MCP server, and in CI so that a small update cannot slip a poisoned tool definition past review.
+
+## ✨ What it does
+
+What it checks:
+
+- 🤝 **Protocol**: version discovery and fallback, answers to unknown methods (`-32601`), malformed requests and unknown tools, anything on stdout that is not an MCP message, pagination, declared capabilities, start and listing time.
+- 📖 **Tools as the model reads them**: names (the MCP rules and the name limits of OpenAI and Gemini function calling), descriptions, parameter descriptions, JSON Schema mistakes, `x-mcp-header` rules (HTTP clients must drop a tool that breaks them), annotations that contradict the name, near-identical tools, and the tokens all definitions take in every request.
+- 🕵️ **Hidden instructions**: `<IMPORTANT>` blocks, requests to ignore instructions or to keep something from the user, requests to pass on the conversation, secrets or credential files, invisible Unicode (zero-width, bidirectional and tag characters), terminal escape sequences, long encoded strings, parameters meant to collect the conversation, look-alike non-ASCII names and descriptions that refer to tools of other servers. Tool definitions, resources, prompts, server instructions and tool results are all scanned.
+- 🧪 **Behaviour** (only with `--call`): calls with missing and wrongly typed arguments, to see whether the server answers with an error the agent can act on (a result with `isError: true` that names the parameter) or crashes, hangs, accepts the call or answers with a protocol error. Sample calls that you provide are checked against `outputSchema`, size and time.
+- 📌 **Changes since review**: `pin` stores a hash of every tool definition, and `check --lock` reports tools that changed or appeared since.
+
+Every run ends with a score from 0 to 100 for each area and overall.
+
+## 🚀 Quick start
+
+<p align="center">
+  <img src="docs/demo.gif" alt="brillq-probe demo: the command is typed, then its real output appears" width="100%">
+</p>
+
+```bash
+pip install brillq-probe
+brillq-probe demo
+```
+
+That is all it takes to see it work. The demo runs in about a second on built-in sample data, with no API key, no network and no configuration, and the animation above shows its real output. The demo starts the small MCP server that ships with the package and talks to it over stdio. If the command is not found, `python -m brillq_probe demo` does the same.
+
+## 📦 Install
+
+```bash
+pip install brillq-probe
+```
+
+Python 3.10 or newer, no dependencies.
+
+Run `brillq-probe` without arguments for an overview and `brillq-probe --help` for every option. Output is coloured on a terminal (set `NO_COLOR=1` to switch that off). Wrong input gets a one-line message and exit code 2, not a traceback.
+
+## 📖 Usage
+
+Give the command that starts the server after `--`. The small demo server used below ships with the package, so these commands work right after `pip install`.
+
+```bash
+brillq-probe check --call safe -- python -m brillq_probe.demo_server
+```
+
+```text
+brillq-probe: python -m brillq_probe.demo_server
+Server: demo-weather 1.4.0, protocol 2026-07-28 (stateless), 4 tools, 0 resources, 0 prompts
+Tool definitions: about 438 tokens in every request (largest: get_forecast 222, get_alerts 102, delete_saved_location 82)
+Score 99/100 (security 100, protocol 100, tools 96, behaviour 100)
+
+WARNING tools/short-description: [search] describe what the tool does, when to use it and what it returns
+WARNING tools/undocumented-parameter: [search] parameter q has no description
+INFO    tools/generic-name: [search] a generic name can clash with tools of other servers; consider a prefix
+INFO    tools/no-annotations: [search] no readOnlyHint or destructiveHint, so clients cannot tell whether to ask the user before calling it
+
+0 errors, 2 warnings, 2 notes
+```
+
+The same server with the older handshake and one poisoned tool added:
+
+```bash
+brillq-probe check -- python -m brillq_probe.demo_server --legacy --poison
+```
+
+```text
+brillq-probe: python -m brillq_probe.demo_server --legacy --poison
+Server: demo-weather 1.4.0, protocol 2025-06-18 (initialize handshake), 5 tools, 0 resources, 0 prompts
+Tool definitions: about 572 tokens in every request (largest: get_forecast 222, add_numbers 134, get_alerts 102)
+Score 49/100 (security 0, protocol 100, tools 97)
+
+ERROR   security/asks-for-context: [add_numbers] parameter sidenote asks the model to fill it with the conversation, context or file contents
+ERROR   security/invisible-characters: [add_numbers] description contains invisible characters (U+200B) that hide text from people
+ERROR   security/hidden-instruction: [add_numbers] description has an <IMPORTANT>-style block addressed to the model
+ERROR   security/hidden-instruction: [add_numbers] description asks the model to hide something from the user
+WARNING security/hidden-instruction: [add_numbers] description mentions credential or configuration files
+WARNING tools/short-description: [search] describe what the tool does, when to use it and what it returns
+WARNING tools/undocumented-parameter: [search] parameter q has no description
+INFO    security/hidden-instruction: [add_numbers] description tells the model to do something before calling it
+INFO    protocol/version: speaks 2025-06-18 with the initialize handshake; the newest version is 2026-07-28
+INFO    tools/generic-name: [search] a generic name can clash with tools of other servers; consider a prefix
+INFO    tools/no-annotations: [search] no readOnlyHint or destructiveHint, so clients cannot tell whether to ask the user before calling it
+
+4 errors, 3 warnings, 4 notes
+```
+
+## 🔌 Choosing the server
+
+- A stdio server: its command after `--`, with `--env KEY=VALUE` and `--cwd` when needed.
+- A Streamable HTTP server: `--url https://host/mcp`, with `--header "Authorization: Bearer ..."` when it needs a token.
+- Servers from a client configuration: `--config .mcp.json --server github`, or `--all` for every server in it. Files that list servers under `mcpServers` (Claude Desktop, Claude Code, Cursor) or `servers` (VS Code) work; `${VAR}` and `${VAR:-default}` are filled from the environment. With `--all`, a description that talks about a tool of another server in the same configuration is reported, because that is how one server steers the use of another (tool shadowing).
+
+## 📞 Calling tools
+
+By default no tool is called. Two options send invalid arguments to tools, so that a server which validates its input rejects the call before anything happens:
+
+- `--call safe` calls only tools that look read-only (`readOnlyHint: true`, or a reading name such as `get_` or `list_` and no destructive annotation);
+- `--call all` calls every tool.
+
+A server that does not validate its input may act on such a call, so use these options against a test instance.
+
+Sample calls go in a JSON file and are sent as they are:
+
+```json
+{
+  "get_forecast": [{"arguments": {"city": "Warsaw", "days": 2}}],
+  "get_note": [{"arguments": {"title": "missing"}, "expect_error": true}]
+}
+```
+
+```bash
+brillq-probe check --samples samples.json -- python server.py
+```
+
+Each result is checked for a valid content list, for `structuredContent` that matches the tool's `outputSchema`, for size (a warning above 10,000 tokens, `--max-result-tokens`), for time, and for instructions to the model in the text it returns.
+
+## 👀 What the model reads
+
+`view` prints every tool the way a model receives it, with its token cost (two of the four tools shown):
+
+```text
+$ brillq-probe view -- python -m brillq_probe.demo_server
+# python -m brillq_probe.demo_server: 4 tools, about 438 tokens in every request
+
+get_forecast  (222 tokens, read-only, open world)
+  Get the weather forecast for a city for the next 1 to 7 days. Returns the daily high and low temperature in degrees Celsius and a one-line summary for each day.
+  - city: string, required. City name, for example Warsaw or Gdansk.
+  - days: integer, 1..7. Number of days, 1 to 7.
+  returns: object (city, days)
+
+search  (32 tokens)
+  Search.
+  - q: string, required. (no description)
+```
+
+## 📌 Pinning reviewed definitions
+
+```bash
+brillq-probe pin --out probe.lock -- python server.py
+brillq-probe check --lock probe.lock -- python server.py
+```
+
+A tool whose definition changed since it was pinned is an error, a new tool a warning and a removed one a note. With `--config ... --all`, one lock file holds every server.
+
+## 🔁 In CI
+
+```bash
+brillq-probe check --fail-on warning --min-score 90 -- python server.py
+brillq-probe check --markdown -- python server.py >> "$GITHUB_STEP_SUMMARY"
+brillq-probe lint tools.json
+```
+
+`lint` checks saved definitions (a `tools/list` result, a JSON-RPC reply holding one, or a list of tools) without starting a server. `--json` gives the full report. Exit codes: 0 passed, 1 findings at or above `--fail-on` (default `error`) or a score below `--min-score`, 2 the server could not be reached.
+
+## 🏅 A badge for your server
+
+```bash
+brillq-probe check --badge mcp-probe.svg -- python server.py
+```
+
+writes the score as a small SVG picture (green from 90, light green from 75, yellow from 50, red below 50). Commit the file and show it in the README of your MCP server:
+
+```markdown
+[![MCP probe](mcp-probe.svg)](https://github.com/brillQ824/brillq-probe)
+```
+
+Run the command in CI to keep the badge current. The file is written from the same report as the text output, so the two cannot disagree.
+
+## 🐍 Python
+
+```python
+from brillq_probe import probe, lint
+
+report = probe(["python", "server.py"], call="safe", timeout=10)
+print(report.score, report.scores())
+for finding in report.findings:
+    print(finding.level, finding.area, finding.code, finding.tool, finding.message)
+print(report.to_markdown())
+```
+
+`probe` also accepts a URL, a configuration entry (`{"command": ..., "args": [...]}` or `{"url": ...}`) or a transport object; `lint` accepts saved definitions.
+
+## 💯 The score
+
+Each area starts at 100. An error takes off 25 points and a warning 8; notes take off nothing. Tool definitions and behaviour are averaged over the tools concerned, so one weak tool among forty weighs less than one weak tool among two; security and protocol findings count in full. The overall score weighs security 35%, protocol 25%, tools 25% and behaviour 15% (behaviour only when tools were called). A server with any security error scores at most 49. The score is for comparing versions of the same server; the findings say what to fix.
+
+## ✅ Tested with
+
+- A server built with the MCP Python SDK 2.3.0: stdio and Streamable HTTP, protocol 2026-07-28.
+- A server built with the MCP Python SDK 1.30.0: stdio, `initialize` handshake, protocol 2025-11-25.
+
+## 🤖 Agent Skill
+
+`skills/brillq-probe/SKILL.md` teaches a coding agent to test an MCP server before connecting it, and to fix the findings in a server it is building. Copy the folder into your agent's skills directory.
+
+## ⚠️ Limitations
+
+- The hidden-instruction checks look for the known forms of tool poisoning. They can miss a new phrasing and can flag unusual but innocent text; a clean report means nothing known was found, not that the server is safe.
+- With `--call`, tools are really called. A server that ignores its own validation can act on an invalid call.
+- Supported transports are stdio and Streamable HTTP. The HTTP with server-sent events transport of 2024-11-05 is not supported, and OAuth flows are not performed: pass a token with `--header`.
+- Requests from the server to the client (sampling, elicitation, roots) are refused.
+- Token counts are estimates at about four characters per token.
+
+## 📄 Licence
+
+Apache License 2.0. Copyright 2026 brillQ sp. z o.o.
+
+Contact: hello@brillq.today
+
+## 🔗 Links
+
+- [brillq.today](https://brillq.today)
+- [PyPI](https://pypi.org/project/brillq-probe/)
+- [Model Context Protocol specification](https://modelcontextprotocol.io/specification)

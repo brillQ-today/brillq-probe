@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.1.0
+
+First public release.
+
+- MCP client for stdio and Streamable HTTP: protocol 2026-07-28 with `server/discover`, fallback to the `initialize` handshake of 2024-11-05 to 2025-11-25, request headers and Base64 header values for HTTP.
+- Protocol checks: version discovery, unknown methods, malformed requests, unknown tools, stray stdout output, pagination, capabilities, start and listing time.
+- Tool definition checks: names (MCP, OpenAI and Gemini rules), descriptions, parameters, JSON Schema mistakes, `x-mcp-header` rules, annotations, near-identical tools, token cost.
+- Hidden-instruction checks in tools, resources, prompts, server instructions and tool results, including invisible Unicode, terminal escapes and parameters that collect the conversation; cross-server references with `--config --all`.
+- Opt-in calls with invalid arguments (`--call safe|all`) and sample calls checked against `outputSchema`, size and time.
+- `pin` and `--lock` to report changed and new tool definitions.
+- Commands `check`, `view`, `pin` and `lint`, text, Markdown and JSON reports, scores per area.
+- Demo server in the package (`python -m brillq_probe.demo_server`) and an Agent Skill in `skills/brillq-probe`.
+- `check --badge FILE` writes the score as an SVG badge for the README of an MCP server.
+- `brillq-probe demo`: a tour on built-in sample data that needs no setup, and an overview when the command is run without arguments.
+- Coloured output on terminals (switched off by `NO_COLOR`), one-line messages instead of tracebacks for wrong input, and `python -m brillq_probe` as a second way to start the tool.

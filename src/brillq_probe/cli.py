@@ -1,0 +1,253 @@
+"""Command line: brillq-probe check | view | pin | lint."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from ._console import echo, run_cli
+from .badge import badge_svg
+from .checks import tokens
+from .probe import LOCK_FORMAT, Report, cross_server, lint, load_config, make_lock, probe
+
+HELP = """Test an MCP server the way an agent experiences it.
+
+Start a stdio server by giving its command after --, or reach an HTTP server with --url,
+or pick servers from a client configuration with --config.
+
+examples:
+  brillq-probe check -- python server.py
+  brillq-probe check --call safe --url http://localhost:8000/mcp
+  brillq-probe check --config .mcp.json --all --markdown
+  brillq-probe view -- npx -y @scope/some-server
+  brillq-probe pin --out probe.lock -- python server.py
+  brillq-probe check --lock probe.lock -- python server.py
+  brillq-probe lint tools.json
+"""
+
+
+def _target_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--url", help="Streamable HTTP endpoint of the server")
+    parser.add_argument("--config", help="MCP client configuration (.mcp.json, claude_desktop_config.json, ...)")
+    parser.add_argument("--server", help="server name in --config")
+    parser.add_argument("--all", action="store_true", help="every server in --config")
+    parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE", help="environment for the server")
+    parser.add_argument("--header", action="append", default=[], metavar="NAME:VALUE", help="HTTP header")
+    parser.add_argument("--cwd", help="working directory for the server process")
+    parser.add_argument("--timeout", type=float, default=15.0, help="seconds to wait for an answer (default 15)")
+    parser.add_argument("--discover-timeout", type=float, default=5.0,
+                        help="seconds to wait for server/discover before falling back to initialize (default 5)")
+    parser.add_argument("command", nargs=argparse.REMAINDER, help="server command, after --")
+
+
+def _targets(args: argparse.Namespace) -> list[tuple[str, Any]]:
+    command = [c for c in args.command if c != "--"] if args.command and args.command[0] == "--" else args.command
+    if args.config:
+        servers = load_config(args.config)
+        if args.server:
+            if args.server not in servers:
+                raise SystemExit(f"no server {args.server!r} in {args.config}; found: {', '.join(servers) or 'none'}")
+            return [(args.server, servers[args.server])]
+        if args.all or len(servers) == 1:
+            return list(servers.items())
+        raise SystemExit(f"{args.config} has {len(servers)} servers; choose one with --server or use --all "
+                         f"({', '.join(servers)})")
+    if args.url:
+        return [(args.url, args.url)]
+    if command:
+        return [(" ".join(command), command)]
+    raise SystemExit("give a server command after --, or --url, or --config")
+
+
+def _common(args: argparse.Namespace) -> dict[str, Any]:
+    env = dict(item.split("=", 1) for item in args.env if "=" in item)
+    headers = {}
+    for item in args.header:
+        if ":" in item:
+            name, value = item.split(":", 1)
+            headers[name.strip()] = value.strip()
+    return {"env": env, "headers": headers, "cwd": args.cwd, "timeout": args.timeout,
+            "discover_timeout": args.discover_timeout}
+
+
+def _load_json(path: str) -> Any:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _samples(path: str | None) -> dict[str, list[dict[str, Any]]]:
+    if not path:
+        return {}
+    data = _load_json(path)
+    out: dict[str, list[dict[str, Any]]] = {}
+    if isinstance(data, list):
+        for item in data:
+            out.setdefault(str(item["tool"]), []).append(item)
+    else:
+        for name, value in data.items():
+            out[name] = value if isinstance(value, list) else [value]
+    return out
+
+
+def _lock_for(lock: Any, name: str) -> dict[str, Any] | None:
+    """The lock of one server: a single lock applies to any server, a combined one is looked up by name."""
+    if not isinstance(lock, dict):
+        return None
+    if "servers" in lock:
+        return (lock.get("servers") or {}).get(name) or {"format": LOCK_FORMAT, "tools": {}}
+    return lock
+
+
+def _emit(reports: list[Report], fmt: str) -> None:
+    if fmt == "json":
+        payload: Any = [r.to_dict() for r in reports]
+        echo(json.dumps(payload[0] if len(payload) == 1 else payload, indent=2, ensure_ascii=False))
+    elif fmt == "markdown":
+        echo("\n".join(r.to_markdown() for r in reports))
+    else:
+        echo("\n\n".join(r.to_text() for r in reports))
+
+
+def _exit_code(reports: list[Report], fail_on: str, min_score: int | None) -> int:
+    if any(not r.connected for r in reports):
+        return 2
+    failed = False
+    for r in reports:
+        if (fail_on in ("error", "warning") and r.errors) or (fail_on == "warning" and r.warnings):
+            failed = True
+        if min_score is not None and r.score < min_score:
+            failed = True
+    return 1 if failed else 0
+
+
+def render_tool(tool: dict[str, Any]) -> str:
+    """A tool as a model reads it: name, description, parameters and hints."""
+    annotations = tool.get("annotations") or {}
+    hints = [label for key, label in (("readOnlyHint", "read-only"), ("destructiveHint", "destructive"),
+                                       ("idempotentHint", "idempotent"), ("openWorldHint", "open world"))
+             if annotations.get(key) is True]
+    head = f"{tool.get('name')}  ({tokens(tool):,} tokens{', ' + ', '.join(hints) if hints else ''})"
+    lines = [head]
+    description = " ".join(str(tool.get("description") or "(no description)").split())
+    lines.append(f"  {description}")
+    schema = tool.get("inputSchema") if isinstance(tool.get("inputSchema"), dict) else {}
+    required = set(schema.get("required") or [])
+    for name, spec in (schema.get("properties") or {}).items():
+        spec = spec if isinstance(spec, dict) else {}
+        kind = spec.get("type") or ("enum" if spec.get("enum") else "any")
+        kind = "|".join(kind) if isinstance(kind, list) else kind
+        extra = []
+        if spec.get("enum"):
+            extra.append("one of " + ", ".join(map(str, spec["enum"][:8])))
+        if "minimum" in spec or "maximum" in spec:
+            extra.append(f"{spec.get('minimum', '')}..{spec.get('maximum', '')}")
+        if name in required:
+            extra.append("required")
+        text = " ".join(str(spec.get("description") or "").split()) or "(no description)"
+        lines.append(f"  - {name}: {kind}{', ' + ', '.join(extra) if extra else ''}. {text}")
+    output = tool.get("outputSchema")
+    if isinstance(output, dict):
+        fields = ", ".join(list(output.get("properties") or {})[:8])
+        lines.append(f"  returns: {output.get('type', 'object')} ({fields})")
+    return "\n".join(lines)
+
+
+def _main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="brillq-probe", description=HELP,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--version", action="version", version=f"brillq-probe {__version__}")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("demo", help="a short tour on built-in sample data, no setup needed")
+
+    check = sub.add_parser("check", help="probe a server and report findings with a score")
+    check.add_argument("--call", choices=["none", "safe", "all"], default="none",
+                       help="send invalid arguments to tools: safe = tools that look read-only, all = every tool")
+    check.add_argument("--samples", help="JSON file with example calls to send as they are")
+    check.add_argument("--lock", help="lock file from brillq-probe pin; report changed definitions")
+    check.add_argument("--max-result-tokens", type=int, default=10000, help="warn above this result size")
+    fmt = check.add_mutually_exclusive_group()
+    fmt.add_argument("--json", action="store_true")
+    fmt.add_argument("--markdown", action="store_true")
+    check.add_argument("--fail-on", choices=["error", "warning", "never"], default="error")
+    check.add_argument("--min-score", type=int, help="exit with 1 below this score")
+    check.add_argument("--badge", metavar="FILE", help="write an SVG badge with the score, for the server's README")
+    _target_options(check)
+
+    view = sub.add_parser("view", help="print the tools as a model reads them, with token counts")
+    _target_options(view)
+
+    pin = sub.add_parser("pin", help="write a lock file with a hash of every tool definition")
+    pin.add_argument("--out", help="lock file to write (default: print)")
+    _target_options(pin)
+
+    lint_parser = sub.add_parser("lint", help="check saved tool definitions without running a server")
+    lint_parser.add_argument("file", help="JSON with a tools/list result, a JSON-RPC reply or a list of tools")
+    lfmt = lint_parser.add_mutually_exclusive_group()
+    lfmt.add_argument("--json", action="store_true")
+    lfmt.add_argument("--markdown", action="store_true")
+    lint_parser.add_argument("--fail-on", choices=["error", "warning", "never"], default="error")
+
+    args = parser.parse_args(argv)
+
+    if args.cmd == "lint":
+        report = lint(_load_json(args.file), args.file)
+        report.connected = True
+        _emit([report], "json" if args.json else "markdown" if args.markdown else "text")
+        return _exit_code([report], args.fail_on, None)
+
+    targets = _targets(args)
+    common = _common(args)
+    if args.cmd == "check":
+        samples = _samples(args.samples)
+        lock = _load_json(args.lock) if args.lock else None
+        reports = {name: probe(target, call=args.call, samples=samples, lock=_lock_for(lock, name),
+                               result_tokens_warn=args.max_result_tokens, label=name, **common)
+                   for name, target in targets}
+        if len(reports) > 1:
+            cross_server(reports)
+        listed = list(reports.values())
+        _emit(listed, "json" if args.json else "markdown" if args.markdown else "text")
+        if args.badge and listed and listed[0].connected:
+            Path(args.badge).write_text(badge_svg(min(r.score for r in listed)), encoding="utf-8")
+        return _exit_code(listed, args.fail_on, args.min_score)
+
+    code = 0
+    locks: dict[str, Any] = {}
+    for name, target in targets:
+        report = probe(target, label=name, **common)
+        if not report.connected:
+            echo(report.to_text(), file=sys.stderr)
+            code = 2
+            continue
+        if args.cmd == "view":
+            echo(f"# {name}: {len(report.tools)} tools, about {report.definition_tokens:,} tokens in every request")
+            if report.session and report.session.instructions:
+                echo(f"\nServer instructions:\n  {' '.join(report.session.instructions.split())}")
+            for tool in report.tools:
+                echo()
+                echo(render_tool(tool))
+        else:
+            locks[name] = make_lock(report)
+    if args.cmd == "pin" and locks:
+        document = next(iter(locks.values())) if len(targets) == 1 else {"format": LOCK_FORMAT, "servers": locks}
+        text = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+        if args.out:
+            Path(args.out).write_text(text, encoding="utf-8")
+            count = sum(len(lock["tools"]) for lock in locks.values())
+            echo(f"pinned {count} tools of {', '.join(locks)} in {args.out}")
+        else:
+            echo(text, end="")
+    return code
+
+def main(argv: list[str] | None = None) -> int:
+    """Entry point: welcome screen without arguments, the demo, and messages instead of tracebacks."""
+    from . import demo
+
+    return run_cli(_main, "brillq-probe", argv, intro=demo.intro, demo=demo.run)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
