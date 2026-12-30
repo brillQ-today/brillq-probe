@@ -12,6 +12,7 @@ from ._console import (
     item,
     ok,
     paint,
+    save_report,
     say,
     table,
     title,
@@ -44,7 +45,7 @@ def _scores(report: Report) -> None:
     table(rows)
 
 
-def run() -> int:
+def run(report: str | None = None) -> int:
     title(NAME, TAGLINE, "demo")
     say("Probing a small weather server that ships with this package, over stdio, the way an")
     say("agent meets it: handshake, tool definitions, then calls with wrong arguments.")
@@ -77,6 +78,10 @@ def run() -> int:
     verdict(f"From {good.score} to {updated.score}: one poisoned tool definition, caught before any agent read it.",
             "bad" if updated.score < good.score else "good")
     say(paint("Both runs above started a real server process and spoke MCP with it.", "dim"))
+    if report:
+        from . import visual
+
+        save_report(report, visual.draw(updated), visual.html([updated, good]))
     try_it("brillq-probe check --call safe -- python your_server.py",
            "brillq-probe check --url https://your-host/mcp --badge mcp-probe.svg",
            lead="Probe your own server:")

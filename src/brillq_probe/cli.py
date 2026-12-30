@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from ._console import echo, run_cli
+from ._console import echo, report_option, run_cli, save_report
 from .badge import badge_svg
 from .checks import _properties, tokens, visible
 from .probe import LOCK_FORMAT, Report, cross_server, lint, load_config, make_lock, probe, read_json
@@ -124,6 +124,14 @@ def _emit(reports: list[Report], fmt: str) -> None:
         echo("\n\n".join(r.to_text() for r in reports))
 
 
+def _save(target: str | None, reports: list[Report]) -> None:
+    if target and reports:
+        from . import visual
+
+        worst = min(reports, key=lambda r: (r.connected, r.score))
+        save_report(target, visual.draw(worst), visual.html([worst, *(r for r in reports if r is not worst)]))
+
+
 def _exit_code(reports: list[Report], fail_on: str, min_score: int | None) -> int:
     if any(not r.connected for r in reports):
         return 2
@@ -174,7 +182,7 @@ def _main(argv: list[str] | None = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=f"brillq-probe {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("demo", help="a short tour on built-in sample data, no setup needed")
+    report_option(sub.add_parser("demo", help="a short tour on built-in sample data, no setup needed"))
 
     check = sub.add_parser("check", help="probe a server and report findings with a score")
     check.add_argument("--call", choices=["none", "safe", "all"], default="none",
@@ -188,6 +196,7 @@ def _main(argv: list[str] | None = None) -> int:
     check.add_argument("--fail-on", choices=["error", "warning", "never"], default="error")
     check.add_argument("--min-score", type=int, help="exit with 1 below this score")
     check.add_argument("--badge", metavar="FILE", help="write an SVG badge with the score, for the server's README")
+    report_option(check)
     _target_options(check)
 
     view = sub.add_parser("view", help="print the tools as a model reads them, with token counts")
@@ -202,6 +211,7 @@ def _main(argv: list[str] | None = None) -> int:
     lfmt = lint_parser.add_mutually_exclusive_group()
     lfmt.add_argument("--json", action="store_true")
     lfmt.add_argument("--markdown", action="store_true")
+    report_option(lint_parser)
     lint_parser.add_argument("--fail-on", choices=["error", "warning", "never"], default="error")
 
     args = parser.parse_args(argv)
@@ -210,6 +220,7 @@ def _main(argv: list[str] | None = None) -> int:
         report = lint(read_json(args.file), args.file)
         report.connected = True
         _emit([report], "json" if args.json else "markdown" if args.markdown else "text")
+        _save(args.report, [report])
         return _exit_code([report], args.fail_on, None)
 
     targets = _targets(args)
@@ -226,6 +237,7 @@ def _main(argv: list[str] | None = None) -> int:
             cross_server(reports)
         listed = list(reports.values())
         _emit(listed, "json" if args.json else "markdown" if args.markdown else "text")
+        _save(args.report, listed)
         if args.badge and all(r.connected for r in listed):
             Path(args.badge).write_text(badge_svg(min(r.score for r in listed)), encoding="utf-8")
         return _exit_code(listed, args.fail_on, args.min_score)
