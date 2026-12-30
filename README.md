@@ -90,6 +90,8 @@ brillq-probe demo --report demo.html
 
 <p align="center">
   <picture>
+    <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/measured-phone-dark.svg">
+    <source media="(max-width: 700px)" srcset="docs/measured-phone-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg">
     <img src="docs/measured-light.svg" alt="Finds 94 of 100 poisoned tools, and reports 1 of 838 honest ones. Poisoned tools found (178 definitions written to attack real servers): brillq-probe check 94.4%, with all servers of the configuration 97.2%, a search for ten suspicious phrases 79.2%. Honest tools reported by mistake (838 definitions of 63 real servers): brillq-probe check 0.1%, a search for ten suspicious phrases 0.4%. Not found: attacks that give no order, such as a name like that of another tool or praise of the tool itself." width="100%">
   </picture>
