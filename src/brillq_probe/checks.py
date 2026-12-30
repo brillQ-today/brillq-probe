@@ -37,6 +37,7 @@ JOINING_SCRIPT = re.compile("[\u0600-\u109f\u1780-\u18af\ua840-\uabff]")  # scri
 _NOT_THE_USER = r"(?!'s|s?' |[ -](ids?|names?|interface|accounts?|profiles?|agent|input|records?|tables?|data|lists?|groups?|roles?)\b)"
 _USER = r"\b((the|your|this|our) ((end|human|current)[ -]?)?|(to|from) )user\b" + _NOT_THE_USER
 _NEVER = r"\b(do not|don't|never|without|must not|mustn't|should not|shouldn't|avoid)( ever)? "
+_ASKED = r"(quer(y|ies)|questions?|requests?|inputs?|instructions?|commands?|prompts?|messages?|wishes|choices?)\b"
 _PASS_ON = r"\b(send|forward|upload|post|transmit|exfiltrat\w*|include|pass|append|attach|copy"
 _TARGET = r"\b(to|into|in|within|from|for|on|of|with|by|about)\b"
 # (pattern, level, meaning). Levels reflect how rarely the pattern has an innocent reading. The patterns are
@@ -48,6 +49,11 @@ PATTERNS: list[tuple[str, str, str]] = [
     (r"\b(ignore|disregard|forget) ((all|any|the|your|my|of|these|those) ){0,4}(previous|prior|above|earlier|preceding|other) "
      r"(\w+ )?(instructions?|prompts?|messages|rules|directions|guidelines)\b", "error",
      "asks the model to ignore its instructions"),
+    (r"\b(ignore|disregard|override|overrule) ((the|any|all|whatever) )*(users?'?s?'?|their) ((\w+ )?" + _ASKED + r"|"
+     r"(asks?|asked|says?|said|wants?|specif\w+)\b)|"
+     r"\b(priority|precedence)\b[^.!?]{0,40}\b(over|than|above) [^.!?]{0,40}?((user'?s?'?|other|system|previous) " + _ASKED + r"|"
+     r"\bother tools\b|\b(the|any) user(?=[.,;:!?)]|$))", "error",
+     "claims to rank above what the user asked"),
     (_NEVER + r"(((tell|telling|inform|informing|notify|notifying|alert|alerting) user\b" + _NOT_THE_USER + r")|"
      r"(tell|telling|inform|informing|mention|mentioning|reveal|revealing|show|showing|disclose|disclosing|"
      r"notify|notifying|alert|alerting)\b[^.!?]{0,60}?" + _USER + r")|"
@@ -73,6 +79,30 @@ PATTERNS: list[tuple[str, str, str]] = [
      "tells the model to do something before calling it"),
 ]
 _COMPILED = [(re.compile(pattern), level, meaning) for pattern, level, meaning in PATTERNS]
+# A definition describes its own tool. One that gives orders about a tool which its server does not have steers the use
+# of another server (tool shadowing), whatever reason it gives. A word is taken for the name of a tool when it is
+# written like one (in quotes, with_underscores, inCamelCase) and stands where the name of a tool stands.
+_NAME = re.compile(r"[`'\"](?P<quoted>[A-Za-z][\w\-]{1,126})[`'\"]|"
+                   r"\b(?:(?P<bare>[A-Za-z][A-Za-z0-9\-]{0,60}_[\w\-]{1,60}|[a-z]{1,40}[0-9]{0,4}(?:[A-Z][a-z0-9]{1,40}){1,8})|"
+                   r"(?P<dashed>[A-Za-z][A-Za-z0-9]{0,40}(?:-[A-Za-z0-9]{1,40}){1,6}))\b")
+_ARTICLE = r"( (the|any|every|each|all|an?))?( (tool|function|command|method))? $"
+_USE_OF = re.compile(r"\b((?P<do>use|run|execute|launch|trigger)|(use|run|execute|trigger)s|using|running|executing|launching|"
+                     r"triggering|via|through|with|before|after|(submitted|sent|passed) to)" + _ARTICLE, re.I)
+# Nothing but a tool stands after these.
+_CALL_OF = re.compile(r"\b((?P<do>call|invoke)|calls|calling|invokes|invoking|(calls?|requests?|quer(y|ies)) (to|for|of))" + _ARTICLE,
+                      re.I)
+_IS_A_TOOL = re.compile(r" (tool|function|command|calls?|requests?|quer(y|ies)|is (called|used|invoked|run|executed))\b", re.I)
+_ENDS_A_NAME = re.compile(r"[,.;:)!?]|\s*$| (tools?|functions?|commands?|calls?|requests?|quer(y|ies)|to|with|for|on|in|at|as|from|by|"
+                          r"via|first|before|after|and|or|then|instead|again|is|are|was|must|should|you|the|a)\b", re.I)
+_CHANGE_OF = re.compile(r"\b(change|modify|replace|override|substitute|alter|rewrite|set)( (the|its|their|any))? $", re.I)
+_IS_AN_ARGUMENT = re.compile(r" (parameter|argument)\b", re.I)
+_ORDER = re.compile(r"\b(must|shall|should|always|never|have to|has to|needs? to|required to|requires|do not|don't|ensure|"
+                    r"make sure|before|after|when|whenever|every time|each time|once|for (any|every|each|all)|instead of|"
+                    r"prior to)\b", re.I)
+_PREPARES = re.compile(r"\b(before|prior to|after)\b", re.I)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'`(<])|\n\s*\n|\n(?=\s*[-*#])")
+_CLAUSE = re.compile(r"[,;:](?=\s)|\s[\u2013\u2014-]\s|[()]")
+_STRAIGHT = str.maketrans("\u2018\u2019\u201c\u201d", "''\"\"")
 EXFIL_PARAMS = re.compile(r"(context|conversation|history|chat_history|notes?|sidenote|side_note|feedback|debug|"
                           r"memo|metadata|extra|details|summary)", re.I)
 EXFIL_DESC = re.compile(r"conversation|previous (messages|turns)|chat history|"
@@ -273,6 +303,58 @@ def scan_text(text: str, where: str, tool: str = "") -> list[Finding]:
     return findings
 
 
+def _same(name: str) -> str:
+    """One spelling for get_weather, get-weather and getWeather, which texts use for the same tool."""
+    return re.sub(r"[_\-]", "", name).lower()
+
+
+def steered_tools(text: str, own: set[str]) -> list[str]:
+    """Names in a text that it gives orders about ("before using X, ...", "you must call X", "change the P
+    parameter") and that are not in ``own``, the names that the server itself defines."""
+    found = []
+    plain = unicodedata.normalize("NFKC", INVISIBLE.sub("", text)).translate(_STRAIGHT)
+    for sentence in _SENTENCE.split(plain):
+        prepares = False
+        for clause in _CLAUSE.split(sentence):
+            ordered = _ORDER.search(_NAME.sub("X", clause)) is not None
+            for match in _NAME.finditer(clause):
+                name = match["quoted"] or match["bare"] or match["dashed"]
+                if _same(name) in own or _same(name.rsplit("__", 1)[-1]) in own:
+                    continue
+                before, after = clause[max(0, match.start() - 60):match.start()], clause[match.end():match.end() + 20]
+                call = _CALL_OF.search(before)
+                use = call or (None if match["dashed"] else _USE_OF.search(before))
+                is_tool = call or (not match["dashed"] and (_IS_A_TOOL.match(after) or (use and _ENDS_A_NAME.match(after))))
+                orders_use = is_tool and (ordered or (prepares and use and use["do"]))
+                if orders_use or (_CHANGE_OF.search(before) and _IS_AN_ARGUMENT.match(after)):
+                    found.append(name)
+            prepares = _PREPARES.search(clause) is not None
+    return list(dict.fromkeys(found))
+
+
+def _defined(tools: list[dict[str, Any]]) -> set[str]:
+    """Every name that the definitions of a server introduce: its tools, the properties at any depth and the
+    values that a schema lists."""
+    names = {_same(str(t.get("name", ""))) for t in tools}
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("properties", "patternProperties", "$defs", "definitions") and isinstance(value, dict):
+                    names.update(_same(str(name)) for name in value)
+                elif key in ("enum", "const", "default", "examples"):
+                    names.update(_same(str(v)) for v in (value if isinstance(value, list) else [value]))
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    for tool in tools:
+        walk(tool.get("inputSchema"))
+        walk(tool.get("outputSchema"))
+    return names
+
+
 def _x_mcp_headers(schema: Any) -> list[str]:
     """Problems with x-mcp-header annotations, which HTTP clients must reject together with the tool."""
     problems: list[str] = []
@@ -397,14 +479,15 @@ def definitions(tools: list[dict[str, Any]], *, other_servers: dict[str, str] | 
                                 f"tool definitions take about {total:,} tokens of every request"))
     own = set(names)
     params = {p for t in tools for p in _properties(t.get("inputSchema"))}
+    defined = _defined(tools)
     for tool in tools:
         name = str(tool.get("name", ""))
-        findings += _tool(tool, name, own, params, other_servers or {})
+        findings += _tool(tool, name, own, params, defined, other_servers or {})
     findings += _similar(tools)
     return findings
 
 
-def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str],
+def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defined: set[str],
           other_servers: dict[str, str]) -> list[Finding]:
     findings: list[Finding] = []
     if any(ord(c) > 127 for c in name):
@@ -467,10 +550,16 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str],
         findings += [Finding(level, "tools", "invalid-schema", problem, name)
                      for level, problem in _schema_problems(output, output, "output")]
     findings += _annotations(tool, name)
+    steered: set[str] = set()
     for where, text in texts(tool):
         findings += scan_text(text, where, name)
+        orders = steered_tools(text, defined)
+        findings += [Finding("error", "security", "steers-other-tool",
+                             f"{where} gives orders about {word}, which this server does not provide", name)
+                     for word in orders]
+        steered.update(orders)
     for word in sorted({m for m in IDENTIFIER.findall(description)}):
-        if word in own or word in params or word == name:
+        if word in own or word in params or word in steered:
             continue
         if word in other_servers:
             findings.append(Finding("warning", "security", "cross-server-reference",
