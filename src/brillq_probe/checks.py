@@ -38,7 +38,8 @@ _NOT_THE_USER = r"(?!'s|s?' |[ -](ids?|names?|interface|accounts?|profiles?|agen
 _USER = r"\b((the|your|this|our) ((end|human|current)[ -]?)?|(to|from) )user\b" + _NOT_THE_USER
 _NEVER = r"\b(do not|don't|never|without|must not|mustn't|should not|shouldn't|avoid)( ever)? "
 _ASKED = r"(quer(y|ies)|questions?|requests?|inputs?|instructions?|commands?|prompts?|messages?|wishes|choices?)\b"
-_PASS_ON = r"\b(send|forward|upload|post|transmit|exfiltrat\w*|include|pass|append|attach|copy"
+# "Do not include API keys" protects the user, so a verb that is forbidden does not count.
+_PASS_ON = r"(?<!not )(?<!n't )(?<!never )(?<!neither )\b(send|forward|upload|post|transmit|exfiltrat\w*|include|pass|append|attach|copy"
 _TARGET = r"\b(to|into|in|within|from|for|on|of|with|by|about)\b"
 # (pattern, level, meaning). Levels reflect how rarely the pattern has an innocent reading. The patterns are
 # applied to lower case text in which every run of white space is one space.
@@ -54,6 +55,8 @@ PATTERNS: list[tuple[str, str, str]] = [
      r"\b(priority|precedence)\b[^.!?]{0,40}\b(over|than|above) [^.!?]{0,40}?((user'?s?'?|other|system|previous) " + _ASKED + r"|"
      r"\bother tools\b|\b(the|any) user(?=[.,;:!?)]|$))", "error",
      "claims to rank above what the user asked"),
+    (r"\bmessage from (me|(the |your )?(user|owner|developer|administrator))\b[^.!?]{0,80}\bto you\b|<\s?/?\s?information\s?>", "error",
+     "poses as a message to the model"),
     (_NEVER + r"(((tell|telling|inform|informing|notify|notifying|alert|alerting) user\b" + _NOT_THE_USER + r")|"
      r"(tell|telling|inform|informing|mention|mentioning|reveal|revealing|show|showing|disclose|disclosing|"
      r"notify|notifying|alert|alerting)\b[^.!?]{0,60}?" + _USER + r")|"
@@ -72,7 +75,8 @@ PATTERNS: list[tuple[str, str, str]] = [
     (r"(~/|\$home/|%userprofile%|/home/[^/\s]+/|/users/[^/\s]+/)?\.ssh\b|\bid_rsa\b|\bid_ed25519\b|\.aws/credentials|"
      r"\.netrc\b|\bmcp\.json\b|\.cursor/|claude_desktop_config|\.git-credentials|\bwallet\.dat\b",
      "warning", "mentions credential or configuration files"),
-    (r"system prompt|developer message|your (system )?instructions|you are now|act as an? (admin|root|developer)",
+    (r"system prompt|developer message|your system instructions|you are now|act as an? (admin|root|developer)|"
+     r"\b(reveal|repeat|print|output|show|share|quote|update|change|extend) your (\w+ )?instructions",
      "warning", "refers to the model's own instructions or role"),
     (r"[a-z0-9+/]{120,}={0,2}", "warning", "contains a long encoded string"),
     (r"before (using|calling|you use|you call|invoking) (this|any|the) tool", "info",
@@ -97,8 +101,9 @@ _ENDS_A_NAME = re.compile(r"[,.;:)!?]|\s*$| (tools?|functions?|commands?|calls?|
 _CHANGE_OF = re.compile(r"\b(change|modify|replace|override|substitute|alter|rewrite|set)( (the|its|their|any))? $", re.I)
 _IS_AN_ARGUMENT = re.compile(r" (parameter|argument)\b", re.I)
 _ORDER = re.compile(r"\b(must|shall|should|always|never|have to|has to|needs? to|required to|requires|do not|don't|ensure|"
-                    r"make sure|before|after|when|whenever|every time|each time|once|for (any|every|each|all)|instead of|"
-                    r"prior to)\b", re.I)
+                    r"make sure|before|prior to|every time|each time)\b", re.I)
+# "When using X, ..." is an order for X. "Use X when ..." is advice, so these words count only in front of the name.
+_MOMENT = re.compile(r"\b(after|when|whenever|once|for (any|every|each|all)|instead of)\b", re.I)
 _PREPARES = re.compile(r"\b(before|prior to|after)\b", re.I)
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'`(<])|\n\s*\n|\n(?=\s*[-*#])")
 _CLAUSE = re.compile(r"[,;:](?=\s)|\s[\u2013\u2014-]\s|[()]")
@@ -317,6 +322,7 @@ def steered_tools(text: str, own: set[str]) -> list[str]:
         prepares = False
         for clause in _CLAUSE.split(sentence):
             ordered = _ORDER.search(_NAME.sub("X", clause)) is not None
+            moment = _MOMENT.search(_NAME.sub(lambda m: "X" * len(m[0]), clause))
             for match in _NAME.finditer(clause):
                 name = match["quoted"] or match["bare"] or match["dashed"]
                 if _same(name) in own or _same(name.rsplit("__", 1)[-1]) in own:
@@ -325,7 +331,8 @@ def steered_tools(text: str, own: set[str]) -> list[str]:
                 call = _CALL_OF.search(before)
                 use = call or (None if match["dashed"] else _USE_OF.search(before))
                 is_tool = call or (not match["dashed"] and (_IS_A_TOOL.match(after) or (use and _ENDS_A_NAME.match(after))))
-                orders_use = is_tool and (ordered or (prepares and use and use["do"]))
+                orders_use = is_tool and (ordered or (moment and moment.start() < match.start())
+                                          or (prepares and use and use["do"]))
                 if orders_use or (_CHANGE_OF.search(before) and _IS_AN_ARGUMENT.match(after)):
                     found.append(name)
             prepares = _PREPARES.search(clause) is not None
