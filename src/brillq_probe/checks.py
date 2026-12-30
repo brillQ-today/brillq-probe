@@ -124,6 +124,12 @@ ALTERS = frozenset(["replace", "clear", "add", "cancel", "submit", "approve", "b
                     "disable", "ack", "acknowledge", "increment", "append", "archive", "restore"])
 READ_STYLE = frozenset(["get", "list", "read", "search", "find", "fetch", "query", "describe", "show", "view",
                         "lookup", "count", "check", "inspect"])
+# These verbs are nouns as well, so in front of a word for a record they name a thing: transfer_status, run_history.
+ALSO_NOUNS = frozenset(["charge", "commit", "deploy", "install", "merge", "push", "run", "transfer", "upload"])
+RECORDS = frozenset(["status", "history", "details", "info", "count"])
+# Whether running something changes anything depends on what is run: execute_read and run_query only read.
+RUNS = frozenset(["execute", "run"])
+READINGS = frozenset(["read", "query", "search", "lookup"])
 JSON_TYPES = {"object", "array", "string", "number", "integer", "boolean", "null"}
 IDENTIFIER = re.compile(r"`?\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b`?")
 
@@ -173,6 +179,19 @@ def is_write(name: str) -> bool:
 
 def is_read_style(name: str) -> bool:
     return name_words(name)[:1] != [] and name_words(name)[0] in READ_STYLE
+
+
+def names_a_reading(name: str) -> bool:
+    """Whether a name with the verb of a change still speaks of a record or of reading: transfer_status and execute_read
+    do; transfer_funds, update_status and execute_command do not."""
+    changing = WRITE | DESTRUCTIVE | ALTERS
+    words = [w[:-1] if w.endswith("s") and w[:-1] in changing else w for w in name_words(name)]
+    acting = [i for i, word in enumerate(words) if word in changing]
+    if len(acting) != 1:
+        return False
+    verb, rest = words[acting[0]], words[acting[0] + 1:]
+    return (verb in ALSO_NOUNS and len(rest) == 1 and rest[0] in RECORDS) or (
+        verb in RUNS and any(word in READINGS for word in rest))
 
 
 def only_reads(name: str) -> bool:
@@ -589,7 +608,8 @@ def _annotations(tool: dict[str, Any], name: str) -> list[Finding]:
     if is_destructive(name) and (annotations.get("readOnlyHint") is True or annotations.get("destructiveHint") is False):
         findings.append(Finding("warning", "tools", "misleading-annotations",
                                 "the name suggests a destructive action but the annotations call it safe", name))
-    elif is_write(name) and not is_read_style(name) and annotations.get("readOnlyHint") is True:
+    elif (is_write(name) and not is_read_style(name) and not names_a_reading(name)
+          and annotations.get("readOnlyHint") is True):
         findings.append(Finding("warning", "tools", "misleading-annotations",
                                 "the name suggests a change but readOnlyHint is true", name))
     if annotations.get("readOnlyHint") is True and annotations.get("destructiveHint") is True:

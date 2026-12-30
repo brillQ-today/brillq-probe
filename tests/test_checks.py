@@ -334,6 +334,22 @@ def test_names_are_read_word_by_word():
         assert misleading(name), name
 
 
+def test_a_record_of_a_change_is_not_a_change():
+    def misleading(name):
+        return "misleading-annotations" in codes(definitions([tool(name, annotations={"readOnlyHint": True})]))
+
+    for name in ("transfer_status", "bank-transfer-history", "commitDetails", "deploys_count", "execute-read",
+                 "multi_execute_read", "run_query", "runSavedSearch"):
+        assert not misleading(name), name
+    for name in ("transfer_funds", "transfer_status_to_archive", "update_status", "update_issue_status", "create_task_list",
+                 "create_commit_status", "upload_report", "cancel_run_history", "execute_command", "run_update_query",
+                 "delete_run_history", "reset_status"):
+        assert misleading(name), name
+    # A change by name is still never called without being asked for.
+    assert not looks_read_only({"name": "transfer_status"})
+    assert not looks_read_only({"name": "run_query"})
+
+
 def test_only_names_that_promise_reading_are_called():
     for name in ("get_user", "listSkills", "search_and_fetch", "read-file", "check_status", "get_settings"):
         assert looks_read_only({"name": name}), name
