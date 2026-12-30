@@ -1,23 +1,30 @@
-"""A JSON Schema validator (draft 2020-12 core and validation vocabularies), standard library only.
+"""A JSON Schema validator, standard library only.
 
-Shared with brillq-schema."""
+It covers the core, applicator and validation vocabularies of draft 2020-12, and the draft-07 forms that
+schema generators still write (``items`` as a list, ``additionalItems``, ``dependencies``). ``format`` is checked.
+Not checked: ``unevaluatedProperties``, ``unevaluatedItems``, ``$dynamicRef``, references to other documents
+(these raise ValueError) and patterns that Python cannot express, such as ``\\p{L}``."""
 
 from __future__ import annotations
 
 import ipaddress
 import math
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
+from fractions import Fraction
+from functools import lru_cache
 from typing import Any
+from urllib.parse import unquote
 
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_URI = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:[^\s]*$")
-_UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-_HOSTNAME = re.compile(r"^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)(\.[A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*$")
-_TIME = re.compile(r"^\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?$", re.I)
-_DURATION = re.compile(r"^P(?!$)(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$")
+_EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
+_URI = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*:[^\s]*")
+_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+_HOSTNAME = re.compile(r"(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)(\.[A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*")
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}", re.A)
+_TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(?P<zone>[Zz]|[+-]([01]\d|2[0-3]):[0-5]\d)?", re.A)
+_DURATION = re.compile(r"P(?=[\dT])(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?", re.A)
 
 
 @dataclass(frozen=True)
@@ -30,40 +37,99 @@ class Error:
         return f"{self.path or '$'}: {self.message}"
 
 
-def _check_format(fmt: str, value: str) -> bool:
+def _is_date(value: str) -> bool:
+    if not _DATE.fullmatch(value):
+        return False
     try:
-        if fmt == "date":
-            date.fromisoformat(value)
-            return bool(re.match(r"^\d{4}-\d{2}-\d{2}$", value))
-        if fmt == "date-time":
-            if not re.match(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$", value):
-                return False
-            datetime.fromisoformat(value.replace("Z", "+00:00").replace("z", "+00:00"))
-            return True
-        if fmt == "time":
-            return bool(_TIME.match(value))
-        if fmt == "email":
-            return bool(_EMAIL.match(value))
-        if fmt in ("uri", "iri", "uri-reference"):
-            return bool(_URI.match(value)) if fmt != "uri-reference" else " " not in value
-        if fmt == "uuid":
-            return bool(_UUID.match(value))
-        if fmt == "ipv4":
-            ipaddress.IPv4Address(value)
-            return True
-        if fmt == "ipv6":
-            ipaddress.IPv6Address(value)
-            return True
-        if fmt in ("hostname", "idn-hostname"):
-            return bool(_HOSTNAME.match(value))
-        if fmt == "duration":
-            return bool(_DURATION.match(value))
-        if fmt == "regex":
-            re.compile(value)
-            return True
+        date.fromisoformat(value)
     except ValueError:
         return False
     return True
+
+
+def _is_date_time(value: str) -> bool:
+    if len(value) < 11 or value[10] not in "Tt " or not _is_date(value[:10]):
+        return False
+    time = _TIME.fullmatch(value[11:])
+    return time is not None and time["zone"] is not None
+
+
+def _is_address(value: str, kind: type[ipaddress.IPv4Address] | type[ipaddress.IPv6Address]) -> bool:
+    try:
+        kind(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _is_hostname(value: str) -> bool:
+    return bool(_HOSTNAME.fullmatch(value))
+
+
+def _is_idn_hostname(value: str) -> bool:
+    try:
+        return _is_hostname(value.encode("idna").decode("ascii"))
+    except UnicodeError:
+        return False
+
+
+_FORMATS: dict[str, Callable[[str], bool]] = {
+    "date": _is_date,
+    "date-time": _is_date_time,
+    "time": lambda value: bool(_TIME.fullmatch(value)),
+    "email": lambda value: bool(_EMAIL.fullmatch(value)),
+    "uri": lambda value: bool(_URI.fullmatch(value)),
+    "iri": lambda value: bool(_URI.fullmatch(value)),
+    "uri-reference": lambda value: not re.search(r"\s", value),
+    "uuid": lambda value: bool(_UUID.fullmatch(value)),
+    "ipv4": lambda value: _is_address(value, ipaddress.IPv4Address),
+    "ipv6": lambda value: _is_address(value, ipaddress.IPv6Address),
+    "hostname": _is_hostname,
+    "idn-hostname": _is_idn_hostname,
+    "duration": lambda value: bool(_DURATION.fullmatch(value)),
+}
+
+
+def _check_format(fmt: Any, value: str) -> bool:
+    check = _FORMATS.get(fmt) if isinstance(fmt, str) else None
+    return check is None or check(value)
+
+
+@lru_cache(maxsize=512)
+def _pattern(source: str) -> re.Pattern[str] | None:
+    """An ECMAScript pattern as a Python one, or None when Python cannot express it. In ECMAScript ``$``
+    does not match before a final line break, and ``\\d`` and ``\\w`` are ASCII only."""
+    out: list[str] = []
+    in_class = False
+    i = 0
+    while i < len(source):
+        char = source[i]
+        if char == "\\":
+            out.append(source[i:i + 2])
+            i += 2
+            continue
+        if in_class:
+            in_class = char != "]"
+            out.append("\\[" if char == "[" else char)
+        elif char == "$":
+            out.append(r"\Z")
+        elif source.startswith("(?<", i) and source[i + 3:i + 4] not in ("=", "!"):
+            out.append("(?P<")
+            i += 3
+            continue
+        else:
+            in_class = char == "["
+            out.append(char)
+        i += 1
+    try:
+        return re.compile("".join(out), re.ASCII)
+    except (re.error, OverflowError, RecursionError):
+        return None
+
+
+def _matches(source: str, value: str) -> bool:
+    pattern = _pattern(source)
+    return pattern is None or pattern.search(value) is not None
 
 
 def _type_ok(expected: str, value: Any) -> bool:
@@ -86,46 +152,87 @@ def _type_ok(expected: str, value: Any) -> bool:
     return True
 
 
+def _identity(value: Any) -> Any:
+    """A hashable stand-in: two JSON values are equal when theirs are (1 and 1.0 are, 1 and true are not)."""
+    if isinstance(value, bool) or value is None:
+        return (value,)
+    if isinstance(value, list):
+        return ("list", tuple(_identity(item) for item in value))
+    if isinstance(value, dict):
+        return ("dict", frozenset((key, _identity(item)) for key, item in value.items()))
+    return value
+
+
 def _equal(a: Any, b: Any) -> bool:
-    if isinstance(a, bool) or isinstance(b, bool):
-        return type(a) is type(b) and a == b
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-        return a == b
-    if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(_equal(x, y) for x, y in zip(a, b))
-    if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_equal(a[k], b[k]) for k in a)
-    return a == b
+    return bool(_identity(a) == _identity(b))
+
+
+def _is_multiple(value: float, step: float) -> bool:
+    if not math.isfinite(value) or not math.isfinite(step) or step <= 0:
+        return True  # nothing sensible can be said
+    return Fraction(str(value)) % Fraction(str(step)) == 0
+
+
+_MISSING: Any = object()
 
 
 class Validator:
     def __init__(self, schema: Mapping[str, Any]) -> None:
         self.root = schema
+        self._following: set[tuple[str, int]] = set()
+
+    def _anchor(self, name: str) -> Any:
+        stack: list[Any] = [self.root]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                if node.get("$anchor") == name or node.get("$id") == f"#{name}":
+                    return node
+                stack.extend(node.values())
+            elif isinstance(node, list):
+                stack.extend(node)
+        raise ValueError(f"#{name} does not exist in the schema")
 
     def resolve(self, ref: str) -> Any:
-        if ref == "#":
-            return self.root
-        if not ref.startswith("#/"):
+        if not isinstance(ref, str) or not ref.startswith("#"):
             raise ValueError(f"only local references are supported, got {ref!r}")
+        pointer = unquote(ref[1:])
+        if pointer and not pointer.startswith("/"):
+            return self._anchor(pointer)
         node: Any = self.root
-        for part in ref[2:].split("/"):
+        for part in pointer.split("/")[1:]:
             part = part.replace("~1", "/").replace("~0", "~")
-            node = node[part]
+            try:
+                node = node[int(part)] if isinstance(node, list) else node[part]
+            except (KeyError, IndexError, TypeError, ValueError):
+                raise ValueError(f"{ref} does not exist in the schema") from None
         return node
 
-    def errors(self, value: Any, schema: Any = None, path: str = "") -> Iterator[Error]:
-        schema = self.root if schema is None else schema
+    def _reference(self, value: Any, ref: str, path: str) -> Iterator[Error]:
+        step = (ref, id(value))
+        if step in self._following:
+            raise ValueError(f"{ref} refers to itself without end")
+        self._following.add(step)
+        try:
+            yield from self.errors(value, self.resolve(ref), path)
+        finally:
+            self._following.discard(step)
+
+    def errors(self, value: Any, schema: Any = _MISSING, path: str = "") -> Iterator[Error]:
+        schema = self.root if schema is _MISSING else schema
         if schema is True or schema == {}:
             return
         if schema is False:
             yield Error(path, "no value is allowed here", "false")
             return
+        if not isinstance(schema, Mapping):
+            raise ValueError(f"{schema!r} is not a schema")
         if "$ref" in schema:
-            yield from self.errors(value, self.resolve(schema["$ref"]), path)
+            yield from self._reference(value, schema["$ref"], path)
         if "type" in schema:
             types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
             if not any(_type_ok(t, value) for t in types):
-                yield Error(path, f"expected {' or '.join(types)}, got {type(value).__name__}", "type")
+                yield Error(path, f"expected {' or '.join(map(str, types))}, got {type(value).__name__}", "type")
                 return
         if "enum" in schema and not any(_equal(value, option) for option in schema["enum"]):
             yield Error(path, f"must be one of {schema['enum']}", "enum")
@@ -139,10 +246,9 @@ class Validator:
             yield from self._array(value, schema, path)
         if isinstance(value, dict):
             yield from self._object(value, schema, path)
-        for keyword in ("allOf",):
-            for index, sub in enumerate(schema.get(keyword, [])):
-                for error in self.errors(value, sub, path):
-                    yield Error(error.path, f"{error.message} (allOf #{index})", error.keyword)
+        for index, sub in enumerate(schema.get("allOf", [])):
+            for error in self.errors(value, sub, path):
+                yield Error(error.path, f"{error.message} (allOf #{index})", error.keyword)
         if "anyOf" in schema and not any(self.ok(value, sub) for sub in schema["anyOf"]):
             yield Error(path, "matches none of the anyOf options", "anyOf")
         if "oneOf" in schema:
@@ -165,24 +271,28 @@ class Validator:
             yield Error(path, f"must have at least {schema['minLength']} characters", "minLength")
         if "maxLength" in schema and length > schema["maxLength"]:
             yield Error(path, f"must have at most {schema['maxLength']} characters", "maxLength")
-        if "pattern" in schema and not re.search(schema["pattern"], value):
+        if "pattern" in schema and not _matches(schema["pattern"], value):
             yield Error(path, f"must match the pattern {schema['pattern']}", "pattern")
         if "format" in schema and not _check_format(schema["format"], value):
             yield Error(path, f"is not a valid {schema['format']}", "format")
 
     def _number(self, value: float, schema: Mapping[str, Any], path: str) -> Iterator[Error]:
-        if "minimum" in schema and value < schema["minimum"]:
-            yield Error(path, f"must be at least {schema['minimum']}", "minimum")
-        if "maximum" in schema and value > schema["maximum"]:
-            yield Error(path, f"must be at most {schema['maximum']}", "maximum")
-        if "exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]:
-            yield Error(path, f"must be greater than {schema['exclusiveMinimum']}", "exclusiveMinimum")
-        if "exclusiveMaximum" in schema and value >= schema["exclusiveMaximum"]:
-            yield Error(path, f"must be less than {schema['exclusiveMaximum']}", "exclusiveMaximum")
-        if "multipleOf" in schema:
-            quotient = value / schema["multipleOf"]
-            if not math.isclose(quotient, round(quotient), rel_tol=0, abs_tol=1e-9):
-                yield Error(path, f"must be a multiple of {schema['multipleOf']}", "multipleOf")
+        low, high = schema.get("minimum"), schema.get("maximum")
+        above, below = schema.get("exclusiveMinimum"), schema.get("exclusiveMaximum")
+        if isinstance(above, bool):  # in draft-04 a flag that turns minimum into an exclusive limit
+            low, above = (None, low) if above else (low, None)
+        if isinstance(below, bool):
+            high, below = (None, high) if below else (high, None)
+        if low is not None and value < low:
+            yield Error(path, f"must be at least {low}", "minimum")
+        if high is not None and value > high:
+            yield Error(path, f"must be at most {high}", "maximum")
+        if above is not None and value <= above:
+            yield Error(path, f"must be greater than {above}", "exclusiveMinimum")
+        if below is not None and value >= below:
+            yield Error(path, f"must be less than {below}", "exclusiveMaximum")
+        if "multipleOf" in schema and not _is_multiple(value, schema["multipleOf"]):
+            yield Error(path, f"must be a multiple of {schema['multipleOf']}", "multipleOf")
 
     def _array(self, value: list[Any], schema: Mapping[str, Any], path: str) -> Iterator[Error]:
         if "minItems" in schema and len(value) < schema["minItems"]:
@@ -190,22 +300,28 @@ class Validator:
         if "maxItems" in schema and len(value) > schema["maxItems"]:
             yield Error(path, f"must have at most {schema['maxItems']} items", "maxItems")
         if schema.get("uniqueItems"):
-            for i in range(len(value)):
-                if any(_equal(value[i], value[j]) for j in range(i)):
-                    yield Error(f"{path}[{i}]", "repeats an earlier item", "uniqueItems")
+            seen: set[Any] = set()
+            for index, item in enumerate(value):
+                identity = _identity(item)
+                if identity in seen:
+                    yield Error(f"{path}[{index}]", "repeats an earlier item", "uniqueItems")
                     break
-        prefix = schema.get("prefixItems", [])
+                seen.add(identity)
+        prefix, items = schema.get("prefixItems", []), schema.get("items")
+        if isinstance(items, list):  # draft-07
+            prefix, items = items, schema.get("additionalItems")
         for index, sub in enumerate(prefix[: len(value)]):
             yield from self.errors(value[index], sub, f"{path}[{index}]")
-        items = schema.get("items")
         if items is not None:
             for index in range(len(prefix), len(value)):
                 yield from self.errors(value[index], items, f"{path}[{index}]")
         if "contains" in schema:
             found = sum(1 for item in value if self.ok(item, schema["contains"]))
             low, high = schema.get("minContains", 1), schema.get("maxContains")
-            if found < low or (high is not None and found > high):
+            if found < low:
                 yield Error(path, f"{found} item(s) match contains, expected at least {low}", "contains")
+            elif high is not None and found > high:
+                yield Error(path, f"{found} item(s) match contains, expected at most {high}", "contains")
 
     def _object(self, value: dict[str, Any], schema: Mapping[str, Any], path: str) -> Iterator[Error]:
         for name in schema.get("required", []):
@@ -215,11 +331,17 @@ class Validator:
             yield Error(path, f"must have at least {schema['minProperties']} properties", "minProperties")
         if "maxProperties" in schema and len(value) > schema["maxProperties"]:
             yield Error(path, f"must have at most {schema['maxProperties']} properties", "maxProperties")
-        for name, dependants in schema.get("dependentRequired", {}).items():
-            if name in value:
-                for other in dependants:
+        dependencies = [*schema.get("dependentRequired", {}).items(), *schema.get("dependentSchemas", {}).items(),
+                        *schema.get("dependencies", {}).items()]
+        for name, needed in dependencies:
+            if name not in value:
+                continue
+            if isinstance(needed, list):
+                for other in needed:
                     if other not in value:
                         yield Error(f"{path}.{other}", f"is required when {name} is present", "dependentRequired")
+            else:
+                yield from self.errors(value, needed, path)
         properties = schema.get("properties", {})
         patterns = schema.get("patternProperties", {})
         names = schema.get("propertyNames")
@@ -233,7 +355,7 @@ class Validator:
                 matched = True
                 yield from self.errors(item, properties[name], child)
             for pattern, sub in patterns.items():
-                if re.search(pattern, name):
+                if _matches(pattern, name):
                     matched = True
                     yield from self.errors(item, sub, child)
             if not matched and "additionalProperties" in schema:
@@ -245,5 +367,6 @@ class Validator:
 
 
 def validate(instance: Any, schema: Mapping[str, Any]) -> list[Error]:
-    """Every way ``instance`` breaks ``schema`` (an empty list when it is valid)."""
+    """Every way ``instance`` breaks ``schema`` (an empty list when it is valid). A schema that cannot be used,
+    for example with a reference to something that does not exist, raises ValueError."""
     return list(Validator(schema).errors(instance))
