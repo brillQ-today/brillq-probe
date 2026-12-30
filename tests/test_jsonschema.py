@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import io
+import json
+import os
 import random
+import sys
 import time
 
 import pytest
 
-from brillq_probe.jsonschema import Validator, validate
+from brillq_probe.jsonschema import Validator, _other_side, validate, validate_apart
 
 RANDOM = random.Random(7)
 
@@ -178,3 +182,25 @@ def test_unique_items_on_a_long_list():
     started = time.perf_counter()
     assert problems([*range(20000), 5], {"uniqueItems": True}) == ["[20000]: repeats an earlier item"]
     assert time.perf_counter() - started < 2
+
+
+def test_a_schema_made_by_a_stranger_is_checked_within_a_time_limit(monkeypatch):
+    schema = {"type": "object", "properties": {"id": {"pattern": "^[a-z]+(-[a-z0-9]+)*$"}, "ż": {"maxLength": 1}}}
+    for value in ({"id": "order-17"}, {"id": "Order 17", "ż": "\u202e\ud800"}, [float("nan")]):
+        assert validate_apart(value, schema) == validate(value, schema)
+    slow = {"properties": {"id": {"pattern": "^(a+)+$"}}}
+    with pytest.raises(ValueError, match=r"takes longer than 0\.5 s"):
+        validate_apart({"id": "a" * 60 + "!"}, slow, seconds=0.5)
+    with pytest.raises(ValueError, match=r"^#/\$defs/żaden does not exist"):
+        validate_apart(1, {"$ref": "#/$defs/żaden", "$defs": {"a": {"pattern": "a"}}})
+    monkeypatch.setattr(sys, "executable", os.devnull)
+    with pytest.raises((ValueError, OSError)):
+        validate_apart("a", {"pattern": "a"})
+
+
+@pytest.mark.parametrize(("schema", "answer"), [
+    ({"pattern": "^b"}, [["", "must match the pattern ^b", "pattern"]]), ({"$ref": "#/none"}, "#/none does not exist in the schema")])
+def test_the_other_process_answers_in_json(monkeypatch, capsys, schema, answer):
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(["a", schema])))
+    _other_side()
+    assert json.loads(capsys.readouterr().out) == answer

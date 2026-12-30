@@ -8,8 +8,11 @@ Not checked: ``unevaluatedProperties``, ``unevaluatedItems``, ``$dynamicRef``, r
 from __future__ import annotations
 
 import ipaddress
+import json
 import math
 import re
+import subprocess
+import sys
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -370,3 +373,31 @@ def validate(instance: Any, schema: Mapping[str, Any]) -> list[Error]:
     """Every way ``instance`` breaks ``schema`` (an empty list when it is valid). A schema that cannot be used,
     for example with a reference to something that does not exist, raises ValueError."""
     return list(Validator(schema).errors(instance))
+
+
+def validate_apart(instance: Any, schema: Mapping[str, Any], seconds: float = 5.0) -> list[Error]:
+    """``validate`` for a schema made by a stranger. When it holds patterns, the work is done in a process of its
+    own that is ended after some seconds: Python cannot interrupt a pattern that was written to search for ever."""
+    if '"pattern' not in json.dumps(schema):
+        return validate(instance, schema)
+    try:
+        done = subprocess.run([sys.executable, "-I", __file__], input=json.dumps([instance, schema]), stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, text=True, encoding="utf-8", timeout=seconds, check=False)
+    except subprocess.TimeoutExpired:
+        raise ValueError(f"checking its patterns takes longer than {seconds:g} s") from None
+    found = json.loads(done.stdout or '"the check ended without a result"')
+    if isinstance(found, str):
+        raise ValueError(found)
+    return [Error(*error) for error in found]
+
+
+def _other_side() -> None:
+    """The work of validate_apart: a value and a schema on standard input, the errors or the reason on standard output."""
+    try:
+        print(json.dumps([[e.path, e.message, e.keyword] for e in validate(*json.load(sys.stdin))]))
+    except Exception as error:
+        print(json.dumps(str(error)))
+
+
+if __name__ == "__main__":  # pragma: no cover (only in the process that validate_apart starts)
+    _other_side()

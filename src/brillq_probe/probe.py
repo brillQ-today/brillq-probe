@@ -26,7 +26,7 @@ from .client import (
     StdioTransport,
     Transport,
 )
-from .jsonschema import Validator, _type_ok, validate
+from .jsonschema import Validator, _type_ok, validate_apart
 
 LOCK_FORMAT = "brillq-probe-lock/1"
 AREAS = ("security", "protocol", "tools", "behaviour")
@@ -592,10 +592,10 @@ class _Prober:
 
     def check_output(self, content: Any, schema: dict[str, Any], name: str) -> None:
         try:
-            problems = validate(content, schema)
-        except (ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
+            problems = validate_apart(content, schema)
+        except (ValueError, TypeError, KeyError, AttributeError, RecursionError, OSError) as error:
             self.report.add("warning", "behaviour", "structured-content",
-                            f"structuredContent could not be checked, because the outputSchema cannot be used: {error}", name)
+                            f"structuredContent could not be checked against the outputSchema: {error}", name)
             return
         if problems:
             shown = "; ".join(str(p) for p in problems[:3])
