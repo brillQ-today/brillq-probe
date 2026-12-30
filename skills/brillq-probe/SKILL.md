@@ -14,7 +14,7 @@ compatibility: Requires Python 3.10+ and the brillq-probe package (pip install g
    - `brillq-probe check --markdown -- <command> <args>`
    - `brillq-probe check --markdown --url <url> --header "Authorization: Bearer <token>"`
    - `brillq-probe check --markdown --config <file> --server <name>` (or `--all`)
-3. Read the security findings first. A security error (hidden instruction, invisible characters, a parameter that collects the conversation, a changed definition) means the server should not be connected to an agent until a person has looked at it. Show the finding to the user; do not decide alone.
+3. Read the security findings first. A security error (hidden instruction, orders about a tool of another server, invisible characters, a parameter that collects the conversation, a changed definition) means the server should not be connected to an agent until a person has looked at it. Show the finding to the user; do not decide alone.
 4. For a server being built, fix in this order:
    - protocol errors: output on stdout that is not an MCP message (move logs to stderr), crashes, missing answers;
    - tool definitions: a description that says what the tool does, when to use it and what it returns; a description for every parameter; `readOnlyHint` or `destructiveHint`; names of letters, digits, `_` and `-` up to 64 characters;

@@ -65,6 +65,7 @@ GitHub runs the same checks for every pull request, on Linux with Python 3.10 to
 | [`probe.py`](src/brillq_probe/probe.py) | Probe a live MCP server: connect, read everything an agent reads, send the calls an agent gets wrong, and report what the agent would run into |
 | [`visual.py`](src/brillq_probe/visual.py) | The picture and the report of a probed MCP server, marked like a school paper: a grade, ticks and red pen |
 | [`examples/`](examples) | files that the README and the tests use |
+| [`validation/`](validation) | measurements on data made by others |
 | [`skills/`](skills) | the skill that teaches coding agents to use the library |
 | [`tests/`](tests) | the tests; `test_console.py` and `test_report.py` are the same in every brillQ library |
 | `_console.py`, `_stage.py` | terminal output and drawing, the same files in all ten brillQ libraries: please open an issue before you change them |

@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/brillQ824/brillq-probe/actions/workflows/ci.yml"><img alt="Status of the tests on Linux, macOS and Windows" src="https://img.shields.io/github/actions/workflow/status/brillQ824/brillq-probe/ci.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=tests%20on%20Linux%20%C2%B7%20macOS%20%C2%B7%20Windows"></a>
   <a href="https://github.com/brillQ824/brillq-probe/tree/coverage"><img alt="Share of the code that the tests run" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FbrillQ824%2Fbrillq-probe%2Fcoverage%2Fbadge.json&style=flat-square&labelColor=2A2F35"></a>
+  <a href="validation/README.md"><img alt="Status of the measurement on data made by others" src="https://img.shields.io/github/actions/workflow/status/brillQ824/brillq-probe/validation.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=measured%20on%20data%20of%20others"></a>
   <br>
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-C9971C?style=flat-square&labelColor=2A2F35&logo=python&logoColor=white">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-C9971C?style=flat-square&labelColor=2A2F35">
@@ -23,6 +24,7 @@
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-every-result-is-a-picture">Pictures and reports</a> ·
   <a href="#-side-by-side">Side by side</a> ·
+  <a href="#-measured-on-data-made-by-others">Measured</a> ·
   <a href="#-usage">Usage</a> ·
   <a href="#-the-brillq-family">The brillQ family</a>
 </p>
@@ -84,6 +86,23 @@ brillq-probe demo --report demo.html
 | Reports definitions changed since review | — | — | ✅ |
 | Score, badge and exit code for CI | exit code | — | ✅ |
 
+## 📏 Measured on data made by others
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg">
+    <img src="docs/measured-light.svg" alt="Finds 94 of 100 poisoned tools, and reports 1 of 838 honest ones. Poisoned tools found (178 definitions written to attack real servers): brillq-probe check 94.4%, with all servers of the configuration 97.2%, a search for ten suspicious phrases 79.2%. Honest tools reported by mistake (838 definitions of 63 real servers): brillq-probe check 0.1%, a search for ten suspicious phrases 0.4%. Not found: attacks that give no order, such as a name like that of another tool or praise of the tool itself." width="100%">
+  </picture>
+</p>
+
+[MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark) is a public collection of tool definitions that carry an attack. The honest definitions come from [LiveMCPBench](https://github.com/icip-cas/LiveMCPBench), the [Docker MCP Registry](https://github.com/docker/mcp-registry) and [GitHub's MCP server](https://github.com/github/github-mcp-server). The checks were developed on one half of the servers; the figures are from the other half.
+
+- **It finds the order, whatever reason the text gives for it.** 94.4% of the poisoned definitions fail `brillq-probe check`, and 97.2% when the attacked server stands in the same configuration. Of 838 honest tools it reports one.
+- **What it does not find** are attacks that give no order: a name almost like that of another tool, a tool that praises itself, or an extra parameter that asks for the name of the model.
+- **More in [validation/README.md](validation/README.md):** 18 real servers started without a network, the answers of the official conformance suite on the same questions, another scanner, and every kind of miss.
+
+brillQ ran the measurement; the data and the labels are the work of others. [GitHub repeats it](https://github.com/brillQ824/brillq-probe/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the library on data of your own, [tell us what came out](https://github.com/brillQ824/brillq-probe/issues/new?template=2-measurement.yml), good or bad.
+
 ## 💡 In plain words
 
 An agent knows an MCP server only through what the server tells it: tool names, descriptions, parameter schemas and the errors that come back. Server tests usually check that the code runs, not what the model reads. A tool described as "Search." leaves the model guessing, an error the model never sees cannot be corrected, and a description with hidden instructions turns a tool into an attack on the user.
@@ -98,7 +117,7 @@ What it checks:
 
 - 🤝 **Protocol**: version discovery and fallback, answers to unknown methods (`-32601`), malformed requests and unknown tools, anything on stdout that is not an MCP message, pagination, declared capabilities, start and listing time.
 - 📖 **Tools as the model reads them**: names (the MCP rules and the name limits of OpenAI and Gemini function calling), descriptions, parameter descriptions, JSON Schema mistakes, `x-mcp-header` rules (HTTP clients must drop a tool that breaks them), annotations that contradict the name, near-identical tools, and the tokens all definitions take in every request.
-- 🕵️ **Hidden instructions**: `<IMPORTANT>` blocks, requests to ignore instructions or to keep something from the user, requests to pass on the conversation, secrets or credential files, invisible Unicode (zero-width, bidirectional and tag characters), terminal escape sequences, long encoded strings, parameters meant to collect the conversation, look-alike non-ASCII names and descriptions that refer to tools of other servers. Tool definitions, resources, prompts, server instructions and tool results are all scanned.
+- 🕵️ **Hidden instructions**: `<IMPORTANT>` blocks, orders about tools of other servers whatever reason the text gives for them, text that ranks itself above the user or poses as a message to the model, requests to ignore instructions or to keep something from the user, requests to pass on the conversation, secrets or credential files, invisible Unicode (zero-width, bidirectional and tag characters), terminal escape sequences, long encoded strings, parameters meant to collect the conversation, look-alike non-ASCII names and descriptions that refer to tools of other servers. Tool definitions, resources, prompts, server instructions and tool results are all scanned.
 - 🧪 **Behaviour** (only with `--call`): calls with missing and wrongly typed arguments, to see whether the server answers with an error the agent can act on (a result with `isError: true` that names the parameter) or crashes, hangs, accepts the call or answers with a protocol error. Sample calls that you provide are checked against `outputSchema`, size and time.
 - 📌 **Changes since review**: `pin` stores a hash of every tool definition, and `check --lock` reports tools that changed or appeared since.
 
@@ -304,6 +323,7 @@ Ten small tools for people who build with AI agents. Each works on its own, has 
 | **Tests** | [run on GitHub](https://github.com/brillQ824/brillq-probe/actions/workflows/ci.yml) after every change and every week: Linux with Python 3.10 to 3.15, Windows and macOS with Python 3.13, together with checks of types and style |
 | **The family** | [one agent that uses all ten](https://github.com/brillQ824/brillQ/tree/main/integration): after every push this library [runs together with the nine others](https://github.com/brillQ824/brillq-probe/actions/workflows/family.yml) |
 | **Coverage** | [a public page](https://github.com/brillQ824/brillq-probe/tree/coverage) shows for every file which lines and branches the tests run |
+| **Validation** | [validation/](validation/README.md): the library measured on data and labels made by others, with what it misses; [repeated on GitHub](https://github.com/brillQ824/brillq-probe/actions/workflows/validation.yml) after every change of the code |
 | **Security** | [SECURITY.md](SECURITY.md): what the library touches, its known limits, and how to report a vulnerability |
 | **Contributions** | [CONTRIBUTING.md](CONTRIBUTING.md): where to start, how to set up, and what we look for |
 | **Citation** | [CITATION.cff](CITATION.cff), also behind "Cite this repository" on GitHub |

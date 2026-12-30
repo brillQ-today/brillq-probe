@@ -7,7 +7,8 @@ First public release.
 - MCP client for stdio and Streamable HTTP: protocol 2026-07-28 with `server/discover`, fallback to the `initialize` handshake of 2024-11-05 to 2025-11-25, request headers and Base64 header values for HTTP.
 - Protocol checks: version discovery, unknown methods, malformed requests, unknown tools, stray stdout output, pagination, capabilities, start and listing time.
 - Tool definition checks: names (MCP, OpenAI and Gemini rules), descriptions, parameters, JSON Schema mistakes, `x-mcp-header` rules, annotations, near-identical tools, token cost.
-- Hidden-instruction checks in tools, resources, prompts, server instructions and tool results, including invisible Unicode, terminal escapes and parameters that collect the conversation; cross-server references with `--config --all`.
+- Hidden-instruction checks in tools, resources, prompts, server instructions and tool results, including orders about tools of other servers, text that ranks itself above the user, invisible Unicode, terminal escapes and parameters that collect the conversation; cross-server references with `--config --all`.
+- Measured on the poisoned definitions of MCPTox and MCP Security Bench, on about 2,000 honest ones and against the official conformance suite (`validation/`).
 - Opt-in calls with invalid arguments (`--call safe|all`) and sample calls checked against `outputSchema`, size and time.
 - `pin` and `--lock` to report changed and new tool definitions.
 - Commands `check`, `view`, `pin` and `lint`, text, Markdown and JSON reports, scores per area.
