@@ -29,3 +29,13 @@ compatibility: Requires Python 3.10+ and the brillq-probe package (pip install b
 - `brillq-probe view -- <command>` prints the tools as the model reads them, with token counts.
 - `brillq-probe lint tools.json` checks saved definitions without starting a server.
 - Exit codes: 0 passed, 1 findings above the threshold, 2 the server could not be reached.
+
+## Show the result to a person
+
+Save it as a page with a picture on top, one file that works offline, and give the person its path:
+
+```bash
+brillq-probe check --report server.html -- python server.py
+```
+
+A name ending in `.svg` saves the picture alone.

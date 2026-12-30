@@ -15,3 +15,4 @@ First public release.
 - `check --badge FILE` writes the score as an SVG badge for the README of an MCP server.
 - `brillq-probe demo`: a tour on built-in sample data that needs no setup, and an overview when the command is run without arguments.
 - Coloured output on terminals (switched off by `NO_COLOR`), one-line messages instead of tracebacks for wrong input, and `python -m brillq_probe` as a second way to start the tool.
+- Visual reports: `brillq-probe check --report server.html -- python server.py` saves the result as an animated picture (`.svg`) or a self-contained page (`.html`), in light and dark.
