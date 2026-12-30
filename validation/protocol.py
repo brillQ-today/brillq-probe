@@ -25,7 +25,7 @@ from brillq_probe import probe
 REAL = {
     "everything": ["mcp-server-everything", "streamableHttp"],
     "pdf": ["mcp-pdf-server"],
-    "playwright": ["playwright-mcp", "--headless", "--port", "{port}"],
+    "playwright": ["playwright-mcp", "--headless", "--host", "127.0.0.1", "--port", "{port}"],  # else it may take only ::1
     "dbhub": ["dbhub", "--demo", "--transport", "http", "--port", "{port}"],
     "notion": ["notion-mcp-server", "--transport", "http", "--port", "{port}", "--unsafe-disable-auth"],
     "mongodb": ["mongodb-mcp-server", "--transport", "http", "--httpPort", "{port}"],
