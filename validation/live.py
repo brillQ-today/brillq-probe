@@ -51,7 +51,7 @@ VENDORS = {
     "context7": ["context7-mcp"],
     "dbhub": ["dbhub", "--demo"],
     "notion": ["notion-mcp-server"],
-    "mongodb": ["mongodb-mcp-server"],
+    "mongodb": ["mongodb-mcp-server", "--disabledTools", "atlas-local"],  # offered only where Docker runs
     "hostinger": ["hostinger-api-mcp"],
     "next-devtools": ["next-devtools-mcp"],
     "azure": ["azmcp", "server", "start"],

@@ -28,7 +28,7 @@ REAL = {
     "playwright": ["playwright-mcp", "--headless", "--host", "127.0.0.1", "--port", "{port}"],  # else it may take only ::1
     "dbhub": ["dbhub", "--demo", "--transport", "http", "--port", "{port}"],
     "notion": ["notion-mcp-server", "--transport", "http", "--port", "{port}", "--unsafe-disable-auth"],
-    "mongodb": ["mongodb-mcp-server", "--transport", "http", "--httpPort", "{port}"],
+    "mongodb": ["mongodb-mcp-server", "--disabledTools", "atlas-local", "--transport", "http", "--httpPort", "{port}"],
 }
 SUITE_SERVERS = ["everything-server", "invalid-tool-names", "no-dns-rebinding-protection", "sep-2106-stripped-schema",
                  "sep-2164-empty-contents", "sep-2322-mrtr-broken-server", "sep-2549-no-caching-hints",
