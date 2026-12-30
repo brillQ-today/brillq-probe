@@ -11,8 +11,8 @@ from typing import Any
 from . import __version__
 from ._console import echo, run_cli
 from .badge import badge_svg
-from .checks import tokens
-from .probe import LOCK_FORMAT, Report, cross_server, lint, load_config, make_lock, probe
+from .checks import _properties, tokens, visible
+from .probe import LOCK_FORMAT, Report, cross_server, lint, load_config, make_lock, probe, read_json
 
 HELP = """Test an MCP server the way an agent experiences it.
 
@@ -45,50 +45,63 @@ def _target_options(parser: argparse.ArgumentParser) -> None:
 
 
 def _targets(args: argparse.Namespace) -> list[tuple[str, Any]]:
-    command = [c for c in args.command if c != "--"] if args.command and args.command[0] == "--" else args.command
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if args.config:
         servers = load_config(args.config)
+        if not servers:
+            raise ValueError(f"{args.config} lists no servers")
         if args.server:
             if args.server not in servers:
-                raise SystemExit(f"no server {args.server!r} in {args.config}; found: {', '.join(servers) or 'none'}")
+                raise ValueError(f"no server {args.server!r} in {args.config}; found: {', '.join(servers) or 'none'}")
             return [(args.server, servers[args.server])]
         if args.all or len(servers) == 1:
             return list(servers.items())
-        raise SystemExit(f"{args.config} has {len(servers)} servers; choose one with --server or use --all "
+        raise ValueError(f"{args.config} has {len(servers)} servers; choose one with --server or use --all "
                          f"({', '.join(servers)})")
     if args.url:
         return [(args.url, args.url)]
     if command:
         return [(" ".join(command), command)]
-    raise SystemExit("give a server command after --, or --url, or --config")
+    raise ValueError("give a server command after --, or --url, or --config")
+
+
+def _pairs(items: list[str], option: str, separator: str) -> dict[str, str]:
+    pairs = [item.partition(separator) for item in items]
+    for name, found, _ in pairs:
+        if not found or not name.strip():  # the value may be a secret, so the message leaves it out
+            raise ValueError(f"{option} expects NAME{separator}VALUE")
+    return {name.strip(): value for name, _, value in pairs}
 
 
 def _common(args: argparse.Namespace) -> dict[str, Any]:
-    env = dict(item.split("=", 1) for item in args.env if "=" in item)
-    headers = {}
-    for item in args.header:
-        if ":" in item:
-            name, value = item.split(":", 1)
-            headers[name.strip()] = value.strip()
+    env = _pairs(args.env, "--env", "=")
+    headers = {name: value.strip() for name, value in _pairs(args.header, "--header", ":").items()}
     return {"env": env, "headers": headers, "cwd": args.cwd, "timeout": args.timeout,
             "discover_timeout": args.discover_timeout}
 
 
-def _load_json(path: str) -> Any:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+def _json(value: Any) -> str:
+    text = json.dumps(value, indent=2, ensure_ascii=False)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:  # half of a surrogate pair can be written only as an escape
+        return json.dumps(value, indent=2)
+    return text
 
 
 def _samples(path: str | None) -> dict[str, list[dict[str, Any]]]:
     if not path:
         return {}
-    data = _load_json(path)
+    data = read_json(path)
     out: dict[str, list[dict[str, Any]]] = {}
     if isinstance(data, list):
         for item in data:
-            out.setdefault(str(item["tool"]), []).append(item)
-    else:
+            out.setdefault(str(item.get("tool")) if isinstance(item, dict) else "", []).append(item)
+    elif isinstance(data, dict):
         for name, value in data.items():
             out[name] = value if isinstance(value, list) else [value]
+    if not out or "" in out or not all(isinstance(call, dict) for calls in out.values() for call in calls):
+        raise ValueError(f'{path} is not a file of sample calls ({{"tool": [{{"arguments": {{...}}}}]}})')
     return out
 
 
@@ -104,7 +117,7 @@ def _lock_for(lock: Any, name: str) -> dict[str, Any] | None:
 def _emit(reports: list[Report], fmt: str) -> None:
     if fmt == "json":
         payload: Any = [r.to_dict() for r in reports]
-        echo(json.dumps(payload[0] if len(payload) == 1 else payload, indent=2, ensure_ascii=False))
+        echo(_json(payload[0] if len(payload) == 1 else payload))
     elif fmt == "markdown":
         echo("\n".join(r.to_markdown() for r in reports))
     else:
@@ -125,33 +138,34 @@ def _exit_code(reports: list[Report], fail_on: str, min_score: int | None) -> in
 
 def render_tool(tool: dict[str, Any]) -> str:
     """A tool as a model reads it: name, description, parameters and hints."""
-    annotations = tool.get("annotations") or {}
+    annotations = tool["annotations"] if isinstance(tool.get("annotations"), dict) else {}
     hints = [label for key, label in (("readOnlyHint", "read-only"), ("destructiveHint", "destructive"),
                                        ("idempotentHint", "idempotent"), ("openWorldHint", "open world"))
              if annotations.get(key) is True]
-    head = f"{tool.get('name')}  ({tokens(tool):,} tokens{', ' + ', '.join(hints) if hints else ''})"
+    head = f"{visible(str(tool.get('name')))}  ({tokens(tool):,} tokens{', ' + ', '.join(hints) if hints else ''})"
     lines = [head]
     description = " ".join(str(tool.get("description") or "(no description)").split())
-    lines.append(f"  {description}")
-    schema = tool.get("inputSchema") if isinstance(tool.get("inputSchema"), dict) else {}
-    required = set(schema.get("required") or [])
-    for name, spec in (schema.get("properties") or {}).items():
+    lines.append(f"  {visible(description)}")
+    schema = tool.get("inputSchema")
+    names = schema.get("required") if isinstance(schema, dict) else None
+    required = names if isinstance(names, list) else []
+    for name, spec in _properties(schema).items():
         spec = spec if isinstance(spec, dict) else {}
         kind = spec.get("type") or ("enum" if spec.get("enum") else "any")
-        kind = "|".join(kind) if isinstance(kind, list) else kind
+        kind = "|".join(map(str, kind)) if isinstance(kind, list) else kind
         extra = []
-        if spec.get("enum"):
+        if isinstance(spec.get("enum"), list) and spec["enum"]:
             extra.append("one of " + ", ".join(map(str, spec["enum"][:8])))
         if "minimum" in spec or "maximum" in spec:
             extra.append(f"{spec.get('minimum', '')}..{spec.get('maximum', '')}")
         if name in required:
             extra.append("required")
         text = " ".join(str(spec.get("description") or "").split()) or "(no description)"
-        lines.append(f"  - {name}: {kind}{', ' + ', '.join(extra) if extra else ''}. {text}")
+        lines.append(visible(f"  - {name}: {kind}{', ' + ', '.join(extra) if extra else ''}. {text}"))
     output = tool.get("outputSchema")
     if isinstance(output, dict):
-        fields = ", ".join(list(output.get("properties") or {})[:8])
-        lines.append(f"  returns: {output.get('type', 'object')} ({fields})")
+        fields = ", ".join(list(_properties(output))[:8])
+        lines.append(visible(f"  returns: {output.get('type', 'object')} ({fields})"))
     return "\n".join(lines)
 
 
@@ -193,7 +207,7 @@ def _main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "lint":
-        report = lint(_load_json(args.file), args.file)
+        report = lint(read_json(args.file), args.file)
         report.connected = True
         _emit([report], "json" if args.json else "markdown" if args.markdown else "text")
         return _exit_code([report], args.fail_on, None)
@@ -202,7 +216,9 @@ def _main(argv: list[str] | None = None) -> int:
     common = _common(args)
     if args.cmd == "check":
         samples = _samples(args.samples)
-        lock = _load_json(args.lock) if args.lock else None
+        lock = read_json(args.lock) if args.lock else None
+        if args.lock and not isinstance(lock, dict):
+            raise ValueError(f"{args.lock} does not come from brillq-probe pin")
         reports = {name: probe(target, call=args.call, samples=samples, lock=_lock_for(lock, name),
                                result_tokens_warn=args.max_result_tokens, label=name, **common)
                    for name, target in targets}
@@ -210,7 +226,7 @@ def _main(argv: list[str] | None = None) -> int:
             cross_server(reports)
         listed = list(reports.values())
         _emit(listed, "json" if args.json else "markdown" if args.markdown else "text")
-        if args.badge and listed and listed[0].connected:
+        if args.badge and all(r.connected for r in listed):
             Path(args.badge).write_text(badge_svg(min(r.score for r in listed)), encoding="utf-8")
         return _exit_code(listed, args.fail_on, args.min_score)
 
@@ -223,9 +239,9 @@ def _main(argv: list[str] | None = None) -> int:
             code = 2
             continue
         if args.cmd == "view":
-            echo(f"# {name}: {len(report.tools)} tools, about {report.definition_tokens:,} tokens in every request")
+            echo(f"# {visible(name)}: {len(report.tools)} tools, about {report.definition_tokens:,} tokens in every request")
             if report.session and report.session.instructions:
-                echo(f"\nServer instructions:\n  {' '.join(report.session.instructions.split())}")
+                echo(f"\nServer instructions:\n  {visible(' '.join(report.session.instructions.split()))}")
             for tool in report.tools:
                 echo()
                 echo(render_tool(tool))
@@ -233,7 +249,7 @@ def _main(argv: list[str] | None = None) -> int:
             locks[name] = make_lock(report)
     if args.cmd == "pin" and locks:
         document = next(iter(locks.values())) if len(targets) == 1 else {"format": LOCK_FORMAT, "servers": locks}
-        text = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+        text = _json(document) + "\n"
         if args.out:
             Path(args.out).write_text(text, encoding="utf-8")
             count = sum(len(lock["tools"]) for lock in locks.values())
@@ -241,6 +257,7 @@ def _main(argv: list[str] | None = None) -> int:
         else:
             echo(text, end="")
     return code
+
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point: welcome screen without arguments, the demo, and messages instead of tracebacks."""

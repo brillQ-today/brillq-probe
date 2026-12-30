@@ -52,7 +52,7 @@ def run() -> int:
     heading("The server as released")
     good = probe(SERVER, call="safe", timeout=15)
     if not good.connected:
-        bad("the sample server could not be started here: " + (good.stderr_tail or "no output").strip()[-160:])
+        bad("the sample server could not be started here: " + (" ".join(good.stderr_tail).strip() or "no output")[-160:])
         return 1
     _scores(good)
     version = good.session.version if good.session else "the current protocol"

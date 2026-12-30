@@ -13,15 +13,23 @@ from brillq_probe import compare_lock, cross_server, load_config, make_lock, pro
 from brillq_probe.cli import main, render_tool
 from brillq_probe.client import header_value
 
-DEMO = str(Path(__file__).resolve().parents[1] / "examples" / "demo_server.py")
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = str(ROOT / "examples" / "demo_server.py")
+DEMO = str(ROOT / "src" / "brillq_probe" / "demo_server.py")
+FAST = [sys.executable, "-I", "-S"]  # the demo server needs no site packages, and starts four times faster so
 
 
 def demo(*flags):
-    return [sys.executable, DEMO, *flags]
+    return [*FAST, DEMO, *flags]
 
 
 def codes(report, level=None):
     return {f.code for f in report.findings if level is None or f.level == level}
+
+
+def test_example_server_is_the_demo_server(monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", str(ROOT / "src"))
+    assert len(probe([sys.executable, EXAMPLE]).tools) == 4
 
 
 def test_modern_server():
@@ -41,7 +49,7 @@ def test_legacy_server_and_silent_discover():
     assert report.session.mode == "session"
     assert report.session.version == "2025-06-18"
     assert "version" in codes(report, "info")
-    report = probe(demo("--legacy", "--silent-discover"), discover_timeout=0.5)
+    report = probe(demo("--legacy", "--silent-discover"), discover_timeout=0.2)
     assert report.connected
     assert "discover-timeout" in codes(report, "warning")
 
@@ -116,21 +124,21 @@ def test_config_and_cli(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("DEMO_PATH", DEMO)
     config = tmp_path / "mcp.json"
     config.write_text(json.dumps({"mcpServers": {
-        "weather": {"command": sys.executable, "args": ["${DEMO_PATH}"]},
-        "legacy": {"command": sys.executable, "args": ["${DEMO_PATH}", "--legacy"]},
+        "weather": {"command": sys.executable, "args": ["-I", "-S", "${DEMO_PATH}"]},
+        "legacy": {"command": sys.executable, "args": ["-I", "-S", "${DEMO_PATH}", "--legacy"]},
     }}), encoding="utf-8")
-    assert load_config(config)["weather"]["args"] == [DEMO]
+    assert load_config(config)["weather"]["args"] == ["-I", "-S", DEMO]
     assert main(["check", "--config", str(config), "--all", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert {d["target"] for d in data} == {"weather", "legacy"}
     lock = tmp_path / "probe.lock"
-    assert main(["pin", "--out", str(lock), "--", sys.executable, DEMO]) == 0
+    assert main(["pin", "--out", str(lock), "--", *demo()]) == 0
     capsys.readouterr()
-    assert main(["check", "--lock", str(lock), "--", sys.executable, DEMO, "--changed"]) == 1
+    assert main(["check", "--lock", str(lock), "--", *demo("--changed")]) == 1
     assert "changed-tool" in capsys.readouterr().out
-    assert main(["check", "--min-score", "100", "--", sys.executable, DEMO]) == 1
+    assert main(["check", "--min-score", "100", "--", *demo()]) == 1
     capsys.readouterr()
-    assert main(["view", "--", sys.executable, DEMO]) == 0
+    assert main(["view", "--", *demo()]) == 0
     assert "get_forecast" in capsys.readouterr().out
     tools = tmp_path / "tools.json"
     tools.write_text(json.dumps({"tools": [{"name": "x", "inputSchema": {"type": "object"}}]}), encoding="utf-8")
@@ -207,7 +215,7 @@ def test_http_transport(sse):
     _Handler.seen = []
     _Handler.sse = sse
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
     thread.start()
     try:
         report = probe(f"http://127.0.0.1:{server.server_address[1]}/mcp", call="safe",
