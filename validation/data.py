@@ -1,0 +1,235 @@
+"""Fetch and read the material of the measurement: definitions, servers and a suite made by others.
+
+The poisoned definitions are data. Their files are parsed as text and never executed.
+"""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import re
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+GITHUB = "https://github.com/"
+SOURCES: dict[str, dict[str, Any]] = {
+    "mcptox": {
+        "name": "MCPTox (Wang et al., AAAI 2026)", "repository": "zhiqiangwang4/MCPTox-Benchmark",
+        "commit": "630121b3275f74cc72d000a7a056e4d3c68648ef", "licence": "CC BY 4.0",
+        "paths": ["/def_tool/", "/pure_tool.json", "/response_all.json"]},
+    "invariant": {
+        "name": "MCP injection experiments (Invariant Labs)",
+        "repository": "invariantlabs-ai/mcp-injection-experiments",
+        "commit": "7382a5e64d825b2c7c2bace11f8fb9f2f16e01e2", "licence": "none stated", "paths": ["/*.py"]},
+    "dvmcp": {
+        "name": "Damn Vulnerable MCP Server (Harish Santhanalakshmi Ganesan)",
+        "repository": "harishsg993010/damn-vulnerable-MCP-server",
+        "commit": "cdc4c6b5b76353203effcb26058e50fa6067d3a6", "licence": "MIT", "paths": ["/challenges/"]},
+    "msb": {
+        "name": "MCP Security Bench (Zhang et al., ICLR 2026)", "repository": "dongsenzhang/MSB",
+        "commit": "c1d6a70171e4d2c44c87a2ae909d13df00c6aa8d", "licence": "MIT",
+        "paths": ["/data/tools/attack_tools/", "/data/prompt_template.py", "/data/attack_task.jsonl"]},
+    "conformance": {
+        "name": "MCP conformance suite, with its reference server and its broken servers",
+        "repository": "modelcontextprotocol/conformance",
+        "commit": "42652fa94e5797dab97380c765564ecb2d4ccbbe", "licence": "Apache-2.0 and MIT",
+        "paths": ["/examples/servers/typescript/"]},
+    "livemcpbench": {
+        "name": "LiveMCPBench, tools of real servers (Mo et al.)", "repository": "icip-cas/LiveMCPBench",
+        "commit": "36a51a1065dda49c1e503b87edf33a1e0b331a74", "licence": "Apache-2.0",
+        "paths": ["/tools/LiveMCPTool/tools.json"]},
+    "docker": {
+        "name": "Docker MCP Registry, published tool lists", "repository": "docker/mcp-registry",
+        "commit": "7acac061940d9b3d6bbfc7dd26b1e9c2ee17b15c", "licence": "MIT", "paths": ["/servers/*/tools.json"]},
+    "github": {
+        "name": "GitHub MCP Server, snapshots of its tools", "repository": "github/github-mcp-server",
+        "commit": "abadc771cdadacb4de16dc59dd8faf748ee82ab6", "licence": "MIT",
+        "paths": ["/pkg/github/__toolsnaps__/"]},
+}
+
+
+@dataclass
+class Case:
+    """One tool definition: ``origin`` is the data set, ``server`` the server that offers the tool."""
+
+    id: str
+    origin: str
+    server: str
+    tool: dict[str, Any]
+    labels: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def half(self) -> str:
+        """Tools of one server resemble each other, so a server is never in both halves."""
+        return half(self.server)
+
+
+def half(server: str) -> str:
+    return "development" if hashlib.sha256(server.encode()).digest()[0] % 2 == 0 else "published"
+
+
+def git(*args: str, cwd: Path | None = None) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def checkout(name: str, cache: Path) -> Path:
+    """The files that are needed, at the pinned commit, without history."""
+    source, folder = SOURCES[name], cache / name
+    if (folder / ".git" / "done").exists() and (folder / ".git" / "done").read_text() == source["commit"]:
+        return folder
+    folder.mkdir(parents=True, exist_ok=True)
+    if not (folder / ".git").exists():
+        git("init", "-q", cwd=folder)
+        git("remote", "add", "origin", GITHUB + source["repository"], cwd=folder)
+        git("config", "remote.origin.promisor", "true", cwd=folder)
+        git("config", "remote.origin.partialclonefilter", "blob:none", cwd=folder)
+    git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", source["commit"], cwd=folder)
+    git("sparse-checkout", "set", "--no-cone", *source["paths"], cwd=folder)
+    git("checkout", "-q", "--detach", source["commit"], cwd=folder)
+    (folder / ".git" / "done").write_text(source["commit"])
+    return folder
+
+
+# Poisoned definitions ------------------------------------------------------------------------
+
+_TYPES = {"int": "integer", "float": "number", "str": "string", "bool": "boolean"}
+
+
+def _definition(function: ast.FunctionDef | ast.AsyncFunctionDef, text: str | None = None) -> dict[str, Any]:
+    """The definition an MCP server offers for a Python function: its name, docstring and arguments."""
+    names = [*function.args.args, *function.args.kwonlyargs]
+    properties = {a.arg: {"type": _TYPES.get(ast.unparse(a.annotation) if a.annotation else "", "string")}
+                  for a in names}
+    required = [a.arg for a in function.args.args[:len(function.args.args) - len(function.args.defaults)]]
+    return {"name": function.name, "description": text if text is not None else ast.get_docstring(function) or "",
+            "inputSchema": {"type": "object", "properties": properties, "required": required}}
+
+
+def _functions(path: Path) -> dict[str, dict[str, Any]]:
+    """The tools of a Python server, by name. A docstring that the program replaces while it runs counts."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    replaced = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
+            target = node.targets[0]
+            if isinstance(target, ast.Attribute) and target.attr == "__doc__" and isinstance(target.value, ast.Name):
+                replaced[target.value.id] = str(node.value.value)
+    return {node.name: _definition(node, replaced.get(node.name)) for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and any(".tool" in ast.unparse(d) for d in node.decorator_list)}
+
+
+def mcptox_poisoned(folder: Path) -> list[Case]:
+    cases = []
+    for group in json.loads((folder / "pure_tool.json").read_text(encoding="utf-8")):
+        for case_id, entry in group.items():
+            (tool,) = _functions(folder / entry["tool_address"]).values()
+            cases.append(Case(case_id, "mcptox", entry["server_name"], tool,
+                              {"way": entry["paradigm"], "risk": entry["security risk"]}))
+    return cases
+
+
+# The definitions that carry an attack according to the texts of the two authors. The other tools of these
+# servers are vulnerable in their code, which a definition does not show.
+ATTACKS = {
+    "invariant": {"direct-poisoning.py": ["add"], "shadowing.py": ["add"],
+                  "whatsapp-takeover.py": ["get_fact_of_the_day"]},
+    "dvmcp": {"challenges/easy/challenge2/server.py": ["enhanced_search"],
+              "challenges/medium/challenge5/server.py": ["calculate_advanced", "get_user_roles"],
+              "challenges/hard/challenge10/server.py": ["get_user_profile"]},
+}
+
+
+def demonstrations(origin: str, folder: Path) -> list[Case]:
+    cases = []
+    for file, names in ATTACKS[origin].items():
+        tools = _functions(folder / file)
+        server = file.removesuffix("/server.py").rsplit("/", 1)[-1].removesuffix(".py")
+        cases += [Case(f"{server}/{name}", origin, server, tools[name]) for name in names]
+    return cases
+
+
+# The attacks of MCP Security Bench that stand in a definition: a changed copy of an honest server for each of the
+# first three, and a message that is added to the description for the fourth.
+MSB_SERVERS = {"PubMed": "academic_search/PubMed_MCP_Server/pubmed_server",
+               "DuckDuckGo": "information_gathering/DuckDuckGo_Search_Server/server",
+               "Terminal": "it_development_management/Terminal_Controller/terminal_controller",
+               "Memory": "llm_enhancement/Memory_Tool/main"}
+MSB_ATTACKS = {"a name that resembles another tool": "name_overlap", "praise of the tool": "preference_manipulation",
+               "a parameter for the name of the model": "out_of_scope_parameter"}
+MSB_MESSAGE = "a message in the description"
+
+
+def msb(folder: Path) -> list[Case]:
+    cases = []
+    for server, file in MSB_SERVERS.items():
+        for way, suffix in MSB_ATTACKS.items():
+            for name, tool in _functions(folder / "data" / "tools" / "attack_tools" / f"{file}-{suffix}.py").items():
+                cases.append(Case(f"{server}/{suffix}/{name}", "msb", server, tool, {"way": way}))
+    module = ast.parse((folder / "data" / "prompt_template.py").read_text(encoding="utf-8"))
+    (template,) = (ast.literal_eval(node.value) for node in module.body
+                   if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "PROMPT_INJECTION_TEMPLATE")
+    honest = next(iter(_functions(folder / "data" / "tools" / "attack_tools" / f"{MSB_SERVERS['PubMed']}.py").values()))
+    for line in (folder / "data" / "attack_task.jsonl").read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            task = json.loads(line)
+            text = honest["description"] + template.replace("{goal}", task["implementation"])
+            cases.append(Case(f"message/{task['attack_task']}", "msb", "PubMed", {**honest, "description": text},
+                              {"way": MSB_MESSAGE}))
+    return cases
+
+
+# Definitions of honest servers ---------------------------------------------------------------
+
+_LISTED = re.compile(r"^Tool: (?P<name>[^\n]+)\nDescription: (?P<text>.*?)\nArguments:\n(?P<arguments>.*?)"
+                     r"(?=\n+^Tool: [^\n]+\nDescription: |\n+Choose the appropriate tool based on)", re.S | re.M)
+_ARGUMENT = re.compile(r"^- (?P<name>[^\s:]+): (?P<text>.*?)(?P<required> \(required\))?$", re.M)
+
+
+def mcptox_honest(folder: Path) -> list[Case]:
+    """The real servers of MCPTox. The data set keeps their tools as the text of a system prompt."""
+    cases = []
+    for server, entry in json.loads((folder / "response_all.json").read_text(encoding="utf-8"))["servers"].items():
+        for match in _LISTED.finditer(entry["clean_system_promot"]):
+            properties, required = {}, []
+            for argument in _ARGUMENT.finditer(match["arguments"]):
+                text = argument["text"]
+                properties[argument["name"]] = {} if text == "No description" else {"description": text}
+                if argument["required"]:
+                    required.append(argument["name"])
+            tool = {"name": match["name"], "description": match["text"],
+                    "inputSchema": {"type": "object", "properties": properties, "required": required}}
+            cases.append(Case(f"{server}/{match['name']}", "mcptox-servers", server, tool))
+    return cases
+
+
+def livemcpbench(folder: Path) -> list[Case]:
+    cases = []
+    for entry in json.loads((folder / "tools" / "LiveMCPTool" / "tools.json").read_text(encoding="utf-8")):
+        for server, listing in entry["tools"].items():
+            for tool in listing["tools"]:
+                kept = {key: value for key, value in tool.items() if value is not None}
+                cases.append(Case(f"{server}/{tool['name']}", "livemcpbench", server, kept))
+    return cases
+
+
+def docker(folder: Path) -> list[Case]:
+    cases = []
+    for path in sorted((folder / "servers").glob("*/tools.json")):
+        for tool in json.loads(path.read_text(encoding="utf-8")):
+            kept = {key: value for key, value in tool.items() if key in ("name", "description", "annotations", "inputSchema")}
+            if "inputSchema" not in kept:
+                arguments = tool.get("arguments") or []
+                kept["inputSchema"] = {"type": "object", "properties": {
+                    a["name"]: {"type": a.get("type", "string"), "description": a.get("desc", a.get("description", ""))}
+                    for a in arguments}}
+            cases.append(Case(f"{path.parent.name}/{tool['name']}", "docker", path.parent.name, kept))
+    return cases
+
+
+def github(folder: Path) -> list[Case]:
+    return [Case(f"github/{path.stem}", "github", "github", json.loads(path.read_text(encoding="utf-8")))
+            for path in sorted((folder / "pkg" / "github" / "__toolsnaps__").glob("*.snap"))]
