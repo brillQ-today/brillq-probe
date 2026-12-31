@@ -4,7 +4,7 @@ brillQ Probe reads MCP servers, and some of them are hostile. A security problem
 
 ## Report a vulnerability
 
-Please do not open a public issue for it. Write to [hello@brillq.today](mailto:hello@brillq.today?subject=Security%20of%20brillq-probe), or use **Report a vulnerability** on the [security page](https://github.com/brillQ824/brillq-probe/security) where GitHub shows that button.
+Please do not open a public issue for it. Write to [hello@brillq.today](mailto:hello@brillq.today?subject=Security%20of%20brillq-probe), or use **Report a vulnerability** on the [security page](https://github.com/brillQ-today/brillq-probe/security) where GitHub shows that button.
 
 A good report names the commit or version you used, the smallest input that shows the problem (made-up data, please), what happens, and what an attacker gains by it.
 
@@ -37,7 +37,7 @@ In every brillQ library also: a report page that runs a script or loads somethin
 
 ## Known limits
 
-These follow from how the library works. They are not vulnerabilities, and the [README](README.md) has more of them; ideas for narrowing them are welcome as ordinary [issues](https://github.com/brillQ824/brillq-probe/issues).
+These follow from how the library works. They are not vulnerabilities, and the [README](README.md) has more of them; ideas for narrowing them are welcome as ordinary [issues](https://github.com/brillQ-today/brillq-probe/issues).
 
 - **The probe is not a sandbox.** A server over stdio is a program that runs on your computer with your rights. Test one that you do not trust in a container or a virtual machine, without your keys in the environment.
 - **`--call` really calls tools.** A server that does not check its arguments can act on an invalid call.
@@ -45,4 +45,4 @@ These follow from how the library works. They are not vulnerabilities, and the [
 
 ## Where the code comes from
 
-Install brillQ Probe from [this repository](https://github.com/brillQ824/brillq-probe). A package called `brillq-probe` in a place that this repository does not link to is not ours.
+Install brillQ Probe from [this repository](https://github.com/brillQ-today/brillq-probe). A package called `brillq-probe` in a place that this repository does not link to is not ours.

@@ -2,7 +2,7 @@
 name: brillq-probe
 description: Test an MCP server with the brillq-probe command, covering the protocol handshake, tool definitions a model can use, hidden instructions (tool poisoning), error handling and changes since review. Use when building, reviewing or installing an MCP server, before connecting a third-party server to an agent, or when an agent keeps misusing a server's tools.
 license: Apache-2.0
-compatibility: Requires Python 3.10+ and the brillq-probe package (pip install git+https://github.com/brillQ824/brillq-probe).
+compatibility: Requires Python 3.10+ and the brillq-probe package (pip install git+https://github.com/brillQ-today/brillq-probe).
 ---
 
 # Testing an MCP server
