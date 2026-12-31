@@ -45,4 +45,4 @@ These follow from how the library works. They are not vulnerabilities, and the [
 
 ## Where the code comes from
 
-Install brillQ Probe from [this repository](https://github.com/brillQ-today/brillq-probe). A package called `brillq-probe` in a place that this repository does not link to is not ours.
+Install brillQ Probe from [this repository](https://github.com/brillQ-today/brillq-probe). Releases on PyPI are built here, by the [release workflow](.github/workflows/release.yml), and PyPI names this repository as the publisher of each file. A package called `brillq-probe` that does not show this, or that lies in another place, is not ours.
