@@ -128,6 +128,23 @@ def test_a_server_that_dies_is_reported_with_its_exit_code_and_stderr():
     transport.close()
 
 
+def test_the_last_words_of_a_server_that_is_gone_are_read_before_the_error(monkeypatch):
+    read = StdioTransport._read_stderr
+
+    def late(transport):  # a busy computer lets the thread wait
+        transport.process.wait()
+        time.sleep(0.1)
+        read(transport)
+
+    monkeypatch.setattr(StdioTransport, "_read_stderr", late)
+    transport = StdioTransport([sys.executable, "-I", "-S", "-c", "import sys; sys.exit('no config')"])
+    transport.process.wait(timeout=10)
+    with pytest.raises(ProtocolError, match=r"has exited \(code 1\)"):
+        transport.request(request(), 1)
+    assert transport.stderr_tail == ["no config"]
+    transport.close()
+
+
 @posix_only
 def test_a_server_that_closes_a_stream_but_lives_on():
     for stream, message in (("1", "closed its output but is still running"), ("0", "cannot write to the server")):

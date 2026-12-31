@@ -198,6 +198,7 @@ class StdioTransport(Transport):
 
     def _send(self, message: dict[str, Any]) -> None:
         if self.process.poll() is not None:
+            self._threads[1].join(timeout=0.5)  # the last lines of stderr, which say why
             raise ProtocolError(f"the server process has exited (code {self.process.poll()})", closed=True)
         try:
             data = json.dumps(message, ensure_ascii=False).encode("utf-8")
