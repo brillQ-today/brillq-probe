@@ -1,0 +1,4398 @@
+{
+ "registry": "npm",
+ "package": "@enderfga/claw-orchestrator",
+ "version": "8.16.3",
+ "downloads": "18014",
+ "licence": "MIT",
+ "source": "https://github.com/enderfga/claw-orchestrator",
+ "started": [
+  "clawo-mcp"
+ ],
+ "tools": [
+  {
+   "name": "session_start",
+   "description": "Start a persistent coding session on any engine (`engine`; without it, the configured default, Claude Code out of the box). engine_capabilities says what each engine can do.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name (auto-generated if omitted)"
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory"
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom",
+       "acp",
+       "a2a"
+      ],
+      "description": "Engine (default: the configured default, `clawo config set defaults.engine <engine>`; claude out of the box): claude (Claude Code), codex (`codex exec` per send; no /goal), codex-app (`codex app-server`, with /goal), agy (Google Antigravity), grok (xAI Grok Build), cursor (Cursor Agent; the model ids Cursor lists, `auto` by default), opencode (model as `provider/model`), acp (any Agent Client Protocol agent; set acpAgent), a2a (a remote A2A agent; set a2aAgent), custom (any CLI; set customEngine). gemini is legacy: use agy. engine_capabilities lists what each engine supports."
+     },
+     "model": {
+      "type": "string",
+      "description": "Model to use (opus, sonnet, haiku, gpt-5.5, agy-pro, etc.)"
+     },
+     "claudeAccount": {
+      "type": "string",
+      "description": "Claude engine only. The Claude account to run under, by name from the server's claude-accounts.json, or 'auto' for the first available one in its rotation. A session on an account in the rotation moves to the next account when it reaches its usage limit and continues the same conversation. Omit for the file's default, else the CLI's own login."
+     },
+     "permissionMode": {
+      "type": "string",
+      "enum": [
+       "acceptEdits",
+       "bypassPermissions",
+       "default",
+       "manual",
+       "dontAsk",
+       "plan",
+       "auto"
+      ]
+     },
+     "effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "ultra",
+       "auto"
+      ]
+     },
+     "allowedTools": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+       "type": "string"
+      },
+      "description": "Tools to auto-approve"
+     },
+     "disallowedTools": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+       "type": "string"
+      },
+      "description": "Tools to deny"
+     },
+     "tools": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Claude engine only. The built-in tool set (`--tools`): names such as [\"Bash\", \"Edit\", \"Read\"], \"\" for none, or \"default\"."
+     },
+     "addDir": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Directories the session may use besides cwd (`--add-dir`): Claude Code, Codex, Antigravity, Cursor, and Grok on a new conversation; codex-app adds them as writable roots of a workspace-write session. A resumed Codex thread keeps the directories its first turn opened."
+     },
+     "instructionDirs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Claude Code only (`--instruction-dirs`): directories whose instruction files (CLAUDE.md, rules) the session loads, as it loads the project's; each is also added as a directory the session may use (`--add-dir`). Absolute paths, or paths relative to cwd."
+     },
+     "maxTurns": {
+      "type": "number",
+      "description": "Max agent loop turns"
+     },
+     "maxBudgetUsd": {
+      "type": "number",
+      "description": "Max API spend (USD)"
+     },
+     "autoCompactPercent": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 99,
+      "description": "Compact the conversation before a send once context use reaches this percentage. Off by default; for long-lived sessions, where cost grows with context size"
+     },
+     "turnCommand": {
+      "type": "string",
+      "description": "An engine command every message of the session goes through, e.g. \"/boost\" or \"/teamwork\" on agy, \"/best-of-n\" on Cursor. A message that is itself a command (starts with \"/\") is sent as it is. Refused at start on an engine whose sessions take no commands (session_command lists what an engine has)."
+     },
+     "executor": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Orchestrate the session: its own model talks with you and plans, and an executor — a session of its own, on any engine, named <name>-executor — does the work, e.g. \"codex:gpt-5.5\" or {\"engine\":\"codex\",\"model\":\"gpt-5.5\",\"effort\":\"high\"}. The planner hands it tasks, checks what it did, and answers you. The planner reads but does not change the workspace — read-only, permissionMode dontAsk on Claude Code, plan on an ACP agent — unless sandboxMode or permissionMode says otherwise. Refused with jsonSchema or worktree. Object fields: engine, model, effort, permissionMode, sandboxMode, turnCommand, acpAgent, a2aAgent, customEngine, maxRounds (executor rounds per message, default 3), fallbackEngines (the executor's own, as on a session).",
+      "properties": {
+       "engine": {
+        "type": "string",
+        "enum": [
+         "claude",
+         "codex",
+         "codex-app",
+         "gemini",
+         "agy",
+         "cursor",
+         "grok",
+         "opencode",
+         "custom",
+         "acp",
+         "a2a"
+        ]
+       },
+       "model": {
+        "type": "string"
+       },
+       "effort": {
+        "type": "string",
+        "enum": [
+         "low",
+         "medium",
+         "high",
+         "xhigh",
+         "max",
+         "ultra",
+         "auto"
+        ]
+       },
+       "permissionMode": {
+        "type": "string"
+       },
+       "sandboxMode": {
+        "type": "string",
+        "enum": [
+         "read-only",
+         "workspace-write",
+         "danger-full-access"
+        ]
+       },
+       "turnCommand": {
+        "type": "string"
+       },
+       "acpAgent": {
+        "type": "string"
+       },
+       "a2aAgent": {
+        "type": "string"
+       },
+       "customEngine": {
+        "type": "string"
+       },
+       "maxRounds": {
+        "type": "number"
+       },
+       "fallbackEngines": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "messaging": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "The standing forum: a plain session is on it by default, so other agents — sessions of any clawo process, interactive Claude Code, Codex, Antigravity and Grok agents in terminals, remote agents — can send it messages and it can answer (a <new-forum-post> block in its reply). Its messages are handed to it mid-turn where its engine takes it, as a turn of its own when it is idle, or with its next turn. false: not on it. {\"tools\":true}: its agent also gets msg_send, msg_inbox and msg_who as an MCP server, to write to anyone first (engines that take MCP servers).",
+      "properties": {
+       "tools": {
+        "type": "boolean"
+       }
+      }
+     },
+     "delegation": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "Let the session's agent hand work to other agents mid-turn: a task on another engine, an engine command (/boost), or a mode. It uses the channels its engine has (engine_capabilities delegationChannels: MCP tools, `clawo delegate` in its shell, or reply blocks clawo runs between turns). Each child is a session of its own (<name>-d<n>, or a name the agent gives it) in the same directory, with this session's permissions (read-only stays read-only) and fallback engines; it stops with this session, and this session's maxBudgetUsd covers what children and their runs spend, as they spend it. A job that ends while nobody waits for it wakes the idle session. true, or {engines (allowed; \"engine\" allows any of its models; default all), maxDepth (default 2, at most 5), maxChildren (children and running runs at once; default 4, at most 16), modes (allowed; default all; a command counts as the mode it runs), notify (wake on a job's end; default true), contract (checked on each mode job)}. Not with worktree, nor with jsonSchema on an engine that delegates by reply blocks.",
+      "properties": {
+       "engines": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "maxDepth": {
+        "type": "number"
+       },
+       "maxChildren": {
+        "type": "number"
+       },
+       "modes": {
+        "type": [
+         "boolean",
+         "array"
+        ],
+        "items": {
+         "type": "string"
+        }
+       },
+       "notify": {
+        "type": "boolean"
+       },
+       "contract": {
+        "type": "object"
+       }
+      }
+     },
+     "swarm": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "Make the session the coordinator of a swarm: it adds workers on any engines, which work on one task and talk on one board; clawo hands each the posts that name it and starts its turns, so engines with no swarm of their own take part. The coordinator acts by writing blocks in its replies — <swarm-add name engine workspace>brief</swarm-add>, <swarm-post to>, <swarm-land name/> (merge a worker's branch), <swarm-kill name/>, <swarm-done>summary</swarm-done> — and workers post with <swarm-post>. An author works in a git worktree of its own. true, or {\"engines\":[\"codex\",\"agy\"],\"maxWorkers\":4,\"maxTurns\":200,\"turnTimeoutMs\":1800000,\"unattended\":false}. The session's maxBudgetUsd covers every worker. coding_session_status shows the swarm. Not with delegation, executor, worktree or jsonSchema.",
+      "properties": {
+       "engines": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "maxWorkers": {
+        "type": "number"
+       },
+       "maxTurns": {
+        "type": "number"
+       },
+       "turnTimeoutMs": {
+        "type": "number"
+       },
+       "unattended": {
+        "type": "boolean"
+       }
+      }
+     },
+     "fallbackEngines": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Engines to move to, in order, when a turn hits a usage or rate limit (on Claude Code, after its other accounts): \"engine\", \"engine:model\", \"acp:<preset>\", \"custom:<preset>\" or \"a2a:<preset|url>\", e.g. [\"codex\", \"agy:gemini-4-neon\"]. The session keeps its name, directory and conversation and the message is sent again, at most once per engine; when every engine is spent the send fails with the last limit. An engine that could never take the session (its mcpServers, its delegation, or, when it denies tools, any engine but claude and grok, the only ones that keep tool lists) fails the start, or is left out when it came from the defaults file. A move to claude or grok keeps allowedTools and disallowedTools. Not with worktree. coding_session_status and the send result list the moves (failovers)."
+     },
+     "orchestratorRoles": {
+      "type": "object",
+      "description": "Antigravity only: the Planner and Executor of agy's Orchestrator model, e.g. {\"planner\":\"gemini-4-neon-high\",\"executor\":\"claude-sonnet-5-5-high\"} (ids from `agy models`, or their labels). The session runs on gemini-pro-orchestrator unless its model is another orchestrator. agy takes only some models as executor and runs its default in place of any other; coding_session_status says what ran.",
+      "properties": {
+       "planner": {
+        "type": "string"
+       },
+       "executor": {
+        "type": "string"
+       }
+      }
+     },
+     "systemPrompt": {
+      "type": "string",
+      "description": "Replace system prompt"
+     },
+     "appendSystemPrompt": {
+      "type": "string",
+      "description": "Append to the system prompt. Claude Code and Grok take it natively; Codex, Antigravity and OpenCode have no such flag and receive it at the top of the first message of a conversation"
+     },
+     "agents": {
+      "type": "object",
+      "description": "Custom subagents, by name: {\"reviewer\": {\"description\": \"…\", \"prompt\": \"…\"}}. Claude Code, Grok and Cursor take them; any other engine refuses the session rather than run without them."
+     },
+     "agent": {
+      "type": "string",
+      "description": "Default agent to use"
+     },
+     "bare": {
+      "type": "boolean",
+      "description": "Minimal mode: skip hooks, LSP, auto-memory, CLAUDE.md"
+     },
+     "worktree": {
+      "type": [
+       "string",
+       "boolean"
+      ],
+      "description": "Run in git worktree"
+     },
+     "fallbackModel": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Auto fallback when primary overloaded. String or array (tried in order)."
+     },
+     "jsonSchema": {
+      "type": "string",
+      "description": "JSON Schema for structured output"
+     },
+     "mcpConfig": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "MCP server config file(s)"
+     },
+     "mcpServers": {
+      "type": "object",
+      "description": "MCP servers for this session, by name, given to the engine for this session only, beside the user's own MCP configuration and never written into it. A stdio server: {\"probe\": {\"command\": \"node\", \"args\": [\"server.js\"], \"env\": {\"K\": \"v\"}}}; a remote one: {\"docs\": {\"url\": \"https://host/mcp\", \"headers\": {\"Authorization\": \"Bearer …\"}, \"transport\": \"http\" | \"sse\"}}. Their tools are approved for the session; read-only, Claude Code and Codex run only the tools a server marks read-only, Cursor and OpenCode 2 none. Claude Code, Codex, codex-app, Cursor, OpenCode and ACP agents take them (Codex and OpenCode have no SSE; an ACP agent takes what its mcpCapabilities list); agy, grok and custom engines refuse the session — engine \"acp\" with the agy-acp or grok preset takes them.",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "command": {
+         "type": "string"
+        },
+        "args": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "env": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        },
+        "url": {
+         "type": "string"
+        },
+        "headers": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        },
+        "transport": {
+         "type": "string",
+         "enum": [
+          "http",
+          "sse"
+         ]
+        }
+       }
+      }
+     },
+     "settings": {
+      "type": "string",
+      "description": "Settings.json path or inline JSON"
+     },
+     "pluginUrl": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Claude engine only. Plugin .zip URL(s) fetched for this session only (`--plugin-url`)."
+     },
+     "ultracode": {
+      "type": "boolean",
+      "description": "Claude engine only. Enable \"ultracode\" / dynamic workflows: Claude plans a JS orchestration script per substantive task and fans out to subagents. Injected as the ultracode:true settings key (not a --effort value). A workflow runs in the background: session_send returns the launch reply, and the completion arrives later in a turn that no send returns — unless awaitBackground is on."
+     },
+     "mode": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Run every message of the session as a mode: a verb (boost, teamwork, swarm, workflow, best-of-n, deep-research, review, goal), \"verb@route\", or the options object, as session_send mode takes them. A message that is itself a command, a plan and a command per send run as they are. Refused with executor, swarm or jsonSchema. Never taken from the defaults file.",
+      "properties": {
+       "verb": {
+        "type": "string"
+       },
+       "route": {
+        "type": "string"
+       },
+       "engines": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "n": {
+        "type": "number"
+       },
+       "rounds": {
+        "type": "number"
+       },
+       "judges": {
+        "type": "number"
+       },
+       "level": {
+        "type": "string"
+       },
+       "worktree": {
+        "type": "boolean"
+       },
+       "timeoutMinutes": {
+        "type": "number"
+       }
+      }
+     },
+     "awaitBackground": {
+      "type": "boolean",
+      "description": "A send whose turn leaves background work running (a Claude workflow or background sub-agent, a grok /deep-research or /workflow run on acp:grok) returns once that work has reported, with the launch reply and the text of the turns that report it. The wait counts toward the send's timeout; at the timeout the send returns what there is and names the directory the rest goes to. Default false. Either way, background work keeps the session busy and its workspace held."
+     },
+     "turnNote": {
+      "type": "boolean",
+      "description": "End each turn's message with a short note of the clock, when the turn's time limit ends and, under a spend cap, the spend left. Default true; false on the custom and a2a engines."
+     },
+     "fastMode": {
+      "type": "boolean",
+      "description": "Claude engine only. Opt the session into fast mode (the fastMode settings key), which a headless process is otherwise refused. The account and model must allow it."
+     },
+     "advisor": {
+      "type": "string",
+      "description": "Claude engine only. The advisor model the session consults at key moments (`--advisor`, e.g. \"opus\"), for this session only. It must be at least as capable as the main model, or the CLI does not use it."
+     },
+     "outputStyle": {
+      "type": "string",
+      "description": "Claude engine only. The output style (e.g. \"Concise\", \"Explanatory\"), set for this session only through --settings rather than written into the project."
+     },
+     "sandboxMode": {
+      "type": "string",
+      "enum": [
+       "read-only",
+       "workspace-write",
+       "danger-full-access"
+      ],
+      "description": "Sandbox policy. Codex supports all values (default workspace-write). read-only is enforced on claude, agy, grok, cursor and opencode through their own plan/read-only modes (Cursor: Ask mode behind a permission config that denies writes and shell commands); a custom engine must map it via permissionModes.plan or the session refuses to start. workspace-write is an OS sandbox for commands on codex, grok, cursor and claude (on claude, the CLI sandbox of its own). The acp engine refuses read-only, because the agent runs its own tools; its permission answers follow permissionMode."
+     },
+     "workspaceLock": {
+      "type": "string",
+      "enum": [
+       "serialize",
+       "off"
+      ],
+      "description": "serialize (default): writing sessions in one workspace (a git work tree, or a directory outside git) take turns, first come first served across every clawo process, so two agents never edit the same files at once; a read-only session (sandboxMode read-only, or permissionMode plan on an engine with a plan mode) or one in a worktree of its own never waits. off: this session neither waits nor holds the workspace."
+     },
+     "workspaceLockTimeoutMs": {
+      "type": "number",
+      "minimum": 1,
+      "description": "How long a writing turn waits for its workspace before the send fails with who holds it (default 3600000, one hour)."
+     },
+     "launcher": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Argv prefix every engine process of this session runs under, e.g. a sandbox wrapper: [\"/opt/sandbox.sh\", \"task\"]. Any engine. It runs with your authority, like a contract command check."
+     },
+     "codexProfile": {
+      "type": "string",
+      "description": "Codex engine only. Named config profile from ~/.codex/config.toml, passed as `codex exec --profile`. Reasoning effort is mapped from the engine-agnostic `effort` param to `-c model_reasoning_effort` automatically."
+     },
+     "ignoreUserConfig": {
+      "type": "boolean",
+      "description": "Codex engine only. Run without loading $CODEX_HOME/config.toml (`codex exec --ignore-user-config`), so the session is decided by what the caller passed rather than by the machine's own Codex config. Auth still resolves from CODEX_HOME."
+     },
+     "restricted": {
+      "type": "boolean",
+      "description": "Claude engine only. Restricted mode (`--restricted`): removes the tools that run commands or code (Bash, PowerShell, the REPL) and WebFetch unless `tools` names them, and ignores user, project and local settings files, including CLAUDE.md and hooks. Separate from sandboxMode read-only, which maps to plan mode."
+     },
+     "sessionName": {
+      "type": "string",
+      "description": "The engine's own name for the conversation: Claude Code `-n` (resumable as `--resume <name>`), OpenCode `--title`, the codex-app thread's name. Defaults to the session name on OpenCode."
+     },
+     "strictMcpConfig": {
+      "type": "boolean",
+      "description": "Claude engine only (`--strict-mcp-config`): use only the MCP servers in mcpConfig and mcpServers, not the user's and project's; with neither, none."
+     },
+     "settingSources": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "user",
+        "project",
+        "local"
+       ]
+      },
+      "description": "Claude engine only (`--setting-sources`): the settings files to load. Leaving out `user` drops the user's model, permission mode, plugins, MCP servers and env; `settings` still applies. Empty loads none."
+     },
+     "pluginDir": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Claude Code and Cursor (`--plugin-dir`): local plugin directories (Claude Code also takes .zip files) for this session only, in the format of the engine they are for."
+     },
+     "autoCompactWindow": {
+      "type": [
+       "string",
+       "number"
+      ],
+      "description": "The engine's own auto-compaction window, `auto` or a token count of at least 100000: claude `--autocompact`, agy `AGY_CLI_AUTO_COMPACT_OVERRIDE`. Applies within a turn, unlike autoCompactPercent."
+     },
+     "appendSubagentSystemPrompt": {
+      "type": "string",
+      "description": "Claude engine only (`--append-subagent-system-prompt`): standing instructions for the subagents the session starts."
+     },
+     "disableSlashCommands": {
+      "type": "boolean",
+      "description": "claude, agy and grok (`--disable-slash-commands`, grok `--verbatim`): send messages as text without expanding skills or slash commands. On claude it also removes /compact, so autoCompactPercent cannot compact."
+     },
+     "trustProject": {
+      "type": "boolean",
+      "description": "grok engine only (`--trust`): trust the working directory, loading its AGENTS.md, skills, MCP servers and hooks, which headless grok otherwise skips. Hooks run commands; the caller's decision."
+     },
+     "codexConfig": {
+      "type": "object",
+      "additionalProperties": {
+       "type": [
+        "string",
+        "number",
+        "boolean"
+       ]
+      },
+      "description": "codex and codex-app: config overrides, each as `-c key=value` (TOML values; strings are quoted). sandbox_mode, approval_policy, approvals_reviewer and model_reasoning_effort are refused (the wrapper sets them). Overrides such as notify or mcp_servers can run commands."
+     },
+     "codexFeatures": {
+      "type": "object",
+      "properties": {
+       "enable": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "disable": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "codex and codex-app: features to turn on or off (`--enable` / `--disable`)."
+     },
+     "ignoreRules": {
+      "type": "boolean",
+      "description": "codex only: do not load execpolicy .rules files (`--ignore-rules`). codex-app refuses it (the app-server has no such flag)."
+     },
+     "enableAgentTeams": {
+      "type": "boolean",
+      "description": "Enable experimental agent teams"
+     },
+     "enableAutoMode": {
+      "type": "boolean",
+      "description": "Enable auto permission mode"
+     },
+     "crossSessionInbound": {
+      "type": "string",
+      "enum": [
+       "accept",
+       "hold",
+       "refuse"
+      ],
+      "description": "Policy for peer messages from other Claude Code sessions (Claude engine). Without it the CLI holds messages whose sender and receiver run different permission modes, which is the usual case between an orchestrated session and a human terminal."
+     },
+     "includeHookEvents": {
+      "type": "boolean",
+      "description": "Stream hook lifecycle events (PreToolUse/PostToolUse)"
+     },
+     "forwardSubagentText": {
+      "type": "boolean",
+      "description": "Forward subagent text and thinking into the output stream (Claude engine)"
+     },
+     "chrome": {
+      "type": "boolean",
+      "description": "Let the session use the user's Chrome through the Claude in Chrome extension, with its sign-ins (Claude engine; off by default)"
+     },
+     "permissionPromptTool": {
+      "type": "string",
+      "description": "Delegate permission prompts to this MCP tool (non-interactive)"
+     },
+     "fromPr": {
+      "type": "string",
+      "description": "Resume session linked to a GitHub PR number or URL"
+     },
+     "channels": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "MCP channel subscriptions (research preview)"
+     },
+     "forkSubagent": {
+      "type": "boolean",
+      "description": "Fork subagent for non-interactive sessions (sets CLAUDE_CODE_FORK_SUBAGENT=1)"
+     },
+     "enableToolSearch": {
+      "type": "boolean",
+      "description": "Enable Vertex AI tool search (sets ENABLE_TOOL_SEARCH=1)"
+     },
+     "customEngine": {
+      "description": "Custom engine (required when engine is \"custom\"): the id of a bundled preset (`clawo engines`), or, from a local caller only, an inline config.",
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "Preset id, e.g. \"zcode\""
+       },
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "bin": {
+          "type": "string"
+         },
+         "args": {
+          "type": "object"
+         },
+         "sanitizePatterns": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+           "type": "string"
+          }
+         },
+         "commands": {
+          "type": "array",
+          "maxItems": 200
+         }
+        },
+        "required": [
+         "name",
+         "bin",
+         "args"
+        ],
+        "description": "Inline custom-engine config, required when the corresponding engine is \"custom\" (local callers only): name, bin, args (CLI flag mappings), and optional binEnv, persistent, permissionModes, effortValues, pricing, contextWindow, env, sanitizePatterns, commandStyle, commands; the fields are in skills/references/multi-engine.md, \"CustomEngineConfig\"."
+       }
+      ]
+     },
+     "acpAgent": {
+      "description": "The ACP agent (required when engine is \"acp\"): the id of a bundled preset (`clawo engines`), or, from a local caller only, an inline config.",
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "Preset id, e.g. \"kimi-code\""
+       },
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "command": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "command"
+        ],
+        "description": "Inline ACP config (local callers only): name, command (serves ACP on stdio), and optional commandEnv (env var that overrides command), args and env; configs/engines/README.md, \"ACP agents\"."
+       }
+      ]
+     },
+     "acpMode": {
+      "type": "string",
+      "description": "ACP engine only: the session mode to start in, by the id or name the agent lists (agy-acp: default, accept-edits, auto, plan; cursor: agent, plan, ask). session_command run mode lists and switches modes later."
+     },
+     "a2aAgent": {
+      "description": "The remote A2A agent (required when engine is \"a2a\"): the id of a bundled preset (`clawo engines`), the agent's URL (its token, if it takes one, from CLAWO_A2A_TOKEN_<HOST>_<PORT> on the orchestrator host), or, from a local caller only, an inline config.",
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "Preset id, or the agent URL, e.g. \"https://agent.example.com\""
+       },
+       {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "url"
+        ],
+        "description": "Inline A2A config (local callers only): url (the agent's base or card URL), and optional name, tokenEnv (env var holding the token), skill and session (both need clawo's session extension); configs/engines/README.md, \"A2A agents\"."
+       }
+      ]
+     },
+     "resumeSessionId": {
+      "type": "string",
+      "description": "Resume an earlier conversation by the engine's own id instead of starting fresh: a Claude Code session id (`--resume`), a Codex or codex-app thread id, an Antigravity conversation id, a Cursor chat id, a Grok or OpenCode session id, an ACP agent's session id, an A2A agent's context id, or a custom engine's id when its config maps a resume flag."
+     }
+    }
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session_send",
+   "description": "Send a message to a persistent coding session and get the response",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "message": {
+      "type": "string",
+      "description": "Message to send"
+     },
+     "effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "ultra"
+      ],
+      "description": "Effort for this message only. claude, codex, codex-app, agy, grok, cursor and opencode take it for this turn; an acp agent sets its nearest thought level (not sent to one with none); a persistent custom engine gets `ultrathink` in front for high and max; an a2a agent gets it in clawo's session extension and refuses the message without one. Other engines ignore it."
+     },
+     "plan": {
+      "type": "boolean",
+      "description": "Ask for a plan only, this turn. An engine with a plan mode runs the turn in it and returns to the session mode; on the rest (codex, custom engines, an acp agent without one, an a2a agent without clawo's session extension) a plan-only instruction goes in front of the message, the permission mode unchanged (on codex and custom engines, start read-only with sandboxMode to enforce it; on an acp agent, permissionMode plan rejects the permission requests it sends). engine_capabilities says which."
+     },
+     "images": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Images to attach to this message: absolute paths of PNG, JPEG, GIF or WebP files of at most 20 MB, under the session directory, an addDir entry, or the temp directory. Taken by claude, codex, codex-app, grok, opencode, cursor, an a2a agent whose card takes them, and an acp agent that takes image prompts (agy via agy-acp); another engine refuses the message."
+     },
+     "model": {
+      "type": "string",
+      "description": "The model for this message only; the session's own model is unchanged. Refused before the turn on an engine that cannot take a model per send (use session_switch_model there)."
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms (default 1800000; a command that starts long work, such as agy's /boost, and a mode default to their own)"
+     },
+     "mode": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Run this message as a mode: boost, teamwork, swarm, workflow (ultracode), best-of-n, deep-research, review or goal. \"verb@route\" picks the route (\"boost@agy\", \"review@clawo\"), or give the options {verb, route, engines, n, rounds, judges, level, judge, contract, worktree, timeoutMinutes}. route auto (default) takes the session's own engine where it has the mode natively and verified, else the defaults file's modes.<verb>.route, else a child session on an engine that has it (boost and teamwork on agy, workflow on Claude Code, deep-research on grok's ACP route — not for a session under a spend cap, which would see that run's spend only at its end), else clawo's own version on the workflow kernel, whose agents run on engines (any engines; given, clawo's route is taken). native, clawo, \"<engine>[:<model>]\" or \"acp:<preset>\" force one. The result carries mode: the route taken and why, the agents and their spend, a contract's verdict, the branch of a worktree run; output is its text (the whole text in mode.textPath past 20,000 characters). Default timeout per verb (boost 60 min, teamwork 240, review 30, …). Refused with plan or command, on a session with executor, swarm or jsonSchema.",
+      "properties": {
+       "verb": {
+        "type": "string"
+       },
+       "route": {
+        "type": "string"
+       },
+       "engines": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "n": {
+        "type": "number"
+       },
+       "rounds": {
+        "type": "number"
+       },
+       "judges": {
+        "type": "number"
+       },
+       "level": {
+        "type": "string"
+       },
+       "worktree": {
+        "type": "boolean"
+       },
+       "timeoutMinutes": {
+        "type": "number"
+       }
+      }
+     },
+     "command": {
+      "type": "string",
+      "description": "An engine command for this message only (\"/boost\", \"/teamwork\", \"/best-of-n\", \"review\" on Codex): the message goes through it as through a turnCommand, or, where commands are calls of the engine's own (Codex, OpenCode), is its arguments. Checked against the session's command list before anything runs; one that needs a person or answers without a turn is refused. The messages waiting for the session wait for the next turn."
+     },
+     "awaitBackground": {
+      "type": "boolean",
+      "description": "Return once the background work this message's turn leaves running (a Claude workflow, a grok /deep-research run on acp:grok) has reported back, with the full text of the turns that report it, instead of with the launch reply. Default: the session's awaitBackground."
+     },
+     "stream": {
+      "type": "boolean",
+      "description": "Also return the text chunks, in the order they arrived, as result.chunks[] (default false). The turn reaches the caller as it runs regardless of this flag: as MCP progress notifications when the call carries a progressToken, as partial results on a host that takes them."
+     }
+    },
+    "required": [
+     "name",
+     "message"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session_handoff",
+   "description": "Continue a session's conversation on another engine (or another model). Starts a new session on the target engine in the same working directory and carries the conversation into it as text, so the new agent picks up where the old one left off. The source session keeps running untouched — stop it yourself if you are done with it. Pass `message` to send the next instruction immediately; otherwise the history travels with whatever you send next via session_send.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The session to hand off from"
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom",
+       "acp",
+       "a2a"
+      ],
+      "description": "Engine for the new session. May be the same engine with a different model."
+     },
+     "model": {
+      "type": "string",
+      "description": "Model for the new session (default: the engine default)"
+     },
+     "newName": {
+      "type": "string",
+      "description": "Name for the new session (default: `<name>-<engine>`)"
+     },
+     "message": {
+      "type": "string",
+      "description": "Send this as the first message now and return the reply (default: wait for session_send)"
+     },
+     "maxChars": {
+      "type": "number",
+      "description": "Upper bound on the carried history, in characters (default 240000, minimum 4000). When the conversation is longer, the opening request and the newest turns are kept and the turns between them are left out."
+     },
+     "customEngine": {
+      "description": "Custom engine (required when engine is \"custom\"): the id of a bundled preset (`clawo engines`), or, from a local caller only, an inline config.",
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "Preset id, e.g. \"zcode\""
+       },
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "bin": {
+          "type": "string"
+         },
+         "args": {
+          "type": "object"
+         },
+         "sanitizePatterns": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+           "type": "string"
+          }
+         },
+         "commands": {
+          "type": "array",
+          "maxItems": 200
+         }
+        },
+        "required": [
+         "name",
+         "bin",
+         "args"
+        ],
+        "description": "Inline custom-engine config, required when the corresponding engine is \"custom\" (local callers only): name, bin, args (CLI flag mappings), and optional binEnv, persistent, permissionModes, effortValues, pricing, contextWindow, env, sanitizePatterns, commandStyle, commands; the fields are in skills/references/multi-engine.md, \"CustomEngineConfig\"."
+       }
+      ]
+     },
+     "acpAgent": {
+      "description": "The ACP agent (required when engine is \"acp\"): the id of a bundled preset (`clawo engines`), or, from a local caller only, an inline config.",
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "Preset id, e.g. \"kimi-code\""
+       },
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "command": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "command"
+        ],
+        "description": "Inline ACP config (local callers only): name, command (serves ACP on stdio), and optional commandEnv (env var that overrides command), args and env; configs/engines/README.md, \"ACP agents\"."
+       }
+      ]
+     },
+     "a2aAgent": {
+      "description": "The remote A2A agent (required when engine is \"a2a\"): the id of a bundled preset (`clawo engines`), the agent's URL (its token, if it takes one, from CLAWO_A2A_TOKEN_<HOST>_<PORT> on the orchestrator host), or, from a local caller only, an inline config.",
+      "oneOf": [
+       {
+        "type": "string",
+        "description": "Preset id, or the agent URL, e.g. \"https://agent.example.com\""
+       },
+       {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "url"
+        ],
+        "description": "Inline A2A config (local callers only): url (the agent's base or card URL), and optional name, tokenEnv (env var holding the token), skill and session (both need clawo's session extension); configs/engines/README.md, \"A2A agents\"."
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "engine"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session_stop",
+   "description": "Stop a persistent coding session and remove it from the resume registry, so a later session_start under the same name begins a new conversation",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "session_list",
+   "description": "List the active coding sessions, and the persisted ones that a session_start under the same name resumes",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "sessions_overview",
+   "description": "Get an aggregate overview of all active coding sessions — readiness, busy/paused state, cost, context usage, and last activity for each. Use this for a dashboard view across all sessions. For single-session detail, use coding_session_status instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "coding_session_status",
+   "description": "Get detailed status of a coding session: context %, tokens, cost and spend cap, turns, tool calls, retries, start time and last activity; the context breakdown when the engine gives one, and the last turns the engine started itself (engineTurns)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "session_grep",
+   "description": "Search the session's in-memory event history (its 100 most recent events) for a regex pattern, case-insensitive",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "pattern": {
+      "type": "string",
+      "description": "Regex pattern to search"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (default 50)"
+     }
+    },
+    "required": [
+     "name",
+     "pattern"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "session_compact",
+   "description": "Compact a session to reclaim context window space, after any message in flight. Returns when the compaction is done, with the token counts before and after where the engine reports them. On an engine that cannot compact, a turn summarizes the conversation and the next send starts a fresh conversation seeded with the summary (trigger 'fallback').",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Optional summary for compaction"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "coding_agents_list",
+   "description": "List agent definitions from .claude/agents/",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Project directory"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "team_list",
+   "description": "List the other active sessions as this session's teammates, with engine, idle/busy/paused state and turn count. Works on every engine; enableAgentTeams is not required. Sessions that a council, autoloop or workflow run started belong to that run and are not listed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "team_send",
+   "description": "Send a message from a session to another member of the standing forum, as session_send_to does, with the summary \"team message from <name>\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "teammate": {
+      "type": "string",
+      "description": "Teammate name"
+     },
+     "message": {
+      "type": "string",
+      "description": "Message to send"
+     }
+    },
+    "required": [
+     "name",
+     "teammate",
+     "message"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "msg_send",
+   "description": "Send a message to another agent on the standing forum: a clawo session in any clawo process, an interactive Claude Code, Codex, Antigravity or Grok agent in a terminal, a remote agent, or an agent of another person as <peer>.<member> (msg_who lists them). It is handed to them as soon as they can take it — mid-turn where their engine takes it, as a turn of their own when they are idle, or with their next turn — and their answer comes back to you the same way. To answer a message you received, send to its sender with re set to its id: that is an answer, as a reply is. Acts as the agent that runs this MCP server: an interactive Claude Code, Codex, Antigravity or Grok agent in a tmux pane, or the clawo session whose engine started it. From an orchestrator, use session_send_to.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ],
+      "description": "Who it is for: a member name, or several"
+     },
+     "text": {
+      "type": "string",
+      "description": "The message, complete in itself: they do not see your conversation"
+     },
+     "summary": {
+      "type": "string",
+      "description": "A one-line summary (optional)"
+     },
+     "re": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ],
+      "description": "The id(s) of the message(s) this answers (pNNNNN), when it is an answer"
+     }
+    },
+    "required": [
+     "to",
+     "text"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "msg_inbox",
+   "description": "The messages sent to you on the standing forum: the ones not handed to you yet by default, all with all=true, or one in full with id. Acts as the same agent as msg_send.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "all": {
+      "type": "boolean",
+      "description": "Every message, not only the ones not handed to you yet"
+     },
+     "id": {
+      "type": "string",
+      "description": "One message in full (pNNNNN)"
+     }
+    }
+   },
+   "annotations": {
+    "idempotentHint": false
+   }
+  },
+  {
+   "name": "msg_who",
+   "description": "Who is on the standing forum: each member with its kind (a clawo session, an agent in a terminal, a remote agent, or a peer: an agent of another person, <peer>.<member>), what it runs, whether it is idle or busy, and how many messages wait for it. Acts as the same agent as msg_send.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "session_update_tools",
+   "description": "Update allowedTools or disallowedTools for a running session. Restarts the session process with --resume to apply the new tool constraints while preserving conversation history. Rejects if the session is currently busy. Without merge:true both lists are replaced, so a list you omit is cleared.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "allowedTools": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "New allowedTools list (replaces existing, or merges if merge:true)"
+     },
+     "disallowedTools": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "New disallowedTools list (replaces existing, or merges if merge:true)"
+     },
+     "removeTools": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Tools to remove from allowedTools/disallowedTools (applied after merge)"
+     },
+     "merge": {
+      "type": "boolean",
+      "description": "Merge with existing lists instead of replacing (default false)"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "session_switch_model",
+   "description": "Switch the model for a running session immediately, keeping the conversation. In place where the engine can (live: true); otherwise the session process restarts with --resume so the new model takes effect on the next message (live: false).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "model": {
+      "type": "string",
+      "description": "New model (opus, sonnet, haiku, gpt-5.5, agy-pro, etc.)"
+     }
+    },
+    "required": [
+     "name",
+     "model"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "session_command",
+   "description": "List or run a session's engine commands — slash commands, skills, custom commands and engine RPCs (review, init, boost, …). `list` returns each command with whether it starts an agent turn; `run` runs one and returns its reply. A command that starts a turn waits for the message in flight; one that needs a person is refused. Fails on an engine whose sessions take no commands.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "run"
+      ],
+      "description": "list the commands, or run one"
+     },
+     "command": {
+      "type": "string",
+      "description": "`run`: the command, with or without its '/', e.g. review"
+     },
+     "args": {
+      "type": "string",
+      "description": "`run`: its arguments, as one string"
+     },
+     "timeout": {
+      "type": "number",
+      "description": "`run`: timeout in ms (default: the command's own; else 1800000 for a command that runs a turn, and the engine's shorter default for one that does not)"
+     }
+    },
+    "required": [
+     "name",
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "engine_quota",
+   "description": "Read how much of an engine account's usage quota is left — each usage window with its used or remaining percentage and reset time. For one engine, for the engine of a session, or for every engine clawo can read a quota for. Read it before batch work on a subscription engine.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom",
+       "acp",
+       "a2a"
+      ],
+      "description": "The engine (default: every engine with a reader)"
+     },
+     "name": {
+      "type": "string",
+      "description": "A session: the quota of the account it runs under"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "engine_capabilities",
+   "description": "What each engine can do and how: engine commands (text/rpc), quota, side questions, rewinds, compaction, structured output and plan per send (native, or clawo's fallback built from what every engine has), per-send model, live model and effort switches, images, native goal, mid-turn steering, resume and fork, read-only enforcement, where each mode runs, and how an agent delegates (delegationChannels: its MCP tools, its shell, reply blocks). For one engine, every engine, or a live session. Read from the engine wrappers themselves.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom",
+       "acp",
+       "a2a"
+      ],
+      "description": "The engine (default: every engine)"
+     },
+     "name": {
+      "type": "string",
+      "description": "A session: what its live session can do"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "session_aside",
+   "description": "Ask a session a side question: answered from its conversation's context without adding to the conversation. On an engine with no side questions of its own, a throwaway read-only session of the same engine and model answers it from the conversation record, and is stopped after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "question": {
+      "type": "string",
+      "description": "The question"
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms (default 300000)"
+     }
+    },
+    "required": [
+     "name",
+     "question"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session_rewind",
+   "description": "Rewind a session's conversation: drop its last N turns, or go back to a message, after any message in flight. `files: true` also restores the files those turns changed, where the engine can. On codex-app it is thread/revert (as codex_rollback): the conversation only. Fails on an engine that cannot rewind.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "turns": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Turns to drop from the end"
+     },
+     "messageId": {
+      "type": "string",
+      "description": "The engine's id of the message to go back to (instead of turns)"
+     },
+     "files": {
+      "type": "boolean",
+      "description": "Restore the files the dropped turns changed, too"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "project_purge",
+   "description": "Delete Claude Code project state (transcripts, tasks, file history, config entry) via `claude project purge`. Defaults to dry-run for safety — pass dry_run=false to actually delete. Use all=true to purge every project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path to purge (resolved to absolute). Ignored when all=true. Defaults to the orchestrator process's working directory."
+     },
+     "all": {
+      "type": "boolean",
+      "description": "Purge state for every project. Mutually exclusive with path."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "List what would be deleted without deleting. Defaults to true for safety."
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "plugin_details",
+   "description": "Show a plugin's component inventory (commands, hooks, MCP servers, agents, skills) plus the per-session token cost of loading it. Wraps `claude plugin details <name>` (CLI 2.1.139+).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Plugin name (e.g. \"superpowers\" or \"superpowers@claude-plugins-official\")."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "claude_goal_set",
+   "description": "Set a goal condition on a claude session. Claude Code keeps working across turns until the condition is met, evaluating after each turn via Haiku. Sends `/goal <objective>`. Requires engine: \"claude\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name (must be a claude session)."
+     },
+     "objective": {
+      "type": "string",
+      "description": "The completion condition. Claude pursues this until satisfied, cleared, or session ends."
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms for the resulting turn (default 1800000)."
+     }
+    },
+    "required": [
+     "name",
+     "objective"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "claude_goal_clear",
+   "description": "Clear the active goal on a claude session. Sends `/goal clear`. Requires engine: \"claude\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms (default 1800000)."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "claude_goal_status",
+   "description": "Query the active goal on a claude session (objective, elapsed, turns, tokens). Sends bare `/goal` and returns the assistant reply. Requires engine: \"claude\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms (default 1800000)."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "codex_resume",
+   "description": "Resume a previously recorded Codex thread by UUID/name, or pick the most recent with last=true. Spawns `codex exec resume` with --json so the output is parsed into structured fields. Independent of session manager state — useful for cross-process continuity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "string",
+      "description": "Codex thread UUID or name. Mutually exclusive with last."
+     },
+     "last": {
+      "type": "boolean",
+      "description": "Resume the most recent recorded Codex session."
+     },
+     "message": {
+      "type": "string",
+      "description": "Prompt to send after resuming."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory to run codex in."
+     },
+     "model": {
+      "type": "string",
+      "description": "Override model (e.g. gpt-5.5)."
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms (default 1800000)."
+     }
+    },
+    "required": [
+     "message"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "codex_review",
+   "description": "Run a non-interactive Codex code review (`codex exec review --json`). Pick at most one diff scope — uncommitted (working-tree changes), base (vs branch), or commit (vs SHA); passing two is an error. Returns the review text (the final message), the thread id and the review's token usage, which also reaches the run ledger.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "Custom review instructions (optional)."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Repository to review. Defaults to current cwd."
+     },
+     "uncommitted": {
+      "type": "boolean",
+      "description": "Review staged + unstaged + untracked changes. Mutually exclusive with base/commit."
+     },
+     "base": {
+      "type": "string",
+      "description": "Review changes against this base branch. Mutually exclusive with uncommitted/commit."
+     },
+     "commit": {
+      "type": "string",
+      "description": "Review changes introduced by this commit SHA. Mutually exclusive with uncommitted/base."
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional commit title shown in the review summary."
+     },
+     "model": {
+      "type": "string",
+      "description": "Override model."
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms (default 600000)."
+     }
+    }
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "codex_goal_set",
+   "description": "Set a long-horizon objective on a codex-app session (thread/goal/set). Codex then works turn after turn on its own until the goal leaves \"active\". Requires engine: \"codex-app\". Returns { ok, goal } where goal is { objective, status: \"active\"|\"paused\"|\"blocked\"|\"usageLimited\"|\"budgetLimited\"|\"complete\", tokenBudget, tokensUsed, timeUsedSeconds, ... } or null.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name (must be a codex-app session)."
+     },
+     "objective": {
+      "type": "string",
+      "description": "The objective text. Codex will pursue this across turns until achieved, paused, or cleared."
+     },
+     "tokenBudget": {
+      "type": "number",
+      "description": "Optional token budget; the goal stops as \"budgetLimited\" once it is spent."
+     }
+    },
+    "required": [
+     "name",
+     "objective"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "codex_goal_get",
+   "description": "Read the goal of a codex-app session from the app-server (thread/goal/get). Sends no turn. Returns { ok, goal }, as codex_goal_set.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name (must be a codex-app session)."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "codex_goal_pause",
+   "description": "Pause goal pursuit on a codex-app session (thread/goal/set status \"paused\"). Returns { ok, goal }, as codex_goal_set.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name (must be a codex-app session)."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "codex_goal_resume",
+   "description": "Resume a paused or stopped goal on a codex-app session (thread/goal/set status \"active\"). Returns { ok, goal }, as codex_goal_set.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name (must be a codex-app session)."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "codex_goal_clear",
+   "description": "Remove the goal from a codex-app session (thread/goal/clear). Returns { ok, goal }, as codex_goal_set.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name (must be a codex-app session)."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "codex_interrupt",
+   "description": "Cancel the in-flight turn on a codex-app session (`turn/interrupt`).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "codex_steer",
+   "description": "Add input to the in-flight turn on a codex-app session without restarting it (`turn/steer`). Falls back to a normal turn when idle.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     },
+     "message": {
+      "type": "string",
+      "description": "Text to steer the turn with."
+     }
+    },
+    "required": [
+     "name",
+     "message"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "codex_fork",
+   "description": "Branch a codex-app thread into a new one (`thread/fork`); returns the forked thread id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "codex_rollback",
+   "description": "Drop the last N turns from a codex-app thread (`thread/turns/list` + `thread/revert`). Changes the conversation history only, not files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     },
+     "numTurns": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Number of turns to roll back (>=1)."
+     }
+    },
+    "required": [
+     "name",
+     "numTurns"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "codex_models",
+   "description": "List models available to a codex-app session (`model/list`), incl. supported reasoning efforts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "codex_thread_list",
+   "description": "List Codex threads visible to a codex-app session (`thread/list`), with optional filters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name."
+     },
+     "searchTerm": {
+      "type": "string",
+      "description": "Filter threads by text."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Filter to threads under this directory."
+     },
+     "archived": {
+      "type": "boolean",
+      "description": "Include archived threads."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Pagination cursor (from a prior nextCursor)."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max threads to return."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "claude_agents_list",
+   "description": "List Claude Code background agent sessions via `claude agents --json` (state/model/title/progress). One-shot, not tied to a managed session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "all": {
+      "type": "boolean",
+      "description": "Include completed sessions (`--all`)."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Scope to sessions started under this directory (`--cwd`)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "fanout_start",
+   "description": "Run one task across N engine/model agents in parallel and collect their answers (optional synthesis): the way to have Claude Code, Codex, Antigravity and others review, analyse or compare the same thing at once. Each agent can have its own engine, model (the engine's own id, e.g. gpt-6.3-astra, gemini-4-neon-high), effort, cwd and sandboxMode, and run its turn as a mode or through an engine command (mode, command). No rounds, votes, or worktrees — use council for isolated parallel edits; agents that can write and share a directory take turns (workspaceLock), read-only ones run at once. Runs in background; poll with fanout_status, whose results name each answer's file (outputFile) for reading long reports whole.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "The shared task sent to every agent, after persona role instructions when supplied; a non-empty per-agent prompt replaces it."
+     },
+     "projectDir": {
+      "type": "string",
+      "description": "Working directory the agents run in, unless an agent names its own cwd."
+     },
+     "agents": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "Agent specs: { name, engine?, model?, effort?, prompt?, persona?, cwd?, baseUrl?, permissionMode?, sandboxMode?, customEngine?, acpAgent?, a2aAgent?, mode?, command? }. cwd gives an agent its own working directory (absolute, or relative to projectDir); agents that all write code need one each, or they edit the same files. permissionMode uses each engine's own permission handling as in session_start; workers that must not write should set sandboxMode to read-only. sandboxMode uses the same values and per-engine behavior as session_start. mode runs an agent's turn as a mode (boost, best-of-n, review, …) and command through an engine command, as session_send does.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "description": "Unique label (forms the session name)."
+        },
+        "engine": {
+         "type": "string",
+         "enum": [
+          "claude",
+          "codex",
+          "codex-app",
+          "gemini",
+          "agy",
+          "cursor",
+          "grok",
+          "opencode",
+          "custom",
+          "acp",
+          "a2a"
+         ]
+        },
+        "model": {
+         "type": "string",
+         "description": "The engine's own model id (claude-fable-5-2, gpt-6.3-astra, gemini-4-neon-high, …) or a clawo alias; passed to the engine as given, and an id the engine does not know fails that agent's turn with the engine's error."
+        },
+        "effort": {
+         "type": "string",
+         "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra",
+          "auto"
+         ]
+        },
+        "prompt": {
+         "type": "string",
+         "description": "Complete per-agent prompt that replaces the shared task when non-empty."
+        },
+        "persona": {
+         "type": "string",
+         "description": "Per-agent role instructions prepended to the shared task when no non-empty prompt is supplied."
+        },
+        "cwd": {
+         "type": "string",
+         "description": "This agent's own working directory, absolute or relative to projectDir. Defaults to projectDir."
+        },
+        "objective": {
+         "type": "string",
+         "description": "Run this agent as a goal (a /goal on engine claude or codex, which must be set) instead of one turn: it works until the objective is met, out of budget, or blocked, with stalls and capacity errors resumed. Not with synthesize."
+        },
+        "tokenBudget": {
+         "type": "number",
+         "description": "Goal agents: tokens the goal may spend."
+        },
+        "timeoutMs": {
+         "type": "number",
+         "description": "Goal agents: how long the goal may run. Default: the kernel's node timeout (30 min)."
+        },
+        "stallMs": {
+         "type": "number",
+         "description": "Goal agents: an active goal with no turn and no news for this long is resumed."
+        },
+        "capacityRetry": {
+         "type": "object",
+         "description": "Goal agents: resume attempts after usage limits, overload or stalls.",
+         "properties": {
+          "max": {
+           "type": "number"
+          },
+          "backoffMs": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "max"
+         ]
+        },
+        "baseUrl": {
+         "type": "string"
+        },
+        "permissionMode": {
+         "type": "string",
+         "enum": [
+          "acceptEdits",
+          "bypassPermissions",
+          "default",
+          "manual",
+          "dontAsk",
+          "plan",
+          "auto"
+         ],
+         "description": "Per-agent permission mode (same values as session_start). Passed through to that engine's own permission handling; see session_start for per-engine mapping."
+        },
+        "sandboxMode": {
+         "type": "string",
+         "enum": [
+          "read-only",
+          "workspace-write",
+          "danger-full-access"
+         ],
+         "description": "Same values and per-engine behavior as session_start. Use read-only for workers that must not write."
+        },
+        "acpAgent": {
+         "type": "string",
+         "description": "With engine \"acp\": the id of a bundled ACP agent preset (`clawo engines`), such as kimi-code or dsh."
+        },
+        "fallbackEngines": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Engines the agent goes on on when its turn, or its goal, hits a usage limit, as session_start fallbackEngines."
+        },
+        "a2aAgent": {
+         "type": "string",
+         "description": "With engine \"a2a\": the remote A2A agent, a bundled preset id (`clawo engines`) or its URL."
+        },
+        "mode": {
+         "type": [
+          "string",
+          "object"
+         ],
+         "description": "This agent's turn runs as a mode, as session_send mode runs a message: a verb (boost, teamwork, swarm, workflow, best-of-n, deep-research, review, goal), \"verb@route\" (\"boost@agy\"), or the options object. It gets at least the mode's own time (boost 60 min, teamwork 240, …). Not with command, jsonSchema or objective.",
+         "properties": {
+          "verb": {
+           "type": "string"
+          },
+          "route": {
+           "type": "string"
+          },
+          "engines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "n": {
+           "type": "number"
+          },
+          "rounds": {
+           "type": "number"
+          },
+          "judges": {
+           "type": "number"
+          },
+          "level": {
+           "type": "string"
+          },
+          "worktree": {
+           "type": "boolean"
+          },
+          "timeoutMinutes": {
+           "type": "number"
+          }
+         }
+        },
+        "command": {
+         "type": "string",
+         "description": "This agent's turn goes through an engine command of its engine (\"/boost\", \"/teamwork\", \"/best-of-n\", \"review\" on Codex), as session_send command runs a message: checked against the engine's command list first, and given at least the command's own time. Not with mode. A goal agent (objective) takes it on each of clawo's goal turns, not on Claude Code or Codex."
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     },
+     "synthesize": {
+      "type": "boolean",
+      "description": "Run a final synthesis pass over the successful results (>=2 needed)."
+     },
+     "forum": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "A forum the agents share while they work: each posts findings (WIN/FAIL/ASK @name) and reads the others' — through the clawo forum command, or, in a read-only session, as blocks in its reply. true, or a forum config ({ push, digestMs, score }); see workflow.md."
+     },
+     "synthesisModel": {
+      "type": "string",
+      "description": "Model for the synthesis pass."
+     },
+     "synthesisEngine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom",
+       "acp",
+       "a2a"
+      ],
+      "description": "Engine for the synthesis pass (default: the configured default engine)."
+     },
+     "synthesisAcpAgent": {
+      "type": "string",
+      "description": "With synthesisEngine \"acp\": the ACP agent preset the synthesis pass starts."
+     },
+     "synthesisA2aAgent": {
+      "type": "string",
+      "description": "With synthesisEngine \"a2a\": the A2A agent (a preset id or its URL) the synthesis pass talks to."
+     },
+     "agentTimeoutMs": {
+      "type": "number",
+      "description": "Per-agent timeout in ms (default 1800000, 30 min). A turn that outlives it ends with timedOut: true and the text it had written so far."
+     },
+     "maxTurnsPerAgent": {
+      "type": "number",
+      "description": "Max agent loop turns, on claude and grok (default: no limit)."
+     },
+     "maxBudgetUsd": {
+      "type": "number",
+      "description": "Per-agent spend cap (USD)."
+     },
+     "workspaceLock": {
+      "type": "string",
+      "enum": [
+       "serialize",
+       "off"
+      ],
+      "description": "serialize (default): agents that can write and share a workspace (one git work tree, or one directory outside git) take turns, so they never edit the same files at once; read-only agents (sandboxMode read-only) and agents each in a directory of their own run in parallel. off: writable agents in one workspace run in parallel too, and may overwrite each other's edits."
+     }
+    },
+    "required": [
+     "task",
+     "projectDir",
+     "agents"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "fanout_status",
+   "description": "Poll a running or finished fan-out by id; returns per-agent results and any synthesis. Each result names outputFile, the answer written to the run directory (outputs/<agent>.md; synthesisFile for the synthesis), so a long report can be read whole.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Fan-out id from fanout_start."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "fanout_abort",
+   "description": "Abort a running fan-out by id: agents not yet started are not started, those mid-turn are stopped, and the synthesis is skipped.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Fan-out id from fanout_start."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "workflow_start",
+   "description": "Start a durable workflow run. Nodes: agent | fanout | council | goal | verifier | human_gate | router | subflow. Every state transition is checkpointed to disk, so a run survives a process restart and can be resumed. When a contract is supplied the run cannot reach `completed` unless the runtime's own checks pass — without one it completes as `unverified`, which means nothing checked it. Runs in background; poll with workflow_status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spec": {
+      "type": "object",
+      "description": "WorkflowSpec: { name, nodes[], cwd?, contract?, maxNodeVisits? }. See skills/references/workflow.md for the node shapes. An agent node, a fanout or council agent and a map agent take mode (its turn runs as a mode) or command (through an engine command), as session_send does; a goal node, and a fanout goal agent, take command (on each of clawo's goal turns) and no mode."
+     },
+     "template": {
+      "type": "string",
+      "enum": [
+       "council",
+       "fanout",
+       "solve",
+       "goal",
+       "mode-boost",
+       "mode-teamwork",
+       "mode-best-of-n",
+       "mode-deep-research",
+       "mode-review"
+      ],
+      "description": "Build a built-in workflow instead of supplying `spec`. `solve` = triage → implement → review → verify → repair-until-green. `goal` = a /goal on one Codex thread or Claude Code session (`task` is the objective) → verify → repair on the same thread. `mode-boost`, `mode-teamwork`, `mode-best-of-n`, `mode-deep-research` and `mode-review` = clawo's own versions of those modes, agents on any engines (see `modeOptions`)."
+     },
+     "task": {
+      "type": "string",
+      "description": "Task text, when using `template`."
+     },
+     "agents": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "Agents for the template: { name, engine?, model?, effort?, persona?, acpAgent?, a2aAgent?, mode?, command? }. mode runs an agent's turn as a mode and command through an engine command, as session_send does (council, fanout, and solve's scouts).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "engine": {
+         "type": "string",
+         "enum": [
+          "claude",
+          "codex",
+          "codex-app",
+          "gemini",
+          "agy",
+          "cursor",
+          "grok",
+          "opencode",
+          "custom",
+          "acp",
+          "a2a"
+         ]
+        },
+        "model": {
+         "type": "string"
+        },
+        "effort": {
+         "type": "string",
+         "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra",
+          "auto"
+         ]
+        },
+        "persona": {
+         "type": "string"
+        },
+        "acpAgent": {
+         "type": "string",
+         "description": "With engine \"acp\": the id of a bundled ACP agent preset (`clawo engines`), such as kimi-code or dsh."
+        },
+        "a2aAgent": {
+         "type": "string",
+         "description": "With engine \"a2a\": the remote A2A agent, a bundled preset id (`clawo engines`) or its URL."
+        },
+        "mode": {
+         "type": [
+          "string",
+          "object"
+         ],
+         "description": "This agent's turn runs as a mode, as session_send mode runs a message: a verb (boost, teamwork, swarm, workflow, best-of-n, deep-research, review, goal), \"verb@route\" (\"boost@agy\"), or the options object. It gets at least the mode's own time (boost 60 min, teamwork 240, …). Not with command, jsonSchema or objective.",
+         "properties": {
+          "verb": {
+           "type": "string"
+          },
+          "route": {
+           "type": "string"
+          },
+          "engines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "n": {
+           "type": "number"
+          },
+          "rounds": {
+           "type": "number"
+          },
+          "judges": {
+           "type": "number"
+          },
+          "level": {
+           "type": "string"
+          },
+          "worktree": {
+           "type": "boolean"
+          },
+          "timeoutMinutes": {
+           "type": "number"
+          }
+         }
+        },
+        "command": {
+         "type": "string",
+         "description": "This agent's turn goes through an engine command of its engine (\"/boost\", \"/teamwork\", \"/best-of-n\", \"review\" on Codex), as session_send command runs a message: checked against the engine's command list first, and given at least the command's own time. Not with mode."
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     },
+     "reviewers": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "`solve` only: agents that review the finished change.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "engine": {
+         "type": "string",
+         "enum": [
+          "claude",
+          "codex",
+          "codex-app",
+          "gemini",
+          "agy",
+          "cursor",
+          "grok",
+          "opencode",
+          "custom",
+          "acp",
+          "a2a"
+         ]
+        },
+        "model": {
+         "type": "string"
+        },
+        "effort": {
+         "type": "string",
+         "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra",
+          "auto"
+         ]
+        },
+        "persona": {
+         "type": "string"
+        },
+        "acpAgent": {
+         "type": "string",
+         "description": "With engine \"acp\": the id of a bundled ACP agent preset (`clawo engines`), such as kimi-code or dsh."
+        },
+        "a2aAgent": {
+         "type": "string",
+         "description": "With engine \"a2a\": the remote A2A agent, a bundled preset id (`clawo engines`) or its URL."
+        },
+        "mode": {
+         "type": [
+          "string",
+          "object"
+         ],
+         "description": "This agent's turn runs as a mode, as session_send mode runs a message: a verb (boost, teamwork, swarm, workflow, best-of-n, deep-research, review, goal), \"verb@route\" (\"boost@agy\"), or the options object. It gets at least the mode's own time (boost 60 min, teamwork 240, …). Not with command, jsonSchema or objective.",
+         "properties": {
+          "verb": {
+           "type": "string"
+          },
+          "route": {
+           "type": "string"
+          },
+          "engines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "n": {
+           "type": "number"
+          },
+          "rounds": {
+           "type": "number"
+          },
+          "judges": {
+           "type": "number"
+          },
+          "level": {
+           "type": "string"
+          },
+          "worktree": {
+           "type": "boolean"
+          },
+          "timeoutMinutes": {
+           "type": "number"
+          }
+         }
+        },
+        "command": {
+         "type": "string",
+         "description": "This agent's turn goes through an engine command of its engine (\"/boost\", \"/teamwork\", \"/best-of-n\", \"review\" on Codex), as session_send command runs a message: checked against the engine's command list first, and given at least the command's own time. Not with mode."
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     },
+     "implementer": {
+      "type": "object",
+      "description": "`solve` only: engine/model that writes the change. Defaults to the configured default engine, whatever engines the scouts use.",
+      "properties": {
+       "engine": {
+        "type": "string",
+        "enum": [
+         "claude",
+         "codex",
+         "codex-app",
+         "gemini",
+         "agy",
+         "cursor",
+         "grok",
+         "opencode",
+         "custom",
+         "acp",
+         "a2a"
+        ]
+       },
+       "model": {
+        "type": "string"
+       },
+       "acpAgent": {
+        "type": "string",
+        "description": "With engine \"acp\": the id of a bundled ACP agent preset (`clawo engines`), such as kimi-code or dsh."
+       },
+       "a2aAgent": {
+        "type": "string",
+        "description": "With engine \"a2a\": the remote A2A agent, a bundled preset id (`clawo engines`) or its URL."
+       }
+      }
+     },
+     "humanGate": {
+      "type": "boolean",
+      "description": "`solve` only: park for approval before writing anything."
+     },
+     "maxBudgetUsd": {
+      "type": "number",
+      "description": "Template runs: the spend cap for the whole run in USD; each node gets what is left, and reaching it fails the run. A spec sets the same with `maxBudgetUsd` at its top level."
+     },
+     "forum": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "Any template: a forum the run's agents share while they work (true, or a forum config). The `council` template's seats have one unless false. A spec sets the same with `forum` at its top level; see workflow.md."
+     },
+     "isolation": {
+      "type": "string",
+      "enum": [
+       "worktree"
+      ],
+      "description": "`solve` / `goal` / writing `mode-*`: run in a git worktree of the repository's HEAD. What the run leaves is committed to a local branch clawo/<runId> when it ends (verified or not; nothing is pushed), and the caller's checkout is never written. A spec sets the same with `isolation` at its top level."
+     },
+     "maxRounds": {
+      "type": "number",
+      "description": "`council` only: max collaboration rounds (default 15)."
+     },
+     "maxRepairs": {
+      "type": "number",
+      "description": "`solve` / `goal`: repair attempts allowed (default 3 for solve, 1 for goal)."
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "agy",
+       "grok",
+       "opencode",
+       "cursor",
+       "acp",
+       "a2a"
+      ],
+      "description": "`goal` only: who runs the goal. Codex and Claude Code run their own goal loop; on agy, grok, cursor, opencode, acp and a2a clawo runs it turn by turn, or the engine's own loop with nativeGoal. Default: the configured default engine."
+     },
+     "acpAgent": {
+      "type": "string",
+      "description": "`goal` with engine acp: the ACP agent preset."
+     },
+     "a2aAgent": {
+      "type": "string",
+      "description": "`goal` with engine a2a: the A2A agent, a preset id or its URL."
+     },
+     "model": {
+      "type": "string",
+      "description": "`goal` only: model (default: the engine's own)."
+     },
+     "claudeAccount": {
+      "type": "string",
+      "description": "`goal` on Claude Code: the account to run under, or `auto` for the rotation; at a usage limit the goal moves to the next account."
+     },
+     "tokenBudget": {
+      "type": "number",
+      "description": "`goal` only: tokens the goal may spend."
+     },
+     "nativeGoal": {
+      "type": "boolean",
+      "description": "`goal` only: run the engine's own goal loop instead of clawo's turn loop, on an engine that has one (agy, grok, cursor, opencode 2); refused where it has none. Claude Code and Codex run their own loop either way."
+     },
+     "fallbackEngines": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "`goal` only: engines the goal goes on on, in order, when it stops on a usage limit — \"codex\", \"agy:gemini-4-neon\", \"acp:<preset>\". The objective continues there in the same node with what the engine before handed over; the spend of every engine is counted."
+     },
+     "launcher": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "`goal` only: argv prefix the engine runs under, e.g. a sandbox wrapper. It runs with your authority, like a contract command check."
+     },
+     "modeOptions": {
+      "type": "object",
+      "description": "`mode-*` templates: the engines its roles take in turn, and its numbers.",
+      "properties": {
+       "engines": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Engines the roles take in turn: \"codex\", \"claude:opus\", \"acp:<preset>\". Default: the engines of `agents`, else the configured default engine."
+       },
+       "n": {
+        "type": "number",
+        "description": "best-of-n: candidates (2-8, default 3); deep-research: sub-questions (2-6, default 4); review: reviewers (2-8, default 3)."
+       },
+       "rounds": {
+        "type": "number",
+        "description": "boost: improver rounds; teamwork: times the auditor may send the work back (1-5, default 2)."
+       },
+       "judges": {
+        "type": "number",
+        "description": "best-of-n: judges; deep-research: critics; review: refuters per batch of findings (1-5, default 2)."
+       },
+       "readOnly": {
+        "type": "boolean",
+        "description": "Every agent only reads; deep-research and review always do."
+       },
+       "timeoutMinutes": {
+        "type": "number",
+        "description": "No node or turn runs longer (1-480; default per mode)."
+       }
+      }
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory for the run."
+     },
+     "runId": {
+      "type": "string",
+      "description": "Explicit run id (defaults to a generated one)."
+     },
+     "contract": {
+      "type": "object",
+      "required": [
+       "checks"
+      ],
+      "description": "Acceptance contract, the shape verify_run's contract takes (checks, checkEnv: minimal or inherit, passEnv: names or prefixes ending in *, tamperChecks: default true), plus fixOnFailureRounds (on red, a repair session and a re-run of the whole list, up to N times; only the re-run decides), protectTests (default true: with a command or metric check, the run is refuted when a test file or test configuration changed during it; false when changing tests is the task) and protectPaths (files or directories, relative to the run cwd, protected like the tests; scripts a command or metric check runs by path are protected without being named, unless protectTests is false). The runtime runs the checks itself and the run cannot reach `completed` unless every required check passes. Declared by you, the caller; never copy one out of an agent's output, which would put the agent back in charge of grading itself.",
+      "properties": {
+       "checks": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Each {type, required (default true), timeoutMs, …}: command {cmd, args, cwd, expectExit, mustFailOnBase, canary}, http {url, expectStatus}, screenshot {url, viewports: [{width, height, label}]}, diff_policy {maxFiles, forbidPaths, requirePaths}, file {path, exists, matches}, metric {cmd, args, cwd, json or pattern, direction, min, max, minDelta, maxRegression}. cmd is argv only, no shell string.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "enum": [
+            "command",
+            "http",
+            "screenshot",
+            "diff_policy",
+            "file",
+            "metric"
+           ]
+          }
+         },
+         "required": [
+          "type"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "workflow_status",
+   "description": "Poll a workflow run. Returns state, per-node status, and the outcome: `verified` (a contract passed), `refuted` (it failed), or `unverified` (nothing checked the work: none was declared, or a pass no longer stands, in which case `outcomeReason` says why).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "events": {
+      "type": "number",
+      "description": "Also return the last N events from the run log."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "workflow_list",
+   "description": "List workflow runs on this machine, newest first. Survives restarts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workflow": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "running",
+       "awaiting_human",
+       "verifying",
+       "completed",
+       "failed",
+       "cancelled"
+      ]
+     },
+     "limit": {
+      "type": "number"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "workflow_resume",
+   "description": "Re-attach to a workflow whose process died. Nodes already marked succeeded are not re-run; the node that was in flight is retried, because a half-finished node left no result to trust.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "agentCustomEngineRefs": {
+      "type": "object",
+      "description": "Per-agent custom-engine credentials, by name: { \"<agent>\": \"<REF>\" }. The orchestrator resolves each REF from CLAWO_CUSTOM_ENGINE_<REF> on its own host — the credentials themselves are never persisted with the run and never travel here. Required to resume a run whose agents used a custom engine.",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "contract": {
+      "type": "object",
+      "description": "The run contract as you hold it now. Never applied: the run is verified with the contract it started with. If its rules differ, the difference is recorded on this resume as drift (with how the two versions relate) and returned."
+     },
+     "nodeContracts": {
+      "type": "object",
+      "description": "The same for verifier nodes with an inline contract, by node id."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "workflow_cancel",
+   "description": "Cancel a running workflow. The current node is asked to stop; the run ends in `cancelled`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "workflow_steer",
+   "description": "Queue a correction for a running workflow. The text goes in front of the next agent or goal node's prompt — corrections belong before the task, not after it — and a goal that is running gets it in its turn. It is also posted on the run's forum as the user's (`FIX: …`), so agents running on a run with a forum get it at once. Returns steered: false when the run is not live in this process.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId",
+     "text"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "workflow_forum",
+   "description": "Read or post to a workflow run's forum, the board of titled posts its agents share when the spec sets `forum`. Every run also keeps its runtime's posts there — steers, each agent's output (`DONE: <agent> output`), a gate's question and answer, the verifier's verdict — so `list`, `read` and `metrics` work on any run, and on a forum with no run (`fm-…`). `list` returns every post's title, author, authority (who it speaks for, as the forum's ledger has it), tags and score; `read` one post in full; `post` adds one to a run whose agents are on a forum, as the orchestrator by default or as the user (`author`), which agents get by the forum's push rules, and returns it with notes for its poster; `metrics` returns posts by agent and tag, the runtime's posts apart, ASKs with the time to their first answer, open ASKs, and how long each post that names an agent took to reach it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run id, or for list/read/metrics the id of a forum with no run (fm-agents, the standing forum)."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "read",
+       "post",
+       "metrics"
+      ]
+     },
+     "postId": {
+      "type": "string",
+      "description": "For `read`: the post id, e.g. p00012."
+     },
+     "title": {
+      "type": "string",
+      "description": "For `post`: a title starting with a tag (WIN, FAIL, ASK, FIX, DONE, …); @name addresses an agent."
+     },
+     "body": {
+      "type": "string",
+      "description": "For `post`: the body."
+     },
+     "author": {
+      "type": "string",
+      "enum": [
+       "orchestrator",
+       "user"
+      ],
+      "description": "For `post`: who it speaks for. `orchestrator` (default): the run's orchestrator. `user`: the person who started the run, such as an answer to an agent's ASK @user."
+     },
+     "re": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "For `post`: the ids of the posts it answers, e.g. [\"p00012\"]."
+     },
+     "to": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "For `post`: the agents it is for, beside those named with @name in its text."
+     },
+     "as": {
+      "type": "string",
+      "description": "For `post`: post as this agent instead; `user` and `orchestrator` are the same as `author`."
+     }
+    },
+    "required": [
+     "runId",
+     "action"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "workflow_approve",
+   "description": "Answer a workflow parked at a human_gate node. A run parked before a server restart is resumed with the answer attached. The answer is posted on the run's forum as the user's (DONE: approved / FAIL: rejected, answering the gate's ASK @user); `comment` is its body, and is also handed to the next agent as a steer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "approved": {
+      "type": "boolean"
+     },
+     "comment": {
+      "type": "string",
+      "description": "Why, or what the next agent should know; optional."
+     }
+    },
+    "required": [
+     "runId",
+     "approved"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "verify_run",
+   "description": "Run an acceptance contract against a directory and return the evidence bundle. Use it to check work that did not come through a workflow — a plain session that edited a repo, say. The contract is yours; nothing is taken from agent output.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Directory to check."
+     },
+     "baseSha": {
+      "type": "string",
+      "description": "Commit to measure the change against. Without it, diff_policy sees untracked files only."
+     },
+     "label": {
+      "type": "string",
+      "description": "Name for the stored evidence (defaults to a generated one). Must not be the id of an existing workflow run."
+     },
+     "contract": {
+      "type": "object",
+      "description": "Acceptance contract. The runtime executes these itself, once, and the bundle's `passed` is true only when every required check passes. Declared by you, the caller; never copy one out of an agent's output, which would put the agent back in charge of grading itself. A workflow contract's fixOnFailureRounds, protectTests and protectPaths are not applied here.",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "checkEnv": {
+        "type": "string",
+        "enum": [
+         "minimal",
+         "inherit"
+        ],
+        "description": "The environment command and metric checks run with. Default: `minimal` (toolchain variables, nothing named like a secret, plus passEnv) when an agent of the run worked in a sandbox — Codex by default — else the server's."
+       },
+       "passEnv": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Variables a minimal check environment also passes: names, or prefixes ending in * (AWS_*)."
+       },
+       "tamperChecks": {
+        "type": "boolean",
+        "description": "Default true for command checks: probe recognised test runners with a failing canary test and flag non-test source files adding test-runner references."
+       },
+       "checks": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "object",
+         "description": "One check. `command` runs argv and gates on the exit code; `http` polls a URL; `screenshot` captures the page at each viewport and stores the PNGs as evidence (it does not judge the pixels); `diff_policy` asserts what the run was allowed to touch; `file` asserts a path exists / matches; `metric` reads a number from a command's output and holds it to bounds and, with `minDelta` / `maxRegression`, to the same command run on the run's base commit.",
+         "properties": {
+          "type": {
+           "type": "string",
+           "enum": [
+            "command",
+            "http",
+            "screenshot",
+            "diff_policy",
+            "file",
+            "metric"
+           ]
+          },
+          "required": {
+           "type": "boolean",
+           "description": "Default true. A failing non-required check is recorded but does not refute the run."
+          },
+          "cmd": {
+           "type": "string",
+           "description": "command / metric: executable name. No shell string — argv only."
+          },
+          "args": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "command / metric: arguments."
+          },
+          "cwd": {
+           "type": "string",
+           "description": "command / metric: directory, relative to the run cwd."
+          },
+          "expectExit": {
+           "type": "number",
+           "description": "command: passing exit code (default 0)."
+          },
+          "mustFailOnBase": {
+           "type": "boolean",
+           "description": "command: require failure on base commit; passing on base too marks the check vacuous (default false)."
+          },
+          "canary": {
+           "type": "boolean",
+           "description": "command: override contract tamperChecks for this check canary probe."
+          },
+          "url": {
+           "type": "string",
+           "description": "http / screenshot: target URL."
+          },
+          "expectStatus": {
+           "type": "number",
+           "description": "http: expected status (default 200)."
+          },
+          "viewports": {
+           "type": "array",
+           "description": "screenshot: [{ width, height, label? }].",
+           "items": {
+            "type": "object",
+            "properties": {
+             "width": {
+              "type": "number"
+             },
+             "height": {
+              "type": "number"
+             },
+             "label": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "width",
+             "height"
+            ]
+           }
+          },
+          "maxFiles": {
+           "type": "number",
+           "description": "diff_policy: cap on changed files."
+          },
+          "forbidPaths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "diff_policy: paths that must not be touched."
+          },
+          "requirePaths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "diff_policy: at least one change must land under one of these."
+          },
+          "path": {
+           "type": "string",
+           "description": "file: path relative to the run cwd."
+          },
+          "exists": {
+           "type": "boolean",
+           "description": "file: default true; false asserts absence."
+          },
+          "matches": {
+           "type": "string",
+           "description": "file: regex the contents must match."
+          },
+          "json": {
+           "type": "string",
+           "description": "metric: dotted path to the value in the output parsed as JSON (`results.score`, `runs.0.ms`)."
+          },
+          "pattern": {
+           "type": "string",
+           "description": "metric: RE2 pattern whose first group is the value. Without `json` or `pattern`, the last number printed."
+          },
+          "direction": {
+           "type": "string",
+           "enum": [
+            "higher",
+            "lower"
+           ],
+           "description": "metric: which way is better (default higher)."
+          },
+          "min": {
+           "type": "number",
+           "description": "metric: lowest passing value."
+          },
+          "max": {
+           "type": "number",
+           "description": "metric: highest passing value."
+          },
+          "minDelta": {
+           "type": "number",
+           "description": "metric: must beat the base commit's value by at least this much, in `direction`."
+          },
+          "maxRegression": {
+           "type": "number",
+           "description": "metric: may be worse than the base commit's value by at most this much."
+          },
+          "timeoutMs": {
+           "type": "number",
+           "description": "Per-check wall clock."
+          }
+         },
+         "required": [
+          "type"
+         ]
+        }
+       }
+      },
+      "required": [
+       "checks"
+      ]
+     }
+    },
+    "required": [
+     "cwd",
+     "contract"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "council_start",
+   "description": "Start a multi-agent council that collaborates on a task using git worktree isolation, round-based execution, and consensus voting. Each agent can use its own engine and model, and run its turns as a mode or through an engine command (mode, command). The seats share the run's forum: each round report is posted there, and seats ask each other and post reviews on it. Runs in background; poll with council_status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "Task description for the council to work on"
+     },
+     "projectDir": {
+      "type": "string",
+      "description": "Working directory for the council project"
+     },
+     "agents": {
+      "type": "array",
+      "description": "Agent personas. Defaults to 3-agent team (Planner, Generator, Evaluator) if omitted.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Agent display name"
+        },
+        "emoji": {
+         "type": "string",
+         "description": "Agent emoji identifier"
+        },
+        "persona": {
+         "type": "string",
+         "description": "Agent personality/expertise description"
+        },
+        "engine": {
+         "type": "string",
+         "enum": [
+          "claude",
+          "codex",
+          "codex-app",
+          "gemini",
+          "agy",
+          "cursor",
+          "grok",
+          "opencode",
+          "custom",
+          "acp",
+          "a2a"
+         ],
+         "description": "Engine (default: claude). Use \"custom\" with customEngine for any CLI."
+        },
+        "model": {
+         "type": "string",
+         "description": "Model to use"
+        },
+        "baseUrl": {
+         "type": "string",
+         "description": "Custom API endpoint (for proxy)"
+        },
+        "customEngine": {
+         "description": "Custom engine (required when engine is \"custom\"): the id of a bundled preset (`clawo engines`), or, from a local caller only, an inline config.",
+         "oneOf": [
+          {
+           "type": "string",
+           "description": "Preset id, e.g. \"zcode\""
+          },
+          {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "bin": {
+             "type": "string"
+            },
+            "args": {
+             "type": "object"
+            },
+            "sanitizePatterns": {
+             "type": "array",
+             "maxItems": 100,
+             "items": {
+              "type": "string"
+             }
+            },
+            "commands": {
+             "type": "array",
+             "maxItems": 200
+            }
+           },
+           "required": [
+            "name",
+            "bin",
+            "args"
+           ],
+           "description": "Inline custom-engine config, required when the corresponding engine is \"custom\" (local callers only): name, bin, args (CLI flag mappings), and optional binEnv, persistent, permissionModes, effortValues, pricing, contextWindow, env, sanitizePatterns, commandStyle, commands; the fields are in skills/references/multi-engine.md, \"CustomEngineConfig\"."
+          }
+         ]
+        },
+        "acpAgent": {
+         "type": "string",
+         "description": "With engine \"acp\": the id of a bundled ACP agent preset (`clawo engines`), such as kimi-code or dsh."
+        },
+        "fallbackEngines": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Engines the seat's session goes on on when a turn hits a usage limit, as session_start fallbackEngines."
+        },
+        "a2aAgent": {
+         "type": "string",
+         "description": "With engine \"a2a\": the remote A2A agent, a bundled preset id (`clawo engines`) or its URL."
+        },
+        "effort": {
+         "type": "string",
+         "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra",
+          "auto"
+         ],
+         "description": "Per-agent reasoning effort."
+        },
+        "ultracode": {
+         "type": "boolean",
+         "description": "Per-agent ultracode / dynamic workflows (claude engine only)."
+        },
+        "mode": {
+         "type": [
+          "string",
+          "object"
+         ],
+         "description": "This agent's turn runs as a mode, as session_send mode runs a message: a verb (boost, teamwork, swarm, workflow, best-of-n, deep-research, review, goal), \"verb@route\" (\"boost@agy\"), or the options object. It gets at least the mode's own time (boost 60 min, teamwork 240, …). Not with command, jsonSchema or objective.",
+         "properties": {
+          "verb": {
+           "type": "string"
+          },
+          "route": {
+           "type": "string"
+          },
+          "engines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "n": {
+           "type": "number"
+          },
+          "rounds": {
+           "type": "number"
+          },
+          "judges": {
+           "type": "number"
+          },
+          "level": {
+           "type": "string"
+          },
+          "worktree": {
+           "type": "boolean"
+          },
+          "timeoutMinutes": {
+           "type": "number"
+          }
+         }
+        },
+        "command": {
+         "type": "string",
+         "description": "This agent's turn goes through an engine command of its engine (\"/boost\", \"/teamwork\", \"/best-of-n\", \"review\" on Codex), as session_send command runs a message: checked against the engine's command list first, and given at least the command's own time. Not with mode."
+        }
+       },
+       "required": [
+        "name",
+        "emoji",
+        "persona"
+       ]
+      }
+     },
+     "maxRounds": {
+      "type": "number",
+      "description": "Max collaboration rounds (default 15)"
+     },
+     "agentTimeoutMs": {
+      "type": "number",
+      "description": "Per-agent timeout in ms (default 1800000)"
+     },
+     "maxTurnsPerAgent": {
+      "type": "number",
+      "description": "Max tool turns per agent per round (default 50)"
+     },
+     "maxBudgetUsd": {
+      "type": "number",
+      "description": "Max API spend per agent (USD)"
+     },
+     "defaultPermissionMode": {
+      "type": "string",
+      "enum": [
+       "acceptEdits",
+       "bypassPermissions",
+       "default",
+       "manual",
+       "dontAsk",
+       "plan",
+       "auto"
+      ],
+      "description": "Default permission mode for council agents (default: bypassPermissions)"
+     },
+     "forum": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "The seats' run forum (default on; false turns it off; or a forum config, see workflow.md). It is off, with a warning, when an agent name cannot be a forum name (letters, digits, '.', '_', '-'; not user or orchestrator)."
+     }
+    },
+    "required": [
+     "task",
+     "projectDir"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "council_status",
+   "description": "Get the status of a running council session",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Council session ID"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "council_abort",
+   "description": "Abort a council running in this process, stopping all agent sessions and removing the worktrees it created. A council that is not running here is left alone and the call returns ok: false.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Council session ID"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "council_inject",
+   "description": "Send the user's message to a council that has not finished. It is posted on the run's forum as the user, and every agent's next round prompt carries it under '## User Injection'; agents on the forum that are running now are also handed it mid-turn where their engine allows. Messages add up: a second inject does not replace the first. Works from any process; the result names the post.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Council session ID"
+     },
+     "message": {
+      "type": "string",
+      "description": "Message to inject"
+     }
+    },
+    "required": [
+     "id",
+     "message"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "council_review",
+   "description": "Review a completed council session. Returns a structured report of all changed files, branches, worktrees, plan.md status, review files, the reviews the agents posted on the run's forum (forumReviews), and agent summaries. Does not modify any state — purely informational. Use this before deciding to accept or reject.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Council session ID"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "council_accept",
+   "description": "Accept and finalize council work. Cleans up what the council made: its agents' worktrees, council/<agent> branches and review files, and plan.md. Only call after reviewing with council_review.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Council session ID"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "council_reject",
+   "description": "Reject council work and provide feedback. Rewrites plan.md with rejection feedback and commits it. Does not delete any worktrees or branches — the council can be restarted to retry. Use this when the council output is incomplete or broken.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Council session ID"
+     },
+     "feedback": {
+      "type": "string",
+      "description": "Detailed feedback explaining why the work is rejected and what needs to be fixed"
+     }
+    },
+    "required": [
+     "id",
+     "feedback"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "session_send_to",
+   "description": "Send a message from a session to another member of the standing forum: a session of this or another clawo process, an interactive Claude Code, Codex, Antigravity or Grok agent in a terminal, or a remote agent. It is handed over as soon as the recipient can take it: mid-turn where its engine takes it (Claude Code, codex-app, OpenCode 2, agy and Codex with clawo hooks), as a turn of its own when it is idle, or with its next turn. The recipient answers with a <new-forum-post> block in its reply (or clawo msg reply), and the answer comes back the same way, waking an idle sender. Use \"*\" to send to every other session of this server. Sessions that a council, autoloop or workflow run started are refused: reach them with workflow_forum post on their run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string",
+      "description": "Sender session name"
+     },
+     "to": {
+      "type": "string",
+      "description": "Target session name, or \"*\" for broadcast"
+     },
+     "message": {
+      "type": "string",
+      "description": "Message text"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Short preview (5-10 words)"
+     }
+    },
+    "required": [
+     "from",
+     "to",
+     "message"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session_inbox",
+   "description": "Read the messages sent to a session (the newest 200), unread only by default. Reading does not mark them read; a message counts as read once it was handed to the session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     },
+     "unreadOnly": {
+      "type": "boolean",
+      "description": "Only unread messages (default true)"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "session_deliver_inbox",
+   "description": "Deliver all unread inbox messages to a session in one turn, each in its own envelope; they count as read once the turn has started. Call this when a session finishes a task to process waiting messages. Fails, leaving them unread, when the turn cannot start (spend cap reached).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Session name"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraplan_start",
+   "description": "Start an Ultraplan session: a dedicated Opus planning session that explores your project for up to 30 minutes and produces a detailed implementation plan. Runs in background. The planner is `planner` on the run's forum: it asks the user there (`ASK @user: …`) when something must be decided; ultraplan_status lists those as openAsks, and workflow_forum post answers one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "What to plan — describe the feature, refactor, or problem"
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Project directory to explore"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model to use (default: opus)"
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Timeout in ms (default: 1800000 = 30 min)"
+     },
+     "forum": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "The run's forum, on by default: the planner posts its questions for the user (ASK @user) and DONE: plan there, and a post to the run reaches a Claude or codex-app planner during its turn. false turns it off; an object is a forum config ({ push, digestMs }); see workflow.md."
+     }
+    },
+    "required": [
+     "task"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraplan_status",
+   "description": "Get the status of an Ultraplan session. Returns the plan text when completed, and on a run with a forum openAsks: the questions the planner has asked there that nobody has answered.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Ultraplan ID"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "ultrareview_start",
+   "description": "Start an Ultrareview: 1-20 read-only reviewer agents (default 5) that review your codebase in parallel, each from a different angle (security, performance, logic, types, etc.), merged into one report by a read-only synthesis pass. Runs in background.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Project directory to review"
+     },
+     "agentCount": {
+      "type": "number",
+      "description": "Number of reviewer agents (1-20, default 5)"
+     },
+     "maxDurationMinutes": {
+      "type": "number",
+      "description": "Max review duration in minutes (5-25, default 10)"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model for reviewers (default: session default)"
+     },
+     "focus": {
+      "type": "string",
+      "description": "Review focus area (default: bugs + security + quality)"
+     },
+     "engines": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "claude",
+        "codex",
+        "codex-app",
+        "gemini",
+        "agy",
+        "cursor",
+        "grok",
+        "opencode"
+       ]
+      },
+      "description": "Engines to round-robin reviewers across (default [\"claude\"]). Every reviewer runs read-only (sandboxMode read-only), so custom, acp and a2a are not accepted. Reviewers fan out in parallel; per-agent failures are isolated."
+     },
+     "forum": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "The run's forum, on by default: each reviewer posts every finding there as it finds it (FAIL: <file>:<line> …, then DONE: <n> findings) and sees no other reviewer's posts, so ultrareview_status shows findings while the review runs. false turns it off; an object is a forum config ({ push, digestMs }); see workflow.md."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultrareview_status",
+   "description": "Get the status of an Ultrareview. Returns all findings when completed, and on a run with a forum, while it runs too, forum: { posts, failTitles, openAsks } — the reviewers' FAIL titles so far and the unanswered ASKs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Ultrareview ID"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "autoloop_start",
+   "description": "Start a v2 autoloop run in chat mode. Planner, Coder, and Reviewer default to Claude (opus/sonnet/sonnet) but each role can use a different engine/model. Coder and Reviewer are spawned later by the Planner after plan approval. Returns a run_id and the Planner session name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "description": "Stable run identifier (used to address subsequent chat / status calls)"
+     },
+     "workspace": {
+      "type": "string",
+      "description": "Path to the git workspace where the run lives"
+     },
+     "planner_engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom"
+      ],
+      "description": "Planner engine (default: claude)"
+     },
+     "planner_model": {
+      "type": "string",
+      "description": "Planner model (default: opus for Claude; engine default otherwise)"
+     },
+     "planner_effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "ultra",
+       "auto"
+      ],
+      "description": "Fixed Planner reasoning effort"
+     },
+     "planner_custom_engine": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "bin": {
+        "type": "string"
+       },
+       "args": {
+        "type": "object"
+       },
+       "sanitizePatterns": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+         "type": "string"
+        }
+       },
+       "commands": {
+        "type": "array",
+        "maxItems": 200
+       }
+      },
+      "required": [
+       "name",
+       "bin",
+       "args"
+      ],
+      "description": "Inline custom-engine config, required when the corresponding engine is \"custom\" (local callers only): name, bin, args (CLI flag mappings), and optional binEnv, persistent, permissionModes, effortValues, pricing, contextWindow, env, sanitizePatterns, commandStyle, commands; the fields are in skills/references/multi-engine.md, \"CustomEngineConfig\"."
+     },
+     "coder_engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom"
+      ],
+      "description": "Default Coder engine (default: claude)"
+     },
+     "coder_model": {
+      "type": "string",
+      "description": "Default Coder model (default: sonnet for Claude; engine default otherwise)"
+     },
+     "coder_effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "ultra",
+       "auto"
+      ],
+      "description": "Fixed Coder reasoning effort"
+     },
+     "coder_custom_engine": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "bin": {
+        "type": "string"
+       },
+       "args": {
+        "type": "object"
+       },
+       "sanitizePatterns": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+         "type": "string"
+        }
+       },
+       "commands": {
+        "type": "array",
+        "maxItems": 200
+       }
+      },
+      "required": [
+       "name",
+       "bin",
+       "args"
+      ],
+      "description": "Inline custom-engine config, required when the corresponding engine is \"custom\" (local callers only): name, bin, args (CLI flag mappings), and optional binEnv, persistent, permissionModes, effortValues, pricing, contextWindow, env, sanitizePatterns, commandStyle, commands; the fields are in skills/references/multi-engine.md, \"CustomEngineConfig\"."
+     },
+     "reviewer_engine": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "codex-app",
+       "gemini",
+       "agy",
+       "cursor",
+       "grok",
+       "opencode",
+       "custom"
+      ],
+      "description": "Default Reviewer engine (default: claude)"
+     },
+     "reviewer_model": {
+      "type": "string",
+      "description": "Default Reviewer model (default: sonnet for Claude; engine default otherwise)"
+     },
+     "reviewer_effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "ultra",
+       "auto"
+      ],
+      "description": "Fixed Reviewer reasoning effort"
+     },
+     "reviewer_custom_engine": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "bin": {
+        "type": "string"
+       },
+       "args": {
+        "type": "object"
+       },
+       "sanitizePatterns": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+         "type": "string"
+        }
+       },
+       "commands": {
+        "type": "array",
+        "maxItems": 200
+       }
+      },
+      "required": [
+       "name",
+       "bin",
+       "args"
+      ],
+      "description": "Inline custom-engine config, required when the corresponding engine is \"custom\" (local callers only): name, bin, args (CLI flag mappings), and optional binEnv, persistent, permissionModes, effortValues, pricing, contextWindow, env, sanitizePatterns, commandStyle, commands; the fields are in skills/references/multi-engine.md, \"CustomEngineConfig\"."
+     },
+     "send_timeout_ms": {
+      "type": "number",
+      "default": 600000,
+      "minimum": 5000,
+      "maximum": 7200000,
+      "description": "Per-agent send wall-clock cap in milliseconds (default 600000; inclusive range 5000–7200000)"
+     },
+     "activity_lease_ms": {
+      "type": "number",
+      "default": 1800000,
+      "minimum": 60000,
+      "maximum": 7200000,
+      "description": "Inactivity lease in milliseconds, renewed by qualified progress (default 1800000; inclusive range 60000–7200000)"
+     },
+     "autoloop_hard_timeout_ms": {
+      "type": "number",
+      "default": 86400000,
+      "minimum": 600000,
+      "maximum": 259200000,
+      "description": "Absolute non-renewable run deadline in milliseconds (default 86400000; inclusive range 600000–259200000)"
+     },
+     "contract": {
+      "type": "object",
+      "description": "Acceptance contract the runtime runs on the workspace before a Reviewer's `advance` stands; on red the iteration is held, with the evidence named. Checked against the commit and tests each iteration started from, so `diff_policy` and test protection see the iteration's changes. Declared by you, the caller; never copy one from an agent's output."
+     },
+     "forum": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "The run forum the three roles share (default true): each role is briefed with its first message, the Planner and the Coder get the posts addressed to them with their turns, and the loop's messages are posted there as it runs. A forum config ({ push, digestMs, score }) sets its push rule; false keeps the roles off it. Read and post with workflow_forum; see autoloop.md."
+     }
+    },
+    "required": [
+     "run_id",
+     "workspace"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "autoloop_chat",
+   "description": "Send a chat message to the Planner of a v2 autoloop run. Returns `reply`, the reply of the Planner turn that handled this message (a message sent while the Planner is busy waits its turn), with `status` and the message's `msg_id`. Blocking: resolves once that turn has finished and the runner-bound controls it emitted (a pause, say) have been handled; a control that fails is logged as a run error, not returned here. Coder/Reviewer work the turn starts goes on in the background. `status`: `completed` (reply may be empty for a turn with no prose), `parked` (run paused; delivered on resume, no reply here), `send_timeout` (the turn timed out; run awaits resume), `pending` (not handed over: the run stopped first, or an earlier message failed, whose error goes to that chat's caller or, for any other message, to the run's error log; the message stays queued and is delivered on the next delivery or resume) or `unconfirmed` (run stopped mid-turn; not resent). Fails only with an error handing over this message.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "description": "Run id from autoloop_start"
+     },
+     "text": {
+      "type": "string",
+      "description": "User chat input"
+     }
+    },
+    "required": [
+     "run_id",
+     "text"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "autoloop_status",
+   "description": "Get current state of a v2 autoloop run (status, iter, push count, subagents_spawned).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "autoloop_list",
+   "description": "List the v2 autoloop runs recorded on this machine, running and finished, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "autoloop_reset_agent",
+   "description": "Reset a single subagent (Coder or Reviewer) on a v2 run. Stops its persistent session; the next directive/review_request will re-prime from the system prompt + ledger artifacts. Use when an agent has drifted (repeated rejects, hallucinated context, token bloat). Planner reset requires force=true because it discards chat history with the user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string"
+     },
+     "agent": {
+      "type": "string",
+      "enum": [
+       "planner",
+       "coder",
+       "reviewer"
+      ]
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Required to reset Planner (discards user chat context)"
+     },
+     "eager_restart": {
+      "type": "boolean",
+      "description": "Start a fresh session immediately (default: lazy on next message)"
+     }
+    },
+    "required": [
+     "run_id",
+     "agent"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "autoloop_rebind_role",
+   "description": "Change the engine, model or effort of one role (planner, coder or reviewer) of a running v2 autoloop run, without restarting the run. Applied before the role's next message, never during a turn. On the same engine the role keeps its conversation; on a new engine it starts a new one, which for the Planner needs force=true. Coder and Reviewer can be rebound once spawn_subagents has started them. Kept across a resume.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string"
+     },
+     "agent": {
+      "type": "string",
+      "enum": [
+       "planner",
+       "coder",
+       "reviewer"
+      ]
+     },
+     "engine": {
+      "type": "string",
+      "description": "Target engine (custom and acp are not supported)"
+     },
+     "model": {
+      "type": "string",
+      "description": "Target model; omitted on a new engine means that engine's default"
+     },
+     "effort": {
+      "type": "string",
+      "description": "Target effort level"
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Required to move the Planner to another engine (starts a new Planner conversation)"
+     }
+    },
+    "required": [
+     "run_id",
+     "agent"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "autoloop_stop",
+   "description": "Terminate a v2 autoloop run. Stops Planner (and Coder/Reviewer once spawned).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Optional reason recorded in run state"
+     }
+    },
+    "required": [
+     "run_id"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "autoloop_resume",
+   "description": "Resume a v2 autoloop run. Ordinary and activity-lease pauses resume with no timeout fields. Live send-timeout pending: omitting timeout fields is a no-op (pending is not cleared); advancing it needs an explicit send_timeout_ms increase and the matching pending_dispatch_id. Cold resume: omission still follows manager reconstruction even when a pending dispatch was stored; pending_dispatch_id is required only when an increase and pending coexist; a cold timeout-only increase without pending remains supported. Optional *CustomEngineRef names resolve against CLAWO_CUSTOM_ENGINE_<REF> on the orchestrator host for cold custom-engine runs. run_id and optional pending/ref strings must be finite ASCII identifiers (see parameter schemas); invalid shapes fail before resume. Returns { ok, state }; a paused or terminated state is not completed project work.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$",
+      "description": "Run id from autoloop_start (1–128 ASCII; first letter/digit/underscore, then letter/digit/underscore/dot/dash)."
+     },
+     "send_timeout_ms": {
+      "type": "number",
+      "minimum": 5000,
+      "maximum": 7200000,
+      "description": "Optional send-timeout increase in ms (inclusive 5000–7200000). Omission preserves the historical resume path; when supplied it must be a strict increase over the run’s effective value (manager-enforced)."
+     },
+     "pending_dispatch_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+      "description": "Optional exact pending dispatch id (1–128 ASCII letters/digits/underscore/dot/colon/dash). Required by the manager only when increasing the timeout while a pending dispatch exists (live or cold); omit for ordinary resume and for cold timeout-only increase without pending."
+     },
+     "plannerCustomEngineRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+      "description": "The Planner's custom engine, by secret reference (CLAWO_CUSTOM_ENGINE_<REF>), when the stored run used engine \"custom\" for that role."
+     },
+     "coderCustomEngineRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+      "description": "The Coder's custom engine, by secret reference (CLAWO_CUSTOM_ENGINE_<REF>), when the stored run used engine \"custom\" for that role."
+     },
+     "reviewerCustomEngineRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+      "description": "The Reviewer's custom engine, by secret reference (CLAWO_CUSTOM_ENGINE_<REF>), when the stored run used engine \"custom\" for that role."
+     }
+    },
+    "required": [
+     "run_id"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraapp_list",
+   "description": "List all ultraapp runs with title, mode (interview, queued, building, build-complete, deploying, done, failed, cancelled), and timestamps. Read-only — to start a new run, call ultraapp_new or open the Forge dashboard tab.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "ultraapp_get",
+   "description": "Get the AppSpec, chat history, and state for one ultraapp run. Pass `runId` from ultraapp_list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "ultraapp_status",
+   "description": "Get the run state (mode, failure reason if any) for one ultraapp run. Cheap; no chat or spec data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "ultraapp_new",
+   "description": "Start a new ultraapp run. Spawns the interview Claude Opus session; the first question lands on the SSE stream / next ultraapp_get call. Returns the runId.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraapp_answer",
+   "description": "Submit an answer to the current interview question. Either pick `value` (one of the option values from the latest question) or pass `freeform` text — both can be used together for \"selected X with caveat\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string",
+      "description": "Selected option value (empty string for freeform-only)"
+     },
+     "freeform": {
+      "type": "string",
+      "description": "Optional free-form text answer"
+     }
+    },
+    "required": [
+     "runId",
+     "value"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraapp_add_file",
+   "description": "Reference a local example file by absolute path (under $HOME or /tmp; symlinks and dotfiles rejected). Use this to attach reference inputs the interview can extract metadata from. For binary uploads from a browser, use the dashboard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "absolutePath": {
+      "type": "string",
+      "description": "Absolute path under $HOME or /tmp"
+     }
+    },
+    "required": [
+     "runId",
+     "absolutePath"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraapp_spec_edit",
+   "description": "Manually edit the AppSpec via a JSON Patch (RFC 6902). Use sparingly — the interview engine produces and updates the spec automatically. Useful to correct a slot before clicking build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "patch": {
+      "type": "array",
+      "description": "RFC 6902 patch operations",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "required": [
+     "runId",
+     "patch"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraapp_build_start",
+   "description": "Enqueue a build for the run. Builds run serially. Watch ultraapp_status for transitions: queued → building → build-complete (or → deploying → done if a router is wired).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraapp_build_cancel",
+   "description": "Cancel a queued or in-flight build. A queued build leaves the queue; an in-flight build's workflow run is cancelled and its agents are stopped.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "ultraapp_feedback",
+   "description": "Submit a done-mode feedback message (after the run reaches `done`). The text is classified by Haiku into cosmetic / spec-delta / structural and routed: cosmetic runs the patcher (Opus diff + validate + auto-revert + version snapshot); spec-delta flips the run back to `interview` with a focused bootstrap; structural posts a \"start fresh\" suggestion. Before the run reaches `done`, the text is sent to the interview as a free-form answer instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string",
+      "description": "The user feedback (1+ chars)"
+     }
+    },
+    "required": [
+     "runId",
+     "text"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ultraapp_promote_version",
+   "description": "Make a version the one serving the app. A version deployed before is swapped in (the live one is stopped, the target restarted, the router map updated); one never deployed, such as a patched version, is built and deployed first. Requires a router to be wired (see clawo serve).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string",
+      "description": "Target version like \"v1\", \"v2\""
+     }
+    },
+    "required": [
+     "runId",
+     "version"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "ultraapp_start_container",
+   "description": "Start the deployed container for a run (e.g., after `ultraapp_stop_container` or after orchestrator restart with a stopped container). Re-registers the slug on the router.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {}
+  },
+  {
+   "name": "ultraapp_stop_container",
+   "description": "Stop the deployed container and deregister the slug from the router. URL returns 404 until ultraapp_start_container.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "ultraapp_delete",
+   "description": "Delete a run completely: stops the container, removes the image, deregisters the slug, and removes the on-disk run dir at ~/.claw-orchestrator/ultraapps/<runId>/. Irreversible.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  }
+ ]
+}

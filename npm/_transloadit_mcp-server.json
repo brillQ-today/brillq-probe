@@ -1,0 +1,3506 @@
+{
+ "registry": "npm",
+ "package": "@transloadit/mcp-server",
+ "version": "0.11.0",
+ "downloads": "13962",
+ "licence": "MIT",
+ "source": "https://github.com/transloadit/node-sdk",
+ "started": [
+  "transloadit-mcp"
+ ],
+ "tools": [
+  {
+   "name": "transloadit_search_docs",
+   "title": "Search Transloadit documentation",
+   "description": "Search public Transloadit docs about the API, SDKs, Robots and FAQs when you don’t know the page URL. Pass a query and optionally set section and limit. Returns ranked results with a title, excerpt, section, page URL and Markdown URL for each match.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 200,
+      "description": "Topic or phrase, such as “webhook signatures”."
+     },
+     "section": {
+      "description": "Restrict matches to a docs section such as api or robots.",
+      "type": "string"
+     },
+     "limit": {
+      "default": 8,
+      "description": "Maximum number of matching pages.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "title": "Search Transloadit documentation",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "title": {
+         "type": "string"
+        },
+        "url": {
+         "type": "string",
+         "format": "uri"
+        },
+        "markdown_url": {
+         "type": "string",
+         "format": "uri"
+        },
+        "excerpt": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "section": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "title",
+        "url",
+        "markdown_url",
+        "excerpt",
+        "section"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    }
+   ]
+  },
+  {
+   "name": "transloadit_get_doc",
+   "title": "Get Transloadit documentation",
+   "description": "Read a known Transloadit documentation page as Markdown. Set url to a /docs path or transloadit.com documentation URL. Returns document.markdown (up to 15,000 characters by default). Pass document.next_start_index as start_index to continue until it is null.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Public docs path or URL. Markdown, www. and HTTP URLs are accepted."
+     },
+     "start_index": {
+      "default": 0,
+      "description": "Zero-based offset in Unicode code points.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "max_chars": {
+      "default": 15000,
+      "description": "Maximum Unicode code points per page.",
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 50000
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "title": "Get Transloadit documentation",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "document": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string"
+       },
+       "url": {
+        "type": "string"
+       },
+       "markdown": {
+        "type": "string"
+       },
+       "start_index": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "next_start_index": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "truncated": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "title",
+       "url",
+       "markdown",
+       "start_index",
+       "next_start_index",
+       "truncated"
+      ],
+      "additionalProperties": false
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    }
+   ]
+  },
+  {
+   "name": "transloadit_lint_assembly_instructions",
+   "title": "Lint Assembly Instructions",
+   "description": "Check Assembly Instructions before running them, without creating an Assembly. Pass complete instructions with Template and replay overrides merged. The linter does not resolve template_id. Returns status and linting_issues with paths, messages and severities. Set return_fixed to request normalized_instructions.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "instructions": {
+      "anyOf": [
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "description": "Complete Assembly Instructions as an object or JSON string, with Templates already resolved."
+     },
+     "strict": {
+      "description": "Treat warnings as failures. By default only errors fail linting.",
+      "type": "boolean"
+     },
+     "return_fixed": {
+      "description": "Include normalized_instructions when the linter can apply fixes.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "instructions"
+    ]
+   },
+   "annotations": {
+    "title": "Lint Assembly Instructions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "linting_issues": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "severity": {
+         "type": "string",
+         "enum": [
+          "error",
+          "warning"
+         ]
+        },
+        "hint": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "message",
+        "severity"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "linting_issues_truncated": {
+      "type": "boolean"
+     },
+     "normalized_instructions": {},
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "status",
+     "linting_issues"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    }
+   ]
+  },
+  {
+   "name": "transloadit_create_assembly",
+   "title": "Create or resume an Assembly",
+   "description": "Create an Assembly from instructions with custom steps or a template_id. Pass assembly_url to resume uploads. Export Steps can overwrite files. Use attachments for chat files or files for public URLs and small base64 inputs. For local or sandbox files, set expected_uploads and run each curl command in upload_instructions. Set wait_for_completion to wait up to 45 seconds by default. Returns assembly, upload status and any files in assembly.results. If running is true, follow next_steps to track progress.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "instructions": {
+      "description": "Assembly Instructions with steps or template_id, as an object or JSON string.",
+      "anyOf": [
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "files": {
+      "description": "Public URLs or base64 inputs (up to 512,000 decoded bytes each). Give each file a distinct field.",
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "base64"
+          },
+          "field": {
+           "type": "string"
+          },
+          "base64": {
+           "type": "string"
+          },
+          "filename": {
+           "type": "string"
+          },
+          "contentType": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "kind",
+          "field",
+          "base64",
+          "filename"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "url"
+          },
+          "field": {
+           "type": "string"
+          },
+          "url": {
+           "type": "string"
+          },
+          "filename": {
+           "type": "string"
+          },
+          "contentType": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "kind",
+          "field",
+          "url"
+         ]
+        }
+       ]
+      }
+     },
+     "attachments": {
+      "description": "Files shared in chat and supplied by the host.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "download_url": {
+         "type": "string"
+        },
+        "file_id": {
+         "type": "string"
+        },
+        "mime_type": {
+         "type": "string"
+        },
+        "file_name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "download_url",
+        "file_id"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "fields": {
+      "description": "Named values that override Template field defaults.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "wait_for_completion": {
+      "description": "Wait for processing after uploads finish. Defaults to false.",
+      "type": "boolean"
+     },
+     "wait_timeout_ms": {
+      "description": "Time limit in milliseconds for wait_for_completion, capped by the server.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "upload_concurrency": {
+      "description": "Maximum parallel file uploads, defaulting to 10.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "upload_chunk_size": {
+      "description": "Size of each upload chunk in bytes.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "upload_behavior": {
+      "description": "Wait for uploads, upload in the background or reserve upload URLs only. Defaults to await when waiting for completion and background otherwise.",
+      "type": "string",
+      "enum": [
+       "await",
+       "background",
+       "none"
+      ]
+     },
+     "expected_uploads": {
+      "description": "Total uploads, including files sent here. For remaining files, the call returns immediately with curl commands that require outbound HTTPS.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 100
+     },
+     "assembly_url": {
+      "description": "Existing Assembly URL to resume uploads without creating a new Assembly.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Create or resume an Assembly",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "assemblies:write",
+       "templates:read"
+      ]
+     }
+    ],
+    "ui": {
+     "resourceUri": "ui://transloadit/assembly-result"
+    },
+    "openai/outputTemplate": "ui://transloadit/assembly-result",
+    "openai/fileParams": [
+     "attachments"
+    ],
+    "openai/toolInvocation/invoking": "Processing files with Transloadit…",
+    "openai/toolInvocation/invoked": "Transloadit processed the files"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "assembly": {},
+     "running": {
+      "type": "boolean"
+     },
+     "upload": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "none",
+         "uploading",
+         "complete"
+        ]
+       },
+       "total_files": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "resumed": {
+        "type": "boolean"
+       },
+       "upload_urls": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "status",
+       "total_files"
+      ],
+      "additionalProperties": false
+     },
+     "upload_instructions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "fieldname": {
+         "type": "string"
+        },
+        "tus_endpoint": {
+         "type": "string"
+        },
+        "metadata": {
+         "type": "object",
+         "properties": {
+          "assembly_url": {
+           "type": "string"
+          },
+          "fieldname": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "assembly_url",
+          "fieldname"
+         ],
+         "additionalProperties": false
+        },
+        "curl": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "fieldname",
+        "tus_endpoint",
+        "metadata",
+        "curl"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "assemblies:write",
+      "templates:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_get_assembly_status",
+   "title": "Get Assembly status",
+   "description": "Get a read-only snapshot of an existing Assembly to check progress or retrieve files without polling. Pass assembly_url or a 32-digit hexadecimal assembly_id. Returns the lookup status, the Assembly state in assembly.ok or assembly.error, and available files grouped by Step in assembly.results.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "assembly_url": {
+      "description": "Transloadit Assembly URL ending in /assemblies/{id}. Takes precedence over assembly_id.",
+      "type": "string"
+     },
+     "assembly_id": {
+      "description": "32 hexadecimal digits identifying the Assembly. Required if assembly_url is omitted.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Get Assembly status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "assemblies:read"
+      ]
+     }
+    ],
+    "ui": {
+     "visibility": [
+      "model",
+      "app"
+     ]
+    },
+    "openai/widgetAccessible": true,
+    "openai/toolInvocation/invoking": "Checking the Assembly status…",
+    "openai/toolInvocation/invoked": "Fetched the Assembly status"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "assembly": {},
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "assemblies:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_wait_for_assembly",
+   "title": "Wait for Assembly completion",
+   "description": "Poll an existing Assembly by assembly_url or assembly_id when you need final results. Polling stops when processing ends, timeout_ms elapses or the server limit is reached (45 seconds by default). Returns assembly, waited_ms and running. If running is true, processing continues and you can wait again.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "assembly_url": {
+      "description": "Transloadit Assembly URL ending in /assemblies/{id}. Takes precedence over assembly_id.",
+      "type": "string"
+     },
+     "assembly_id": {
+      "description": "32 hexadecimal digits identifying the Assembly. Required if assembly_url is omitted.",
+      "type": "string"
+     },
+     "timeout_ms": {
+      "description": "Polling time limit in milliseconds. Defaults to the server limit.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "poll_interval_ms": {
+      "description": "Delay between status checks in milliseconds, defaulting to 1,000.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "annotations": {
+    "title": "Wait for Assembly completion",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "assemblies:read"
+      ]
+     }
+    ],
+    "ui": {
+     "resourceUri": "ui://transloadit/assembly-result"
+    },
+    "openai/outputTemplate": "ui://transloadit/assembly-result",
+    "openai/toolInvocation/invoking": "Waiting for the Assembly to finish…",
+    "openai/toolInvocation/invoked": "The Assembly finished"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "assembly": {},
+     "running": {
+      "type": "boolean"
+     },
+     "waited_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "assemblies:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_list_robots",
+   "title": "List Transloadit Robots",
+   "description": "Find a Robot for an Assembly Step when you don’t know its name. Filter by category or use search to match names, titles and summaries. Returns a robots array with names, categories and summaries. Pass next_cursor as cursor for the next page.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "category": {
+      "description": "Exact service category, such as image-processing.",
+      "type": "string"
+     },
+     "search": {
+      "description": "Case-insensitive substring of a Robot name, title or summary.",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Robots per page, defaulting to 200.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "cursor": {
+      "description": "Use next_cursor from the previous page with the same filters.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "List Transloadit Robots",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "const": "ok"
+     },
+     "robots": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "category": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "summary"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "next_cursor": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "status",
+     "robots"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    }
+   ]
+  },
+  {
+   "name": "transloadit_get_robot_help",
+   "title": "Get Robot parameter help",
+   "description": "Look up a known Robot’s parameters when writing an Assembly Step. Pass robot_name (such as /image/resize) for a robot object or robot_names for a robots array. Each entry includes a summary, required_params, optional_params and any examples. Batch results list unknown names in not_found. The legacy detail_level is ignored.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "robot_name": {
+      "description": "A Robot path such as /image/resize. Required unless robot_names is supplied. Comma-separated paths return an array.",
+      "type": "string"
+     },
+     "robot_names": {
+      "description": "Array of Robot paths. A nonempty array takes precedence. Omit robot_name to get all matches.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "detail_level": {
+      "description": "Ignored for backward compatibility. The response always includes full parameter help.",
+      "type": "string",
+      "enum": [
+       "summary",
+       "params",
+       "examples"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "title": "Get Robot parameter help",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "robot": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "required_params": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "name",
+          "type"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "optional_params": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "name",
+          "type"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "examples": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "description": {
+           "type": "string"
+          },
+          "snippet": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          }
+         },
+         "required": [
+          "description",
+          "snippet"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "name",
+       "summary",
+       "required_params",
+       "optional_params"
+      ],
+      "additionalProperties": false
+     },
+     "robots": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "required_params": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "type": {
+            "type": "string"
+           },
+           "description": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "name",
+           "type"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "optional_params": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "type": {
+            "type": "string"
+           },
+           "description": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "name",
+           "type"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "examples": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "description": {
+            "type": "string"
+           },
+           "snippet": {
+            "type": "object",
+            "propertyNames": {
+             "type": "string"
+            },
+            "additionalProperties": {}
+           }
+          },
+          "required": [
+           "description",
+           "snippet"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "name",
+        "summary",
+        "required_params",
+        "optional_params"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "not_found": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    }
+   ]
+  },
+  {
+   "name": "transloadit_list_templates",
+   "title": "List Templates",
+   "description": "Find a reusable Assembly Template or inspect its Steps without running it. Filter Workspace Templates by keywords or set include_builtin to “exclusively-latest” for the latest Builtins only. Returns templates with IDs, names and available field schemas, plus a total count. Set include_content to include steps.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "page": {
+      "description": "Page number, starting at 1.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "page_size": {
+      "description": "Templates per page, defaulting to 50.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "sort": {
+      "description": "Template field to sort by. Defaults to creation time.",
+      "type": "string",
+      "enum": [
+       "id",
+       "name",
+       "created",
+       "modified"
+      ]
+     },
+     "order": {
+      "description": "Sort direction, descending by default.",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     },
+     "keywords": {
+      "description": "Search terms to filter Templates.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "include_builtin": {
+      "description": "Include all or only the latest Builtin versions. The “exclusively-” prefix excludes Workspace Templates.",
+      "type": "string",
+      "enum": [
+       "all",
+       "latest",
+       "exclusively-all",
+       "exclusively-latest"
+      ]
+     },
+     "include_content": {
+      "description": "Include each Template’s steps when available. Omitted by default.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "List Templates",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "templates:read"
+      ]
+     }
+    ],
+    "openai/toolInvocation/invoking": "Listing Templates…",
+    "openai/toolInvocation/invoked": "Listed Templates"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "templates": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "description": {
+         "type": "string"
+        },
+        "builtin_version": {
+         "type": "string"
+        },
+        "fields_schema": {
+         "anyOf": [
+          {
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "steps": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "page": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "page_size": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "total": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status",
+     "templates"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "templates:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_get_profile",
+   "title": "Get connected Workspace",
+   "description": "Identify the connected Transloadit Workspace when choosing between accounts. Takes no arguments. Returns a stable id and, when available, the Workspace name and nickname (slug).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Get connected Workspace",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "assemblies:read",
+       "templates:read"
+      ]
+     }
+    ],
+    "openai/profile": true
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+     },
+     "name": {
+      "type": "string"
+     },
+     "nickname": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "assemblies:read",
+      "templates:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_create_portal",
+   "title": "Create File Library Portal",
+   "description": "Create a Portal: a branded web page that shares File Library folders or files with guests outside the Workspace. Pass a title and either folders (always shows their current files) or files (a fixed selection), or neither to add files later. A new Portal is a draft that guests cannot open until it is published; set a password to protect it. Returns the portal with its id, revision and url.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Title guests see, up to 200 characters."
+     },
+     "description": {
+      "description": "Text guests see below the title, up to 4,000 characters.",
+      "type": "string",
+      "maxLength": 4000
+     },
+     "folders": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 513
+      },
+      "description": "Workspace-relative paths of up to 20 folders to share, such as clients/acme/2026-12. Guests always see the folders’ current files. Not combinable with files."
+     },
+     "files": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 513
+      },
+      "description": "Workspace-relative paths of up to 500 files to share, such as clients/acme/brief.pdf. Not combinable with folders."
+     },
+     "allow_downloads": {
+      "description": "Whether guests may download originals and ZIP archives. Defaults to false.",
+      "type": "boolean"
+     },
+     "expires_at": {
+      "description": "ISO 8601 time after which guests can no longer open the Portal. Omit or null for no expiry.",
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "password": {
+      "description": "Password guests must enter, 8 to 256 characters.",
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 256
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Create File Library Portal",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:write"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:write"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_list_portals",
+   "title": "List File Library Portals",
+   "description": "List the Workspace’s Portals, up to 200 per page. Returns portals with their id, title, state (draft, published or disabled), url and revision. Pass next_cursor as cursor for the next page until it is null.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "description": "next_cursor from the previous page. Omit for the first page.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List File Library Portals",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:read"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_get_portal",
+   "title": "Get File Library Portal",
+   "description": "Read one Portal by portal_id, including whether it has a password, its shared folders and the files guests can see. Returns the portal with its current revision.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Portal ID, as returned when the Portal was created or listed."
+     }
+    },
+    "required": [
+     "portal_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Get File Library Portal",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:read"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_update_portal",
+   "title": "Update File Library Portal",
+   "description": "Change a Portal’s settings, branding or state. Only the fields you pass change. state published opens the Portal to guests, disabled closes it, draft takes it back for editing. Publishing without a password, or removing the password (password: null) of a published Portal, lets anyone with its URL see the shared files, so it is refused unless allow_passwordless is true: only set that when the user explicitly asked for a public Portal. Changing or removing the password signs guests out. Pass revision from your last read to avoid overwriting concurrent changes.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Portal ID, as returned when the Portal was created or listed."
+     },
+     "revision": {
+      "description": "revision from your last read of the Portal. The change is refused with DAM_PORTAL_REVISION_CONFLICT when the Portal changed since. Omit to change the latest version.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$"
+     },
+     "title": {
+      "description": "New title.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "description": {
+      "description": "New description.",
+      "type": "string",
+      "maxLength": 4000
+     },
+     "allow_downloads": {
+      "description": "Whether guests may download originals and ZIP archives.",
+      "type": "boolean"
+     },
+     "expires_at": {
+      "description": "New expiry as an ISO 8601 time, or null to keep the Portal open indefinitely.",
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "password": {
+      "description": "New guest password, or null to remove it. Changing or removing it signs guests out.",
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "folders": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 513
+      },
+      "description": "Folder paths that replace the shared folders of a Portal created with folders."
+     },
+     "brand_name": {
+      "description": "Name guests see in the Portal header.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "accent": {
+      "description": "Brand color.",
+      "type": "string",
+      "enum": [
+       "blue",
+       "green",
+       "purple",
+       "gold"
+      ]
+     },
+     "show_social_sharing": {
+      "description": "Whether guests see buttons to share the Portal on social networks.",
+      "type": "boolean"
+     },
+     "state": {
+      "description": "published opens the Portal to guests, disabled closes it while keeping its links, draft takes it back for editing.",
+      "type": "string",
+      "enum": [
+       "draft",
+       "published",
+       "disabled"
+      ]
+     },
+     "allow_passwordless": {
+      "description": "Set to true only when the user explicitly wants a Portal anyone with its URL can open: required to publish without a password or to remove the password of a published Portal.",
+      "type": "boolean",
+      "const": true
+     }
+    },
+    "required": [
+     "portal_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Update File Library Portal",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:write"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:write"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_delete_portal",
+   "title": "Delete File Library Portal",
+   "description": "Delete a Portal and all its guest links, so guests can no longer open it. The shared files stay in the File Library. This cannot be undone. Returns the deleted portal_id.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Portal ID, as returned when the Portal was created or listed."
+     },
+     "revision": {
+      "description": "revision from your last read of the Portal. The change is refused with DAM_PORTAL_REVISION_CONFLICT when the Portal changed since. Omit to change the latest version.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$"
+     }
+    },
+    "required": [
+     "portal_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Delete File Library Portal",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:write"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:write"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_add_portal_files",
+   "title": "Add files to a File Library Portal",
+   "description": "Add Workspace files by path to a Portal that shares a selection of files (not folders). Files already in the Portal are skipped; a Portal holds up to 500 files. If the Portal is published, guests see the new files at once. Returns added, duplicates and the updated portal.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Portal ID, as returned when the Portal was created or listed."
+     },
+     "revision": {
+      "description": "revision from your last read of the Portal. The change is refused with DAM_PORTAL_REVISION_CONFLICT when the Portal changed since. Omit to change the latest version.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$"
+     },
+     "files": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 513
+      },
+      "description": "Workspace-relative paths of the files to add."
+     }
+    },
+    "required": [
+     "portal_id",
+     "files"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Add files to a File Library Portal",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:write"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:write"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_create_portal_link",
+   "title": "Create File Library Portal guest link",
+   "description": "Create a guest link to a published Portal. The returned url opens the Portal without its password for anyone who has it, with the link’s permissions (download, add and modify all default to false), until it expires or is revoked. Treat the url as a secret: hand it only to the people the user named, and do not post it publicly. It is shown only once.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Portal ID, as returned when the Portal was created or listed."
+     },
+     "download": {
+      "description": "Whether guests with this link may download originals and ZIP archives.",
+      "type": "boolean"
+     },
+     "add": {
+      "description": "Whether guests with this link may add files.",
+      "type": "boolean"
+     },
+     "modify": {
+      "description": "Whether guests with this link may rename and replace files.",
+      "type": "boolean"
+     },
+     "expires_at": {
+      "description": "ISO 8601 time when the link stops working. Omit or null to keep it as long as the Portal.",
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "portal_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Create File Library Portal guest link",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:write"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:write"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_list_portal_links",
+   "title": "List File Library Portal guest links",
+   "description": "List a Portal’s guest links with their id, permissions and expiry, without their secret URLs. Use the id to revoke a link.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Portal ID, as returned when the Portal was created or listed."
+     }
+    },
+    "required": [
+     "portal_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List File Library Portal guest links",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:read"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:read"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transloadit_revoke_portal_link",
+   "title": "Revoke File Library Portal guest link",
+   "description": "Revoke a Portal guest link by portal_id and link_id, so its URL stops working at once. Returns the revoked link_id.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Portal ID, as returned when the Portal was created or listed."
+     },
+     "link_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "Guest link ID, as listed for the Portal."
+     }
+    },
+    "required": [
+     "portal_id",
+     "link_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Revoke File Library Portal guest link",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "dam_portals:write"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ]
+     },
+     "portal": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "portals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "portal_id": {
+      "type": "string"
+     },
+     "added": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "duplicates": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "link": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "link_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "next_steps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "hint": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "dam_portals:write"
+     ]
+    }
+   ]
+  }
+ ]
+}

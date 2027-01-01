@@ -1,0 +1,163 @@
+{
+ "registry": "npm",
+ "package": "kimoyo",
+ "version": "0.7.55",
+ "downloads": "28453",
+ "licence": "MIT",
+ "source": "https://github.com/getedith/kimoyo",
+ "started": [
+  "kimoyo",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "search_tools",
+   "title": "Search Kimoyo tools",
+   "description": "Find Kimoyo tools by keywords (for example \"resize image\", \"merge pdf\", \"csv to json\", \"trim audio\") and/or category. Returns tool names with one-line summaries. Call describe_tool next for the exact arguments.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Keywords. Leave empty to list a whole category."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "image",
+       "pdf",
+       "media",
+       "data",
+       "developer",
+       "text",
+       "design",
+       "files",
+       "security",
+       "business",
+       "social",
+       "utilities"
+      ],
+      "description": "Only search this category"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 25,
+      "description": "Maximum number of results"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "describe_tool",
+   "title": "Describe a Kimoyo tool",
+   "description": "Return a Kimoyo tool's summary, whether it writes files, and the strict JSON schema of its arguments.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Tool name from search_tools, such as image-resize"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "run_tool",
+   "title": "Run a Kimoyo tool",
+   "description": "Run a Kimoyo tool with arguments that match the schema from describe_tool. Returns the tool's text result plus structured JSON, including the paths of any files written, and an image preview of the first image, SVG or PDF written. Results over about 24 KB are saved to a file and summarized.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Tool name, such as pdf-merge"
+     },
+     "arguments": {
+      "type": "object",
+      "description": "Arguments for the tool, exactly as its inputSchema describes"
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Attach a small image preview of the first image, SVG or PDF the tool writes (default true). Set true on a read-only tool such as image-metadata to see its input image."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "run_pipeline",
+   "title": "Run Kimoyo tools in sequence",
+   "description": "Run several Kimoyo tools one after another, for example resize then compress then convert. In a step's arguments, the string \"$previous\" stands for the files the previous step wrote (all of them for a file list such as `input`, the first one otherwise). Intermediate files go to a temp folder; the last step writes next to the first step's input unless it has its own `output`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 64,
+         "description": "Tool name"
+        },
+        "arguments": {
+         "type": "object",
+         "description": "The tool's arguments; use \"$previous\" for the previous step's files"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Attach an image preview of the final result (default true)"
+     }
+    },
+    "required": [
+     "steps"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

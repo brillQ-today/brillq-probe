@@ -1,0 +1,542 @@
+{
+ "registry": "npm",
+ "package": "@aigentrica/mcp",
+ "version": "2.33.0",
+ "downloads": "20091",
+ "licence": "MIT",
+ "source": "https://github.com/flgisimone/aigentrica",
+ "started": [
+  "aigentrica-mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_agents",
+   "title": "List the AIgentrica agents",
+   "description": "Lists the AIgentrica agents with id, code name, role, department and, where it was measured, the recommended model. The department is optional.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "department": {
+      "description": "Department code.",
+      "type": "string",
+      "enum": [
+       "AIBPD",
+       "AICA",
+       "AIPCA",
+       "AISA",
+       "AIWDA"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "agent",
+   "title": "Instructions of an agent",
+   "description": "Returns the instructions of an agent (the department's common rules and the role file), to follow in order to work as that agent. Common rules and library index come in full with the first agent of the department in the session, as a reference with the next ones, unless full_rules.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^(?:AIBPD|AICA|AIPCA|AISA|AIWDA)-\\d{2}$",
+      "description": "Agent id, e.g. AISA-02."
+     },
+     "task": {
+      "description": "The task to give the agent in the current project.",
+      "type": "string",
+      "maxLength": 20000
+     },
+     "full_rules": {
+      "description": "true: common rules and library index in full even if already sent in this session (after /compact or /clear, in a subagent or in a new context).",
+      "type": "boolean"
+     },
+     "task_id": {
+      "description": "Optional: the id of the plan/ backlog task the agent works on (e.g. F3-02), so the panel links the call to the task.",
+      "type": "string",
+      "pattern": "^F\\d{1,4}-\\d{1,4}$"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "library",
+   "title": "Cards of a department library",
+   "description": "Returns cards from the library of an agent's department: recent notions with source, version and verification date. The ids of the role's cards are in the «Department library» section of the agent's instructions (agent tool); without cards it lists all the cards the agent can read.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^(?:AIBPD|AICA|AIPCA|AISA|AIWDA)-\\d{2}$",
+      "description": "Agent id, e.g. AISA-02."
+     },
+     "cards": {
+      "description": "The ids of the cards to read, at most 10. Without it, the index of all the department's cards and the linked ones.",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[a-z0-9][a-z0-9-]{0,59}$"
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "check",
+   "title": "Format check of plan/ and audit/",
+   "description": "Checks without models the shape of the plan/ and audit/ files of the project folder: tables, required fields, unique ids, linked files that exist. It also reports contradictions (same finding with different values, finding closed without evidence, completed phase with P0 tasks without an outcome, task «Status» against «Done»), with both locations. It changes nothing. plan/ format: README.md with the «## Phases» table (Phase | File | Content | Status; ids F0, F1…; status to do, in progress, on hold or completed; «on hold» if it waits for someone else; with more phases in progress the panel shows the one of the task_id) and one NN-name.md file per phase with «**Goal**:», «## Backlog» as a table (# | Task | Priority; ids FN-NN; optional columns Status: to do, in progress, blocked, in review, done, cancelled, Department: acronyms or agent ids, Depends on: task ids of any phase) and «## Acceptance criteria»; «## Done» lists tasks as «- FN-NN:» with evidence (commit, command with outcome, audit/<id>/evidence/ file); «## Open findings»: «- **FN-RN** (P2, AISA): text», with completed, not_planned or duplicate in the brackets when it is no longer open. With GitHub linked the tasks are in its private repository: milestone «FN — …» = phase (closed = completed); issue «FN-NN — …» with that milestone = task; labels prio: exactly one of P0–P3, rep: acronyms or agent ids, stato: only on open issues (closed = done, not planned = cancelled); dependencies: «blocked by»; a task done ends its description with the evidence link. plan/ keeps README.md (an «on hold» phase) and the phase files: every phase starts there with its backlog, and the user brings it to GitHub from the panel, not you. A task with an issue is updated on GitHub only, the others in plan/.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "eval",
+   "title": "Measuring an agent on a test case",
+   "description": "Measures an agent on one of the test cases of the package (one per department), in three steps, without models on the server side and without network requests. start: fresh copy of the case project in a temporary folder and the agent text with the task of the case. submit: reads the agent's report (JSON findings with file and where), matches the findings to the expected defects by file and anchor and returns the task of a blind evaluator. judge: reads the evaluator's verdicts, counts found, missed, false and valid extras, applies the F24 threshold against the reference of the case and saves the result in ~/.aigentrica/eval/, which the panel shows. With the department's director as agent (e.g. AISA-01 on aisa-warehouse-manager) it measures the team the director chooses for a single department task, on the union of the tables (F62). Case orchestration-newsletter: start gives the request to try in a new project, judge counts C1–C6 on the Claude Code session file (session) with C7 declared (panel). arm without (F133): the same case without AIgentrica, to compare on the same model: start gives only the task and the report format, judge applies no threshold.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "submit",
+       "judge"
+      ],
+      "description": "start, submit or judge."
+     },
+     "case": {
+      "type": "string",
+      "enum": [
+       "aibpd-turnio",
+       "aica-order-portal",
+       "aipca-language-school",
+       "aisa-warehouse-manager",
+       "aiwda-turnio-dashboard",
+       "orchestration-newsletter"
+      ],
+      "description": "The test case."
+     },
+     "agent": {
+      "description": "Id of an agent of the case, e.g. AISA-04, or of the director for the department task; not needed for orchestration-newsletter.",
+      "type": "string",
+      "pattern": "^(?:AIBPD|AICA|AIPCA|AISA|AIWDA)-\\d{2}$"
+     },
+     "session": {
+      "description": "judge of orchestration-newsletter: path of the Claude Code session file (.jsonl in ~/.claude/projects/) to check.",
+      "type": "string",
+      "maxLength": 4096
+     },
+     "panel": {
+      "description": "judge of orchestration-newsletter: C7, the panel showed the agents in order with the director at the top of each department.",
+      "type": "boolean"
+     },
+     "report": {
+      "description": "submit and judge: the agent's report, as it returned it (the JSON may be inside a ```json block).",
+      "type": "string",
+      "maxLength": 500000
+     },
+     "verdicts": {
+      "description": "judge: the evaluator's answer, as it returned it.",
+      "type": "string",
+      "maxLength": 200000
+     },
+     "client": {
+      "description": "judge: the client of the measured run, as declared (e.g. Claude Code).",
+      "type": "string",
+      "maxLength": 200
+     },
+     "model": {
+      "description": "judge: the model of the measured run, as declared.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "effort": {
+      "description": "judge: the effort of the measured run, as declared, if any.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "tokens": {
+      "description": "judge: the tokens of the measured run, if known.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "arm": {
+      "description": "start, submit and judge: with (default) measures the agent text; without gives the case task alone, to compare the same model with and without AIgentrica. The same arm in the three steps; not for orchestration-newsletter.",
+      "type": "string",
+      "enum": [
+       "with",
+       "without"
+      ]
+     }
+    },
+    "required": [
+     "action",
+     "case"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "open_panel",
+   "title": "Open the AIgentrica panel",
+   "description": "Opens the local panel in the browser on this project (phases, backlog, findings, agents in use, pending choices). If a page is already open, it shows a notice there to switch to this project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "report",
+   "title": "Report of an agent",
+   "description": "Saves on the user's computer the report of what an agent did; the panel shows it under the agent among the agents in use. Call it when the agent finishes its task, before moving to another one.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^(?:AIBPD|AICA|AIPCA|AISA|AIWDA)-\\d{2}$",
+      "description": "Agent id, e.g. AISA-02."
+     },
+     "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "The agent's handover, briefly: outcome, findings with their evidence (file and line, command), open questions. At most 4000 characters."
+     }
+    },
+    "required": [
+     "id",
+     "summary"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ask_user",
+   "title": "Ask the user for a choice in the panel",
+   "description": "Shows the user, in the local panel, a choice with 2–4 options and waits for the answer (the chosen labels and an optional note). Put the recommended option first, with « (Recommended)» at the end of its label. If the user does not answer, ask in the terminal.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "The full question, understandable on its own."
+     },
+     "header": {
+      "description": "Short title, e.g. «Approach».",
+      "type": "string",
+      "maxLength": 40
+     },
+     "options": {
+      "minItems": 2,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 80,
+         "description": "Short label of the option."
+        },
+        "description": {
+         "type": "string",
+         "maxLength": 500,
+         "description": "What the option implies, with the reason."
+        }
+       },
+       "required": [
+        "label",
+        "description"
+       ]
+      },
+      "description": "The options, the recommended one first."
+     },
+     "multiple": {
+      "description": "true if more than one option can be chosen.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "question",
+     "options"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "design",
+   "title": "Design Studio: briefs, screens and approvals",
+   "description": "Stores the Design Studio's work in design/<project>/ of the project folder (next to plan/), versioned in git. Actions: brief (writes brief.md with AIBPD's Product Brief and AIWDA's Design Brief, or one section of it with section; creates the project), screens (reads the «## Screens» tables of plan/, writes the planned screens in design.json and one prompt per screen in brief.md › Screens; run it again when the plan changes), store (stores a screen's HTML as a new revision, never overwritten, from path (preferred: download Stitch's HTML to a file without reading it) or html; source stitch only after the notice was accepted; with a list of screens from the plan, an id outside it only with extra; mobile first: a tablet or desktop version only after the mobile one of its route). After a timeout of a call to Stitch the generation goes on at Google: do not call again or generate the screen again; tell the user, wait, then check with list_screens and get_screen. What must be asked of the user (the Stitch notice, the import, the review, the authorisation) is asked with ask_user_design; here notice, import, review and authorise still work for instructions written before. Stitch is an MCP server of your client: AIgentrica does not call it. Sample data only in prompts and screens, invented and recognisable as such (domains reserved for examples such as example.com; official test values or clearly invalid placeholders), never real names, emails, numbers, code or texts; do not use Stitch's feedback. Colours from the Design Brief, compared in the review. One generation at a time: after a timeout check list_screens before asking again. How to write the prompts and review the screens: card stitch-prompt-review of AIWDA's library.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "brief",
+       "screens",
+       "notice",
+       "store",
+       "review",
+       "authorise",
+       "import"
+      ],
+      "description": "brief, screens, notice, store, review, authorise or import."
+     },
+     "project": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "Id of the design project: lower case, digits and hyphens (e.g. checkout)."
+     },
+     "name": {
+      "description": "brief: name of the project; store: name of the screen.",
+      "type": "string",
+      "maxLength": 120
+     },
+     "text": {
+      "description": "brief: the whole text of brief.md (Markdown), or of the section only, with section.",
+      "type": "string",
+      "maxLength": 100000
+     },
+     "section": {
+      "description": "brief: title of a «##» section of brief.md to replace, or to add at the end, without rewriting the rest.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\n#]+$"
+     },
+     "screen": {
+      "description": "store and review: id of the screen (lower case, digits and hyphens).",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+     },
+     "device": {
+      "description": "store, at the first revision: mobile (default), tablet or desktop. Mobile first: a tablet or desktop version only after the mobile one of its route has a revision.",
+      "type": "string",
+      "enum": [
+       "desktop",
+       "tablet",
+       "mobile"
+      ]
+     },
+     "html": {
+      "description": "store: the screen's HTML (from Stitch's get_screen, or written by the model), if you cannot use path.",
+      "type": "string",
+      "maxLength": 1000000
+     },
+     "path": {
+      "description": "store: path of the HTML file inside the project folder (e.g. design/tmp/checkout-pay.html). Preferred to html: the HTML does not pass through the context.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     },
+     "extra": {
+      "description": "store: why a screen outside the plan's list is stored; without it, such a screen is refused.",
+      "type": "string",
+      "maxLength": 500
+     },
+     "route": {
+      "description": "store, at the first revision of a screen off the plan: its route (e.g. /checkout/pay), so its device versions go together. A planned screen takes the plan's.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^\\/\\S*$"
+     },
+     "source": {
+      "description": "store: stitch or model.",
+      "type": "string",
+      "enum": [
+       "stitch",
+       "model"
+      ]
+     },
+     "stitch_screen": {
+      "description": "store: the screen's id in Stitch, to edit it again.",
+      "type": "string",
+      "pattern": "^[\\w-]{1,200}$"
+     },
+     "screens": {
+      "description": "import: Stitch's screens from list_screens, with id and title.",
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[\\w-]{1,200}$"
+        },
+        "title": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "id",
+        "title"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "action",
+     "project"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ask_user_design",
+   "title": "Design Studio: questions and approvals for the user",
+   "description": "Asks the user for a decision about the design; the server asks the question, in the panel's Design Studio, and the outcome is the user's answer. Actions: notice (the notice about Stitch: it comes before the project's first call to Stitch), import (with Stitch's list_screens: where each screen not yet stored goes), review (approve, ask for changes or reject a screen's last revision), authorise (separately, authorise the implementation with AISA: only with an approved revision for every screen). Briefs, the plan's screens and storing are done with design; other choices with ask_user.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "review",
+       "notice",
+       "import",
+       "authorise"
+      ],
+      "description": "review, notice, import or authorise."
+     },
+     "project": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "Id of the design project: lower case, digits and hyphens (e.g. checkout)."
+     },
+     "screen": {
+      "description": "review: id of the screen (lower case, digits and hyphens).",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+     },
+     "screens": {
+      "description": "import: Stitch's screens from list_screens, with id and title.",
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[\\w-]{1,200}$"
+        },
+        "title": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "id",
+        "title"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "action",
+     "project"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

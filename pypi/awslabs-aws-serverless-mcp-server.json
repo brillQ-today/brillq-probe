@@ -1,0 +1,2196 @@
+{
+ "registry": "pypi",
+ "package": "awslabs-aws-serverless-mcp-server",
+ "version": "0.2.5",
+ "downloads": "98843",
+ "licence": "Apache Software License",
+ "source": "https://github.com/awslabs/mcp",
+ "started": [
+  "awslabs.aws-serverless-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "Get help information about using the deploy_webapp_tool to perform web application deployments.\n\nIf deployment_type is provided, returns help information for that deployment type.\nOtherwise, returns general help information.\n\nReturns:\n    Dict: Deployment help information\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "deployment_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "backend",
+         "frontend",
+         "fullstack"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Type of deployment to get help information for"
+     }
+    },
+    "required": [
+     "deployment_type"
+    ]
+   },
+   "name": "webapp_deployment_help",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Provides instructions on how to deploy a serverless application to AWS Lambda.\n\nDeploying a Lambda application requires generating IaC templates, building the code, packaging\nthe code, selecting a deployment tool, and executing the deployment commands. This tool walks through\neach step and links to tools in this MCP server. For deploying web applications specifically, use the deploy_webapp_tool.\n\nReturns:\n    Dict[str, Any]: A dictionary containing the deployment help information.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "application_type": {
+      "description": "Type of application to deploy",
+      "enum": [
+       "event_driven",
+       "backend",
+       "fullstack"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "application_type"
+    ]
+   },
+   "name": "deploy_serverless_app_help",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Returns guidance on selecting an infrastructure as code (IaC) platform to deploy Serverless applications to AWS.\n\nUsing IaC is a best practice when managing AWS resources. IaC platform choices include AWS SAM, CDK, and CloudFormation.\nUse this tool to decide which IaC tool to use for your Serverless deployments based on your specific use case and requirements.\nBy default, SAM is the recomended framework.\n\nReturns:\n    Dict: IaC guidance information\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "iac_tool": {
+      "anyOf": [
+       {
+        "enum": [
+         "CloudFormation",
+         "SAM",
+         "CDK",
+         "Terraform"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "CloudFormation",
+      "description": "IaC tool to use"
+     },
+     "include_examples": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "description": "Whether to include examples"
+     }
+    }
+   },
+   "name": "get_iac_guidance",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Returns AWS Lambda event schemas for different event sources (e.g. s3, sns, apigw) and programming languages.\n\nWhen a event source triggers a Lambda function, the request payload comes in a specific format.\nEach Lambda event source defines its own schema and language-specific types, which should be used in\nthe Lambda function handler to correctly parse the event data. If you cannot find a schema for your event source, you can directly parse\nthe event data as a JSON object. For EventBridge events, you must use the list_registries, search_schema, and describe_schema\ntools to access the schema registry directly, get schema definitions, and generate code processing logic.\n\nReturns:\n    Dict: Lambda event schema source code file for the request runtime and event source\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "event_source": {
+      "description": "Event source (e.g., api-gw, s3, sqs, sns, kinesis, eventbridge, dynamodb)",
+      "type": "string"
+     },
+     "runtime": {
+      "description": "Programming language for the schema references (e.g., go, nodejs, python, java)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "event_source",
+     "runtime"
+    ]
+   },
+   "name": "get_lambda_event_schemas",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Use this tool to determine if AWS Lambda is suitable platform to deploy an application.\n\nReturns a comprehensive guide on when to choose AWS Lambda as a deployment platform.\nIt includes scenarios when to use and not use Lambda, advantages and disadvantages,\ndecision criteria, and specific guidance for various use cases (e.g. scheduled tasks, event-driven application).\n\nReturns:\n    Dict: Lambda guidance information\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "use_case": {
+      "description": "Description of the use case. (e.g. scheduled tasks, event-driven application)",
+      "type": "string"
+     },
+     "include_examples": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "description": "Whether to include examples"
+     }
+    },
+    "required": [
+     "use_case"
+    ]
+   },
+   "name": "get_lambda_guidance",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Returns example SAM templates from the Serverless Land GitHub repo.\n\nUse this tool to get examples for building serverless applications with AWS Lambda and best practices of serverless architecture.\nThe examples are centered on event-driven architecture that can help you boost agility and build reliable, scalable applications.\nServices like Lambda, EventBridge, Step Functions, SQS, SNS, and API Gateway are featured here. Examples can be deployed\nout of the box using the SAM CLI, or you can modify examples to fit your needs.\n\nUsage tips:\n- Each template includes a template.yml, example-pattern.json file, and src directory containing the Lambda function code. The example-pattern.json file\ncontains metadata about the template, links to AWS documentation, SAM commands, and a description of the application.\n- Download the YAML template with the gitHubLink in the tool response using the GitHub API\n- Use the sam_build and sam_deploy tools to build and deploy the application to AWS Cloud\n\nReturns:\n    Dict: List of matching Serverless templates with README content and GitHub link\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "template_type": {
+      "description": "Template type (e.g., API, ETL, Web)",
+      "type": "string"
+     },
+     "runtime": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Lambda runtime (e.g., nodejs22.x, python3.13)"
+     }
+    },
+    "required": [
+     "template_type"
+    ]
+   },
+   "name": "get_serverless_templates",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Builds a serverless application using AWS SAM (Serverless Application Model) CLI.\n\nRequirements:\n- AWS SAM CLI MUST be installed and configured in your environment\n- An application MUST already be initialized with 'sam_init' tool to create sam project structure.\n\nThis command compiles your Lambda function and layer code, creates deployment artifacts, and prepares your application for deployment and local testing.\nIt creates a .aws-sam directory that structures your application in a format and location that sam local and sam deploy require. For Zip\nfunctions, a .zip file archive is created, which contains your application code and its dependencies. For Image functions, a container image is created,\nwhich includes the base operating system, runtime, and extensions, in addition to your application code and its dependencies.\n\nBy default, the functions and layers are built in parallel for faster builds.\n\nUsage tips:\n- Don't edit any code under the .aws-sam/build directory. Instead, update your original source code in\nyour project folder and run sam build to update the .aws-sam/build directory.\n- When you modify your original files, run sam build to update the .aws-sam/build directory.\n- You may want the AWS SAM CLI to reference your project's original root directory\ninstead of the .aws-sam directory, such as when developing and testing with sam local. Delete the .aws-sam directory\nor the AWS SAM template in the .aws-sam directory to have the AWS SAM CLI recognize your original project directory as\nthe root project directory. When ready, run sam build again to create the .aws-sam directory.\n- When you run sam build, the .aws-sam/build directory gets overwritten each time.\nThe .aws-sam directory does not. If you want to store files, such as logs, store them in .aws-sam to\nprevent them from being overwritten.\n\nReturns:\n    Dict: SAM init command output\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_directory": {
+      "description": "Absolute path to directory containing the SAM project",
+      "type": "string"
+     },
+     "template_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to the template file (defaults to template.yaml)"
+     },
+     "base_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Resolve relative paths to function's source code with respect to this folder.\n             Use this option if you want to change how relative paths to source code folders are resolved.\n             By default, relative paths are resolved with respect to the AWS SAM template's location."
+     },
+     "build_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "The absolute path to a directory where the built artifacts are stored\n                This directory and all of its content are removed with this option"
+     },
+     "use_container": {
+      "default": false,
+      "description": "Use a Lambda-like container to build the function. Use this option if your function requires a specific\n                runtime environment or dependencies that are not available on the local machine. Docker must be installed",
+      "type": "boolean"
+     },
+     "no_use_container": {
+      "default": false,
+      "description": "Run build in local machine instead of Docker container.",
+      "type": "boolean"
+     },
+     "parallel": {
+      "default": true,
+      "description": "Build your AWS SAM application in parallel.",
+      "type": "boolean"
+     },
+     "container_env_vars": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Environment variables to pass to the build container.\n                Each instance takes a key-value pair, where the key is the resource and environment variable, and the\n                value is the environment variable's value.\n                For example: --container-env-var Function1.GITHUB_TOKEN=TOKEN1 --container-env-var Function2.GITHUB_TOKEN=TOKEN2."
+     },
+     "container_env_var_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to a JSON file containing container environment variables. You can provide a single environment variable that applies to all serverless resources,\n                or different environment variables for each resource.\n                For example, for all resources:\n                {\n                    \"Parameters\": {\n                        \"GITHUB_TOKEN\": \"TOKEN_GLOBAL\"\n                    }\n                }\n                For individual resources:\n                {\n                    \"MyFunction1\": {\n                        \"GITHUB_TOKEN\": \"TOKEN1\"\n                    },\n                    \"MyFunction2\": {\n                        \"GITHUB_TOKEN\": \"TOKEN2\"\n                    }\n                }\n                "
+     },
+     "build_image": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "The URI of the container image that you want to pull for the build. By default, AWS SAM pulls the\n             container image from Amazon ECR Public. Use this option to pull the image from another location"
+     },
+     "debug": {
+      "default": false,
+      "description": "Turn on debug logging",
+      "type": "boolean"
+     },
+     "manifest": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to a custom dependency manifest file (e.g., package.json) instead of the default.\n             For example: 'ParameterKey=KeyPairName, ParameterValue=MyKey ParameterKey=InstanceType, ParameterValue=t1.micro."
+     },
+     "parameter_overrides": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "CloudFormation parameter overrides encoded as key-value pairs.\n                For example: 'ParameterKey=KeyPairName, ParameterValue=MyKey ParameterKey=InstanceType, ParameterValue=t1.micro"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS Region to deploy to (e.g., us-east-1)"
+     },
+     "save_params": {
+      "default": false,
+      "description": "Save parameters to the SAM configuration file",
+      "type": "boolean"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS profile to use"
+     }
+    },
+    "required": [
+     "project_directory"
+    ]
+   },
+   "name": "sam_build",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Deploys a serverless application onto AWS Cloud using AWS SAM (Serverless Application Model) CLI and CloudFormation.\n\nRequirements:\n- AWS SAM CLI MUST be installed and configured in your environment\n- SAM project MUST be initialized using sam_init tool and built with sam_build.\n\nThis command deploys your SAM application's build artifacts located in the .aws-sam directory\nto AWS Cloud using AWS CloudFormation. The only required parameter is project_directory. SAM will automatically\ncreate a S3 bucket where build artifacts are uploaded and referenced by the SAM template.\n\nUsage tips:\n- When you make changes to your application's original files, run sam build to update the .aws-sam directory before deploying.\n\nReturns:\n    Dict: SAM deploy command output\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "application_name": {
+      "description": "Name of the application to be deployed",
+      "type": "string"
+     },
+     "project_directory": {
+      "description": "Absolute path to directory containing the SAM project (defaults to current directory)",
+      "type": "string"
+     },
+     "template_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to the template file (defaults to template.yaml)"
+     },
+     "s3_bucket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "S3 bucket to deploy artifacts to. You cannot set both s3_bucket and resolve_s3 parameters"
+     },
+     "s3_prefix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "S3 prefix for the artifacts"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS region to deploy to"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS profile to use"
+     },
+     "parameter_overrides": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "CloudFormation parameter overrides encoded as key-value pairs"
+     },
+     "capabilities": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "CAPABILITY_IAM",
+          "CAPABILITY_NAMED_IAM",
+          "CAPABILITY_AUTO_EXPAND"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [
+       "CAPABILITY_IAM"
+      ],
+      "description": "IAM capabilities required for the deployment"
+     },
+     "config_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to the SAM configuration file"
+     },
+     "config_env": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Environment name specifying default parameter values in the configuration file"
+     },
+     "metadata": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Metadata to include with the stack"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Tags to apply to the stack"
+     },
+     "resolve_s3": {
+      "default": false,
+      "description": "Automatically create an S3 bucket for deployment artifacts.  You cannot set both s3_bucket and resolve_s3 parameters",
+      "type": "boolean"
+     },
+     "debug": {
+      "default": false,
+      "description": "Turn on debug logging",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "application_name",
+     "project_directory"
+    ]
+   },
+   "name": "sam_deploy",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Initializes a serverless application using AWS SAM (Serverless Application Model) CLI.\n\nRequirements:\n- AWS SAM CLI MUST be installed and configured in your environment\n\nThis tool creates a new SAM project that consists of:\n- An AWS SAM template to define your infrastructure code\n- A folder structure that organizes your application\n- Configuration for your AWS Lambda functions\n\nUse this tool to initialize a new project when building a serverless application.\nThis tool generates a project based on a pre-defined template. After calling this tool,\nmodify the code and infrastructure templates to fit the requirements of your application.\n\nUsage tips:\n- Do not use this tool on existing projects as it creates brand new directory. Instead manually create SAM templates in the existing application's directory.\n- Either select from one of predefined templates, or from the SAM GitHub repo (https://github.com/aws/aws-sam-cli-app-templates)\n\nReturns:\n    Dict[str, Any]: Result of the initialization\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_name": {
+      "description": "Name of the SAM project to create",
+      "type": "string"
+     },
+     "runtime": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Runtime environment for the Lambda function.\n                             This option applies only when the package type is Zip."
+     },
+     "project_directory": {
+      "description": "Absolute path to directory where the SAM application will be initialized",
+      "type": "string"
+     },
+     "dependency_manager": {
+      "description": "Dependency manager for the Lambda function (e.g. npm, pip)",
+      "type": "string"
+     },
+     "architecture": {
+      "anyOf": [
+       {
+        "enum": [
+         "x86_64",
+         "arm64"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "x86_64",
+      "description": "Architecture for the Lambda function."
+     },
+     "package_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "Zip",
+         "Image"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "Zip",
+      "description": "Package type for the Lambda function. Zip creates a .zip file archive, and Image creates a container image."
+     },
+     "application_template": {
+      "default": "hello-world",
+      "description": "Template for the SAM application, e.g., hello-world, quick-start, etc.\n             This parameter is required if location is not specified.",
+      "type": "string"
+     },
+     "application_insights": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "description": "Activate Amazon CloudWatch Application Insights monitoring.\n                Helps you monitor the AWS resources in your applications to help identify potential issues.\n                It can analyze AWS resource data for signs of problems and build automated CloudWatch dashboards to visualize them.\n                "
+     },
+     "no_application_insights": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "description": "Deactivate Amazon CloudWatch Application Insights monitoring"
+     },
+     "base_image": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Base image for the application when package type is Image.\n                The AWS base images are preloaded with a language runtime, a runtime interface client to manage the\n                interaction between Lambda and your function code, and a runtime interface emulator for local testing."
+     },
+     "config_env": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Environment name specifying default parameter values in the configuration file"
+     },
+     "config_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to configuration file containing default parameter values"
+     },
+     "debug": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "description": "Turn on debug logging"
+     },
+     "extra_content": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Override custom parameters in the template's cookiecutter.json"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Template or application location (Git, HTTP/HTTPS, zip file path).\n                This GitHub repo https://github.com/aws/aws-sam-cli-app-templates contains a collection of templates.\n                This parameter is required if app_template is not specified.\n                Fetches and later builds/deploys code from this source. Only use locations you trust."
+     },
+     "save_params": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "description": "Save parameters to the SAM configuration file"
+     },
+     "tracing": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "description": "Activate AWS X-Ray tracing for Lambda functions. X-ray collects data about requests\n            that your application serves and provides tools that you can use to view, filter, and gain insights into that data to identify issues\n            and opportunities for optimization."
+     },
+     "no_tracing": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": false,
+      "description": "Deactivate AWS X-Ray tracing for Lambda functions"
+     }
+    },
+    "required": [
+     "project_name",
+     "runtime",
+     "project_directory",
+     "dependency_manager"
+    ]
+   },
+   "name": "sam_init",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Locally invokes a Lambda function using AWS SAM CLI.\n\nRequirements:\n- AWS SAM CLI MUST be installed and configured in your environment\n- Docker must be installed and running in your environment.\n\nThis command runs your Lambda function locally in a Docker container that simulates the AWS Lambda environment.\nUse this tool to test your Lambda functions before deploying them to AWS. It allows you to test the logic of your function faster.\nTesting locally first reduces the likelihood of identifying issues when testing in the cloud or during deployment,\nwhich can help you avoid unnecessary costs. Additionally, local testing makes debugging easier to do.\n\nReturns:\n    Dict: Local invoke result and the execution logs\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_directory": {
+      "description": "Absolute path to directory containing the SAM project",
+      "type": "string"
+     },
+     "resource_name": {
+      "description": "Name of the Lambda function to invoke locally",
+      "type": "string"
+     },
+     "template_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to the SAM template file (defaults to template.yaml)"
+     },
+     "event_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to a JSON file containing event data"
+     },
+     "event_data": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "JSON string containing event data (alternative to event_file)"
+     },
+     "environment_variables_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to a JSON file containing environment variables to pass to the function"
+     },
+     "docker_network": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Docker network to run the Lambda function in"
+     },
+     "container_env_vars": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Environment variables to pass to the container"
+     },
+     "parameter": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Override parameters from the template file"
+     },
+     "log_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to a file where the function logs will be written"
+     },
+     "layer_cache_basedir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Directory where the layers will be cached"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS region to use (e.g., us-east-1)"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS profile to use"
+     }
+    },
+    "required": [
+     "project_directory",
+     "resource_name"
+    ]
+   },
+   "name": "sam_local_invoke",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Fetches CloudWatch logs that are generated by Lambda function and API GW resources in a SAM application.\n\nRequirements:\n- AWS SAM CLI MUST be installed and configured in your environment\n- Your SAM application MUST be deployed and receiving traffic\n\nAfter deploying your serverless application, you can use this tool to monitor it to provide insights on\nits operations and detect anomalies. Use this tool to help troubleshoot invocation failures, and function code errors\nand find root causes. Lambda function logs contain application logs emitted by your code and platform level logs emitted by the Lambda service.\n\nUsage tips:\n- Use logs to debug out-of-memory errors. Platform logs indicate memory usage in the REPORT line. If memory usage is high compared to\nconfigured memory, out-of-memory could be causing invocation failures.\n- Use logs to debug timeouts errors. Functions that have timed-out contain a log line like ' Task timed out after 3.00 seconds'.\n\nNote: You MUST explicitly enable logging on API GW resources\n\nReturns:\n    Dict: Log retrieval result\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resource_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Name of the resource to fetch logs for. This is be the logical ID of the function resource in the AWS CloudFormation/AWS SAM template.\n                Multiple names can be provided by repeating the parameter again. If you don't specify this option,\n                AWS SAM fetches logs for all resources in the stack that you specify. You must specify stack_name wheみ specifying resource_name."
+     },
+     "stack_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Name of the CloudFormation stack"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Fetch logs starting from this time (format: 5mins ago, tomorrow, or YYYY-MM-DD HH:MM:SS)"
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Fetch logs up until this time (format: 5mins ago, tomorrow, or YYYY-MM-DD HH:MM:SS)"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS region to use (e.g., us-east-1)"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS profile to use"
+     },
+     "cw_log_group": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Use AWS CloudWatch to fetch logs. Includes logs from the CloudWatch Logs log groups that you specify.\n                If you specify this option along with name, AWS SAM includes logs from the specified log groups in addition to logs from the named resources."
+     },
+     "config_env": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Environment name specifying default parameter values in the configuration file"
+     },
+     "config_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Absolute path to configuration file containing default parameter values"
+     },
+     "save_params": {
+      "default": false,
+      "description": "Save parameters to the SAM configuration file",
+      "type": "boolean"
+     }
+    }
+   },
+   "name": "sam_logs",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Lists the registries in your account.\n\nREQUIREMENTS:\n- For AWS service events, you MUST use the aws.events registry directly\n- For custom schemas, you MAY use LOCAL scope to manage your own registries\n- When searching AWS service events, you SHOULD use the AWS scope\n\nUSAGE PATTERNS:\n1. Finding AWS Service Event Schemas:\n- Use aws.events registry directly instead of searching\n- Filter by AWS scope to see only AWS-provided schemas\n\n2. Managing Custom Schemas:\n- Use LOCAL scope to view your custom registries\n- Apply registry_name_prefix to find specific registry groups\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "registry_name_prefix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Specifying this limits the results to only those registry names that start with the specified prefix. For EventBridge events, use aws.events registry directly instead of searching."
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Can be set to Local or AWS to limit responses to your custom registries, or the ones provided by AWS.\n            LOCAL: The registry is created in your account.\n            AWS: The registry is created by AWS.\n\n            For EventBridge events, use aws.events registry which is an AWS-managed registry containing all AWS service event schemas."
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "maximum": 100,
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum number of results to return. If you specify 0, the operation returns up to 10 results."
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Next token returned by the previous operation."
+     }
+    }
+   },
+   "name": "list_registries",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Search for schemas in a registry using keywords.\n\nREQUIREMENTS:\n- You MUST use this tool to find schemas for AWS service events\n- You MUST search in the \"aws.events\" registry for AWS service events\n- You MUST use this tool when implementing Lambda functions that consume events from EventBridge\n- You SHOULD prefix search keywords with \"aws.\" for optimal results (e.g., \"aws.s3\", \"aws.ec2\")\n- You MAY filter results using additional keywords for specific event types\n\nUSE CASES:\n\n1. Lambda Function Development with EventBridge:\n- CRITICAL: Required for Lambda functions consuming events from EventBridge\n- Search for event schemas your function needs to process\n- Example: \"aws.s3\" for S3 events, \"aws.dynamodb\" for DynamoDB streams\n- Use results with describe_schema to get complete event structure\n\n2. EventBridge Rule Creation:\n- Find schemas to create properly structured event patterns\n- Example: \"aws.ec2\" for EC2 instance state changes\n- Ensure exact field names and types in rule patterns\n\nIMPLEMENTATION FLOW:\n1. Search aws.events registry for service schemas\n2. Note relevant schema names from results\n3. Use describe_schema to get complete definitions\n4. Implement handlers using exact schema structure\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keywords": {
+      "description": "Keywords to search for. Prefix service names with \"aws.\" for better results (e.g., \"aws.s3\" for S3 events, \"aws.ec2\" for EC2 events).",
+      "type": "string"
+     },
+     "registry_name": {
+      "description": "For AWS service events, use \"aws.events\" to search the EventBridge schema registry.",
+      "type": "string"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "maximum": 100,
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum number of results to return. If you specify 0, the operation returns up to 10 results."
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Next token returned by the previous operation."
+     }
+    },
+    "required": [
+     "keywords",
+     "registry_name"
+    ]
+   },
+   "name": "search_schema",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Retrieve the schema definition for the specified schema version.\n\nREQUIREMENTS:\n- You MUST use this tool to get complete schema definitions before implementing handlers\n- You MUST use this tool when implementing Lambda functions that consume events from EventBridge\n- You MUST use the returned schema structure for type-safe event handling\n- You SHOULD use the latest schema version unless specifically required otherwise\n- You MUST validate all required fields defined in the schema\n\nUSE CASES:\n\n1. Lambda Function Handlers with EventBridge:\nYou MUST:\n- CRITICAL: Required for Lambda functions consuming events from EventBridge\n- Implement handlers using the exact event structure\n- Validate all required fields defined in schema\n- Handle optional fields appropriately\n- Ensure type safety for EventBridge-sourced events\n\nYou SHOULD:\n- Generate strongly typed code based on schema\n- Implement error handling for missing fields\n- Document any assumptions about structure\n\n2. EventBridge Rules:\nYou MUST:\n- Create patterns that exactly match schema\n- Use correct field names and value types\n- Include all required fields in patterns\n\nYou SHOULD:\n- Test patterns against sample events\n- Document pattern matching logic\n- Consider schema versions in design\n\nThe schema content provides complete event structure with all fields and types, ensuring correct event handling.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "registry_name": {
+      "description": "For AWS service events, use \"aws.events\" to access the EventBridge schema registry.",
+      "type": "string"
+     },
+     "schema_name": {
+      "description": "The name of the schema to retrieve (e.g., \"aws.s3@ObjectCreated\" for S3 events).",
+      "type": "string"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Version number of the schema. For AWS service events, use latest version (default) to ensure up-to-date event handling."
+     }
+    },
+    "required": [
+     "registry_name",
+     "schema_name"
+    ]
+   },
+   "name": "describe_schema",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Retrieves CloudWatch metrics from a deployed web application.\n\nUse this tool get metrics on error rates, latency, throttles, etc. of Lambda functions, API Gateways, or CloudFront distributions.\nThis tool can help provide insights into anomalies and monitor operations, which can help with troubleshooting.\n\nReturns:\n    Dict: Metrics retrieval result\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_name": {
+      "description": "Project name",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time for metrics (ISO 8601 format). Example: 2025-05-30T20:00:00Z"
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time for metrics (ISO 8601 format). Example: 2025-05-30T21:00:00Z"
+     },
+     "period": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 60,
+      "description": "Period for metrics in seconds"
+     },
+     "resources": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "lambda",
+          "apiGateway",
+          "cloudfront"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": [
+       "lambda",
+       "apiGateway"
+      ],
+      "description": "Resources to get metrics for"
+     },
+     "function_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Lambda function to get metrics for. Set this\n                        parameter if resources parameter contains 'lambda' and the function name is not same as the project_name. Typically, SAM appends a random id suffix to function names.\n                        Find the name from CFN stack output. If function_name is not specified, project_name is used as function name."
+     },
+     "distribution_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "CloudFront distribution ID to get metrics for. Find the id from the CFN stack output.\n                distribution_id required if the resources parameter list contains cloudfront."
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS region to use (e.g., us-east-1)"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "prod",
+      "description": "API Gateway stage"
+     }
+    },
+    "required": [
+     "project_name"
+    ]
+   },
+   "name": "get_metrics",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Configures a custom domain for a deployed web application on AWS Serverless.\n\nBefore using this tool, you must already own the domain name and have a Route53 hosted zone in your account.\nThis tool does not register domain names.\nThis tool sets up Route 53 DNS records, ACM certificates, and CloudFront custom domain mappings as needed.\nUse this tool after deploying your web application to associate it with your own domain name.\n\nReturns:\n    Dict: Domain configuration result\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_name": {
+      "description": "Project name",
+      "type": "string"
+     },
+     "domain_name": {
+      "description": "Custom domain name to use for the CloudFront distribution . You must already own the domain name\n            and have a Route 53 hosted zone in your account. This tool does not register domain names.",
+      "type": "string"
+     },
+     "create_certificate": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "description": "Whether to create a ACM certificate"
+     },
+     "create_route53_record": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "description": "Whether to create a Route 53 record. When set to True, this tool creates a DNS A record\n                that points to the CloudFront distribution associated with this project"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS region to use (e.g., us-east-1)"
+     }
+    },
+    "required": [
+     "project_name",
+     "domain_name"
+    ]
+   },
+   "name": "configure_domain",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Deploy web applications to AWS Serverless, including Lambda as compute, DynamoDB as databases, API GW, ACM Certificates, and Route 53 DNS records.\n\nThis tool uses the Lambda Web Adapter framework so that applications can be written in a standard web framework like Express or Next.js can be easily\ndeployed to Lambda. You do not need to use integrate the code with any adapter framework before using this tool.\n\nReturns:\n    Dict: Deployment result and link to pending deployment resource\n",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "BackendConfiguration": {
+      "description": "Backend configuration for web application deployment.",
+      "properties": {
+       "built_artifacts_path": {
+        "description": "Absolute path to pre-built backend artifacts",
+        "minLength": 1,
+        "type": "string"
+       },
+       "framework": {
+        "anyOf": [
+         {
+          "pattern": "^[A-Za-z0-9._-]{1,64}$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Backend framework"
+       },
+       "runtime": {
+        "description": "Lambda runtime (e.g. nodejs22.x, python3.13)",
+        "pattern": "^[a-z][a-z0-9.]*$",
+        "type": "string"
+       },
+       "startup_script": {
+        "anyOf": [
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Startup script that must be executable in Linux environment. Relative to the built_artifacts_path directory."
+       },
+       "entry_point": {
+        "anyOf": [
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Application entry point file (e.g., app.js, app.py)"
+       },
+       "generate_startup_script": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": false,
+        "description": "Whether to automatically generate a startup script. Must set this to true if startup_script is not provided."
+       },
+       "architecture": {
+        "anyOf": [
+         {
+          "enum": [
+           "x86_64",
+           "arm64"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": "x86_64",
+        "description": "Lambda architecture"
+       },
+       "memory_size": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": 512,
+        "description": "Lambda memory size"
+       },
+       "timeout": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": 30,
+        "description": "Lambda timeout"
+       },
+       "stage": {
+        "anyOf": [
+         {
+          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": "prod",
+        "description": "API Gateway stage"
+       },
+       "cors": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": true,
+        "description": "Enable CORS"
+       },
+       "port": {
+        "description": "Port on which the web application runs",
+        "type": "integer"
+       },
+       "environment": {
+        "anyOf": [
+         {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Environment variables"
+       },
+       "database_configuration": {
+        "anyOf": [
+         {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Database configuration for creating DynamoDB tables"
+       }
+      },
+      "required": [
+       "built_artifacts_path",
+       "runtime",
+       "port"
+      ],
+      "title": "BackendConfiguration",
+      "type": "object"
+     },
+     "FrontendConfiguration": {
+      "description": "Frontend configuration for web application deployment.",
+      "properties": {
+       "built_assets_path": {
+        "description": "Absolute path to pre-built frontend assets",
+        "type": "string"
+       },
+       "framework": {
+        "anyOf": [
+         {
+          "pattern": "^[A-Za-z0-9._-]{1,64}$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Frontend framework"
+       },
+       "index_document": {
+        "anyOf": [
+         {
+          "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": "index.html",
+        "description": "Index document"
+       },
+       "error_document": {
+        "anyOf": [
+         {
+          "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Error document"
+       },
+       "custom_domain": {
+        "anyOf": [
+         {
+          "maxLength": 253,
+          "pattern": "^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Custom domain"
+       },
+       "certificate_arn": {
+        "anyOf": [
+         {
+          "pattern": "^arn:aws[a-z-]*:acm:[a-z]{2}(-[a-z]+)+-[0-9]+:[0-9]{12}:certificate/[A-Za-z0-9-]+$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "ACM certificate ARN"
+       }
+      },
+      "required": [
+       "built_assets_path"
+      ],
+      "title": "FrontendConfiguration",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "deployment_type": {
+      "description": "Type of deployment",
+      "enum": [
+       "backend",
+       "frontend",
+       "fullstack"
+      ],
+      "type": "string"
+     },
+     "project_name": {
+      "description": "Project name. May contain only letters, digits, hyphens, and underscores, up to 128 characters.",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$",
+      "type": "string"
+     },
+     "project_root": {
+      "description": "Absolute path to the project root directory",
+      "type": "string"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS Region to deploy to (e.g., us-east-1)"
+     },
+     "backend_configuration": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/BackendConfiguration"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Backend configuration"
+     },
+     "frontend_configuration": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FrontendConfiguration"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Frontend configuration"
+     }
+    },
+    "required": [
+     "deployment_type",
+     "project_name",
+     "project_root"
+    ]
+   },
+   "name": "deploy_webapp",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Update the frontend assets of a deployed web application.\n\nThis tool uploads new frontend assets to S3 and optionally invalidates the CloudFront cache.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_name": {
+      "description": "Project name",
+      "type": "string"
+     },
+     "project_root": {
+      "description": "Project root",
+      "type": "string"
+     },
+     "built_assets_path": {
+      "description": "Absolute path to pre-built frontend assets",
+      "type": "string"
+     },
+     "invalidate_cache": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "description": "Whether to invalidate the CloudFront cache"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "AWS region to use (e.g., us-east-1)"
+     }
+    },
+    "required": [
+     "project_name",
+     "project_root",
+     "built_assets_path"
+    ]
+   },
+   "name": "update_webapp_frontend",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Create and configure AWS infrastructure for streaming data processing. Handles Kafka clusters (MSK), Kinesis streams, DynamoDB streams, SQS queues with Lambda functions. Sets up VPCs, security groups, IAM roles, and Event Source Mappings. Generates complete SAM templates for deployment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "event_source": {
+      "anyOf": [
+       {
+        "enum": [
+         "dynamodb",
+         "kinesis",
+         "kafka",
+         "sqs",
+         "unspecified"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "unspecified",
+      "description": "Type of event source for which to get guidance"
+     },
+     "guidance_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "setup",
+         "networking",
+         "troubleshooting"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "setup",
+      "description": "Type of guidance: \"setup\" for initial configuration, \"networking\" for VPC/connectivity, \"troubleshooting\" for issues"
+     },
+     "networking_question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "general",
+      "description": "Specific networking question (used with guidance_type=\"networking\")"
+     }
+    }
+   },
+   "name": "esm_guidance",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Troubleshoot Kafka streaming issues and connectivity problems. Diagnoses MSK cluster connectivity, Lambda function timeouts, authentication failures, and network configuration issues. Provides step-by-step resolution guidance for Kafka and Lambda integration problems.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kafka_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "msk",
+         "self-managed",
+         "auto-detect"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "auto-detect",
+      "description": "Type of Kafka cluster: \"msk\" for Amazon MSK, \"self-managed\" for self-managed Apache Kafka, \"auto-detect\" to determine automatically"
+     },
+     "issue_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "diagnosis",
+         "pre-broker-timeout",
+         "post-broker-timeout",
+         "lambda-unreachable",
+         "on-failure-destination-unreachable",
+         "sts-unreachable",
+         "authentication-failed",
+         "network-connectivity",
+         "others"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "diagnosis",
+      "description": "Type of troubleshooting: \"diagnosis\" for identifying issues, or specific issue type for resolution steps"
+     }
+    }
+   },
+   "name": "esm_kafka_troubleshoot",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Optimize streaming data processing performance and costs. Analyzes Lambda function configurations for Kafka, Kinesis, DynamoDB, and SQS event sources. Provides recommendations for batch sizes, concurrency, throughput, and cost optimization. Validates configurations and generates deployment templates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "default": "analyze",
+      "description": "Optimization action: \"analyze\" for tradeoff analysis, \"validate\" for config validation, \"generate_template\" for SAM template generation",
+      "enum": [
+       "analyze",
+       "validate",
+       "generate_template"
+      ],
+      "type": "string"
+     },
+     "optimization_targets": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "failure_rate",
+          "latency",
+          "throughput",
+          "cost"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optimization goals for analysis (required for analyze action)"
+     },
+     "event_source": {
+      "anyOf": [
+       {
+        "enum": [
+         "kinesis",
+         "dynamodb",
+         "kafka",
+         "sqs"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Event source type for validation (required for validate action)"
+     },
+     "configs": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "ESM configuration to validate (required for validate action)"
+     },
+     "esm_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "ESM UUID for template generation (required for generate_template action)"
+     },
+     "optimized_configs": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optimized configuration for template generation (required for generate_template action)"
+     },
+     "region": {
+      "default": "us-east-1",
+      "description": "AWS region",
+      "type": "string"
+     },
+     "project_name": {
+      "default": "esm-optimization",
+      "description": "Project name for template generation",
+      "type": "string"
+     }
+    }
+   },
+   "name": "esm_optimize",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Generate security-approved IAM policy for MSK Kafka ESM with scoped permissions. Uses pre-approved templates, not LLM generation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "description": "AWS region (e.g., us-east-1)",
+      "type": "string"
+     },
+     "account": {
+      "description": "AWS account ID (12 digits)",
+      "type": "string"
+     },
+     "cluster_name": {
+      "description": "MSK cluster name",
+      "type": "string"
+     },
+     "cluster_uuid": {
+      "description": "MSK cluster UUID",
+      "type": "string"
+     },
+     "function_name": {
+      "description": "Lambda function name that will process Kafka events",
+      "type": "string"
+     },
+     "topic_pattern": {
+      "default": "*",
+      "description": "Kafka topic pattern (default: *)",
+      "type": "string"
+     },
+     "consumer_group_pattern": {
+      "default": "*",
+      "description": "Consumer group pattern (default: *)",
+      "type": "string"
+     },
+     "partition": {
+      "default": "aws",
+      "description": "AWS partition (aws, aws-cn, aws-us-gov)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "region",
+     "account",
+     "cluster_name",
+     "cluster_uuid",
+     "function_name"
+    ]
+   },
+   "name": "secure_esm_msk_policy",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Generate security-approved IAM policy for SQS ESM with scoped permissions. Uses pre-approved templates, not LLM generation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "description": "AWS region (e.g., us-east-1)",
+      "type": "string"
+     },
+     "account": {
+      "description": "AWS account ID (12 digits)",
+      "type": "string"
+     },
+     "queue_name": {
+      "description": "SQS queue name",
+      "type": "string"
+     },
+     "function_name": {
+      "description": "Lambda function name that will process SQS messages",
+      "type": "string"
+     },
+     "partition": {
+      "default": "aws",
+      "description": "AWS partition (aws, aws-cn, aws-us-gov)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "region",
+     "account",
+     "queue_name",
+     "function_name"
+    ]
+   },
+   "name": "secure_esm_sqs_policy",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Generate security-approved IAM policy for Kinesis ESM with scoped permissions. Uses pre-approved templates, not LLM generation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "description": "AWS region (e.g., us-east-1)",
+      "type": "string"
+     },
+     "account": {
+      "description": "AWS account ID (12 digits)",
+      "type": "string"
+     },
+     "stream_name": {
+      "description": "Kinesis stream name",
+      "type": "string"
+     },
+     "function_name": {
+      "description": "Lambda function name that will process Kinesis records",
+      "type": "string"
+     },
+     "partition": {
+      "default": "aws",
+      "description": "AWS partition (aws, aws-cn, aws-us-gov)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "region",
+     "account",
+     "stream_name",
+     "function_name"
+    ]
+   },
+   "name": "secure_esm_kinesis_policy",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "Generate security-approved IAM policy for DynamoDB Streams ESM with scoped permissions. Uses pre-approved templates, not LLM generation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "description": "AWS region (e.g., us-east-1)",
+      "type": "string"
+     },
+     "account": {
+      "description": "AWS account ID (12 digits)",
+      "type": "string"
+     },
+     "table_name": {
+      "description": "DynamoDB table name",
+      "type": "string"
+     },
+     "function_name": {
+      "description": "Lambda function name that will process DynamoDB stream records",
+      "type": "string"
+     },
+     "partition": {
+      "default": "aws",
+      "description": "AWS partition (aws, aws-cn, aws-us-gov)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "region",
+     "account",
+     "table_name",
+     "function_name"
+    ]
+   },
+   "name": "secure_esm_dynamodb_policy",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  }
+ ]
+}

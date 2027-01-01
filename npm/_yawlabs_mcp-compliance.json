@@ -1,0 +1,125 @@
+{
+ "registry": "npm",
+ "package": "@yawlabs/mcp-compliance",
+ "version": "0.21.10",
+ "downloads": "14740",
+ "licence": "MIT",
+ "source": "https://github.com/yawlabs/mcp-compliance",
+ "started": [
+  "mcp-compliance"
+ ],
+ "tools": [
+  {
+   "name": "mcp_compliance_test",
+   "description": "Run the MCP compliance test suite against a server URL — the spec suite for the server's MCP revision, 2025-11-25 or 2026-07-28, auto-detected unless specVersion pins one. Returns grade (A-F), score, and detailed results covering transport, lifecycle, tools, resources, prompts, errors, schema validation, and security.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "The MCP server URL to test (must be HTTP or HTTPS)"
+     },
+     "specVersion": {
+      "description": "MCP spec revision to test against. \"auto\" (default) probes the server and grades it against the newest revision it speaks; pin \"2025-11-25\" or \"2026-07-28\" to force one suite.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "2025-11-25",
+       "2026-07-28"
+      ]
+     },
+     "auth": {
+      "description": "Authorization header value (e.g., \"Bearer tok123\")",
+      "type": "string"
+     },
+     "headers": {
+      "description": "Additional headers to include on all requests (e.g., {\"X-Api-Key\": \"abc\"})",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "timeout": {
+      "description": "Request timeout in milliseconds (default: 15000, max: 300000)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300000
+     },
+     "retries": {
+      "description": "Number of retries for failed tests (default: 0, max: 10)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+     },
+     "only": {
+      "description": "Only run tests matching these categories or test IDs",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "skip": {
+      "description": "Skip tests matching these categories or test IDs",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "title": "Run MCP Compliance Tests",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mcp_compliance_explain",
+   "description": "Explain what a specific compliance test ID checks and why it matters. Ids are per spec suite: pass specVersion to read one catalog, or omit it to search both (a shared id whose criteria differ is explained once per suite).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "testId": {
+      "type": "string",
+      "description": "The test ID to explain (e.g., \"transport-post\", \"tools-schema\", \"lifecycle-init\" for 2025-11-25, \"lifecycle-discover\" for 2026-07-28)"
+     },
+     "specVersion": {
+      "description": "Catalog to look the id up in. Omit to search every supported spec revision.",
+      "type": "string",
+      "enum": [
+       "2025-11-25",
+       "2026-07-28"
+      ]
+     }
+    },
+    "required": [
+     "testId"
+    ]
+   },
+   "annotations": {
+    "title": "Explain Compliance Test",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

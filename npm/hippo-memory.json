@@ -1,0 +1,400 @@
+{
+ "registry": "npm",
+ "package": "hippo-memory",
+ "version": "3.46.0",
+ "downloads": "18300",
+ "licence": "MIT",
+ "source": "https://github.com/kitfunso/hippo-memory",
+ "started": [
+  "hippo",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "hippo_recall",
+   "description": "Search project memory for a query and return the best matches as text. Call it at the start of a task or before work on a topic. Use hippo_context for the no-query task bundle, hippo_assemble to rebuild one session in time order, and hippo_drill to open a summary this tool returns. Ranks by relevance, strength and recency, then cuts to the token budget. Side effects: each shown memory counts as retrieved, which strengthens it (not on a read-only store), and the list is kept for hippo_outcome. No LLM call; embeddings use a local model unless the store config picks an API embedder, which then receives the query. Returns \"Found N memories:\" with one block per memory (confidence, tags, strength, id, source link, text; untrusted text prints as quoted data), or \"No relevant memories found.\" It can add bias hints, a \"## Cutoff\" count of candidates not shown, fresh-tail and summary rows, and a \"## Continuity\" section.",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, in plain words (for example \"deploy rollback error\"). Required and not empty."
+     },
+     "budget": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Token limit for the returned text (default: config.defaultBudget, 4000; max 100000). 0 uses the default."
+     },
+     "include_continuity": {
+      "type": "boolean",
+      "description": "true adds a \"## Continuity\" section after the memories: the active task snapshot, the latest matching session handoff and the last 5 session events. Default false. Use it at session start."
+     },
+     "scope": {
+      "type": "string",
+      "description": "Exact scope label to search, applied to memories and continuity rows. Default: none, which also reads your own personal scope and each private scope your key was granted, and hides every other <source>:private:* scope (slack, github, ...) and unknown-legacy rows. Name one scope to read only that scope."
+     },
+     "cross_project": {
+      "type": "boolean",
+      "description": "true also returns the memories of other projects in the store this server reads. Default false: only this project and the memories that belong to no project. A shared store ignores it."
+     },
+     "fresh_tail_count": {
+      "type": "number",
+      "description": "How many of the newest kind=raw rows to add, tagged isFreshTail=true, even when they do not match the query. Capped at 200. Default 0 (off). Useful for \"what did I just see\"."
+     },
+     "fresh_tail_session_id": {
+      "type": "string",
+      "description": "Limit the fresh tail to one session. Without it the fresh tail covers every session of the tenant. Required with fresh_tail_count > 0 when the server sets HIPPO_REQUIRE_SESSION_SCOPED_FRESH_TAIL=1."
+     },
+     "summarize_overflow": {
+      "type": "boolean",
+      "description": "true (default): memories cut by the limit that share a level-2 parent summary are replaced by that summary, which you can open with hippo_drill. false: keep the strict limit."
+     },
+     "scorer_window": {
+      "type": "number",
+      "description": "Positive integer, at most 1000: how many top-ranked memories the fresh-tail and summary rows are worked out against. The main list ranks the whole store, so this does not narrow it. Default 200. Any other value is rejected as RecallContractError code=invalid_scorer_window."
+     },
+     "session_id": {
+      "type": "string",
+      "maxLength": 256,
+      "description": "Optional session id, at most 256 characters. When this session has active goals, memories that match those goals rank higher."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "hippo_assemble",
+   "description": "Rebuild one session's context window in time order, within a token budget. Call it to restore what a session said or did, for example after a restart. Use hippo_recall to search by topic and hippo_drill to open a [summary] line. It keeps the newest raw rows word for word (the fresh tail), swaps older rows that share a level-2 parent summary for that summary, and over budget evicts the weakest older items first. Read-only, local store, no LLM call. Hides legacy rows, and private rows but your own and the project team's, unless scope names them. Hides rows of other projects too: see cross_project. Returns a header (\"Session <id> - N items, T tokens\", with raw, summarized and evicted counts) and one line per item marked [older], [summary] or [tail], oldest first; untrusted text prints as quoted data. A session with no visible raw rows gives 0 items.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "string",
+      "description": "Id of the session to rebuild. Required. Only kind=raw rows that carry this session id are used."
+     },
+     "budget": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Token limit for the whole window (default 4000; max 100000). 0 uses the default. Items are evicted when the window is over it."
+     },
+     "fresh_tail_count": {
+      "type": "number",
+      "description": "How many of the newest raw rows to keep word for word and never evict (default 10). Use 0 or more; 0 keeps none."
+     },
+     "summarize_older": {
+      "type": "boolean",
+      "description": "true (default): older rows that share a level-2 parent summary are replaced by that summary. false: keep every older raw row as it is."
+     },
+     "scope": {
+      "type": "string",
+      "description": "Exact scope label to read. Default: none, which hides unknown:legacy and private scopes but your own and the project team's. Pass a private scope to assemble its session, if your key allows it."
+     },
+     "cross_project": {
+      "type": "boolean",
+      "description": "true also returns the rows of other projects in the store this server reads. Default false: only this project and the rows that belong to no project. A shared store ignores it."
+     }
+    },
+    "required": [
+     "session_id"
+    ]
+   }
+  },
+  {
+   "name": "hippo_drill",
+   "description": "Open one summary (level 2 or higher) and list the memories it replaced. Call it when hippo_recall or hippo_assemble shows a [summary] item and you need the original detail; pass that item id. A leaf memory is not a summary and cannot be drilled. Read-only, local store, no LLM call. Hides rows in private scopes that your key may not read, and rows of other projects. Returns \"Summary <id>\" with its descendant count and date span, then \"Children (shown/total)\" and one line per child, in creation order, with its level (L0, L1, ...) and id; untrusted text prints as quoted data. A leaf id, a missing id and an id you may not read each return a short \"nothing to drill\" message.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "summary_id": {
+      "type": "string",
+      "description": "Id of the summary to open, taken from a [summary] line of hippo_recall or hippo_assemble. Required. It must be a summary of level 2 or higher; a leaf memory id is not drillable."
+     },
+     "limit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Most children to return, counted over all levels (default 50; max 1000). 0 uses the default."
+     },
+     "budget": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Token limit for the returned children, measured on the printed lines (max 100000). Children are kept in creation order until the next one would not fit. Default: no token limit, so only limit applies. 0 means unset."
+     },
+     "depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "How many levels to walk down (default 1, direct children only; max 10). Higher values also return the children of children. limit and budget cover all levels together."
+     },
+     "cross_project": {
+      "type": "boolean",
+      "description": "true also returns the rows of other projects in the store this server reads. Default false: only this project and the rows that belong to no project. A shared store ignores it."
+     }
+    },
+    "required": [
+     "summary_id"
+    ]
+   }
+  },
+  {
+   "name": "hippo_remember",
+   "description": "Save one new memory to the project store, or to the global store when the folder has none (the reply then says so). Call it when you learn something non-obvious, hit an error, or find a useful pattern, at the moment it happens. Use hippo_learn to import lessons from git commits and hippo_outcome to score memories hippo_recall already gave you. Writes one row to the local SQLite store; each call adds a new row. The memory fades unless it is recalled; the error flag doubles its half-life. Secrets in the text are redacted and reported as warnings. Text that matches a rejected value (see hippo_resolve) is refused. It can start the store sleep (consolidation) pass when enough new memories have landed. The save makes no LLM call; the sleep pass sends memory text to a model when ANTHROPIC_API_KEY or HIPPO_LLM_BASE_URL is set. Refused for the viewer role and on a read-only store. After you read or save restricted notes on a shared store, it saves nothing until you say who can see the note. Returns one line: \"Remembered [id] (half-life: Nd, tags: ...)\", which also names the scope of a note in a restricted one, or \"Quarantined [id] for admin review\" when the write is held.",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "The memory to store. Required. One or two specific, concrete sentences work best; at most 1048576 characters."
+     },
+     "error": {
+      "type": "boolean",
+      "description": "true saves it as an error memory: it gets the \"error\" tag and a half-life twice as long. Default false."
+     },
+     "tag": {
+      "type": "string",
+      "description": "One extra tag, at most 256 characters (for example \"deploy\"). Send one tag, not a list. Default: none."
+     },
+     "lead_in": {
+      "type": "string",
+      "description": "Optional: the conversation text just before this memory (for example the turn before it), so a short memory keeps its context. Recall shows it above the memory, and search matches its words. Only its last 2000 characters are kept."
+     },
+     "personal": {
+      "type": "boolean",
+      "description": "true stores it as your own private memory: only you can recall it, in every project. Needs a key you minted or a sign-in. Default false. hippo's automatic notes can still repeat a personal note in other words. Do not put in hippo what the team must never see."
+     },
+     "scope": {
+      "type": "string",
+      "description": "On a shared store, who can recall the note: a restricted scope that your key can read (for example \"slack:private:C0123\"), or \"open\" for everyone who uses this store. When the server gives this project a team, \"open\" is that team. Send it when the tool asks. Not together with personal."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "hippo_outcome",
+   "description": "Say whether the memories you were last shown helped. Call it once after the work that used them. It scores the whole list that the latest hippo_recall or hippo_context call returned to this client with one verdict; it cannot score one memory, so call it before the next recall. Good outcomes slow a memory's decay and bad ones speed it up, in proportion to its record. A second call applies again to the same list. Writes to the local store; no LLM call. Memories outside your tenant or in someone else's personal scope are skipped. Refused for the viewer role and on a read-only store. Returns \"Applied positive|negative outcome to N memories\", or \"No recent recalls to apply outcome to.\" when this client has no recent list.",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "good": {
+      "type": "boolean",
+      "description": "Required. true: the memories helped. false: they were irrelevant or did not help."
+     }
+    },
+    "required": [
+     "good"
+    ]
+   }
+  },
+  {
+   "name": "hippo_context",
+   "description": "Load the starting context for the current task, with no query. Call it once at the start of a session. Use hippo_recall when you have a specific question. On stdio, or for a host admin who sends no project, it reads git state in the server working folder (changed file names, else the branch name) to pick the topic; with no topic it returns the strongest memories. Side effects: each shown memory counts as retrieved (so hippo_outcome can score it) and the tokens served are logged. No LLM call; embeddings use a local model unless the store config picks an API embedder. Hides legacy-quarantine rows, and private-scope rows but your own and the project team's, unless scope names them. Returns text: any of \"## Active Task Snapshot\", \"## Session Handoff\" and \"## Recent Session Trail\", then the memories (\"Found N memories:\" or \"No relevant memories found.\"). On a shared store it needs the caller project and says so when it is missing.",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "budget": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Token limit for the whole text, sections included (default: config.defaultContextBudget, 3000; max 100000). 0 returns nothing."
+     },
+     "scope": {
+      "type": "string",
+      "description": "Exact scope label to read for memories, snapshot, handoff and trail. Default: none, which hides every <source>:private:* scope (slack, github, ...) but your own and the project team's, and unknown-legacy rows."
+     }
+    }
+   }
+  },
+  {
+   "name": "hippo_status",
+   "description": "Report the health of the memory store: how many memories it holds (with pinned and error counts), their average strength, how many are at risk of being forgotten (strength below 0.2), the open-conflict count and the default half-life. Call it to check whether memory is growing, fading or piling up conflicts. Use hippo_conflicts to list the conflicts. Read-only, local store, no LLM call. Takes no arguments. Returns five lines of text.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "hippo_learn",
+   "description": "Turn recent git commits into stored memories. Call it after a coding session. It reads the git history of the server working folder, picks commit subjects that match fix, revert, bug, refactor, perf and similar patterns, and saves each new one as a memory tagged \"git-learned\"; subjects the store already holds are skipped, so a repeat call adds nothing. Use hippo_remember to save a lesson that is not in a commit. Writes to the local store; no LLM call. Only the local stdio server or a host admin can run it; over HTTP it is off on a shared store. Refused for the viewer role and on a read-only store. Returns one line: \"Git learn: N new, M duplicates skipped (scanned D days)\", or a message that there is no git history or no matching commit.",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "number",
+      "description": "How many days of commit history to scan (default: 7). 0 uses the default."
+     }
+    }
+   }
+  },
+  {
+   "name": "hippo_conflicts",
+   "description": "List open memory conflicts: pairs of memories that contradict each other, found when the store runs its sleep (consolidation) pass. Call it to find a conflict_id and the two memory ids, then settle the pair with hippo_resolve. Read-only, local store, no LLM call. Takes no arguments. Shows only pairs you may read. Returns one line per conflict, newest change first: \"conflict_<id>: <memory A id> <-> <memory B id> (score=<n>)\" then the reason, or \"No open conflicts.\" Under each of the first 20 come the two texts, cut to 200 characters; a shared store and a restricted scope give the ids only.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "hippo_resolve",
+   "description": "Settle one open memory conflict: keep one memory and deal with the other (the loser). Get conflict_id and the memory ids from hippo_conflicts first. Default: the loser stays, but its half-life is halved (never below 1 day) so it fades faster. forget=true deletes the loser. rejectLoser=true deletes it and its same-text copies in the tenant and stores a tombstone (a digest of the text, your reason and the actor) that blocks the same text from being saved again. Pick forget when the loser is wrong; pick rejectLoser when the same wrong text keeps coming back. No MCP tool undoes a delete; the CLI \"hippo unreject <digest-prefix>\" removes a tombstone but does not bring the memory back. Writes to the local store, plus one audit row; no LLM call. Refused for the viewer role and on a read-only store; over HTTP it is off on a shared store. Returns \"Resolved conflict N: kept <id>, <weakened | deleted | rejected (tombstoned) and removed> <id>\", or \"Could not resolve\" when the conflict is missing, already settled or out of your reach.",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conflict_id": {
+      "type": "number",
+      "description": "Numeric id of the open conflict: the number after \"conflict_\" in hippo_conflicts. Required."
+     },
+     "keep": {
+      "type": "string",
+      "description": "Id of the memory to keep: one of the two memory ids on that conflict line of hippo_conflicts. Required."
+     },
+     "forget": {
+      "type": "boolean",
+      "description": "true deletes the loser instead of weakening it. Use it when the loser is wrong. Default false."
+     },
+     "rejectLoser": {
+      "type": "boolean",
+      "description": "true deletes the loser and its same-text copies and tombstones the text, so it is refused if saved again. Wins over forget. Not allowed for a personal memory. Default false."
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why you settle it this way, at most 4096 characters. It is stored on the tombstone when rejectLoser is true. Default: a text that names the conflict and the kept memory."
+     }
+    },
+    "required": [
+     "conflict_id",
+     "keep"
+    ]
+   }
+  },
+  {
+   "name": "hippo_share",
+   "description": "Copy one memory from this project store to the global store, so `hippo recall --cross-project` finds it in other projects. Call it for a lesson that holds beyond this project; use hippo_peers to see what is already shared. It makes a separate copy with a new id and the source label \"shared:<project>:<time>\"; the local memory stays. If you forget, supersede or invalidate this memory, the copy goes too. To keep a copy, use hippo promote. A transfer score from 0 to 1 (it starts at 0.5, rises for general-purpose tags, repeated recall, pinning and error lessons, and falls for project-specific tags) estimates how useful the memory is elsewhere. Below 0.3 nothing is copied unless force is true. Nothing is copied when the global store already holds the same text. Secrets, quarantined rows and personal memories are always refused. Writes to the global store on this machine; no LLM call, but an API embedder set in the config gets the text. Refused for the viewer role and on a read-only store; off on a shared store. Returns \"Shared [<new id>] to global store. Source: ...\", \"Already shared: ...\", or \"Transfer score too low. Use force=true to override.\"",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Id of the memory to copy, for example the id in \"Remembered [id]\" from hippo_remember. Required."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "true copies the memory even when its transfer score is below 0.3. It does not lift the refusal for secrets, quarantined rows or personal memories. Default false."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "hippo_peers",
+   "description": "List the projects that have shared memories into the global store; use it before hippo_share to see what other projects contribute, or after it to check the copy landed. A project is named by the source label of its shared memories. Read-only, reads the global store on this machine, no LLM call. Counts only your tenant. Takes no arguments. Returns one line per project, largest count first: \"<project>: N memories (latest: <date of its newest shared memory>)\", or \"No peers found.\" Off on a shared store.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "hippo_predict_baserate",
+   "description": "Get the track record of past predictions in one class, so you can correct a forward-looking claim (effort estimate, rollout risk, deadline) before you make it. It uses closed predictions that have a numeric estimate and a numeric actual value. Predictions are recorded with the CLI (\"hippo predict ... --class <c>\") and closed with \"hippo predict close\"; no MCP tool records them. Appends one audit row that notes the read (not on a read-only store); local store, no LLM call. Returns text: a summary line, then n_closed, n_ratio_eligible, mean_estimate, mean_actual, mean_ratio, p50_ratio (ratio is actual divided by estimate) and mae (mean absolute error); a line that cannot be worked out is left out. With no closed prediction in the class it says how to create and close one.",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "class_tag": {
+      "type": "string",
+      "description": "Label of the prediction class, for example \"migration-effort\", \"rollout-risk\" or \"deadline-week\". Required. It must match the class given when the predictions were recorded (hippo predict ... --class <c>). At most 256 characters."
+     }
+    },
+    "required": [
+     "class_tag"
+    ]
+   }
+  }
+ ]
+}

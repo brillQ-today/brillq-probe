@@ -1,0 +1,173 @@
+{
+ "registry": "npm",
+ "package": "notion-mcp-server",
+ "version": "3.6.5",
+ "downloads": "33553",
+ "licence": "MIT",
+ "source": "https://github.com/awkoy/notion-mcp-server",
+ "started": [
+  "notion-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "notion_read",
+   "title": "Notion Read",
+   "description": "Run one Notion read operation by name. Nothing is modified.\n\nCall: { operation, payload } — payload carries that operation's fields. Common: search_pages { query }, get_page { page_id }, get_page_markdown { page_id }, query_database { database_id, where? }, get_block_children { block_id }.\n\nResponses are slimmed; pass verbose:true in payload for the raw Notion object. Every id field (page_id, block_id, database_id, view_id, …) also accepts a Notion URL, as copied from Share → Copy link. A block link's #fragment is used for block_id fields and a database link's ?v= for view_id fields.\n\nIf the payload is malformed, the error response includes the schema + a working example so you can correct and retry in one round-trip. Call notion_describe(operation) ahead of time only for complex shapes (query_database filters).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "query_database",
+       "get_view",
+       "list_views",
+       "query_view",
+       "list_comments",
+       "get_comment",
+       "list_users",
+       "get_user",
+       "get_bot_user",
+       "get_self",
+       "list_data_sources",
+       "get_data_source",
+       "list_data_source_templates",
+       "list_file_uploads",
+       "get_file_upload",
+       "get_file_url",
+       "get_image",
+       "search_pages",
+       "get_page",
+       "get_page_markdown",
+       "get_block",
+       "get_block_children",
+       "query_meeting_notes"
+      ],
+      "description": "The read operation to run. This list is the complete menu of read operations enabled on this server; notion_describe(operation) returns any operation's full schema."
+     },
+     "payload": {
+      "anyOf": [
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "description": "Operation parameters. Pass an object for a single operation or batch. JSON-encoded object strings are also accepted for client compatibility."
+     }
+    },
+    "required": [
+     "operation",
+     "payload"
+    ]
+   },
+   "annotations": {
+    "title": "Notion Read",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "notion_write",
+   "title": "Notion Write",
+   "description": "Run one Notion write operation by name. Archive, trash and delete operations remove content — confirm with the user before running them.\n\nTwo ways to call:\n  • Single: { operation: \"set_page_title\", payload: { page_id, title, idempotency_key?: \"...\" } }\n  • Batch:  { operation: \"set_page_title\", payload: { items: [{page_id, title}, ...], atomic?: false, idempotency_key?: \"...\", concurrency?: 3 } }\ncreate_page, append_blocks, update_block and update_page_markdown also take a markdown string.\n\nA write whose reply was lost may already have happened. Send a new idempotency_key with each write; repeat the same key and payload to retry, and for 5 minutes the first result comes back instead of a second write.\n\nResponses are slimmed; pass verbose:true inside payload (single) or per item (batch) for the raw Notion object. Every id field (page_id, block_id, database_id, view_id, …) also accepts a Notion URL, as copied from Share → Copy link.\n\nIf the payload is malformed, the error response includes the schema + a working example so you can correct and retry in one round-trip. Call notion_describe(operation) ahead of time only for complex shapes (block trees, database property definitions, batch_mixed_blocks).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "create_database",
+       "update_database",
+       "delete_database",
+       "create_view",
+       "ensure_dashboard_widget",
+       "update_view",
+       "delete_view",
+       "add_page_comment",
+       "add_discussion_comment",
+       "update_comment",
+       "delete_comment",
+       "update_data_source",
+       "delete_data_source",
+       "upload_file",
+       "upload_to_property",
+       "create_page",
+       "set_page_title",
+       "set_page_property",
+       "set_page_properties",
+       "archive_page",
+       "trash_page",
+       "restore_page",
+       "move_page",
+       "update_page_markdown",
+       "append_blocks",
+       "update_block",
+       "delete_block",
+       "batch_mixed_blocks"
+      ],
+      "description": "The write operation to run. This list is the complete menu of write operations enabled on this server; notion_describe(operation) returns any operation's full schema."
+     },
+     "payload": {
+      "anyOf": [
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "description": "Operation parameters. Pass an object for a single operation or batch. JSON-encoded object strings are also accepted for client compatibility."
+     }
+    },
+    "required": [
+     "operation",
+     "payload"
+    ]
+   },
+   "annotations": {
+    "title": "Notion Write",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "notion_describe",
+   "title": "Notion Describe",
+   "description": "Return the JSON Schema and a working example for one operation, plus which tool runs it (notion_read or notion_write). Use this BEFORE calling the operation when the payload shape is non-trivial (query filters, structured block trees, database property definitions). For simple ops, just call it — errors carry the schema.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "description": "Operation name to describe, as listed by notion_read / notion_write."
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   },
+   "annotations": {
+    "title": "Notion Describe",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

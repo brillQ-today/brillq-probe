@@ -1,0 +1,88 @@
+{
+ "registry": "npm",
+ "package": "aislop",
+ "version": "0.27.0",
+ "downloads": "184054",
+ "licence": "MIT",
+ "source": "https://github.com/scanaislop/aislop",
+ "started": [
+  "aislop-mcp"
+ ],
+ "tools": [
+  {
+   "name": "aislop_scan",
+   "description": "Scan a project with aislop. Runs the deterministic engines (format, lint, code-quality, ai-slop, security, architecture), returns a 0–100 score and the top findings. Use this before deciding whether the agent's recent changes are ready to ship.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "description": "Project directory to scan, confined to the MCP server's cwd. Defaults to that cwd.",
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "aislop_fix",
+   "description": "Apply mechanical fixes (formatting, unused imports, narrative comments, duplicate imports, etc.). Returns counts before/after so the agent can see how many issues remain. Use BEFORE handing off to the agent — saves tokens by clearing what the CLI handles deterministically.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "description": "Project directory to fix, confined to the MCP server's cwd. Defaults to that cwd.",
+      "type": "string"
+     },
+     "force": {
+      "description": "Run aggressive fixes (dependency audit overrides, unused-file removal, framework alignment). Off by default; on means writes to package.json and may delete files.",
+      "type": "boolean"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "aislop_why",
+   "description": "Explain an aislop rule: what it catches, why an AI agent typically produces it, severity, and whether it's auto-fixable. Use when a finding's message alone isn't enough to act on.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "description": "Full rule id (e.g. `ai-slop/narrative-comment`, `complexity/function-too-long`, `security/sql-injection`)."
+     }
+    },
+    "required": [
+     "rule_id"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "aislop_baseline",
+   "description": "Read the project's baseline (the last captured score the per-edit hook compares against). Returns score / lastScanAt / fileCount, or null if no baseline exists yet (run `aislop hook baseline` to capture).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "description": "Project directory, confined to the MCP server's cwd. Defaults to that cwd.",
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

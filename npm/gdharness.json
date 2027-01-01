@@ -1,0 +1,3548 @@
+{
+ "registry": "npm",
+ "package": "gdharness",
+ "version": "1.4.80",
+ "downloads": "26120",
+ "licence": "MIT",
+ "source": "https://github.com/aureliolo/gdharness",
+ "started": [
+  "gdharness"
+ ],
+ "tools": [
+  {
+   "name": "project_info",
+   "title": "Project info",
+   "description": "Reads a project's name, main scene, Godot version and file counts. findProjects lists the projects under a folder instead. Call it first in an unfamiliar project. Writes no project file. Headless, it refreshes .godot's cache and starts autoloads.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "include": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "autoloads",
+        "classes",
+        "input_actions",
+        "plugins",
+        "export_presets",
+        "audio_buses",
+        "health",
+        "validation"
+       ]
+      },
+      "description": "Extra sections. health and validation compile every script and report broken scripts, files and connections, unknown input actions and export problems."
+     },
+     "findProjects": {
+      "type": "boolean",
+      "description": "Lists projects."
+     },
+     "addonClasses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "For classes: folders under res://addons to list rather than count."
+     },
+     "preset": {
+      "type": "string",
+      "description": "The export preset for validation."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "full"
+      ],
+      "description": "full adds a fix for each validation finding. Needs validation in include."
+     }
+    },
+    "required": [
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "project_settings",
+   "title": "Project settings",
+   "description": "Reads and changes project.godot and the audio bus layout, through the editor when one is open. Use it, not hand edits. Ops: get: one setting, or all under prefix; create_project: a new project in the folder projectPath names; set (needs setting, value); unset (needs setting): back to the engine default; add_autoload (needs name, path); remove_autoload (needs name); set_main_scene (needs scenePath); add_input_action (needs actionName, events): add an input action, or rebind one; remove_input_action (needs actionName); enable_plugin (needs pluginName); disable_plugin (needs pluginName); add_audio_bus (needs busName); remove_audio_bus (needs busName): its senders go on to where it sent; set_audio_bus_effect (needs busIndex, effectIndex, effectType): put an effect in a bus slot; set_audio_bus_volume (needs busIndex): volume, mute, solo or bypass; rename_audio_bus (needs busName, newBusName): sends to it follow; set_audio_bus_send (needs busIndex, sendTo).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "get",
+       "create_project",
+       "set",
+       "unset",
+       "add_autoload",
+       "remove_autoload",
+       "set_main_scene",
+       "add_input_action",
+       "remove_input_action",
+       "enable_plugin",
+       "disable_plugin",
+       "add_audio_bus",
+       "remove_audio_bus",
+       "set_audio_bus_effect",
+       "set_audio_bus_volume",
+       "rename_audio_bus",
+       "set_audio_bus_send"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "setting": {
+      "type": "string",
+      "description": "Such as \"display/window/size/viewport_width\". Ops get, set, unset."
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "project",
+       "editor"
+      ],
+      "description": "Default project. editor: this user's Editor Settings, shared by all their projects. Ops get, set."
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "disk",
+       "editor"
+      ],
+      "description": "disk (default) reads project.godot, editor asks the open editor, unsaved changes included. Op get."
+     },
+     "prefix": {
+      "type": "string",
+      "description": "Every setting starting with this, such as \"debug/gdscript/warnings/\". Op get."
+     },
+     "value": {
+      "description": "Fitted to the registered type: an enum name or number, vectors {\"x\": 1, \"y\": 2}, a colour \"#ff8000\". Infinity is {\"_type\": \"float\", \"value\": \"inf\"}, and \"\" writes an empty string. An undeclared setting is written as given, so tag a packed array {\"_type\": \"PackedStringArray\", \"value\": [\"res://a/\"]}. Op set."
+     },
+     "name": {
+      "type": "string",
+      "description": "add_autoload replaces one of the same name. create_project: the game's name, default the folder's. Ops add_autoload, remove_autoload, create_project."
+     },
+     "path": {
+      "type": "string",
+      "description": "A script or scene. Op add_autoload."
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "set_audio_bus_effect: whether the effect is on, a kept one too. Default true. add_autoload refuses false. Ops add_autoload, set_audio_bus_effect."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Load order, from 0. Op add_autoload."
+     },
+     "global": {
+      "type": "boolean",
+      "description": "A global variable. Default true. Op add_autoload."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "In the project. Op set_main_scene."
+     },
+     "actionName": {
+      "type": "string",
+      "description": "Such as \"jump\". Ops add_input_action, remove_input_action."
+     },
+     "events": {
+      "type": "array",
+      "description": "Each event is bound to every device. Op add_input_action.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "enum": [
+          "key",
+          "mouse_button",
+          "joypad_button",
+          "joypad_motion"
+         ]
+        },
+        "keycode": {
+         "type": "string",
+         "description": "Keys: such as \"Space\" or \"W\"."
+        },
+        "button": {
+         "type": "number",
+         "description": "Mouse: 1 left, 2 right, 3 middle, 4 to 7 wheel, 8 and 9 side. Joypad: index, 0 is A."
+        },
+        "axis": {
+         "type": "number",
+         "description": "Joypad axis: 0 and 1 left stick, 2 and 3 right, 4 and 5 triggers."
+        },
+        "axisValue": {
+         "type": "number",
+         "description": "Joypad axis: -1 or 1."
+        },
+        "ctrl": {
+         "type": "boolean"
+        },
+        "alt": {
+         "type": "boolean"
+        },
+        "shift": {
+         "type": "boolean"
+        },
+        "physical": {
+         "type": "boolean",
+         "description": "Keys: bind by position, not by what it types."
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "deadzone": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Default 0.5, or the rebound action's. Op add_input_action."
+     },
+     "pluginName": {
+      "type": "string",
+      "description": "Folder under addons/. Ops enable_plugin, disable_plugin."
+     },
+     "busName": {
+      "type": "string",
+      "description": "Bus name. add_audio_bus: the new one. Ops add_audio_bus, remove_audio_bus, rename_audio_bus."
+     },
+     "newBusName": {
+      "type": "string",
+      "description": "Sends follow, and every scene and resource line giving a node the old bus is rewritten. A script naming it in a string is left as it is and listed under namedInScripts. Op rename_audio_bus."
+     },
+     "sendTo": {
+      "type": "string",
+      "description": "A bus name, which must come before this bus. Op set_audio_bus_send."
+     },
+     "parentBusIndex": {
+      "type": "number",
+      "description": "Index the new bus sends to. Default 0, Master. It goes right after, so every later bus moves one along. Op add_audio_bus."
+     },
+     "busIndex": {
+      "type": "number",
+      "description": "Bus index. Ops set_audio_bus_effect, set_audio_bus_volume, set_audio_bus_send."
+     },
+     "effectIndex": {
+      "type": "number",
+      "description": "Bus slot: an effect of another class is replaced and one of the same class stays with its settings. One past the last adds. Op set_audio_bus_effect."
+     },
+     "effectType": {
+      "type": "string",
+      "description": "Such as \"AudioEffectReverb\". Op set_audio_bus_effect."
+     },
+     "volumeDb": {
+      "type": "number",
+      "description": "Decibels. Op set_audio_bus_volume."
+     },
+     "mute": {
+      "type": "boolean",
+      "description": "false unmutes. Op set_audio_bus_volume."
+     },
+     "solo": {
+      "type": "boolean",
+      "description": "Buses not soloed go silent. Op set_audio_bus_volume."
+     },
+     "bypassEffects": {
+      "type": "boolean",
+      "description": "Skip its effects. Op set_audio_bus_volume."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "project_search",
+   "title": "Search the project",
+   "description": "Searches project files, one entry per matching line, grouped by file, or lists them when query is left out. For a GDScript name's uses, script_info references. Skips dot names, gdharness's addons and folders with a .gdignore or their own project.godot.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "query": {
+      "type": "string",
+      "description": "Left out: list the files under path."
+     },
+     "path": {
+      "type": "string",
+      "description": "Folder or file, such as \"res://src\". Default the whole project. A listing needs it."
+     },
+     "fileTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Such as [\"gd\", \"tscn\"]. Default every text file."
+     },
+     "regex": {
+      "type": "boolean",
+      "description": "query is a regex."
+     },
+     "caseSensitive": {
+      "type": "boolean",
+      "description": "Default false."
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Default 100 matches, or 500 files listed."
+     }
+    },
+    "required": [
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "project_dependencies",
+   "title": "Project dependencies",
+   "description": "Lists what a resource depends on, or what depends on it, and reports on the whole project's references. Use it before resource_edit move or delete. Writes no project file. Headless, it refreshes .godot's cache and starts autoloads. Ops: list (needs resourcePath): one file, by direction; unused: files nothing reaches; map: which scripts use and connect to which, and loops. Default list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "list",
+       "unused",
+       "map"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "resourcePath": {
+      "type": "string",
+      "description": "In the project, such as \"sprites/hero.png\". Not for op unused."
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "forward",
+       "reverse"
+      ],
+      "description": "forward (default): what it loads, as a tree. reverse: every file referring to it. Op list."
+     },
+     "depth": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "forward: levels. Default unlimited, which can be huge: try 2 or 3. Op list."
+     },
+     "includeBuiltin": {
+      "type": "boolean",
+      "description": "forward: also list res://. files, such as under .godot. Default false. Op list."
+     },
+     "fileTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "reverse: extensions to read, such as [\"gd\", \"tscn\"]. \"godot\" is project.godot. Default all that can name a resource. Op list."
+     }
+    },
+    "required": [
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "project_import",
+   "title": "Asset imports",
+   "description": "Imports assets and reads or changes import settings. reimport and set_options import every file that is behind, not only resourcePath. An open editor scans the project first. search_assets and fetch_asset get CC0 assets from Poly Haven and ambientCG over the network. Ops: status: what is outdated or failed, and why; options (needs resourcePath): one resource's import options; set_options (needs resourcePath): change options or importer, then reimport; reimport: what status lists, or resourcePath; uid (needs resourcePath): one file's UID, or null; refresh_uids: write every script and shader's .uid and fill the uid cache; refresh_classes: rewrite the class list from class_name on disk; search_assets (needs query): find textures, skies and models; fetch_asset (needs asset): download one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "status",
+       "options",
+       "set_options",
+       "reimport",
+       "uid",
+       "refresh_uids",
+       "refresh_classes",
+       "search_assets",
+       "fetch_asset"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "resourcePath": {
+      "type": "string",
+      "description": "In the project, such as \"sprites/hero.png\". Not for ops refresh_uids, refresh_classes, search_assets, fetch_asset."
+     },
+     "includeUpToDate": {
+      "type": "boolean",
+      "description": "List current ones too. Op status."
+     },
+     "options": {
+      "type": "object",
+      "description": "Keyed as in the .import file, {\"compress/mode\": 1}. Number keys are digit strings, and opentype_features also takes a tag: {\"opentype_features\": {\"liga\": 0}}. Op set_options.",
+      "additionalProperties": true
+     },
+     "importer": {
+      "type": "string",
+      "description": "Such as image. Options first go back to its defaults. Op set_options."
+     },
+     "reimport": {
+      "type": "boolean",
+      "description": "Default true. Op set_options."
+     },
+     "query": {
+      "type": "string",
+      "description": "Words that must all match. Op search_assets."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "texture",
+       "hdri",
+       "model"
+      ],
+      "description": "Default all. Op search_assets."
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Per library. Default 10. Op search_assets."
+     },
+     "asset": {
+      "type": "string",
+      "description": "As search_assets answers it. Op fetch_asset."
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "1k",
+       "2k",
+       "4k",
+       "8k"
+      ],
+      "description": "Default 1k. Op fetch_asset."
+     },
+     "into": {
+      "type": "string",
+      "description": "A new folder. Default res://assets/<id>. Op fetch_asset."
+     },
+     "resources": {
+      "type": "boolean",
+      "description": "Also give each .tscn and .tres without a UID one, in its header. Default false. Op refresh_uids."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Even what is current. Op reimport."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Wait for the editor. Default 300000. Ops reimport, set_options."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "project_export",
+   "title": "Export",
+   "description": "Exports builds and manages export presets. run answers size and errors, deploy and device_log the app's log. To play the project, editor_run. A secret option is never answered. Ops: list: the presets; run (needs preset, outputPath): import what changed, then export; deploy (needs preset): install and start on an Android device; device_log (needs preset): the Android app's log; add_preset (needs preset, platform): add to export_presets.cfg; set_preset (needs preset): change path, filters and options; remove_preset (needs preset).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "list",
+       "run",
+       "deploy",
+       "device_log",
+       "add_preset",
+       "set_preset",
+       "remove_preset"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "preset": {
+      "type": "string",
+      "description": "Preset name. add_preset: the new one. list: also answers its options."
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "Windows Desktop",
+       "Linux",
+       "macOS",
+       "Android",
+       "iOS",
+       "Web"
+      ],
+      "description": "Platform. Op add_preset."
+     },
+     "outputPath": {
+      "type": "string",
+      "description": "In the project. run: where to write, creating folders. deploy: the .apk, else the preset path. add_preset, set_preset: the path the preset stores. Not for ops list, device_log, remove_preset."
+     },
+     "device": {
+      "type": "string",
+      "description": "Serial from adb devices, needed when several are connected. Ops deploy, device_log."
+     },
+     "debug": {
+      "type": "boolean",
+      "description": "Default false. Op run."
+     },
+     "slotWaitMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Longest wait for a free engine slot, not a limit on the export. Default 180000. Op run."
+     },
+     "showWindow": {
+      "type": "boolean",
+      "description": "Linux and macOS: allow the editor window that baking shaders shows. Op run."
+     },
+     "pack": {
+      "type": "boolean",
+      "description": "Resources only, a .pck or .zip by outputPath, with no templates. Not with debug. Op run."
+     },
+     "exportFilter": {
+      "type": "string",
+      "enum": [
+       "all_resources",
+       "scenes",
+       "resources",
+       "exclude"
+      ],
+      "description": "All but all_resources use files. scenes and resources leave out a file named only in a string or by class_name. Op set_preset."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "res:// paths for exportFilter. Op set_preset."
+     },
+     "includeFilter": {
+      "type": "string",
+      "description": "Non-resource files to add, comma-separated, such as \"*.json, data/*\". Op set_preset."
+     },
+     "excludeFilter": {
+      "type": "string",
+      "description": "Comma-separated, such as \"*.txt\". Op set_preset."
+     },
+     "customFeatures": {
+      "type": "string",
+      "description": "Comma-separated feature tags. Op set_preset."
+     },
+     "options": {
+      "type": "object",
+      "description": "Platform options, such as {\"binary_format/embed_pck\": true}. An enum takes the name the dialog shows, or its number. Op set_preset."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "project_test",
+   "title": "Run tests",
+   "description": "Runs gdUnit4 or GUT suites and answers every case that did not pass. Needs addons/gdUnit4 or addons/gut. It first updates .godot's class list and imports what is behind. The run's user:// is its own and is deleted after, but on macOS it is the player's. A suite needing a window shows one on Linux and macOS. To just play, editor_run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "path": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Directory, suite file or a list. Default tests and test. \"tests/suite.gd:test_name\" runs one case."
+     },
+     "runner": {
+      "type": "string",
+      "enum": [
+       "gdunit4",
+       "gut"
+      ],
+      "description": "Which suites to run when the project has both addons. Default gdunit4."
+     },
+     "ignore": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Leaves out \"suite\", \"suite:test\" or \"suite:test:N\" (row, from 0). suite is the file name without .gd, so a bare test name leaves out nothing."
+     },
+     "tests": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Only these: \"test_name\" or \"suite:test_name\"."
+     },
+     "engineArgs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Such as [\"--verbose\"]."
+     },
+     "failFast": {
+      "type": "boolean",
+      "description": "Stop a suite at its first failure."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Kills the run this long after engine start. Also the longest slot wait. Default 600000."
+     },
+     "printed": {
+      "type": "string",
+      "description": "Return, under printed, output lines containing this, ignoring case."
+     }
+    },
+    "required": [
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_create",
+   "title": "Create or save a scene",
+   "description": "Creates or saves a scene file. Add nodes with scene_node. create makes any missing folder of the path. Headless, it refreshes .godot's cache and starts autoloads. Ops: create: a scene with one root node; save: as the editor holds it, or as the file loads if closed there; save_as (needs newPath): save a copy. Default create.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "create",
+       "save",
+       "save_as"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "In the project."
+     },
+     "rootNodeType": {
+      "type": "string",
+      "description": "Class or class_name. Default Node. Op create."
+     },
+     "rootNodeName": {
+      "type": "string",
+      "description": "Default the class name. Op create."
+     },
+     "inherits": {
+      "type": "string",
+      "description": "A scene to inherit, such as \"parts/crate.tscn\". Not with rootNodeType. Op create."
+     },
+     "script": {
+      "type": "string",
+      "description": "Attached to the root. Op create."
+     },
+     "newPath": {
+      "type": "string",
+      "description": "An existing file is refused. Op save_as."
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "editor"
+      ],
+      "description": "editor opens a closed scene in the editor and saves it there. Op save."
+     }
+    },
+    "required": [
+     "projectPath",
+     "scenePath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_tree",
+   "title": "Scene tree",
+   "description": "Lists a scene file's nodes with names and classes, nested as in the scene. Needs Godot or an editor. For a running game, runtime_inspect tree. Writes no project file. Headless, it refreshes .godot's cache and starts autoloads.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "In the project."
+     },
+     "depth": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "0 is the root alone. Default all."
+     },
+     "includeProperties": {
+      "type": "boolean",
+      "description": "Properties that differ from a new node's."
+     },
+     "includeDefaults": {
+      "type": "boolean",
+      "description": "Every stored property, about 80 on a Control. Turns includeProperties on."
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "editor"
+      ],
+      "description": "editor reads the open scene, unsaved changes included."
+     },
+     "className": {
+      "type": "string",
+      "description": "Only nodes of this class or class_name, subclasses included."
+     },
+     "namePattern": {
+      "type": "string",
+      "description": "Only names matching, with * and ?, such as \"Enemy*\"."
+     },
+     "group": {
+      "type": "string",
+      "description": "Only nodes in this group."
+     }
+    },
+    "required": [
+     "projectPath",
+     "scenePath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_node",
+   "title": "Scene nodes",
+   "description": "Adds, reads, changes, moves or deletes a node in a scene file, or runs GDScript against the scene. For a running game, runtime_inspect and runtime_invoke. set properties {\"name\": \"Boss\"} renames. A rename or a reparent rewrites the paths naming the node, here and in the scenes instancing or inheriting this one, saving an animation library kept in its own .tres. A delete rewrites none. Headless, it refreshes .godot's cache and starts autoloads. Ops: add (needs nodeName): a node of class nodeType, or an instance of the scene at instancePath; get (needs nodePath): class, properties, where values come from, cells, mesh facts; set (needs nodePath): properties, groups, editableChildren, placeholder, any together; measure (needs nodePath, toNodePath): the offset and distance between two nodes; duplicate (needs nodePath, newName): copies the subtree; reparent (needs nodePath, newParentPath): new parent, or new place among siblings; delete (needs nodePath); change_type (needs nodePath, nodeType): keeps name, children, script and matching values; save_branch (needs nodePath, newScenePath): the subtree becomes its own scene, instanced in place; batch (needs operations): many edits, all or none; set_tilemap_cells (needs nodePath, cells): tiles in a TileMapLayer or TileMap; set_gridmap_cells (needs nodePath): MeshLibrary items in a GridMap; add_collision (needs nodePath): a shape from a MeshInstance3D's mesh. Again replaces it; bake_csg (needs nodePath): a CSG shape into a MeshInstance3D beside it; set_multimesh (needs nodePath): the instances of a MultiMeshInstance3D; bake_navigation (needs nodePath): a NavigationRegion2D or 3D from the geometry under it, into the scene or the navigation resource's own file, which every scene using it shares; run (needs code): run GDScript against the scene.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "add",
+       "get",
+       "set",
+       "measure",
+       "duplicate",
+       "reparent",
+       "delete",
+       "change_type",
+       "save_branch",
+       "batch",
+       "set_tilemap_cells",
+       "set_gridmap_cells",
+       "add_collision",
+       "bake_csg",
+       "set_multimesh",
+       "bake_navigation",
+       "run"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "run can omit it."
+     },
+     "operations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "op": {
+         "type": "string",
+         "enum": [
+          "add",
+          "set",
+          "duplicate",
+          "reparent",
+          "delete"
+         ]
+        },
+        "nodePath": {
+         "type": "string"
+        },
+        "parentNodePath": {
+         "type": "string"
+        },
+        "nodeType": {
+         "type": "string"
+        },
+        "instancePath": {
+         "type": "string"
+        },
+        "nodeName": {
+         "type": "string"
+        },
+        "preset": {
+         "type": "string",
+         "enum": [
+          "fire_2d",
+          "fire_3d",
+          "smoke_2d",
+          "smoke_3d",
+          "explosion_2d",
+          "explosion_3d",
+          "rain_2d",
+          "rain_3d",
+          "follow_camera_2d",
+          "follow_camera_3d",
+          "sun",
+          "sky",
+          "full_rect",
+          "center",
+          "top_bar"
+         ]
+        },
+        "properties": {
+         "type": "object"
+        },
+        "unset": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "editableChildren": {
+         "type": "boolean"
+        },
+        "placeholder": {
+         "type": "boolean"
+        },
+        "addGroups": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "removeGroups": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "newName": {
+         "type": "string"
+        },
+        "newParentPath": {
+         "type": "string"
+        },
+        "keepGlobalTransform": {
+         "type": "boolean"
+        },
+        "index": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "match": {
+         "type": "object",
+         "description": "set: not nodePath.",
+         "properties": {
+          "type": {
+           "type": "string"
+          },
+          "group": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string",
+           "description": "Takes * and ?."
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "op"
+       ],
+       "additionalProperties": false
+      },
+      "description": "In order. Op batch."
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Write nothing. Op batch."
+     },
+     "nodePath": {
+      "type": "string",
+      "description": "From the scene root, such as \"Player/Sprite2D\". \".\" is the root. Not for ops add, batch, run."
+     },
+     "toNodePath": {
+      "type": "string",
+      "description": "Other node. Op measure."
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "editor"
+      ],
+      "description": "editor reads the open scene, unsaved changes included. Ops get, measure, run."
+     },
+     "global": {
+      "type": "boolean",
+      "description": "Position, rotation and scale with every parent applied. Op get."
+     },
+     "bounds": {
+      "type": "boolean",
+      "description": "The box around the node and everything under it that has a size. Op get."
+     },
+     "newScenePath": {
+      "type": "string",
+      "description": "Such as \"props/crate.tscn\". An existing file is refused. Op save_branch."
+     },
+     "parentNodePath": {
+      "type": "string",
+      "description": "add: the parent, default the root. duplicate: where the copy goes. Ops add, duplicate."
+     },
+     "nodeType": {
+      "type": "string",
+      "description": "Such as \"CharacterBody2D\", or a class_name. Ops add, change_type."
+     },
+     "instancePath": {
+      "type": "string",
+      "description": "Scene to instance, such as \"ui/panel.tscn\". Op add."
+     },
+     "nodeName": {
+      "type": "string",
+      "description": "New node. Op add."
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "fire_2d",
+       "fire_3d",
+       "smoke_2d",
+       "smoke_3d",
+       "explosion_2d",
+       "explosion_3d",
+       "rain_2d",
+       "rain_3d",
+       "follow_camera_2d",
+       "follow_camera_3d",
+       "sun",
+       "sky",
+       "full_rect",
+       "center",
+       "top_bar"
+      ],
+      "description": "A ready-made set of properties, and on add the nodeType. properties win over it. Ops add, set."
+     },
+     "properties": {
+      "type": "object",
+      "description": "Keyed by Godot name. Vectors are {\"x\": 1, \"y\": 2} or {\"_type\": \"Vector2\", \"x\": 1, \"y\": 2}. A colour may be \"#ff8000\", an enum takes its name, \"position:x\" sets one component. A node property takes \"../Player\", a Resource a res:// path or {\"_type\": \"CircleShape2D\", \"radius\": 8}. A non-text-keyed map is {\"_type\": \"Dictionary\", \"entries\": [[key, value]]}. A whole number of 2^53 or more is {\"_type\": \"int\", \"value\": \"9007199254740993\"}. A \"metadata/\" key adds metadata, and null takes it off. A path such as \"sources/0/0:0/0/probability\" writes inside a built-in resource. Ops add, set.",
+      "additionalProperties": true
+     },
+     "unset": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Removes these from this scene's file, such as \"modulate\", leaving the source's value. An editor's next save writes an unset shader parameter back. Op set."
+     },
+     "editableChildren": {
+      "type": "boolean",
+      "description": "On an instance: whether its children are editable. false drops the values and nodes added below it. Op set."
+     },
+     "placeholder": {
+      "type": "boolean",
+      "description": "Save an instance as a placeholder (add with instancePath, or set). Ops add, set."
+     },
+     "addGroups": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Groups to join. Ops add, set."
+     },
+     "removeGroups": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Groups to leave. One it is not in is refused. Op set."
+     },
+     "newName": {
+      "type": "string",
+      "description": "The copy's name. It keeps the children's connections. Op duplicate."
+     },
+     "newParentPath": {
+      "type": "string",
+      "description": "May be the current parent, to reorder. Op reparent."
+     },
+     "keepGlobalTransform": {
+      "type": "boolean",
+      "description": "Default true: stays where drawn, as in the editor (a Control keeps position only). false keeps its own transform. Op reparent."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "0 is first. Default last, or right after the original for a copy under its parent. Ops add, duplicate, reparent."
+     },
+     "includeDefaults": {
+      "type": "boolean",
+      "description": "Include default values. Default false. Op get."
+     },
+     "layer": {
+      "type": "number",
+      "description": "TileMap layer. Default 0. Op set_tilemap_cells."
+     },
+     "cells": {
+      "type": "array",
+      "description": "A cell named twice takes its last entry. Op set_tilemap_cells.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "coords": {
+         "type": "object",
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "x",
+          "y"
+         ],
+         "additionalProperties": false
+        },
+        "sourceId": {
+         "type": "number",
+         "description": "TileSet source, -1 erases."
+        },
+        "atlasCoords": {
+         "type": "object",
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "x",
+          "y"
+         ],
+         "additionalProperties": false,
+         "description": "Tile in the source."
+        },
+        "alternativeTile": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "coords",
+        "sourceId"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "code": {
+      "type": "string",
+      "description": "GDScript statements, run as a function body. return gives the result. Op run."
+     },
+     "save": {
+      "type": "boolean",
+      "description": "Write the scene as the code left it. Op run."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20000,
+      "description": "Default 5000. Op run."
+     },
+     "gridCells": {
+      "type": "array",
+      "description": "coords and to are {x, y, z}. to fills the box from coords. Op set_gridmap_cells.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "coords": {
+         "type": "object"
+        },
+        "to": {
+         "type": "object"
+        },
+        "item": {
+         "type": "integer",
+         "description": "-1 erases."
+        },
+        "yaw": {
+         "type": "number",
+         "description": "Degrees, a multiple of 90."
+        },
+        "orientation": {
+         "type": "integer",
+         "description": "As get answers it."
+        }
+       },
+       "required": [
+        "coords",
+        "item"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "clear": {
+      "type": "boolean",
+      "description": "Empty it first. Op set_gridmap_cells."
+     },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "trimesh",
+       "convex",
+       "box",
+       "sphere",
+       "capsule"
+      ],
+      "description": "Default trimesh, for still geometry. Op add_collision."
+     },
+     "mesh": {
+      "type": "string",
+      "description": "A mesh file or MeshInstance3D. Default what it draws. Op set_multimesh."
+     },
+     "instances": {
+      "type": "array",
+      "description": "Each {position, rotationDegrees, scale}, as {x, y, z}. Replaces all. Or scatter. Op set_multimesh.",
+      "items": {
+       "type": "object"
+      }
+     },
+     "scatter": {
+      "type": "object",
+      "description": "Random places on onNodePath, or between min and max. A seed repeats. Op set_multimesh.",
+      "properties": {
+       "count": {
+        "type": "integer"
+       },
+       "seed": {
+        "type": "integer"
+       },
+       "onNodePath": {
+        "type": "string",
+        "description": "A MeshInstance3D."
+       },
+       "min": {
+        "type": "object"
+       },
+       "max": {
+        "type": "object"
+       },
+       "minScale": {
+        "type": "number"
+       },
+       "maxScale": {
+        "type": "number"
+       },
+       "randomYaw": {
+        "type": "boolean",
+        "description": "Default true."
+       },
+       "alignToNormal": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "count"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "op",
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_signal",
+   "title": "Scene signals",
+   "description": "Connects, disconnects and lists signals in a scene file. A connect to a missing method, or one that cannot take the signal's arguments, is written, with methodFound or argumentsFit false. A missing method is refused with binds or unbinds. A write puts back each connection the engine dropped on load, under unmadeConnections. Headless, it refreshes .godot's cache and starts autoloads. Ops: connect (needs sourceNodePath, signalName, targetNodePath, methodName); disconnect (needs sourceNodePath, signalName, targetNodePath, methodName); list: every connection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "connect",
+       "disconnect",
+       "list"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "In the project."
+     },
+     "sourceNodePath": {
+      "type": "string",
+      "description": "Emitter. Not for op list."
+     },
+     "signalName": {
+      "type": "string",
+      "description": "Such as \"pressed\". Not for op list."
+     },
+     "targetNodePath": {
+      "type": "string",
+      "description": "Receiver. Not for op list."
+     },
+     "methodName": {
+      "type": "string",
+      "description": "Method on the receiver. Not for op list."
+     },
+     "flags": {
+      "type": "number",
+      "description": "ConnectFlags summed: deferred 1, persist 2, one_shot 4, reference_counted 8, append_source_object 16. Op connect."
+     },
+     "binds": {
+      "type": "array",
+      "description": "Appended after the signal's arguments. [] removes them. Default unchanged. Op connect."
+     },
+     "unbinds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Signal arguments dropped from the end. 0 removes. Default unchanged. Op connect."
+     },
+     "nodePath": {
+      "type": "string",
+      "description": "Only this node's. Op list."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath",
+     "scenePath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_animation",
+   "title": "Animations",
+   "description": "Reads and edits AnimationPlayer animations and AnimationTree states in a scene file. Add the player or tree with scene_node add. Autoplay is scene_node set. Headless, it refreshes .godot's cache and starts autoloads. Ops: read (needs playerNodePath): a player's animations, or one with tracks in add_track's shape; read_states (needs animTreePath): a state machine's states and transitions, or a blend tree's or space's parts; create (needs playerNodePath, animationName): a new animation, and its library when the player lacks it; add_track (needs playerNodePath, animationName, track): property or method track; remove_track (needs playerNodePath, animationName, track): every matching track, or some of its keys, and a track left with no key goes; set (needs playerNodePath, animationName): length, loop mode or step; rename (needs playerNodePath, animationName, newName): an animation, with what plays it; remove (needs playerNodePath, animationName): an animation, clearing the player's autoplay when it named it; add_state (needs animTreePath, stateName, animationName): a state playing an animation, written even when the player lacks it; add_blend_node (needs animTreePath, nodeName): a node in a blend tree or state machine; add_blend_point (needs animTreePath, position): a point in a blend space; connect_blend (needs animTreePath, fromNode, toNode): one blend tree node into another or into output; remove_state (needs animTreePath, stateName): a state and its transitions; connect_states (needs animTreePath, fromState, toState); disconnect_states (needs animTreePath, fromState, toState).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "read",
+       "read_states",
+       "create",
+       "add_track",
+       "remove_track",
+       "set",
+       "rename",
+       "remove",
+       "add_state",
+       "add_blend_node",
+       "add_blend_point",
+       "connect_blend",
+       "remove_state",
+       "connect_states",
+       "disconnect_states"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "In the project."
+     },
+     "playerNodePath": {
+      "type": "string",
+      "description": "AnimationPlayer node. Ops read, create, add_track, remove_track, set, rename, remove."
+     },
+     "animationName": {
+      "type": "string",
+      "description": "\"walk\", or \"moves/walk\" with its library. read: omit to list all. Not for ops read_states, connect_blend, remove_state, connect_states, disconnect_states."
+     },
+     "newName": {
+      "type": "string",
+      "description": "New name. Op rename."
+     },
+     "length": {
+      "type": "number",
+      "description": "Seconds, above 0. create: default 1. Ops create, set."
+     },
+     "loopMode": {
+      "type": "string",
+      "enum": [
+       "none",
+       "linear",
+       "pingpong"
+      ],
+      "description": "create: default none. Ops create, set."
+     },
+     "step": {
+      "type": "number",
+      "description": "Snap seconds, 0 or more. create: default 0.1. Ops create, set."
+     },
+     "track": {
+      "type": "object",
+      "description": "add_track: the track to add. remove_track: the one to remove, as read answers it. Ops add_track, remove_track.",
+      "properties": {
+       "type": {
+        "type": "string",
+        "description": "add_track: property, method, bezier or audio. remove_track: any of these types.",
+        "enum": [
+         "property",
+         "method",
+         "position_3d",
+         "rotation_3d",
+         "scale_3d",
+         "blend_shape",
+         "bezier",
+         "audio",
+         "animation"
+        ]
+       },
+       "nodePath": {
+        "type": "string",
+        "description": "Relative to the player's root_node. A property track also takes \"Sprite2D:position\" instead of property. Audio: a player node."
+       },
+       "property": {
+        "type": "string",
+        "description": "Property tracks, and bezier ones, which key one number."
+       },
+       "update": {
+        "type": "string",
+        "enum": [
+         "continuous",
+         "discrete",
+         "capture"
+        ],
+        "description": "Default: as the RESET track, else continuous for a whole float, vector, colour or transform property, else discrete, position:x too."
+       },
+       "interpolation": {
+        "type": "string",
+        "enum": [
+         "nearest",
+         "linear",
+         "cubic",
+         "linear_angle",
+         "cubic_angle"
+        ],
+        "description": "Default: linear, or as the RESET track. An existing track keeps its own."
+       },
+       "loopWrap": {
+        "type": "boolean",
+        "description": "Blend the last key into the first. Default true, or as the RESET track."
+       },
+       "method": {
+        "type": "string",
+        "description": "Method tracks. A missing method or args that do not fit are written too, with methodFound or argumentsFit false. remove_track: only keys calling it."
+       },
+       "keyframes": {
+        "type": "array",
+        "description": "add_track: keys at distinct times.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "time": {
+           "type": "number",
+           "description": "Seconds."
+          },
+          "value": {
+           "description": "Property and bezier."
+          },
+          "inHandle": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "number"
+            },
+            "y": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "x",
+            "y"
+           ],
+           "additionalProperties": false,
+           "description": "Bezier: x seconds and y value from the key. Default 0."
+          },
+          "outHandle": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "number"
+            },
+            "y": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "x",
+            "y"
+           ],
+           "additionalProperties": false
+          },
+          "stream": {
+           "type": "string",
+           "description": "Audio: res:// path."
+          },
+          "startOffset": {
+           "type": "number",
+           "description": "Audio: seconds cut."
+          },
+          "endOffset": {
+           "type": "number"
+          },
+          "transition": {
+           "type": "number",
+           "description": "Property tracks: easing to the next key. Default 1."
+          },
+          "args": {
+           "type": "array",
+           "description": "Method tracks."
+          }
+         },
+         "required": [
+          "time"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "type",
+       "nodePath"
+      ],
+      "additionalProperties": false
+     },
+     "times": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Key times to remove. Default every key. Op remove_track."
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "fade_in",
+       "fade_out",
+       "pulse"
+      ],
+      "description": "Property and keyframes of a 2D or Control track, given type and nodePath. Op add_track."
+     },
+     "replaceKeys": {
+      "type": "boolean",
+      "description": "Overwrite a key at the same time. Default false refuses. Op add_track."
+     },
+     "animTreePath": {
+      "type": "string",
+      "description": "AnimationTree node. Not for ops read, create, add_track, remove_track, set, rename, remove."
+     },
+     "stateName": {
+      "type": "string",
+      "description": "State name. Ops add_state, remove_state."
+     },
+     "stateMachinePath": {
+      "type": "string",
+      "description": "Names down to a nested machine, tree or space. Default the root. Not for ops read, create, add_track, remove_track, set, rename, remove."
+     },
+     "nodeName": {
+      "type": "string",
+      "description": "Name of the node. add_blend_point: default after the animation. Ops add_blend_node, add_blend_point."
+     },
+     "nodeType": {
+      "type": "string",
+      "enum": [
+       "Animation",
+       "Blend2",
+       "Blend3",
+       "Add2",
+       "Add3",
+       "Sub2",
+       "OneShot",
+       "TimeScale",
+       "TimeSeek",
+       "BlendTree",
+       "StateMachine",
+       "BlendSpace1D",
+       "BlendSpace2D"
+      ],
+      "description": "Default Animation. Ops add_blend_node, add_blend_point."
+     },
+     "position": {
+      "type": [
+       "number",
+       "object"
+      ],
+      "description": "Number (1D) or {x, y} (2D). The range widens to it. Op add_blend_point."
+     },
+     "fromNode": {
+      "type": "string",
+      "description": "Node whose result is fed in. Op connect_blend."
+     },
+     "toNode": {
+      "type": "string",
+      "description": "Node fed. \"output\" is the tree's result. Op connect_blend."
+     },
+     "input": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "description": "Index or name. Default the first free one. Op connect_blend."
+     },
+     "fromState": {
+      "type": "string",
+      "description": "Source state. One from Start sets the first state. Ops connect_states, disconnect_states."
+     },
+     "toState": {
+      "type": "string",
+      "description": "Target state. Ops connect_states, disconnect_states."
+     },
+     "transitionType": {
+      "type": "string",
+      "enum": [
+       "immediate",
+       "sync",
+       "at_end"
+      ],
+      "description": "at_end waits for the animation to end, sync keeps the playback position. Default immediate. Op connect_states."
+     },
+     "advanceCondition": {
+      "type": "string",
+      "description": "Name under parameters/conditions/. Needs advanceMode auto. Op connect_states."
+     },
+     "advanceMode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "enabled",
+       "disabled"
+      ],
+      "description": "enabled advances only by travel(). Default auto with advanceCondition or from Start, else enabled. Op connect_states."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath",
+     "scenePath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "script_edit",
+   "title": "Edit scripts",
+   "description": "Creates GDScript and C# files, adds members, renames a GDScript or C# class or member project-wide, or fixes safe warnings. To change a line, edit the text. Read a rename's leftAlone before calling the rename done. create writes a .uid and puts its class_name in the class list, and an open editor then scans and reloads changed scripts. ok false after a write leaves the files changed. A rename's lists past 300 lines go to a file under .godot. Ops: create: a new script file; modify (needs modifications): add members to an existing script; rename (needs symbol, newName): wherever the engine uses it; fix_warnings: prefix unused locals and parameters with _, then check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "create",
+       "modify",
+       "rename",
+       "fix_warnings"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scriptPath": {
+      "type": "string",
+      "description": "In the project, such as \"scripts/player.gd\"."
+     },
+     "className": {
+      "type": "string",
+      "description": "Not with content. Op create."
+     },
+     "extends": {
+      "type": "string",
+      "description": "Default the template's class, else Node. Not with content. Op create."
+     },
+     "content": {
+      "type": "string",
+      "description": "Whole file as given, instead of template, className and extends. Op create."
+     },
+     "template": {
+      "type": "string",
+      "enum": [
+       "singleton",
+       "state_machine",
+       "component",
+       "resource"
+      ],
+      "description": "resource extends Resource, the others Node. Op create."
+     },
+     "modifications": {
+      "type": "array",
+      "description": "Applied in order. Op modify.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "enum": [
+          "add_function",
+          "add_variable",
+          "add_signal",
+          "add_constant",
+          "add_enum"
+         ]
+        },
+        "name": {
+         "type": "string"
+        },
+        "values": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Enum members: a name or \"FLEE = 5\"."
+        },
+        "params": {
+         "type": "string",
+         "description": "Functions and signals: \"delta: float\"."
+        },
+        "returnType": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string",
+         "description": "Function lines, separated by \\n."
+        },
+        "varType": {
+         "type": "string",
+         "description": "Variable or constant type."
+        },
+        "defaultValue": {
+         "type": "string",
+         "description": "Variable or constant value, as GDScript. A constant needs one."
+        },
+        "isExport": {
+         "type": "boolean",
+         "description": "Add @export. Default true with exportHint or exportGroup."
+        },
+        "exportHint": {
+         "type": "string",
+         "description": "\"range(0, 100)\" for @export_range(0, 100)."
+        },
+        "exportGroup": {
+         "type": "string",
+         "description": "Inspector group, such as \"Stats/Loot\", or \"\" for none. Without it, an export joins the group open below the last variable."
+        },
+        "isOnready": {
+         "type": "boolean"
+        },
+        "isStatic": {
+         "type": "boolean"
+        },
+        "position": {
+         "type": "string",
+         "enum": [
+          "end",
+          "after_ready",
+          "after_init"
+         ],
+         "description": "Where a function goes. Default end."
+        }
+       },
+       "required": [
+        "type",
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "symbol": {
+      "type": "string",
+      "description": "Declared by scriptPath: its class_name, or a top-level method, variable, constant, signal, enum, enum value or inner class. All but a class_name need the editor open. In .cs, any type or member. Op rename."
+     },
+     "newName": {
+      "type": "string",
+      "description": "Must be unused. Op rename."
+     },
+     "newScriptPath": {
+      "type": "string",
+      "description": "Also moves the script here with its .uid. The paths naming it are rewritten as resource_edit move rewrites them. Op rename."
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Report what would change and be left alone, writing nothing. Op rename."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath",
+     "scriptPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "script_info",
+   "title": "Script info",
+   "description": "Reads a .gd or .cs file. To find a word, project_search. Ops: structure: members, class_name, extends and dependencies, from the file; symbols: language server symbols with kind and lines; completion (needs line, character): completions at a position, at most 100; hover (needs line, character): hover text at a position; definition (needs line, character): where the name at a position is declared; references (needs line, character): every use of the name at a position. Default structure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "structure",
+       "symbols",
+       "completion",
+       "hover",
+       "definition",
+       "references"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scriptPath": {
+      "type": "string",
+      "description": "In the project, such as \"scripts/player.gd\"."
+     },
+     "includeInherited": {
+      "type": "boolean",
+      "description": "Also members inherited from project scripts. For a native base class, editor_classes info. Op structure."
+     },
+     "line": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "From 1, as the editor shows it. Not for ops structure, symbols."
+     },
+     "character": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Column from 1, a tab counts as one. Not for ops structure, symbols."
+     }
+    },
+    "required": [
+     "projectPath",
+     "scriptPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "script_diagnostics",
+   "title": "Script diagnostics",
+   "description": "Checks scripts for errors and warnings with the editor's language server. Use after every script edit. With no editor, a headless engine compiles and checkedBy says engine. C# is checked by dotnet build. Lines and columns count from 1. content checks text not yet written. If staleAnalysis appears, run editor_rescan. Writes no project file. Headless, it refreshes .godot's cache and starts autoloads.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scriptPath": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Script, folder (all .gd and .cs below) or a list, such as [\"scripts/economy\", \"ui/shop.gd\"]."
+     },
+     "content": {
+      "type": "string",
+      "description": "Text to check instead of the file: one .gd or .gdshader scriptPath."
+     }
+    },
+    "required": [
+     "projectPath",
+     "scriptPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "resource_edit",
+   "title": "Edit resources",
+   "description": "Moves, renames, copies and deletes project files and rewrites references. Reads, creates and changes resources. create makes a .tres of any resource class (a Material class for a material). read answers in modify's form. Theme items are properties like `Button/colors/font_color`. A modify drops the lines read lists under notLoaded. move with no editor writes .uid and .import files, and leaves paths in .scn and .res files (leftAlone). A relative path stays as written in text, tooltip_text, placeholder_text, resource_name, node names, groups, ; comment lines and .import files. A GDScript comment stays whole. Headless, it refreshes .godot's cache and starts autoloads. Ops: repair: mend paths broken by an outside move; read (needs resourcePath): the properties a file sets; create (needs resourcePath, and resourceType, or preset); modify (needs resourcePath): set or unset properties; create_shader (needs resourcePath, shaderType): a .gdshader file; create_tileset (needs resourcePath, sources): a TileSet from atlases, then modify writes layers and tile data; create_mesh_library (needs resourcePath, scenePath): a MeshLibrary for GridMap, from a scene of meshes; set_theme_color (needs resourcePath, controlType, colorName, color); set_theme_font_size (needs resourcePath, controlType, fontSizeName, size); remove_theme_item (needs resourcePath, controlType): one item or a whole type; move (needs resourcePath, newPath): file or directory; copy (needs resourcePath, newPath): file or directory, its copies naming each other; delete (needs resourcePath): file or directory, refused while referred to; replace (needs resourcePath, query, replacement): text in every file under resourcePath, previewed unless write; history: what calls changed, or how id differs now; restore (needs id): files as before change id; write_text (needs resourcePath, content): a .json, .md, .cfg or other text file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "repair",
+       "read",
+       "create",
+       "modify",
+       "create_shader",
+       "create_tileset",
+       "create_mesh_library",
+       "set_theme_color",
+       "set_theme_font_size",
+       "remove_theme_item",
+       "move",
+       "copy",
+       "delete",
+       "replace",
+       "history",
+       "restore",
+       "write_text"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "resourcePath": {
+      "type": "string",
+      "description": "In the project, such as \"sprites/hero.png\". move, copy, delete: also a directory. replace: the folder or file, \"res://\" for all. history, restore: only what is under it. read: also a sub-resource, such as \"res://hero.tscn::Animation_jump\". Not for op repair."
+     },
+     "resourceType": {
+      "type": "string",
+      "description": "Such as \"PhysicsMaterial\", or a class_name. Op create."
+     },
+     "properties": {
+      "type": "object",
+      "description": "Godot names, values as in scene_node properties. Ops create, modify.",
+      "additionalProperties": true
+     },
+     "unset": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Removes these, such as \"shader_parameter/tint\". An editor's next save writes an unset shader parameter back. Op modify."
+     },
+     "script": {
+      "type": "string",
+      "description": "Script to attach. Op create."
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "metal",
+       "glass",
+       "glow",
+       "flash",
+       "outline"
+      ],
+      "description": "A ready-made 3D material, or a 2D ShaderMaterial (flash, outline). properties win over it. Op create."
+     },
+     "includeDefaults": {
+      "type": "boolean",
+      "description": "Include default values. Default false. Op read."
+     },
+     "shaderType": {
+      "type": "string",
+      "enum": [
+       "canvas_item",
+       "spatial",
+       "particles",
+       "sky",
+       "fog"
+      ],
+      "description": "The shader_type. Op create_shader."
+     },
+     "code": {
+      "type": "string",
+      "description": "Default a minimal shader of that type. Op create_shader."
+     },
+     "sources": {
+      "type": "array",
+      "description": "One per texture. A resourcePath that already exists is refused. Op create_tileset.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "texture": {
+         "type": "string",
+         "description": "A texture file, such as \"sprites/tiles.png\"."
+        },
+        "tileSize": {
+         "type": "object",
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "x",
+          "y"
+         ],
+         "additionalProperties": false
+        },
+        "separation": {
+         "type": "object",
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "x",
+          "y"
+         ],
+         "additionalProperties": false
+        },
+        "offset": {
+         "type": "object",
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "x",
+          "y"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "texture",
+        "tileSize"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "Each child of its root is an item. Op create_mesh_library."
+     },
+     "newPath": {
+      "type": "string",
+      "description": "In the project. .import and .uid go along. Ops move, copy."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Although still referred to. Op delete."
+     },
+     "query": {
+      "type": "string",
+      "description": "Matched within one line. Op replace."
+     },
+     "replacement": {
+      "type": "string",
+      "description": "With regex, $1 is a group. Op replace."
+     },
+     "regex": {
+      "type": "boolean",
+      "description": "Default false. Op replace."
+     },
+     "caseSensitive": {
+      "type": "boolean",
+      "description": "Default false. Op replace."
+     },
+     "fileTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Default every text file. Op replace."
+     },
+     "write": {
+      "type": "boolean",
+      "description": "Default false: preview. Ops replace, repair."
+     },
+     "content": {
+      "type": "string",
+      "description": "Whole file. Op write_text."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Default false. Ops write_text, restore."
+     },
+     "id": {
+      "type": "string",
+      "description": "A change history lists. Ops history, restore."
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Report what would move and change, writing nothing. Op move."
+     },
+     "controlType": {
+      "type": "string",
+      "description": "A Control or Window class such as \"Button\", or a type variation. A name that is no class is set as a variation. Ops set_theme_color, set_theme_font_size, remove_theme_item."
+     },
+     "colorName": {
+      "type": "string",
+      "description": "Such as \"font_color\". Op set_theme_color."
+     },
+     "color": {
+      "type": [
+       "object",
+       "string"
+      ],
+      "description": "r, g, b (and optional a) from 0 to 1, or \"#ff8000\". Op set_theme_color.",
+      "properties": {
+       "r": {
+        "type": "number"
+       },
+       "g": {
+        "type": "number"
+       },
+       "b": {
+        "type": "number"
+       },
+       "a": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "r",
+       "g",
+       "b"
+      ],
+      "additionalProperties": false
+     },
+     "fontSizeName": {
+      "type": "string",
+      "description": "Such as \"font_size\". Op set_theme_font_size."
+     },
+     "size": {
+      "type": "number",
+      "description": "Whole pixels, 1 or more. Op set_theme_font_size."
+     },
+     "item": {
+      "type": "string",
+      "description": "Such as `colors/font_color`. Without it, every item of controlType goes, with its base_type when it is a variation. Op remove_theme_item."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_launch",
+   "title": "The editor: open, restart, close, and what it has open",
+   "description": "Opens, restarts or closes a project's editor, and drives its UI without raising its window. Most tools need none. open and close save project.godot, dropping keys set to their default. close and restart save the open scenes. Restarting an editor this server opened quits and relaunches it, so ending this server between them, as a reconnect does, leaves no editor. close also ends an unconnected editor this server opened. Games a visible editor plays open a window. Ops: open (needs projectPath): answers before it connects; restart: restart and wait, applying a gdharness upgrade; close: quit and wait; rebind: end the connected editor's debug sessions and restart its debug adapter; selection (needs projectPath): selected nodes and files; select (needs projectPath, nodePaths): select nodes, opening scenePath first if given; scenes (needs projectPath): open scene tabs; open_scene (needs projectPath, scenePath): open a scene, or switch to its tab; close_scene (needs projectPath): close a scene's tab; script (needs projectPath): the script shown and the cursor; open_script (needs projectPath, scriptPath): show a script, at a line; message (needs projectPath, message); main_screen (needs projectPath, screen). Default open.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "open",
+       "restart",
+       "close",
+       "rebind",
+       "selection",
+       "select",
+       "scenes",
+       "open_scene",
+       "close_scene",
+       "script",
+       "open_script",
+       "message",
+       "main_screen"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path. Not for ops restart, close, rebind."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "In the project. Ops select, open_scene, close_scene."
+     },
+     "nodePaths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "From the scene root, which is \".\". Op select."
+     },
+     "discardUnsaved": {
+      "type": "boolean",
+      "description": "Close a scene with unsaved changes and lose them. Op close_scene."
+     },
+     "scriptPath": {
+      "type": "string",
+      "description": "In the project, such as \"scripts/player.gd\". Op open_script."
+     },
+     "line": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Counted from 1. Op open_script."
+     },
+     "column": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "With line. Default 1. Op open_script."
+     },
+     "message": {
+      "type": "string",
+      "description": "Text to show. Op message."
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "warning",
+       "error"
+      ],
+      "description": "Default info. Op message."
+     },
+     "screen": {
+      "type": "string",
+      "enum": [
+       "2D",
+       "3D",
+       "Script",
+       "Game",
+       "AssetLib"
+      ],
+      "description": "View to switch to. Op main_screen."
+     },
+     "hidden": {
+      "type": "boolean",
+      "description": "Out of sight. Default false, on restart as it was. Quits after 10 idle minutes. gdharness/editor/idle_close_minutes changes that, 0 disables. Ops open, restart."
+     },
+     "draws": {
+      "type": "boolean",
+      "description": "Renderer for editor_capture when hidden, on Windows. Default false, on restart as it was. Ops open, restart."
+     },
+     "silent": {
+      "type": "boolean",
+      "description": "No sound. Default true, on restart as it was. Ops open, restart."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_run",
+   "title": "Run the game",
+   "description": "Runs the project or a scene. Output is in editor_output. A scene that prints an answer and quits is start, then wait. start says under runtime whether runtime_* can reach the game. A start ends the run of its project and user:// folder, and goes beside any other. start and check first import what changed on disk since its import. Without the addon, start adds the runtime to the running game, writing no project file. Ops: start (needs projectPath): run until it quits or is stopped; stop: end it and answer errors and warnings; check (needs projectPath): boot headless for a few frames and report whether it booted clean; save_damage (needs projectPath, file): boot on damaged copies of a save; wait: until it ends, stops in the debugger or crashes, then answers like editor_output; explore (needs projectPath): random input in headless games, saving what breaks; profile: time per GDScript function. Default start.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "start",
+       "stop",
+       "check",
+       "save_damage",
+       "wait",
+       "explore",
+       "profile"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path. stop, wait, profile: optional, picks the run."
+     },
+     "scene": {
+      "type": "string",
+      "description": "Instead of the main scene, or for check and start a SceneTree or MainLoop .gd. Put other scripts on a scene's root. Not for ops stop, wait, profile."
+     },
+     "suites": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "gdUnit4 suite file, directory or list to play instead of a scene. Needs gdUnit4 and this release's tests addon in the project. Op start."
+     },
+     "args": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Game arguments, such as [\"--level=2\"]. Ops start, check, save_damage."
+     },
+     "engineArgs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Such as [\"--max-fps\", \"60\"]. --fixed-fps lets a headless game run faster than the clock. Ops start, check."
+     },
+     "headless": {
+      "type": "boolean",
+      "description": "true runs with no window, false forces one. Default a window if there is a display. Op start."
+     },
+     "visible": {
+      "type": "boolean",
+      "description": "Show the window on your desktop. By default on Windows it goes on a desktop of its own, with --disable-vsync and --max-fps 60. On Linux and macOS the window shows either way. Op start."
+     },
+     "silent": {
+      "type": "boolean",
+      "description": "Default true: this server starts a windowed game muted. false lets a connected editor play it (it plays headless only if main_run_args hold --headless). args, engineArgs, env, savesIn, godot or executable make this server start it either way. debug_* cannot reach an executable. Op start."
+     },
+     "executable": {
+      "type": "string",
+      "description": "An exported build to run, in the project or absolute. No scene or profile. Op start."
+     },
+     "godot": {
+      "type": "string",
+      "description": "Absolute path to another Godot. Ops start, check."
+     },
+     "savesIn": {
+      "type": "string",
+      "description": "Absolute directory for user://, whose path runtime.userDir answers. macOS ignores it, so the run writes the player's own saves. Ops start, check."
+     },
+     "env": {
+      "type": "object",
+      "description": "String map. Ops start, check, save_damage."
+     },
+     "network": {
+      "type": "object",
+      "description": "Relay to a host game on this PC, adding delay and loss. args or env name its port as {relayPort}. Op start.",
+      "properties": {
+       "hostPort": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535,
+        "description": "The host game's port."
+       },
+       "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60000,
+        "description": "Each way. Default 0."
+       },
+       "loss": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Share lost each way. Default 0."
+       },
+       "protocol": {
+        "type": "string",
+        "enum": [
+         "udp",
+         "tcp"
+        ],
+        "description": "udp (ENet, default) or tcp (WebSocket)."
+       }
+      },
+      "required": [
+       "hostPort"
+      ]
+     },
+     "runtimeWaitMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Wait for runtime to announce and a free engine slot (at least 60 s, no upper limit). Default 1.5x the scene's slowest of last 5 boots, 5000-60000. 0: no wait. Op start."
+     },
+     "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "check, save_damage: default 3, none for a .gd. explore: physics frames each game plays, default 1800. Ops check, save_damage, explore."
+     },
+     "seed": {
+      "type": "integer",
+      "description": "Same seed and build send the same input. Default 1. Op explore."
+     },
+     "runs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Games to play, on seed, seed+1 and up. Default 1. Op explore."
+     },
+     "shrinkRuns": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200,
+      "description": "Reruns to cut the steps to a fault down, per fault. Default 20; 0 keeps them all. Op explore."
+     },
+     "shrinkMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Time to start those reruns in, per fault. Default 45000. Op explore."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "check, save_damage: per boot and slot wait, default 60000. wait: 600000. explore: hang limit per game, default 120000. Not for ops start, stop, profile."
+     },
+     "file": {
+      "type": "string",
+      "description": "Such as user://save.dat. Op save_damage."
+     },
+     "older": {
+      "type": "string",
+      "description": "An old version's save to try too, absolute or user://. Op save_damage."
+     },
+     "stopOnError": {
+      "type": "boolean",
+      "description": "Stop at the first script error. Default false. Op start."
+     },
+     "profile": {
+      "type": "boolean",
+      "description": "Profile from the start, for op profile. Needs a debug engine. Op start."
+     },
+     "engineCalls": {
+      "type": "boolean",
+      "description": "With profile: time engine calls too. Crashes a threaded game. Op start."
+     },
+     "callersOf": {
+      "type": "string",
+      "description": "Also answer where scripts name this function (name or Class.name). Op profile."
+     },
+     "mark": {
+      "type": "boolean",
+      "description": "Mark these totals for a later since \"mark\". Op profile."
+     },
+     "since": {
+      "type": "string",
+      "enum": [
+       "mark"
+      ],
+      "description": "Only what ran after the mark. Op profile."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Most self time first. Default 30. Op profile."
+     },
+     "andChildren": {
+      "type": "boolean",
+      "description": "Also end its own child processes. Op stop."
+     },
+     "graceful": {
+      "type": "boolean",
+      "description": "Ask to close first. Default true. false ends it at once. Ops start, stop."
+     },
+     "pid": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "This server's game, by pid. stop also takes an unkept game of this project, as editor_status lists under runtimes. Ops stop, wait, profile."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_output",
+   "title": "Game and editor output",
+   "description": "Reads game or editor output, each entry with a severity. run also answers counts and clean (no error reported). clean is absent when the console was lost, or when a game the editor played left no runtime report (errorsUnread true). A quit run answers until the next starts. Ops: run: the editor_run game's output; editor: the editor's own, from its first line. Default run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "run",
+       "editor"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Refused unless a run or the editor here is of it."
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid. Op run."
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "error",
+       "warning",
+       "info"
+      ],
+      "description": "Lowest severity. Default info: all."
+     },
+     "sinceLastCall": {
+      "type": "boolean",
+      "description": "Only entries not yet answered at this severity. Default false. Op run."
+     },
+     "cpu": {
+      "type": "boolean",
+      "description": "Also cpuSeconds. Costs a subprocess. Op run."
+     },
+     "contains": {
+      "type": "string",
+      "description": "Only entries with this text, searched in everything printed."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Newest kept. Identical entries merge, counted in times. Default 200."
+     },
+     "before": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Lines above a repeated group. Default 3. Op editor."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_status",
+   "title": "Editor status",
+   "description": "Says whether the editor addon is connected, which Godot it uses, whether it is playing, the runs, open scenes, version mismatches and reachable runtime games on this machine. connected false with mayYetConnect true can mean not reached yet. Logs: editor_output.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_rescan",
+   "title": "Rescan the project",
+   "description": "Makes the editor scan for files written outside it. Call it again when another tool names a class_name under unseenByEditor. editor_launch restart does it too. Needs the editor connected. A scan rewrites the class list in .godot, writes missing .uid files, and reloads scripts naming a class it brings in.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Default 30000."
+     },
+     "reloadScript": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Script or list to recompile after the scan, in order. A @tool script or one that does not compile is skipped. One with unsaved edits in a script tab is recompiled from the file. The tab keeps its edits, and saving it overwrites the file."
+     },
+     "listMembers": {
+      "type": "boolean",
+      "description": "With reloadScript: answer full member lists."
+     }
+    },
+    "required": [
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_capture",
+   "title": "Capture the editor's view of a scene",
+   "description": "Pictures a scene in the editor's 2D or 3D view, with what @tool scripts draw there, or a 3D scene or model from chosen angles. Answers the picture, or a baseline comparison. For a running game, runtime_capture. Needs a visible editor, or a hidden one from editor_launch draws: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scenePath": {
+      "type": "string",
+      "description": "In the project."
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "2d",
+       "3d"
+      ],
+      "description": "Default 3d for a Node3D root, else 2d."
+     },
+     "angles": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "front",
+        "back",
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "corner"
+       ]
+      },
+      "description": "3D, instead of the view, named as the editor's views."
+     },
+     "frame": {
+      "type": "string",
+      "description": "With angles, fit this node, a path below the root."
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Height follows unless given."
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Width follows unless given."
+     },
+     "outputPath": {
+      "type": "string",
+      "description": "Also save a PNG to this new file: absolute, outside the project."
+     },
+     "inline": {
+      "type": "boolean",
+      "description": "Return the picture. Default true, as a JPEG when smaller than the PNG and nothing is transparent. false needs outputPath or baseline."
+     },
+     "baseline": {
+      "type": "string",
+      "description": "Saved PNG to compare with, absolute path. Missing fails."
+     },
+     "tolerance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "description": "Difference per colour channel still a match. Default 0."
+     },
+     "createMissing": {
+      "type": "boolean",
+      "description": "Save a missing baseline, outside the project, instead of failing."
+     }
+    },
+    "required": [
+     "projectPath",
+     "scenePath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_classes",
+   "title": "Engine classes",
+   "description": "Looks up engine and project classes. Check an API before coding against it. info reads engine classes only, script_info structure reads project ones. Writes no project file. Headless, it refreshes .godot's cache and starts autoloads. Ops: query: classes by filter or category; info (needs className): one class's members, or one member; inheritance (needs className): ancestors and descendants; page: the official manual. Default query.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "query",
+       "info",
+       "inheritance",
+       "page"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "filter": {
+      "type": "string",
+      "description": "Substring of the name. Op query."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "node",
+       "node2d",
+       "node3d",
+       "control",
+       "resource",
+       "physics",
+       "physics2d",
+       "physics3d",
+       "audio",
+       "visual",
+       "animation",
+       "ui"
+      ],
+      "description": "One family. Op query."
+     },
+     "instantiableOnly": {
+      "type": "boolean",
+      "description": "No abstract classes. Op query."
+     },
+     "className": {
+      "type": "string",
+      "description": "Class. Ops info, inheritance."
+     },
+     "includeInherited": {
+      "type": "boolean",
+      "description": "Also list inherited members, under inherited. Op info."
+     },
+     "member": {
+      "type": "string",
+      "description": "With signature and declaring class. Cheaper than the whole class. Op info."
+     },
+     "words": {
+      "type": "string",
+      "description": "Find a page by these. Op page."
+     },
+     "page": {
+      "type": "string",
+      "description": "Read one, such as tutorials/2d/2d_movement. Op page."
+     },
+     "part": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Of a long one. Default 1. Op page."
+     }
+    },
+    "required": [
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "runtime_inspect",
+   "title": "Inspect the running game",
+   "description": "Reads the running game: nodes, on-screen text, a property or performance. For a scene file, scene_tree. Ops: tree: the live tree, current_scene naming the shown scene; text: visible text under nodePath, in reading order, as drawn; find: nodes matching className, script, namePattern, group or says, reading property off each; rect: a node's place in pixels, or without nodePath the layout faults; property (needs nodePath, property): a property of a node, or of objects it holds; metrics: frame time, memory, draw calls or a stutter recording; animation (needs nodePath): why an animation moves nothing; accessibility: what a screen reader is told, in a windowed Windows run with engineArgs [\"--accessibility\", \"always\"] or accessibility_support at Always Active. Default tree.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "tree",
+       "text",
+       "find",
+       "rect",
+       "property",
+       "metrics",
+       "animation",
+       "accessibility"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Game by project folder."
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     },
+     "nodePath": {
+      "type": "string",
+      "description": "tree, find, text: start here, default /root. rect, property, accessibility, animation: the node, \"%Player\" works. property also takes an engine singleton. Not for op metrics."
+     },
+     "property": {
+      "type": "string",
+      "description": "Property or script constant. A colon path reads through held objects: \"_game:run:roster:0:traits\", \"size:x\". A call step, \"get_viewport():gui_get_focus_owner()\", calls an engine method marked as only reading, with literal arguments, 'get_theme_constant(\"separation\")'. It also calls a game method taking no arguments unless declared -> void, even one that changes the game, and runtime_wait until calls it every frame. A negative index counts from the end, and a key holding a colon is quoted, 'stock:\"base:water\"'. Ops property, find."
+     },
+     "depth": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "0 is the node alone. Default 3. Op tree."
+     },
+     "includeProperties": {
+      "type": "boolean",
+      "description": "Every stored property. Large: prefer properties. Op tree."
+     },
+     "properties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "tree: properties to read off each node, colon paths allowed. accessibility: fields to keep, such as [\"role\", \"name\"]. Ops tree, accessibility."
+     },
+     "className": {
+      "type": "string",
+      "description": "Native class (subclasses match) or class_name. Op find."
+     },
+     "script": {
+      "type": "string",
+      "description": "Script file on the node. Op find."
+     },
+     "namePattern": {
+      "type": "string",
+      "description": "Case-insensitive glob on the node name, or alternatives split at |, such as \"Enemy*|Boss\". Write \\| for a bar in a name. Op find."
+     },
+     "group": {
+      "type": "string",
+      "description": "Group name. Op find."
+     },
+     "says": {
+      "type": "string",
+      "description": "Words a node shows, as drawn, ignoring case. A bare word matches anywhere, * or ? globs the whole text, | splits alternatives. accessibility: filters elements by name, value or value_text. Ops find, accessibility."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000,
+      "description": "find: nodes, default 100. text: lines, default 500. rect: faults, default 50. accessibility: elements, default all. Ops find, text, rect, accessibility."
+     },
+     "includeHidden": {
+      "type": "boolean",
+      "description": "Count hidden and off-viewport nodes. text: default false. find: default true. Ops text, find."
+     },
+     "metrics": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Default all. Op metrics."
+     },
+     "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 36000,
+      "description": "Record this many frames: spread and slowest. Op metrics."
+     },
+     "seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 120,
+      "description": "Or this much wall time. Op metrics."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "After this, answers pending with a requestId, which runtime_invoke op result collects. Default 10000, accessibility 75000, a recording 130000."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runtime_invoke",
+   "title": "Set, call or run in the running game",
+   "description": "Sets a property, calls a method, runs GDScript or a command the game offers in the running game, or freezes and steps it. A call past timeoutMs is not cancelled: it answers pending with a requestId. Ops: set (needs nodePath, property, value); call (needs nodePath, method); freeze: pause the tree; step (needs frames, or seconds): run while frozen; resume: unfreeze; run (needs code); commands: list the commands the game offers; command (needs command): run one of them; result (needs requestId): collect any pending runtime_* reply.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "set",
+       "call",
+       "freeze",
+       "step",
+       "resume",
+       "run",
+       "commands",
+       "command",
+       "result"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Game by project folder."
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     },
+     "nodePath": {
+      "type": "string",
+      "description": "Such as \"/root/Main/Player\", \"%Player\", or a singleton such as Engine or PhysicsServer2D. call: also a class_name or res:// path, for a static function. Ops set, call."
+     },
+     "property": {
+      "type": "string",
+      "description": "A colon path goes through held objects, \"_game:run:day\", \"_game:run:roster:0:name\" or \"position:x\". Steps as in runtime_inspect property. Op set."
+     },
+     "value": {
+      "description": "Fitted to the property's type: vectors {\"x\": 140, \"y\": 300}, a colour \"#ff8000\", an enum name or number. An object property takes a path to one the game holds, or the text null to empty it, and a resource its res:// path. Op set."
+     },
+     "method": {
+      "type": "string",
+      "description": "Name, or colon path through held objects, \"_game:run:advance\". Change a list or map with set. A 2D physics query is \"get_world_2d():direct_space_state:intersect_point\". Op call."
+     },
+     "command": {
+      "type": "string",
+      "description": "From commands. Op command."
+     },
+     "args": {
+      "type": "array",
+      "description": "Fitted to parameter types. An object takes a held one's path, \"/root/Main/Hud\", or a resource's res:// path. Another engine object is {\"_type\": its class, and its properties}. Ops call, command."
+     },
+     "code": {
+      "type": "string",
+      "description": "GDScript statements, run as a function body. return gives the result. await works. Op run."
+     },
+     "properties": {
+      "type": [
+       "boolean",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "Read the returned object under result_properties: true for all its script variables, or a list of colon paths. Ops call, run."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Default 10000. Ops set, call, run, command."
+     },
+     "requestId": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "From a pending answer. Op result."
+     },
+     "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "description": "Frames of frameKind. Op step."
+     },
+     "seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 120,
+      "description": "Or game time. Op step."
+     },
+     "frameKind": {
+      "type": "string",
+      "enum": [
+       "physics",
+       "process"
+      ],
+      "description": "Default physics. Op step."
+     }
+    },
+    "required": [
+     "op"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runtime_capture",
+   "title": "Capture the screen",
+   "description": "Pictures the running game: the screen (window with dialogs and popups), a region or node at full resolution, or a viewport. Needs a game with a window. Waits for the first frame. Ops: screenshot; viewport: one viewport's texture; clip (needs seconds): sheets of timed frames of movement; collect (needs clip): sheets of a clip started with onNextCall. Default screenshot.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "screenshot",
+       "viewport",
+       "clip",
+       "collect"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Game by project folder."
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     },
+     "viewportPath": {
+      "type": "string",
+      "description": "Default the root viewport. A hidden or minimised Window is refused. Op viewport."
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Scale to this width (a clip's sheets too). Height follows unless given. Not for op collect."
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Width follows unless given. Ops screenshot, viewport."
+     },
+     "region": {
+      "type": "object",
+      "description": "x, y, width, height in window pixels, as runtime_inspect rect answers. Ops screenshot, clip."
+     },
+     "nodePath": {
+      "type": "string",
+      "description": "Only where this node is drawn. Not with region. Ops screenshot, clip."
+     },
+     "zoom": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "description": "Enlargement. Not with width or height. Default 1. Ops screenshot, viewport."
+     },
+     "outputPath": {
+      "type": "string",
+      "description": "Also save a PNG to this new file: absolute, outside the project."
+     },
+     "inline": {
+      "type": "boolean",
+      "description": "Return the picture. Default true, as a JPEG when smaller than the PNG and nothing is transparent. false needs outputPath or baseline."
+     },
+     "baseline": {
+      "type": "string",
+      "description": "Saved PNG to compare with, absolute path. Missing fails. Ops screenshot, viewport."
+     },
+     "tolerance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "description": "Difference per colour channel still a match. Default 0. Ops screenshot, viewport."
+     },
+     "createMissing": {
+      "type": "boolean",
+      "description": "Save a missing baseline, outside the project, instead of failing. Ops screenshot, viewport."
+     },
+     "seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 6,
+      "description": "Game time to record. Op clip."
+     },
+     "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "description": "Default 8. Op clip."
+     },
+     "onNextCall": {
+      "type": "boolean",
+      "description": "Answer a clip number at once and record from the next runtime_input or runtime_invoke set, call or run. Default false. Op clip."
+     },
+     "clip": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The number onNextCall answered. Op collect."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runtime_input",
+   "title": "Send input to the game",
+   "description": "Sends input to the running game, headless too. Answers what was sent, and what a click or key reached. To set or call, runtime_invoke. A control hidden in a ScrollContainer is scrolled to first. After a lone wheel press, every click lands on the control that took it. Ops: click: a Control named by nodePath or says, or a 3D node where drawn; choose (needs nodePath): take an item out of a menu, by its words in text or its place in index; action (needs action): press or hold; key (needs keycode): press or hold, not for an open menu; text (needs text): type into the edited field; mouse_click (needs x, y); mouse_motion (needs x, y); mouse_drag (needs x, y, toX, toY, frames): press at x, y, move each frame, release at toX, toY; touch (needs x, y): finger tap or hold; touch_drag (needs x, y, toX, toY, frames): one-finger drag; joypad_button (needs button): press or hold; joypad_motion (needs axis, value): move a stick or trigger; record (needs file): save all input to file; save_recording: end it; replay (needs file): send a recording again; sequence (needs steps, or file): run timed steps and expectations, pass or fail.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "click",
+       "choose",
+       "action",
+       "key",
+       "text",
+       "mouse_click",
+       "mouse_motion",
+       "mouse_drag",
+       "touch",
+       "touch_drag",
+       "joypad_button",
+       "joypad_motion",
+       "record",
+       "save_recording",
+       "replay",
+       "sequence"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Game by project folder."
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     },
+     "nodePath": {
+      "type": "string",
+      "description": "click: Control or 3D node, or with says where to look. choose: the PopupMenu, OptionButton or MenuButton. Pointer ops: the node whose space x and y are in, default the window. Ops click, choose, mouse_click, mouse_motion, mouse_drag, touch, touch_drag."
+     },
+     "says": {
+      "type": "string",
+      "description": "Words on the control, matched as runtime_inspect says. Best match wins, index picks among equals. Op click."
+     },
+     "action": {
+      "type": "string",
+      "description": "InputMap action. A button whose Shortcut holds it is pressed too. ui_cancel does not close an AcceptDialog. Op action."
+     },
+     "pressed": {
+      "type": "boolean",
+      "description": "Omit for a whole press. true holds, false releases. Ops action, key, mouse_click, joypad_button, touch."
+     },
+     "holdFrames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "description": "Process frames to hold a whole press. Not with pressed. Ops action, key, mouse_click, joypad_button, joypad_motion, touch."
+     },
+     "strength": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Default 1. Op action."
+     },
+     "keycode": {
+      "type": [
+       "string",
+       "number"
+      ],
+      "description": "Name such as \"Space\" or \"A\", or Godot keycode. Op key."
+     },
+     "text": {
+      "type": "string",
+      "description": "text: what to type, a newline is Enter. choose: the item's words as drawn. Ops text, choose."
+     },
+     "replace": {
+      "type": "boolean",
+      "description": "true overwrites the field, with text \"\" empties it. Default false types at the caret. Op text."
+     },
+     "index": {
+      "type": "number",
+      "description": "click: which equal match, from 0. choose: item place. touch: finger. Default 0. Ops click, choose, touch, touch_drag."
+     },
+     "shift": {
+      "type": "boolean",
+      "description": "With Shift. Op key."
+     },
+     "ctrl": {
+      "type": "boolean",
+      "description": "With Ctrl. Op key."
+     },
+     "alt": {
+      "type": "boolean",
+      "description": "With Alt. Op key."
+     },
+     "file": {
+      "type": "string",
+      "description": "The recording: absolute, res:// or user://. A saved play test: absolute or res://. Ops record, replay, sequence."
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Each one of {\"input\": op, its arguments}, {\"frames\": physics frames}, {\"seconds\": game time}, {\"expect\": {nodePath, property, value, compare} or {says}, \"timeoutMs\"}, {\"capture\": \"x.png\"}. Op sequence."
+     },
+     "watch": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{nodePath, property} to report when a step changes it. Op sequence."
+     },
+     "seed": {
+      "type": "integer",
+      "description": "Seeds Godot's global generator. Op record."
+     },
+     "x": {
+      "type": "number",
+      "description": "Window pixels, or nodePath's space. click: point in the control instead of its centre. Ops click, mouse_click, mouse_motion, mouse_drag, touch, touch_drag."
+     },
+     "y": {
+      "type": "number",
+      "description": "As x. Ops click, mouse_click, mouse_motion, mouse_drag, touch, touch_drag."
+     },
+     "toX": {
+      "type": "number",
+      "description": "Release point, in x's space. Ops mouse_drag, touch_drag."
+     },
+     "toY": {
+      "type": "number",
+      "description": "As toX. Ops mouse_drag, touch_drag."
+     },
+     "via": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "description": "[x, y] points passed through. Default straight. Ops mouse_drag, touch_drag."
+     },
+     "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "description": "Process frames. A hand takes 20 to 60. Ops mouse_drag, touch_drag."
+     },
+     "button": {
+      "type": [
+       "string",
+       "number"
+      ],
+      "description": "Mouse: left, right, middle, wheel_up, wheel_down or a button number, default left. Joypad: a, start, dpad_up, left_shoulder, or a JoyButton number. Ops click, mouse_click, mouse_drag, joypad_button."
+     },
+     "axis": {
+      "type": [
+       "string",
+       "number"
+      ],
+      "description": "left_x, trigger_right, or a JoyAxis number. Op joypad_motion."
+     },
+     "value": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1,
+      "description": "Down and right positive, a trigger 0 to 1. Holds until another motion, or for holdFrames. 0 releases. Op joypad_motion."
+     },
+     "device": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Controller from 0. Ops joypad_button, joypad_motion."
+     },
+     "doubleClick": {
+      "type": "boolean",
+      "description": "Second press is marked double_click. Ops click, mouse_click."
+     },
+     "relativeX": {
+      "type": "number",
+      "description": "Default the distance from the last injected pointer event. Op mouse_motion."
+     },
+     "relativeY": {
+      "type": "number",
+      "description": "As relativeX. Op mouse_motion."
+     }
+    },
+    "required": [
+     "op"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runtime_wait",
+   "title": "Wait in the running game",
+   "description": "Waits for frames, time, a signal, a value or words on screen in the game. Arm a watch before the causing call, since a change can be over before your next one. A call sent beside a wait can run during it, noted in ranAlongside. A game held by its debugger answers nothing until it resumes. Ops: frames (needs frames): frames pass; seconds (needs seconds): game time passes, which headless frames do not measure; signal (needs nodePath and signal, or watch): wait for the signal and answer with what it carried, at once if the watch saw it fire; watch (needs nodePath): record a signal or property, answering the watch number for signal or recorded; recorded (needs watch): what a property watch recorded; until (needs nodePath, or says): wait for property to read as value, or for the words in says under nodePath.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "frames",
+       "seconds",
+       "signal",
+       "watch",
+       "recorded",
+       "until"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Game by project folder."
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     },
+     "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "description": "Frame count. Op frames."
+     },
+     "seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 120,
+      "description": "Game time, scaled by Engine.time_scale. Op seconds."
+     },
+     "nodePath": {
+      "type": "string",
+      "description": "Such as \"/root/Main/Player\" or \"%Player\". says: default /root. \"Performance\": property names a metric. Ops signal, watch, until."
+     },
+     "signal": {
+      "type": "string",
+      "description": "watch takes it or property, not both. Ops signal, watch."
+     },
+     "watch": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "An earlier watch, used up by the answer. With signal, replaces nodePath and signal. Ops signal, recorded."
+     },
+     "property": {
+      "type": "string",
+      "description": "watch: recorded every frame. until: name or colon path as runtime_inspect reads. Ops until, watch."
+     },
+     "value": {
+      "description": "Fitted to the property's type and compared at its precision. An enum takes a name or a number, and an object property the text null. Op until."
+     },
+     "compare": {
+      "type": "string",
+      "enum": [
+       "==",
+       "!=",
+       ">=",
+       "<=",
+       ">",
+       "<"
+      ],
+      "description": "Default ==. Use >= or <= for counters that step. Op until."
+     },
+     "says": {
+      "type": "string",
+      "description": "Words to appear instead of a property, matched as runtime_inspect says. Not with property. Op until."
+     },
+     "includeHidden": {
+      "type": "boolean",
+      "description": "With says: count hidden and off-viewport words. Default false. Op until."
+     },
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120000,
+      "description": "Answer anyway after this. Default 5000. Ops signal, until."
+     }
+    },
+    "required": [
+     "op"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "debug_breakpoint",
+   "title": "Breakpoints",
+   "description": "Sets, removes and lists breakpoints. One set before editor_run holds from the first frame. The set is kept in the project until removed. The addon turns on network/debug_adapter/sync_breakpoints. Ops: set (needs scriptPath, line); remove (needs scriptPath, line): remove a breakpoint, whoever set it, the editor's gutter included; list: held breakpoints under held, and the connected editor's gutter under setInEditor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "set",
+       "remove",
+       "list"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Absolute path."
+     },
+     "scriptPath": {
+      "type": "string",
+      "description": "In the project, such as \"scripts/player.gd\". Not for op list."
+     },
+     "line": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "From 1. Not for op list."
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid. Not for op list."
+     }
+    },
+    "required": [
+     "op",
+     "projectPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "debug_control",
+   "title": "Step the debugger",
+   "description": "Pauses, resumes and steps the debugged game. Variables and stack: debug_state. A step answers the stack once stopped again, or heldAgain false after ten seconds. pause and step_out need a game this server started. To stop an editor-played game, set a breakpoint. runtime_invoke freeze pauses without the debugger. Ops: pause: stop now, answer the stack; continue: resume; step_over: run the current line; step_into: run the line, stopping inside calls; step_out: finish the function.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "pause",
+       "continue",
+       "step_over",
+       "step_into",
+       "step_out"
+      ]
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     }
+    },
+    "required": [
+     "op"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "debug_state",
+   "title": "Debugger state",
+   "description": "Reads where the debugged game is stopped. Game errors are in editor_output. evaluate runs the expression's calls, which can change the game. Ops: stack; variables: locals, members and globals at a frame; evaluate (needs expression): an expression at a frame, the first loading every global class; output: debug adapter console; messages: the game's own EngineDebugger messages. Default stack.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "stack",
+       "variables",
+       "evaluate",
+       "output",
+       "messages"
+      ]
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     },
+     "frameId": {
+      "type": "number",
+      "description": "From a stack answer. Default the innermost. Ops variables, evaluate."
+     },
+     "expression": {
+      "type": "string",
+      "description": "GDScript, with self's members, locals, autoloads and global classes in scope, such as wave.spawned[0] or Ledger.entries.size(). Op evaluate."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "debug_objects",
+   "title": "Object snapshots",
+   "description": "Counts the running game's objects by class and compares snapshots to show what an action kept alive. Only for a game this server started, whose editor_run start answered through gdharness. Needs an engine with debug features. Ops: snapshot: count by class, most first, kept under an id; diff (needs before): changed classes between two snapshots of a run, biggest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "snapshot",
+       "diff"
+      ]
+     },
+     "pid": {
+      "type": "number",
+      "description": "This server's game, by pid."
+     },
+     "before": {
+      "type": "string",
+      "description": "Earlier snapshot id, such as s1. Op diff."
+     },
+     "after": {
+      "type": "string",
+      "description": "Later id. Default a new snapshot. Op diff."
+     }
+    },
+    "required": [
+     "op"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

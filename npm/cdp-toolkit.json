@@ -1,0 +1,327 @@
+{
+ "registry": "npm",
+ "package": "cdp-toolkit",
+ "version": "3.18.0",
+ "downloads": "19421",
+ "licence": "MIT",
+ "source": "https://github.com/sblattj/cdp-toolkit",
+ "started": [
+  "cdp-toolkit"
+ ],
+ "tools": [
+  {
+   "name": "search_tools",
+   "description": "Find a cdp-toolkit tool that is not in your tool list (cookies, network, console, screenshots, tabs, emulation, performance, recording, leases, downloads, …). Returns the best matches with full docs and inputSchema; run one with call_tool. With no query, returns the catalog of every tool by group.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Keywords or an exact tool name, e.g. 'screenshot', 'network requests', 'new_page'. Omit for the catalog."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Max matches to return (default 8, max 20)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "call_tool",
+   "description": "Run any cdp-toolkit tool by name, including the ones not in your tool list. Look its arguments up with search_tools first. Behaves exactly like calling the tool directly (same leases, same errors).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Tool name from search_tools, e.g. new_page."
+     },
+     "arguments": {
+      "type": "object",
+      "description": "That tool's arguments, per its inputSchema.",
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "navigate_page",
+   "description": "Navigate, reload, or traverse page history; choose exactly one operation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease": {
+      "type": "string",
+      "description": "Lease token; omit for a tab this process already holds. See server instructions."
+     },
+     "target": {
+      "type": "string",
+      "description": "Page selector (index:/url:/title:/label:/targetId, endpoint:<name>/ prefix, default active); grammar in server instructions."
+     },
+     "url": {
+      "type": "string",
+      "description": "URL value."
+     },
+     "reload": {
+      "type": "boolean",
+      "description": "Reload before capture."
+     },
+     "history": {
+      "type": "string",
+      "enum": [
+       "back",
+       "forward"
+      ],
+      "description": "History direction."
+     },
+     "ignoreCache": {
+      "type": "boolean",
+      "description": "Bypass cache on reload."
+     },
+     "waitUntil": {
+      "type": "string",
+      "enum": [
+       "load",
+       "domcontentloaded"
+      ],
+      "description": "Load milestone."
+     },
+     "timeoutMs": {
+      "type": "number",
+      "description": "Timeout in milliseconds."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "evaluate_script",
+   "description": "Evaluate JavaScript in a page or Chrome worker; args require a function literal.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease": {
+      "type": "string",
+      "description": "Lease token; omit for a tab this process already holds. See server instructions."
+     },
+     "target": {
+      "type": "string",
+      "description": "Page selector (index:/url:/title:/label:/targetId, endpoint:<name>/ prefix, default active); grammar in server instructions."
+     },
+     "wake": {
+      "type": "boolean",
+      "description": "Wake worker before capture."
+     },
+     "expression": {
+      "type": "string",
+      "description": "JavaScript expression or function."
+     },
+     "awaitPromise": {
+      "type": "boolean",
+      "description": "Await Promise results."
+     },
+     "args": {
+      "type": "array",
+      "items": {},
+      "description": "Positional JSON arguments."
+     },
+     "savePath": {
+      "type": "string",
+      "description": "Output file path."
+     },
+     "context": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "description": "Frame context: list_contexts id, url:/name:/frame:<id>."
+     },
+     "allContexts": {
+      "type": "boolean",
+      "description": "Run in every context; rows of value/error."
+     },
+     "settleMs": {
+      "type": "number",
+      "description": "Context quiet period, ms."
+     },
+     "settleCapMs": {
+      "type": "number",
+      "description": "Max wait for late contexts, ms."
+     }
+    },
+    "required": [
+     "expression"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "take_snapshot",
+   "description": "Capture the page accessibility tree with interaction UIDs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease": {
+      "type": "string",
+      "description": "Lease token; omit for a tab this process already holds. See server instructions."
+     },
+     "target": {
+      "type": "string",
+      "description": "Page selector (index:/url:/title:/label:/targetId, endpoint:<name>/ prefix, default active); grammar in server instructions."
+     },
+     "interactiveOnly": {
+      "type": "boolean",
+      "description": "Only interactive nodes."
+     },
+     "context": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "description": "Frame context: list_contexts id, url:/name:/frame:<id>."
+     },
+     "settleCapMs": {
+      "type": "number",
+      "description": "Max wait for late contexts, ms."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "click",
+   "description": "Click an element by UID or CSS selector; provide exactly one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease": {
+      "type": "string",
+      "description": "Lease token; omit for a tab this process already holds. See server instructions."
+     },
+     "target": {
+      "type": "string",
+      "description": "Page selector (index:/url:/title:/label:/targetId, endpoint:<name>/ prefix, default active); grammar in server instructions."
+     },
+     "uid": {
+      "type": "number",
+      "description": "Element backendDOMNodeId."
+     },
+     "selector": {
+      "type": "string",
+      "description": "CSS selector."
+     },
+     "button": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right",
+       "middle"
+      ],
+      "description": "Mouse button."
+     },
+     "clickCount": {
+      "type": "number",
+      "description": "Click count."
+     },
+     "modifiers": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "Alt",
+        "Control",
+        "Meta",
+        "Shift"
+       ]
+      },
+      "description": "Modifier keys: Control|Ctrl|Shift|Alt|Meta|Cmd."
+     },
+     "context": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "description": "Frame context: list_contexts id, url:/name:/frame:<id>, or auto."
+     },
+     "settleCapMs": {
+      "type": "number",
+      "description": "Max wait for late contexts, ms."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "fill",
+   "description": "Replace an element contents; provide exactly one of UID or selector.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease": {
+      "type": "string",
+      "description": "Lease token; omit for a tab this process already holds. See server instructions."
+     },
+     "target": {
+      "type": "string",
+      "description": "Page selector (index:/url:/title:/label:/targetId, endpoint:<name>/ prefix, default active); grammar in server instructions."
+     },
+     "uid": {
+      "type": "number",
+      "description": "Element backendDOMNodeId."
+     },
+     "selector": {
+      "type": "string",
+      "description": "CSS selector."
+     },
+     "value": {
+      "type": "string",
+      "description": "Text value to set; the field is cleared first, overwriting existing content."
+     },
+     "context": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "description": "Frame context: list_contexts id, url:/name:/frame:<id>, or auto."
+     },
+     "settleCapMs": {
+      "type": "number",
+      "description": "Max wait for late contexts, ms."
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  }
+ ]
+}

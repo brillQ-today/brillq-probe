@@ -1,0 +1,490 @@
+{
+ "registry": "npm",
+ "package": "claude-video-vision",
+ "version": "1.4.0",
+ "downloads": "23421",
+ "licence": "MIT",
+ "source": "https://github.com/jordanrendric/claude-video-vision",
+ "started": [
+  "claude-video-vision"
+ ],
+ "tools": [
+  {
+   "name": "video_watch",
+   "description": "Extract frames and process audio from a local video file or YouTube URL. Returns frames (as base64 images or text descriptions) + transcription + audio analysis for Claude to understand the video content. IMPORTANT: For videos longer than 30 seconds, call video_analyze FIRST to get structural data (scene changes, silence, transcription) before calling this tool — use that data to set smart segments with variable FPS. When the video is long enough to trigger audio chunking, the result's `audio.warnings` array (if present) reports chunk-boundary decisions and any per-chunk retries or failures — surface these to the user.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute/relative path to the video file, or a YouTube URL"
+     },
+     "fps": {
+      "default": "auto",
+      "description": "Frames per second to extract",
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       {
+        "type": "string",
+        "const": "auto"
+       }
+      ]
+     },
+     "resolution": {
+      "description": "Frame width in px (maintains aspect ratio)",
+      "type": "number",
+      "minimum": 128,
+      "maximum": 2048
+     },
+     "frame_mode": {
+      "description": "Return frames as base64 images or text descriptions",
+      "type": "string",
+      "enum": [
+       "images",
+       "descriptions"
+      ]
+     },
+     "frame_format": {
+      "description": "Frame image format for extraction",
+      "type": "string",
+      "enum": [
+       "jpeg",
+       "png",
+       "webp"
+      ]
+     },
+     "describer_model": {
+      "description": "Model for frame-describer agent",
+      "type": "string",
+      "enum": [
+       "opus",
+       "sonnet",
+       "haiku"
+      ]
+     },
+     "start_time": {
+      "description": "Absolute timestamp where extraction starts (measured from the video's 00:00:00). Format: 'HH:MM:SS'.",
+      "type": "string",
+      "pattern": "^\\d{2}:\\d{2}:\\d{2}$"
+     },
+     "end_time": {
+      "description": "Absolute timestamp where extraction ends (NOT a duration). Format: 'HH:MM:SS'. Example: to extract from 1:00 to 1:10, use start_time='00:01:00' end_time='00:01:10'.",
+      "type": "string",
+      "pattern": "^\\d{2}:\\d{2}:\\d{2}$"
+     },
+     "skip_audio": {
+      "default": false,
+      "description": "Skip audio extraction and transcription — frames only",
+      "type": "boolean"
+     },
+     "segments": {
+      "description": "Variable FPS/resolution segments — overrides global fps/start_time/end_time",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "start": {
+         "type": "string",
+         "pattern": "^\\d{2}:\\d{2}:\\d{2}$",
+         "description": "Absolute timestamp where this segment starts (measured from the video's 00:00:00)."
+        },
+        "end": {
+         "type": "string",
+         "pattern": "^\\d{2}:\\d{2}:\\d{2}$",
+         "description": "Absolute timestamp where this segment ends (NOT a duration relative to `start`)."
+        },
+        "fps": {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "resolution": {
+         "type": "number",
+         "minimum": 128,
+         "maximum": 2048
+        }
+       },
+       "required": [
+        "start",
+        "end",
+        "fps"
+       ]
+      }
+     },
+     "view_sample": {
+      "description": "Return only N evenly spaced frames",
+      "type": "number",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "video_info",
+   "description": "Get metadata about a local video file or YouTube URL without processing it (duration, resolution, codec, etc.)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute/relative path to the video file, or a YouTube URL"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "video_setup",
+   "description": "Check dependencies for video perception (ffmpeg, whisper, gemini api, optional yt-dlp for YouTube URLs).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "backend": {
+      "type": "string",
+      "enum": [
+       "gemini-api",
+       "local",
+       "openai"
+      ],
+      "description": "Audio processing backend"
+     },
+     "whisper_engine": {
+      "default": "cpp",
+      "type": "string",
+      "enum": [
+       "cpp",
+       "python"
+      ]
+     },
+     "whisper_model": {
+      "default": "auto",
+      "type": "string",
+      "enum": [
+       "tiny",
+       "base",
+       "small",
+       "medium",
+       "large-v3-turbo",
+       "large-v3",
+       "auto"
+      ]
+     }
+    },
+    "required": [
+     "backend"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "video_configure",
+   "description": "Configure video perception preferences (backend, resolution, fps, whisper model, etc.)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "backend": {
+      "type": "string",
+      "enum": [
+       "gemini-api",
+       "local",
+       "openai"
+      ]
+     },
+     "whisper_engine": {
+      "type": "string",
+      "enum": [
+       "cpp",
+       "python"
+      ]
+     },
+     "whisper_model": {
+      "type": "string",
+      "enum": [
+       "tiny",
+       "base",
+       "small",
+       "medium",
+       "large-v3-turbo",
+       "large-v3",
+       "auto"
+      ]
+     },
+     "whisper_at": {
+      "type": "boolean"
+     },
+     "frame_mode": {
+      "type": "string",
+      "enum": [
+       "images",
+       "descriptions"
+      ]
+     },
+     "frame_format": {
+      "type": "string",
+      "enum": [
+       "jpeg",
+       "png",
+       "webp"
+      ]
+     },
+     "frame_resolution": {
+      "type": "number",
+      "minimum": 128,
+      "maximum": 2048
+     },
+     "default_fps": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       {
+        "type": "string",
+        "const": "auto"
+       }
+      ]
+     },
+     "max_frames": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1000
+     },
+     "frame_describer_model": {
+      "type": "string",
+      "enum": [
+       "opus",
+       "sonnet",
+       "haiku"
+      ]
+     },
+     "enable_index": {
+      "type": "boolean"
+     },
+     "session_max_age_days": {
+      "type": "number",
+      "minimum": 1
+     },
+     "downloads_max_age_days": {
+      "type": "number",
+      "minimum": 1
+     },
+     "clear_sessions": {
+      "type": "boolean"
+     },
+     "audio_model": {
+      "type": "string",
+      "minLength": 1
+     },
+     "audio_max_output_tokens": {
+      "type": "number",
+      "minimum": 1024,
+      "maximum": 200000
+     },
+     "audio_chunk_trigger_seconds": {
+      "type": "number",
+      "minimum": 60
+     },
+     "audio_chunk_size_seconds": {
+      "type": "number",
+      "minimum": 60
+     },
+     "audio_chunk_overlap_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "video_analyze",
+   "description": "Analyze local video file or YouTube URL structure using ffmpeg filters. Returns scene changes, silence intervals, motion levels, and more. Use this before video_watch to plan which segments need detailed frame extraction. Does not extract frames. When transcription is enabled and the video is longer than the configured chunk trigger, the audio is chunked and transcribed in parallel; the result's `analysis.audio_warnings` array (when present) describes chunk-boundary decisions, retries, or failures — surface these to the user. If `analysis.incomplete` is present, the ffmpeg pass stopped early and filter results only cover the source up to `analysis.incomplete.analyzed_until` — tell the user instead of treating later sections as empty.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute/relative path to the video file, or a YouTube URL"
+     },
+     "filters": {
+      "type": "object",
+      "properties": {
+       "scene_changes": {
+        "default": false,
+        "description": "Detect scene cuts (scdet). `true` keeps cuts scoring >= 8 (hard cuts). Pass { threshold: N } (0-100) to tune: lower catches softer transitions but adds camera-motion noise, higher keeps only the most abrupt cuts.",
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           }
+          },
+          "required": [
+           "threshold"
+          ]
+         }
+        ]
+       },
+       "black_intervals": {
+        "default": false,
+        "description": "Detect black frames/transitions (blackdetect)",
+        "type": "boolean"
+       },
+       "silence": {
+        "default": false,
+        "description": "Detect silence intervals (silencedetect)",
+        "type": "boolean"
+       },
+       "freeze": {
+        "default": false,
+        "description": "Detect frozen/still segments (freezedetect)",
+        "type": "boolean"
+       },
+       "motion": {
+        "default": false,
+        "description": "Measure visual complexity and motion level (siti)",
+        "type": "boolean"
+       },
+       "blur": {
+        "default": false,
+        "description": "Measure blur/sharpness per frame (blurdetect)",
+        "type": "boolean"
+       },
+       "exposure": {
+        "default": false,
+        "description": "Measure brightness and saturation per frame (signalstats)",
+        "type": "boolean"
+       },
+       "loudness": {
+        "default": false,
+        "description": "Measure audio loudness — speech vs music (ebur128)",
+        "type": "boolean"
+       },
+       "transcription": {
+        "default": false,
+        "description": "Transcribe audio using configured backend",
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "required": [
+     "path",
+     "filters"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "video_detail",
+   "description": "Drill into specific segments of a local video file or YouTube URL. Extracts frames at variable FPS/resolution per segment. Separates extraction from viewing: use segments to extract, view/view_sample to control which frames are returned as images. When enable_index is on, frames are cached and deduplicated across calls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute/relative path to the video file, or a YouTube URL"
+     },
+     "segments": {
+      "description": "Segments to extract frames from",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "start": {
+         "type": "string",
+         "pattern": "^\\d{2}:\\d{2}:\\d{2}$",
+         "description": "Absolute timestamp where this segment starts (measured from the video's 00:00:00)."
+        },
+        "end": {
+         "type": "string",
+         "pattern": "^\\d{2}:\\d{2}:\\d{2}$",
+         "description": "Absolute timestamp where this segment ends (NOT a duration relative to `start`). Example: to extract from 1:00 to 1:10, use start='00:01:00' end='00:01:10'."
+        },
+        "fps": {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "resolution": {
+         "type": "number",
+         "minimum": 128,
+         "maximum": 2048
+        }
+       },
+       "required": [
+        "start",
+        "end",
+        "fps"
+       ]
+      }
+     },
+     "view": {
+      "description": "Specific timestamps to return as images from the session cache",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^\\d{2}:\\d{2}:\\d{2}$"
+      }
+     },
+     "view_sample": {
+      "description": "Return N evenly spaced frames from the extracted set",
+      "type": "number",
+      "minimum": 1
+     },
+     "frame_format": {
+      "description": "Frame image format for extraction",
+      "type": "string",
+      "enum": [
+       "jpeg",
+       "png",
+       "webp"
+      ]
+     },
+     "skip_cached": {
+      "default": true,
+      "description": "Skip re-writing of frames already cached at the same resolution",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

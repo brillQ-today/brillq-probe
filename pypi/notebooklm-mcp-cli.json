@@ -1,0 +1,3043 @@
+{
+ "registry": "pypi",
+ "package": "notebooklm-mcp-cli",
+ "version": "0.21.5",
+ "downloads": "82091",
+ "licence": "MIT",
+ "source": "https://github.com/jacob-bd/gemini-notebook-mcp-cli",
+ "started": [
+  "notebooklm-mcp"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Manage aliases: short names that stand in for notebook IDs.\n\nOnce an alias exists, any tool's notebook_id can be the alias. Aliases are shared\nacross all profiles.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "default": "list",
+      "type": "string",
+      "description": "list (default) | get | set | delete"
+     },
+     "name": {
+      "default": "",
+      "type": "string",
+      "description": "Alias name (get/set/delete)."
+     },
+     "value": {
+      "default": "",
+      "type": "string",
+      "description": "The real ID the alias points to (set)."
+     },
+     "alias_type": {
+      "default": "unknown",
+      "type": "string",
+      "description": "Optional label, e.g. \"notebook\" (set)."
+     }
+    }
+   },
+   "name": "alias",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Alias"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Reload auth for the requested profile without switching the active account.\n\nCall this after running `nlm login` to pick up new tokens,\nor attempt headless recovery with the profile's saved browser.\nAn explicit profile does not switch the MCP server's active account.\n\nReturns status indicating if tokens were refreshed successfully.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "refresh_auth",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Refresh Auth"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Save NotebookLM cookies (FALLBACK method - try `nlm login` first!).\n\nIMPORTANT FOR AI ASSISTANTS:\n- First, run `nlm login` via Bash/terminal (automated, preferred)\n- Only use this tool if the automated CLI fails",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "cookies": {
+      "type": "string",
+      "description": "Cookie header from Chrome DevTools (only needed if CLI fails)"
+     },
+     "csrf_token": {
+      "default": "",
+      "type": "string",
+      "description": "Deprecated - auto-extracted"
+     },
+     "session_id": {
+      "default": "",
+      "type": "string",
+      "description": "Deprecated - auto-extracted"
+     },
+     "request_body": {
+      "default": "",
+      "type": "string",
+      "description": "Optional - contains CSRF if extracting manually"
+     },
+     "request_url": {
+      "default": "",
+      "type": "string",
+      "description": "Optional - contains session ID if extracting manually"
+     }
+    },
+    "required": [
+     "cookies"
+    ]
+   },
+   "name": "save_auth_tokens",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Save Auth Tokens"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Perform batch operations across multiple notebooks.\n\nActions:\n- query: Query multiple notebooks with the same question\n- add_source: Add the same source URL to multiple notebooks\n- create: Create multiple notebooks at once\n- delete: Delete multiple notebooks (IRREVERSIBLE, requires confirm=True)\n- studio: Generate studio artifacts across multiple notebooks (requires confirm=True)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Operation to perform (query, add_source, create, delete, studio)"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Question to ask (for action=query)"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "URL to add (for action=add_source)"
+     },
+     "titles": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comma-separated notebook titles (for action=create)"
+     },
+     "artifact_type": {
+      "default": "audio",
+      "type": "string",
+      "description": "Artifact type (for action=studio): audio, video, report, etc."
+     },
+     "notebook_names": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comma-separated notebook names or IDs"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Match any complete comma-separated tag, ignoring case"
+     },
+     "all": {
+      "default": false,
+      "type": "boolean",
+      "description": "Apply to ALL notebooks"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True for delete and studio actions"
+     },
+     "approved_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "For delete, pass back the exact IDs from the user-approved preview."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "name": "batch",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Batch"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Ask AI about EXISTING sources already in notebook. NOT for finding new sources.\n\nUse research_start instead for: deep research, web search, find new sources, Drive search.\nRun queries sequentially on a given notebook (or pass new_conversation=True for independent\nquestions) — parallel queries against the same notebook share one conversation ID and can\ntrigger temporary RESOURCE_EXHAUSTED throttling on Google's query backend.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "query": {
+      "type": "string",
+      "description": "Question to ask"
+     },
+     "source_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Source IDs to query (default: all)"
+     },
+     "conversation_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "For follow-up questions"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Wall-clock query budget in seconds (default: from env NOTEBOOKLM_QUERY_TIMEOUT or 120.0; source-heavy notebooks may need 180+)"
+     },
+     "new_conversation": {
+      "default": false,
+      "type": "boolean",
+      "description": "Start a fresh conversation when conversation_id is omitted"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "query"
+    ]
+   },
+   "name": "notebook_query",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Query"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Configure notebook chat settings.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "goal": {
+      "default": "default",
+      "type": "string",
+      "description": "default|learning_guide|custom"
+     },
+     "custom_prompt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Required when goal=custom (max 10000 chars)"
+     },
+     "response_length": {
+      "default": "default",
+      "type": "string",
+      "description": "default|longer|shorter"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "chat_configure",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chat Configure"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Start a notebook query asynchronously for source-heavy notebooks or long questions.\n\nUse this instead of notebook_query when the response may take longer than the\ndefault 120-second budget. A timeout around 180 seconds is a useful starting\npoint for source-heavy notebooks. Returns immediately with a query_id. Poll\nnotebook_query_status with the query_id to get the result.\n\nWorkflow: notebook_query_start -> poll notebook_query_status until completed.\nRun queries sequentially on a given notebook (or pass new_conversation=True for independent\nquestions) to avoid conversation_id collisions and query-backend RESOURCE_EXHAUSTED throttling.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "query": {
+      "type": "string",
+      "description": "Question to ask"
+     },
+     "source_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Source IDs to query (default: all)"
+     },
+     "conversation_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "For follow-up questions"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Wall-clock query budget in seconds (default: from env NOTEBOOKLM_QUERY_TIMEOUT or 120.0; source-heavy notebooks may need 180+)"
+     },
+     "new_conversation": {
+      "default": false,
+      "type": "boolean",
+      "description": "Start a fresh conversation when conversation_id is omitted"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "query"
+    ]
+   },
+   "name": "notebook_query_start",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Query Start"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Check the status of an async notebook query started with notebook_query_start.\n\nReturns the query result when completed, or current status if still in progress.\nPoll this tool every few seconds until status is 'completed' or 'error'.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query_id": {
+      "type": "string",
+      "description": "The query ID returned by notebook_query_start"
+     }
+    },
+    "required": [
+     "query_id"
+    ]
+   },
+   "name": "notebook_query_status",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Query Status"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List chat sessions for a notebook.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook ID or title alias"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "description": "Max chat sessions to return (default: 20)"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "chat_list",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chat List"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get full transcript of a specific chat session.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook ID or title alias"
+     },
+     "conversation_id": {
+      "default": "",
+      "type": "string",
+      "description": "Optional conversation ID (defaults to latest active session)"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "chat_get",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chat Get"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Export a chat transcript to Markdown or JSON.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook ID or title alias"
+     },
+     "conversation_id": {
+      "default": "",
+      "type": "string",
+      "description": "Optional conversation ID"
+     },
+     "format": {
+      "default": "md",
+      "type": "string",
+      "description": "Export format: 'md' or 'json' (default: 'md')"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "chat_export",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chat Export"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Save a chat (or one turn of it) as a Note in the notebook.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook ID or title alias"
+     },
+     "conversation_id": {
+      "type": "string",
+      "description": "Conversation ID (see chat_list)"
+     },
+     "turn": {
+      "default": 0,
+      "type": "integer",
+      "description": "1-indexed turn to save; 0 (default) saves the whole chat"
+     },
+     "title": {
+      "default": "",
+      "type": "string",
+      "description": "Optional note title"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "conversation_id"
+    ]
+   },
+   "name": "chat_save_to_note",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chat Save To Note"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Permanently delete all chat history for a notebook. Requires confirmation.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook ID or title alias"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "chat_delete",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chat Delete"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List all native collections.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "collection_list",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Collection List"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Create a new collection.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Name of the collection"
+     },
+     "notebook_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "description": "List of notebook UUIDs to include in the collection (optional)"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "name": "collection_create",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Collection Create"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Edit an existing collection's name and/or list of notebooks.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "UUID of the collection"
+     },
+     "name": {
+      "type": "string",
+      "description": "New name for the collection (optional)"
+     },
+     "notebook_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "description": "New complete list of notebook UUIDs to include (optional)"
+     }
+    },
+    "required": [
+     "collection_id"
+    ]
+   },
+   "name": "collection_edit",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Collection Edit"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Set or clear the emoji marker on a collection.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "UUID of the collection"
+     },
+     "emoji": {
+      "type": "string",
+      "description": "Emoji character (use empty string \"\" to clear)"
+     }
+    },
+    "required": [
+     "collection_id",
+     "emoji"
+    ]
+   },
+   "name": "collection_set_emoji",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Collection Set Emoji"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Delete a collection permanently. Notebooks inside the collection are NOT deleted.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "UUID of the collection"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     }
+    },
+    "required": [
+     "collection_id"
+    ]
+   },
+   "name": "collection_delete",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Collection Delete"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Query multiple notebooks and get aggregated answers with per-notebook citations.\n\nSpecify notebooks by name, by tags, or use all=True for all notebooks.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Question to ask across notebooks"
+     },
+     "notebook_names": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comma-separated notebook names or IDs (e.g. \"AI Research, Dev Tools\")"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comma-separated tags to select notebooks (e.g. \"ai,mcp\")"
+     },
+     "all": {
+      "default": false,
+      "type": "boolean",
+      "description": "Query ALL notebooks (use with caution — rate limits apply)"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "cross_notebook_query",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Cross Notebook Query"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Download any NotebookLM artifact to a file (or directory of PNG/JPG images).\n\nDownloads are staged atomically and are idempotent (re-running overwrites\nthe same destination cleanly, so it is safe to retry after a client or\nbridge timeout).\n\nUnified download tool replacing 9 separate download tools.\nSupports all artifact types: audio, video, report, mind_map, slide_deck,\ninfographic, data_table, file, site, quiz, flashcards, comic.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "artifact_type": {
+      "type": "string",
+      "description": "Type of artifact to download:\n- audio: Audio Overview (M4A/MP4 audio by default; pass audio_format=\"video\"\n  with a .mp4 output_path to download the visualizer MP4 video when available,\n  such as for Immersive Audio Overviews)\n- video: Video Overview (MP4)\n- report: Report (Markdown)\n- mind_map: Mind Map (JSON)\n- slide_deck: Slide Deck (PDF, PPTX, or per-slide images via slide_deck_format=\"png\"|\"jpg\")\n- infographic: Infographic (PNG)\n- data_table: Data Table (CSV)\n- data_table_xlsx: Data Table Excel export (XLSX)\n- file: Generic Studio file export\n- site: Interactive site / web app (HTML). Sites take 2-5 minutes to\n  generate. Poll studio_status on short calls, then download with wait=False\n  once completed (or use wait=True only on hosts without short per-call timeouts).\n- quiz: Quiz (json|markdown|html)\n- flashcards: Flashcards (json|markdown|html)\n- comic: Comic (PDF, or per-page images via comic_format=\"png\"|\"jpg\"; \"jpg\"\n  downloads ~6x smaller full-res JPEGs that stay under 5 MB vision API caps).\n  Comics take 2-15 minutes to generate. On bridged/remote MCP clients with\n  short per-call timeouts (~60-140s), poll studio_status every 60-90s and\n  call download_artifact with wait=False once completed instead of a long\n  wait_timeout."
+     },
+     "output_path": {
+      "type": "string",
+      "description": "Where to save the file (or output directory for image page sets),\nrelative to the download directory (e.g. \"podcast.m4a\", \"show.mp4\",\n\"comic_pages\", or \"comic_page_2.jpg\"). Downloads are confined to that\ndirectory; a path outside it is refused. It defaults to\n~/Downloads/gemini-notebook and the operator can move it with\nNOTEBOOKLM_DOWNLOAD_DIR. The saved absolute path (and files/pages metadata\nincluding caption and per-page script text for image downloads) comes back\nin the result."
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional specific artifact ID (uses latest if not provided)"
+     },
+     "output_format": {
+      "default": "json",
+      "type": "string",
+      "description": "For quiz/flashcards only: json|markdown|html (default: json)"
+     },
+     "audio_format": {
+      "default": "audio",
+      "type": "string",
+      "description": "For audio only: \"audio\" (default, AAC in .m4a) or \"video\"\n(visualizer .mp4 video stream, matching Gemini Notebook's \"Download video\"\naction on Audio Overviews / Immersive Audio when available)"
+     },
+     "slide_deck_format": {
+      "default": "pdf",
+      "type": "string",
+      "description": "For slide_deck only: pdf (default), pptx, png, or jpg"
+     },
+     "comic_format": {
+      "default": "pdf",
+      "type": "string",
+      "description": "For comic only: pdf (default), png, or jpg"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional 1-based page/slide numbers (e.g. [2, 4] or \"2,4-5\") to\ndownload when comic_format or slide_deck_format is \"png\" or \"jpg\".\nOmit to download all pages/slides."
+     },
+     "uniform_pages": {
+      "default": false,
+      "type": "boolean",
+      "description": "For comic PDF only: when True, scales any smaller (e.g.\nhalf-resolution revised) pages up to the largest page box locally so\nevery page renders at a uniform size in PDF viewers."
+     },
+     "wait": {
+      "default": false,
+      "type": "boolean",
+      "description": "Poll while the artifact download is still propagating. Avoid long waits\non bridged/remote MCP clients with short per-call tool timeouts; prefer\npolling studio_status and calling download_artifact with wait=False once ready."
+     },
+     "wait_timeout": {
+      "default": 180.0,
+      "type": "number",
+      "description": "Service polling budget when ``wait`` is enabled; internal\nCDN retries and the file transfer can extend total wall time"
+     },
+     "poll_interval": {
+      "default": 5.0,
+      "type": "number",
+      "description": "Seconds between readiness checks"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "artifact_type",
+     "output_path"
+    ]
+   },
+   "name": "download_artifact",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Download Artifact"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Download all completed studio artifacts of one notebook — or every notebook.\n\nCreates a subdirectory of output_dir named after each notebook title and\nsaves every completed artifact there, named after its title with the\ntype's default extension (report → .md, mind_map → .json, video → .mp4,\nslide_deck → .pdf/.pptx or PNG folder, comic → .pdf or PNG folder,\nsite → .html, ...).\nArtifacts that are still generating or failed are skipped and listed in\nthe result. A failure on one artifact (or one notebook in a sweep) does\nnot stop the others.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Notebook UUID (omit when all_notebooks=True)"
+     },
+     "output_dir": {
+      "default": ".",
+      "type": "string",
+      "description": "Base directory for the per-notebook folders, relative to\nthe download directory (default: the download directory itself).\nPaths outside it are refused; see download_artifact."
+     },
+     "artifact_types": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Restrict to these types, e.g. [\"video\", \"slide_deck\",\n\"mind_map\", \"report\"]. Default: all types."
+     },
+     "output_format": {
+      "default": "json",
+      "type": "string",
+      "description": "For quiz/flashcards only: json|markdown|html"
+     },
+     "slide_deck_format": {
+      "default": "pdf",
+      "type": "string",
+      "description": "For slide decks only: pdf (default), pptx, png, or jpg"
+     },
+     "comic_format": {
+      "default": "pdf",
+      "type": "string",
+      "description": "For comics only: pdf (default), png, or jpg"
+     },
+     "all_notebooks": {
+      "default": false,
+      "type": "boolean",
+      "description": "Sweep every notebook in the account instead of one"
+     },
+     "skip_existing": {
+      "default": false,
+      "type": "boolean",
+      "description": "Skip artifacts whose target file already exists —\nmakes repeated runs incremental"
+     }
+    }
+   },
+   "name": "download_all_artifacts",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Download All Artifacts"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Export a NotebookLM artifact to Google Docs or Sheets.\n\nSupports:\n- Data Tables → Google Sheets\n- Reports (Briefing Doc, Study Guide, Blog Post) → Google Docs",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "artifact_id": {
+      "type": "string",
+      "description": "Artifact UUID to export"
+     },
+     "export_type": {
+      "type": "string",
+      "description": "\"docs\" or \"sheets\""
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Title for exported document (optional)"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "artifact_id",
+     "export_type"
+    ]
+   },
+   "name": "export_artifact",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Export Artifact"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Manage source labels in a notebook. Unified tool for all label operations.\n\nLabels let you organize sources into thematic categories. Requires 5+ sources\nfor auto-labeling. Sources can belong to multiple labels simultaneously.\n\nSupports: auto, list, reorganize, create, rename, set_emoji, move_source, delete",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "action": {
+      "type": "string",
+      "description": "Operation to perform:\n- auto: AI auto-labels all sources into thematic categories\n- list: List current labels (triggers AI if none exist)\n- reorganize: Force AI re-categorization (requires confirm=True unless unlabeled_only=True)\n- create: Create a new empty label (requires name)\n- rename: Rename a label (requires label_id, name)\n- set_emoji: Set or clear emoji on a label (requires label_id, emoji)\n- move_source: Assign a source to a label (requires label_id, source_id)\n- delete: Delete label(s) permanently (requires label_id or label_ids, confirm=True)"
+     },
+     "label_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Label UUID (required for rename, set_emoji, move_source, delete)"
+     },
+     "label_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of label UUIDs for batch delete (alternative to label_id)"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Label display name (required for create and rename)"
+     },
+     "emoji": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Emoji character for set_emoji (e.g. \"📊\"), or \"\" to clear"
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Source UUID to assign (required for move_source)"
+     },
+     "unlabeled_only": {
+      "default": false,
+      "type": "boolean",
+      "description": "For reorganize: if True, only label sources not yet in any label.\nIf False (default), replaces ALL existing labels from scratch (requires confirm=True)."
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True for delete action and for reorganize with unlabeled_only=False"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "action"
+    ]
+   },
+   "name": "label",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Label"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List all notebooks.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "max_results": {
+      "default": 100,
+      "type": "integer",
+      "description": "Maximum number of notebooks to return (default: 100)"
+     }
+    }
+   },
+   "name": "notebook_list",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook List"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get notebook details with sources.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "notebook_get",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Get"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get AI-generated notebook summary with suggested topics.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "notebook_describe",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Describe"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Create a new notebook.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "default": "",
+      "type": "string",
+      "description": "Optional title for the notebook"
+     }
+    }
+   },
+   "name": "notebook_create",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Create"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Rename a notebook.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "new_title": {
+      "type": "string",
+      "description": "New title"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "new_title"
+    ]
+   },
+   "name": "notebook_rename",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Rename"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Delete notebook permanently. IRREVERSIBLE. Requires confirm=True.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "notebook_delete",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Delete"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Manage notes in a notebook. Unified tool for all note operations.\n\nSupports: create, list, update, delete",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "action": {
+      "type": "string",
+      "description": "Operation to perform:\n- create: Create a new note\n- list: List all notes in notebook\n- update: Update an existing note\n- delete: Delete a note permanently (requires confirm=True)"
+     },
+     "note_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Note UUID (required for update/delete)"
+     },
+     "content": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Note content (required for create, optional for update)"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Note title (optional for create/update)"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True for delete action"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "action"
+    ]
+   },
+   "name": "note",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Note"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Manage and execute multi-step notebook pipelines.\n\nActions:\n- run: Execute a pipeline on a notebook (requires confirm=True if the pipeline\n  includes any studio_create step)\n- list: List all available pipelines (builtin and user-defined)\n- create: Save a user-defined pipeline (pipeline_name + steps; each step is\n  {\"action\": <tool name>, \"params\": {...}}). Destructive actions\n  (notebook_delete) and guided-only Studio types (comic, site,\n  interactive_report, Interactive reports, immersive audio) are not supported.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Operation to perform (run, list, create)"
+     },
+     "notebook_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Target notebook UUID (required for action=run)"
+     },
+     "pipeline_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Pipeline name (required for action=run, e.g. \"ingest-and-podcast\")"
+     },
+     "input_url": {
+      "default": "",
+      "type": "string",
+      "description": "URL variable for pipelines that need it (replaces $INPUT_URL)"
+     },
+     "description": {
+      "default": "",
+      "type": "string",
+      "description": "Pipeline description (for action=create)"
+     },
+     "steps": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Step definitions (required for action=create)"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True to run pipelines that include Studio generation steps"
+     },
+     "overwrite": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True to replace an existing user-defined pipeline (for action=create)"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "name": "pipeline",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Pipeline"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List saved Google accounts (profiles) and choose which one to use.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "default": "list",
+      "type": "string",
+      "description": "list (default) | status | switch\n- list: every saved profile with email, storage mode, and which is active\n- status: storage details for `name` (or the active profile); metadata only\n- switch: use profile `name` for every later tool call until this MCP server\n  restarts. In apps that share one server across chats (e.g. Claude Desktop),\n  other open chats switch too."
+     },
+     "name": {
+      "default": "",
+      "type": "string",
+      "description": "Profile name for status / switch."
+     },
+     "make_default": {
+      "default": false,
+      "type": "boolean",
+      "description": "Only with action=\"switch\". False (default) leaves the saved default\nalone. True ALSO makes it the saved default for the CLI and every future\nsession - only when the user explicitly asks to change their default account."
+     }
+    }
+   },
+   "name": "profile",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Deep research / fast research: Search web or Google Drive to FIND NEW sources.\n\nUse this for: \"deep research on X\", \"find sources about Y\", \"search web for Z\", \"search Drive\".\nWorkflow: research_start -> poll research_status -> research_import.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to search for (e.g. \"quantum computing advances\")"
+     },
+     "source": {
+      "default": "web",
+      "type": "string",
+      "description": "web|drive (where to search)"
+     },
+     "mode": {
+      "default": "fast",
+      "type": "string",
+      "description": "fast (~30s, ~10 sources) | deep (~5min, ~40 sources, web only)"
+     },
+     "notebook_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Existing notebook (creates new if not provided)"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Title for new notebook"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "research_start",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Research Start"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Poll research progress. Blocks until complete or timeout.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "poll_interval": {
+      "default": 30,
+      "type": "integer",
+      "description": "Seconds between polls (default: 30)"
+     },
+     "max_wait": {
+      "default": 900,
+      "type": "integer",
+      "description": "Max seconds to wait (default: 900, 0=single poll)"
+     },
+     "compact": {
+      "default": true,
+      "type": "boolean",
+      "description": "If True (default), truncate report and limit sources shown to save tokens.\n    Use compact=False to get full details."
+     },
+     "task_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional Task ID to poll for a specific research task."
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional query text for fallback matching when task_id changes (deep research).\nContributed by @saitrogen (PR #15)."
+     },
+     "auto_import": {
+      "default": false,
+      "type": "boolean",
+      "description": "If True, require the original task_id from research_start and\nuse a durable at-most-once claim. Uncertain mutations are never\nretried automatically; reconcile existing sources manually.\n        If False (default), returns next_action hint to call research_import manually."
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "research_status",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Research Status"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Import discovered sources into notebook.\n\nCall after research_status shows status=\"completed\".",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "task_id": {
+      "type": "string",
+      "description": "Research task ID"
+     },
+     "source_indices": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Source indices to import (default: all)"
+     },
+     "timeout": {
+      "default": 300.0,
+      "type": "number",
+      "description": "Import timeout in seconds (default: 300, increase for large notebooks)"
+     },
+     "cited_only": {
+      "default": false,
+      "type": "boolean",
+      "description": "Import only sources cited by the research report.\nOverrides source_indices when enabled."
+     }
+    },
+    "required": [
+     "notebook_id",
+     "task_id"
+    ]
+   },
+   "name": "research_import",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Research Import"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get version, auth status, and conservative MCP capability visibility.\n\nAI assistants: If update_available is True, inform the user that a new\nversion is available and suggest updating with the provided command.\n\nauth_status is the result of an AuthHealthChecker probe. The checker\nruns a multi-probe strategy (homepage fetch + API fallback) with\n30-second TTL caching and mtime-based bypass on auth-file changes.\nThe reported value may therefore be up to 30 seconds old, and an\nexternal `nlm login` is picked up within one check cycle without\nwaiting for the TTL to expire.\n\nauth_status meanings:\n- \"configured\"     — homepage (or API fallback) check passed; credentials\n                     are good. Cached credentials may be reported as\n                     configured for up to 30 seconds.\n- \"not_configured\" — no credentials are stored (first-time setup).\n- \"stale\"          — credentials are known-bad (expired or past the\n                     7-day heuristic). Operations will fail; ask the\n                     user to run `nlm login` to refresh.\n- \"unverified\"     — the check could not be completed (network error,\n                     timeout, non-200 response). Cached credentials may\n                     still work for actual API calls, so do not assume\n                     the user needs to re-auth.\n- \"error\"          — unexpected exception inside the check itself.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "server_info",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Server Info"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get current sharing settings, collaborators, and optional direct artifact share URL.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional Studio artifact UUID (e.g. an Audio Overview). When provided,\nalso returns the direct artifact share link (``artifact_url``). Note: only people\nwho can view the notebook can view the shared artifact."
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "notebook_share_status",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Share Status"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Enable or disable public link access (optionally returning a direct artifact link).\n\nEnabling public link access (is_public=True) requires confirm=True after explicit\nuser approval because anyone with the link can view the notebook and all its sources.\nDisabling public access (is_public=False) takes effect immediately without confirmation.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "is_public": {
+      "default": true,
+      "type": "boolean",
+      "description": "True to enable public link, False to disable (default: True)"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional Studio artifact UUID. When provided with is_public=True,\nreturns the direct share link (``artifact_url``) for that artifact alongside\nthe notebook ``public_link``. Note: only people who can view the notebook\ncan view the shared artifact."
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval when enabling public access (is_public=True)"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "notebook_share_public",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Share Public"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Invite a collaborator by email (optionally returning a direct artifact share link).\n\nRequires confirm=True after explicit user approval because inviting a collaborator\ngrants access to the notebook and its sources.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "email": {
+      "type": "string",
+      "description": "Email address to invite"
+     },
+     "role": {
+      "default": "viewer",
+      "type": "string",
+      "description": "\"viewer\" or \"editor\" (default: viewer)"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional Studio artifact UUID to include its direct share URL\n(``artifact_url``) for sending to the invited collaborator."
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "email"
+    ]
+   },
+   "name": "notebook_share_invite",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Share Invite"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Invite multiple collaborators in a single request.\n\nRequires confirm=True after explicit user approval because inviting collaborators\ngrants access to the notebook and its sources.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "recipients": {
+      "items": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "type": "array",
+      "description": "List of dicts, each with 'email' (str) and optional 'role' (str).\n        Role defaults to 'viewer'. Example: [{\"email\": \"a@b.com\", \"role\": \"editor\"}]"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional Studio artifact UUID to include its direct share URL\n(``artifact_url``) in the response."
+     }
+    },
+    "required": [
+     "notebook_id",
+     "recipients"
+    ]
+   },
+   "name": "notebook_share_batch",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notebook Share Batch"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Manage notebook tags and find relevant notebooks by tag matching.\n\nActions:\n- add: Add tags to a notebook for smart selection\n- remove: Remove tags from a notebook\n- list: List all tagged notebooks with their tags\n- select: Find notebooks relevant to a query using tag matching",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Operation to perform (add, remove, list, select)"
+     },
+     "notebook_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Notebook UUID (required for add, remove)"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comma-separated tags (required for add, remove; e.g. \"ai,research,llm\")"
+     },
+     "notebook_title": {
+      "default": "",
+      "type": "string",
+      "description": "Optional display title (for add)"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Search query (required for select; e.g. \"ai mcp\" or \"ai,mcp\")"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "name": "tag",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Tag"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Add a source to a notebook. Unified tool for all source types.\n\nSupports: url, text, drive, file",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "source_type": {
+      "type": "string",
+      "description": "Type of source to add:\n- url: Web page or YouTube URL\n- text: Pasted text content\n- drive: Google Drive document\n- file: Local file upload (REQUIRES confirm=True on MCP). Sensitive\n    directories and files (such as ~/.ssh, ~/.aws, ~/.gnupg, ~/.config,\n    ~/.notebooklm-mcp-cli, .env*, and OS system dirs) are always refused;\n    operators may further restrict uploads with NOTEBOOKLM_ALLOWED_FILE_DIRS.\n    The canonical local-admission contract has 43 case-insensitive\n    extensions. Admission does not guarantee provider processing success\n    for an individual file.\n    OFFICIAL_FILE_EXTENSIONS: .pdf, .txt, .md, .docx, .csv, .pptx, .epub, .avif, .bmp, .gif, .heic, .heif, .ico, .jp2, .jpe, .jpeg, .jpg, .png, .tif, .tiff, .webp, .3g2, .3gp, .aac, .aif, .aifc, .aiff, .amr, .au, .avi, .cda, .m4a, .mid, .mp3, .mp4, .mpeg, .ogg, .opus, .ra, .ram, .snd, .wav, .wma\n    Image-bearing sources may feed Studio video generation's visual-crop\n    pipeline; charts, photos, and diagrams may be extracted as on-screen aids."
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "URL to add (for source_type=url)"
+     },
+     "urls": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of URLs to add in bulk (for source_type=url, alternative to url)"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Text content to add (for source_type=text)"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Display title (for text sources)"
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Local file path on the machine running the MCP server\n(for source_type=file). A path on a different client/agent host\nis not accessible to the server."
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Google Drive document ID (for source_type=drive)"
+     },
+     "doc_type": {
+      "default": "doc",
+      "type": "string",
+      "description": "Drive doc type: doc|slides|sheets|pdf (for source_type=drive)"
+     },
+     "wait": {
+      "default": false,
+      "type": "boolean",
+      "description": "If True, wait for source processing to complete before returning"
+     },
+     "wait_timeout": {
+      "default": 120.0,
+      "type": "number",
+      "description": "Max seconds to wait if wait=True (default 120)"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval when source_type=file. Ignored\nfor url, text, and drive sources."
+     }
+    },
+    "required": [
+     "notebook_id",
+     "source_type"
+    ]
+   },
+   "name": "source_add",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source Add"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List sources with types and Drive freshness status.\n\nUse before source_sync_drive to identify stale sources.\nReturned Drive sources include ``can_sync`` to identify files eligible\nfor a manual Drive sync attempt. An individual sync attempt may still fail.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "skip_freshness": {
+      "default": false,
+      "type": "boolean",
+      "description": "If True, skip per-source freshness checks for faster listing"
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "source_list_drive",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source List Drive"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Sync Drive sources with latest content. Requires confirm=True.\n\nCall source_list_drive first to identify stale sources.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "source_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       }
+      ],
+      "description": "Source UUIDs to sync"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     }
+    },
+    "required": [
+     "source_ids"
+    ]
+   },
+   "name": "source_sync_drive",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source Sync Drive"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Rename a source in a notebook.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID containing the source"
+     },
+     "source_id": {
+      "type": "string",
+      "description": "Source UUID to rename"
+     },
+     "new_title": {
+      "type": "string",
+      "description": "New display title for the source"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "source_id",
+     "new_title"
+    ]
+   },
+   "name": "source_rename",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source Rename"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Delete source(s) permanently. IRREVERSIBLE. Requires confirm=True.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Source UUID to delete (single)"
+     },
+     "source_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of source UUIDs to delete (bulk, alternative to source_id)"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     }
+    }
+   },
+   "name": "source_delete",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source Delete"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get AI-generated source summary with keyword chips.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "source_id": {
+      "type": "string",
+      "description": "Source UUID"
+     }
+    },
+    "required": [
+     "source_id"
+    ]
+   },
+   "name": "source_describe",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source Describe"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get raw text content of a source (no AI processing).\n\nReturns the original indexed text from PDFs, web pages, pasted text,\nor YouTube transcripts. Much faster than notebook_query for content export.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "source_id": {
+      "type": "string",
+      "description": "Source UUID"
+     },
+     "wait": {
+      "default": false,
+      "type": "boolean",
+      "description": "Poll until indexed content is available"
+     },
+     "wait_timeout": {
+      "default": 120.0,
+      "type": "number",
+      "description": "Maximum seconds to wait when ``wait`` is enabled"
+     },
+     "poll_interval": {
+      "default": 3.0,
+      "type": "number",
+      "description": "Seconds between readiness checks"
+     }
+    },
+    "required": [
+     "source_id"
+    ]
+   },
+   "name": "source_get_content",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source Get Content"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Create any NotebookLM studio artifact. Unified creation tool.\n\nSupports: audio, video, infographic, slide_deck, report, flashcards, quiz, data_table, mind_map, comic, site",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "artifact_type": {
+      "type": "string",
+      "description": "Type of artifact to create:\n- audio: Audio Overview (podcast)\n- video: Video Overview\n- infographic: Visual infographic\n- slide_deck: Presentation slides (PDF)\n- report: Text report (Briefing Doc, Study Guide, etc.)\n- flashcards: Study flashcards\n- quiz: Multiple choice quiz\n- data_table: Structured data table\n- mind_map: Visual mind map\n- comic: Comic (PDF). Generation takes 2-15 minutes.\n- site: Site (Gemini Notebook's native Sites Studio artifact — self-contained HTML web app). Generation takes 2-5 minutes."
+     },
+     "source_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Source IDs to use (default: all sources)"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     },
+     "audio_format": {
+      "default": "deep_dive",
+      "type": "string"
+     },
+     "audio_length": {
+      "default": "default",
+      "type": "string"
+     },
+     "audio_minutes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "immersive_show": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "video_format": {
+      "default": "explainer",
+      "type": "string"
+     },
+     "visual_style": {
+      "default": "auto_select",
+      "type": "string"
+     },
+     "video_style_prompt": {
+      "default": "",
+      "type": "string"
+     },
+     "orientation": {
+      "default": "landscape",
+      "type": "string"
+     },
+     "detail_level": {
+      "default": "standard",
+      "type": "string"
+     },
+     "infographic_style": {
+      "default": "auto_select",
+      "type": "string"
+     },
+     "slide_format": {
+      "default": "detailed_deck",
+      "type": "string"
+     },
+     "slide_length": {
+      "default": "default",
+      "type": "string"
+     },
+     "report_format": {
+      "default": "Briefing Doc",
+      "type": "string"
+     },
+     "report_template": {
+      "default": "learning_overview",
+      "type": "string"
+     },
+     "custom_prompt": {
+      "default": "",
+      "type": "string"
+     },
+     "question_count": {
+      "default": 2,
+      "type": "integer"
+     },
+     "difficulty": {
+      "default": "medium",
+      "type": "string"
+     },
+     "language": {
+      "default": "",
+      "type": "string"
+     },
+     "focus_prompt": {
+      "default": "",
+      "type": "string"
+     },
+     "title": {
+      "default": "Mind Map",
+      "type": "string"
+     },
+     "description": {
+      "default": "",
+      "type": "string"
+     },
+     "comic_style": {
+      "default": "default",
+      "type": "string"
+     },
+     "comic_length": {
+      "default": "medium",
+      "type": "string"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "artifact_type"
+    ]
+   },
+   "name": "studio_create",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Studio Create"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Check studio content generation status and get URLs, rename an artifact, or discover Immersive Audio shows.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "action": {
+      "default": "status",
+      "type": "string",
+      "description": "Action to perform:\n- status (default): List all artifacts with their status and URLs\n- rename: Rename an artifact (requires artifact_id and new_title)\n- list_types: List all supported artifact types with their options\n- immersive_shows: Fetch fresh AI-suggested Immersive Audio shows (title, premise,\n  archetype_id, speaker/sound summaries) grounded in the notebook's sources\n- immersive_preview: Generate a ~25-second MP3 preview clip + expanded production\n  show_spec (speaker_descriptions, sound_direction) for an Immersive show or custom prompt"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "For status, return only this artifact. Required for action=\"rename\"."
+     },
+     "new_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Required for action=\"rename\" - the new title for the artifact"
+     },
+     "include_details": {
+      "default": false,
+      "type": "boolean",
+      "description": "Include prompts, source IDs, report content, and media details"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "description": "Maximum artifacts to return for status (1-100, default 20)"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer",
+      "description": "Number of artifacts to skip for status pagination"
+     },
+     "source_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional source IDs for action=\"immersive_shows\" / \"immersive_preview\""
+     },
+     "language": {
+      "default": "",
+      "type": "string",
+      "description": "Optional BCP-47 language code for action=\"immersive_shows\" / \"immersive_preview\""
+     },
+     "immersive_show": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Show dict/JSON (from action=\"immersive_shows\") for action=\"immersive_preview\""
+     },
+     "focus_prompt": {
+      "default": "",
+      "type": "string",
+      "description": "Premise/prompt text for action=\"immersive_preview\" when not passing immersive_show"
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional .mp3 file path (inside download dir) to save the preview clip for action=\"immersive_preview\""
+     }
+    },
+    "required": [
+     "notebook_id"
+    ]
+   },
+   "name": "studio_status",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Studio Status"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Work with an interactive report's embedded elements. Unified report tool.\n\nCreate the report itself with studio_create(artifact_type=\"report\",\nreport_format=\"Interactive\"). Then:",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "artifact_id": {
+      "type": "string",
+      "description": "Interactive report artifact UUID"
+     },
+     "action": {
+      "type": "string",
+      "description": "Operation to perform:\n- get: report markdown, prompt, language, source_ids, parse_status\n  and every element\n- elements: list elements; each has element_id, type (audio|video|\n  slide_deck|infographic|flashcards|quiz|mind_map|unsupported),\n  element_status, description (card recommendation), section\n  ({heading, text} it sits in, or null) and settings (allowed values\n  + defaults). Optional wait_for / timeout / include_content.\n- generate: validate or run a plan of 1-20 elements (see plan)"
+     },
+     "wait_for": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "default": "",
+      "description": "(elements) element ids to wait on, list or comma-separated;\nreturns when all are completed/failed/suggested/missing or timeout"
+     },
+     "timeout": {
+      "default": 600,
+      "type": "integer",
+      "description": "(elements) max seconds to wait (default 600); timed_out=true is\nnot an error"
+     },
+     "include_content": {
+      "default": false,
+      "type": "boolean",
+      "description": "(elements) inline content of completed quiz/flashcards/\nmind map for review. Review is against the plan and section, not the\noriginal sources."
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "(generate) list of {\"element_id\", \"steering_prompt\"?, \"settings\"?}.\nOmit steering_prompt to use the element's saved prompt or card\ndescription. settings use names from action=\"elements\". Sources and\nlanguage come from the report."
+     },
+     "language": {
+      "default": "",
+      "type": "string",
+      "description": "(generate) BCP-47 override (default: the report's language)"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "(generate) without it the plan is only validated and returned\nwith generations_to_start for the user's approval; with confirm=True\nevery item is started. One item's failure does not stop others; a\nquota/auth failure stops the rest (stopped_reason). outcome per item:\nstarted | failed | unknown (kickoff response lost; NOT re-sent) |\nnot_started. Never set confirm=True unless the user approved this\nexact plan or explicitly delegated choosing AND generating."
+     }
+    },
+    "required": [
+     "notebook_id",
+     "artifact_id",
+     "action"
+    ]
+   },
+   "name": "report",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Report"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Delete studio artifact. IRREVERSIBLE. Requires confirm=True.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "artifact_id": {
+      "type": "string",
+      "description": "Artifact UUID (from studio_status)"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "artifact_id"
+    ]
+   },
+   "name": "studio_delete",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Studio Delete"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Revise a slide deck or a comic. Creates a NEW artifact.\n\nThe original is not modified. Poll studio_status after calling to check when\nthe new artifact is ready. All numbers are 1-based and refer to the current\nslides/pages.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string",
+      "description": "Notebook UUID"
+     },
+     "artifact_id": {
+      "type": "string",
+      "description": "UUID of the slide deck or comic to revise (from studio_status)"
+     },
+     "slide_instructions": {
+      "anyOf": [
+       {
+        "items": {
+         "description": "Instruction for revising a single slide or comic page (1-based).",
+         "properties": {
+          "slide": {
+           "type": "integer"
+          },
+          "instruction": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "slide",
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Changes to existing slides or comic pages, each with:\n- slide: slide or page number\n- instruction: the desired change\nExample: [{\"slide\": 1, \"instruction\": \"Make the title larger\"}]"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean",
+      "description": "Must be True after user approval"
+     },
+     "add_pages": {
+      "anyOf": [
+       {
+        "items": {
+         "description": "A comic page to add. ``after`` is a current page number; 0 = at the start.",
+         "properties": {
+          "after": {
+           "type": "integer"
+          },
+          "instruction": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "after",
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comics only. [{\"after\": 2, \"instruction\": \"what the new page shows\"}];\nafter=0 inserts at the start"
+     },
+     "delete_pages": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comics only. Page numbers to remove, e.g. [4]"
+     },
+     "page_order": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Comics only. New order of the kept pages, e.g. [3, 1, 2]"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "artifact_id"
+    ]
+   },
+   "name": "studio_revise",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Studio Revise"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Show how much of the plan's usage allowance is left, and when it resets.\n\nGemini Notebook meters usage as compute against two windows at once: a short\nrolling window and a weekly one. Both are reported, each with the percentage\nused, the percentage remaining and the reset time in UTC.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Saved account profile, e.g. \"work\" or \"personal\". Overrides\nenvironment cookies for this call without switching the default\naccount. Omit to use the MCP server's current authentication."
+     }
+    }
+   },
+   "name": "usage_get",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Usage Get"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Search relevant indexed passages within one NotebookLM notebook (read-only).\n\nOptional source_ids restrict retrieval to sources belonging to this notebook.\nReturns at most 20 excerpted passages with native source UUIDs and titles.\nNo Gemini or Opal credentials are used. Experimental, off by default.\n\nSet NOTEBOOKLM_ENABLE_NATIVE_SOURCE_SEARCH=1 in the server environment.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "notebook_id": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "source_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_results": {
+      "default": 8,
+      "type": "integer"
+     },
+     "snippet_chars": {
+      "default": 900,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "notebook_id",
+     "query"
+    ]
+   },
+   "name": "source_search",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Source Search"
+  }
+ ]
+}

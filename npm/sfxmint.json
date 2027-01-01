@@ -1,0 +1,602 @@
+{
+ "registry": "npm",
+ "package": "sfxmint",
+ "version": "0.5.1",
+ "downloads": "22758",
+ "licence": "MIT",
+ "source": "https://github.com/sfxmint/sfxmint-npm",
+ "started": [
+  "sfxmint",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "search_sounds",
+   "description": "Free-text search over the SFXMint library of free CC0 sound effects, by a description of the sound such as 'door slam', 'soft UI confirmation chime' or 'coin pickup'. Hard constraints (duration, loop, format, excluded words) apply to every result. results hold sounds whose text has every word of the query; when there are none, closest lists the nearest sounds that meet every hard constraint, best first, each with missing_terms. library_fit says how well the library covers the request (full, close, weak, none). Returns direct, hotlinkable MP3 and WAV URLs and verified OGG (Vorbis) URLs where available, no attribution required, plus acoustics measured from the WAV (onset_ms, peak_ms, audible_ms, attack_ms, tail_ms, centroid_hz, peak_dbfs, rms_dbfs), character labels like 'bright · punchy · tight', loop/file-QC status, and score/match as ranking evidence only (role = known role default, exact = all words hit, partial = some words hit, semantic = nearest by meaning). Free downloads are WAV or MP3 alike, counted by sound, not format.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Use concise English search terms for the source or event, action and essential audible traits from the user's request or project context: 'door slam', 'soft UI confirmation chime', 'coin pickup'. A single clear source such as 'thunder' is valid; do not pad it. Translate other languages while preserving meaning. Avoid full generation prompts, app backstory, synonym lists and invented materials or environments: full matches must cover every query word. Put duration, loop and format requirements in their separate fields. If no full match exists, inspect closest and missing_terms; simplify only optional wording, never silently drop a required trait."
+     },
+     "category": {
+      "type": "string",
+      "description": "Optional category slug: ui, retro-game, transition, impact, ambience, water, fire-electric, footsteps, door, mechanical, paper-fabric, glass, animal, crowd, cartoon, magic-scifi, horror, feedback, instrument, office, human, vehicle, household"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (default 10, max 50)"
+     },
+     "max_duration_ms": {
+      "type": "number",
+      "description": "Hard maximum length of the sound in milliseconds: a file may run longer with near-silence after the sound (audible_ms is the sound, duration_ms the file; checks say which was met)."
+     },
+     "loop": {
+      "type": "boolean",
+      "description": "Require (true) or exclude (false) a candidate marked with prepared loop metadata; seam evidence is returned separately."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "wav",
+       "mp3",
+       "ogg"
+      ],
+      "description": "Delivery format (ogg = Ogg Vorbis, only sounds published before 2026-10-14 have it); loop=true defaults to WAV when omitted."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_music",
+   "description": "Searches the SFXMint public library of free CC0 1.0 instrumental background music for games and videos by query, collection, audience, mood, BPM range, and seamless loop availability. Returns direct 48 kHz Loop WAV, Full WAV, and MP3 download URLs with BPM, musical key, duration, loop length, and loudness metadata, no attribution required. Free downloads are WAV or MP3 alike, counted by track, not format.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional concise English keywords for genre, mood, instrument, or scene, e.g. '8-bit boss battle', 'chill lofi lobby', 'upbeat corporate tech', 'horror drone'."
+     },
+     "collection": {
+      "type": "string",
+      "enum": [
+       "8-bit-chiptune",
+       "boss-battle",
+       "horror-dark",
+       "game-menu-lobby",
+       "fantasy-rpg",
+       "cozy-casual",
+       "scifi-cyberpunk",
+       "action-racing",
+       "victory-stingers",
+       "upbeat-corporate",
+       "calm-ambient",
+       "cinematic-tension",
+       "lofi-vlog",
+       "sad-emotional",
+       "funny-meme",
+       "phonk-trap-shorts",
+       "christmas-holiday"
+      ],
+      "description": "Optional curated music collection slug."
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "game",
+       "video"
+      ],
+      "description": "Optional audience filter: game (looping gameplay/menu/boss/RPG tracks) or video (corporate/calm/cinematic/vlog/shorts tracks)."
+     },
+     "mood": {
+      "type": "string",
+      "description": "Optional mood filter such as 'upbeat', 'calm', 'dark', 'epic', 'chill', 'tense', 'cozy', 'sad'."
+     },
+     "bpm_min": {
+      "type": "number",
+      "description": "Optional minimum tempo in BPM."
+     },
+     "bpm_max": {
+      "type": "number",
+      "description": "Optional maximum tempo in BPM."
+     },
+     "loop_only": {
+      "type": "boolean",
+      "description": "When true, return only tracks with a verified seamless Loop WAV."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (default 10, max 50)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "batch_search_sounds",
+   "description": "Searches 2–25 sound effect and background music events in one batch call (2–8 events without an API key; up to 25 with a valid API key) over the SFXMint free CC0 libraries, returning per-event matches, closest candidates, missing terms, a coverage summary, listening-page event drafts, and gap prompt drafts for custom SFX. Each event specifies a unique key, concise English query, optional kind ('sfx' or 'music'), and optional category, collection, audience, mood, duration, loop, format, and limit filters. Weighted against call limits by batch size. Free downloads are WAV or MP3 alike, counted by sound or track, not format.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "events": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 25,
+      "description": "2–25 sound or music events to search in a single batch (2–8 without an API key; up to 25 with a valid API key).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string",
+         "description": "Unique non-empty event identifier (1–60 chars, e.g. 'jump', 'coin_pickup', 'boss_bgm')."
+        },
+        "query": {
+         "type": "string",
+         "description": "Concise English search terms for this event, e.g. 'coin pickup', 'sword slash', 'boss battle'."
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "sfx",
+          "music"
+         ],
+         "description": "Asset kind to search: 'sfx' (default) for sound effects or 'music' for free CC0 background music."
+        },
+        "category": {
+         "type": "string",
+         "description": "Optional SFX category slug (when kind is 'sfx'): ui, retro-game, transition, impact, ambience, water, fire-electric, footsteps, door, mechanical, paper-fabric, glass, animal, crowd, cartoon, magic-scifi, horror, feedback, instrument, office, human, vehicle, household"
+        },
+        "collection": {
+         "type": "string",
+         "enum": [
+          "8-bit-chiptune",
+          "boss-battle",
+          "horror-dark",
+          "game-menu-lobby",
+          "fantasy-rpg",
+          "cozy-casual",
+          "scifi-cyberpunk",
+          "action-racing",
+          "victory-stingers",
+          "upbeat-corporate",
+          "calm-ambient",
+          "cinematic-tension",
+          "lofi-vlog",
+          "sad-emotional",
+          "funny-meme",
+          "phonk-trap-shorts",
+          "christmas-holiday"
+         ],
+         "description": "Optional curated music collection slug (when kind is 'music')."
+        },
+        "audience": {
+         "type": "string",
+         "enum": [
+          "game",
+          "video"
+         ],
+         "description": "Optional music audience filter (when kind is 'music'): 'game' or 'video'."
+        },
+        "mood": {
+         "type": "string",
+         "description": "Optional music mood filter (when kind is 'music'), e.g. 'upbeat', 'calm', 'dark', 'epic', 'chill'."
+        },
+        "max_duration_ms": {
+         "type": "number",
+         "description": "Optional hard maximum sound length in milliseconds (when kind is 'sfx')."
+        },
+        "loop": {
+         "type": "boolean",
+         "description": "Optional loop filter: for 'sfx' require (true) or exclude (false) prepared loop metadata; for 'music' require a verified seamless Loop WAV when true."
+        },
+        "format": {
+         "type": "string",
+         "enum": [
+          "wav",
+          "mp3",
+          "ogg"
+         ],
+         "description": "Optional SFX delivery format (when kind is 'sfx')."
+        },
+        "limit": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 5,
+         "description": "Max candidates per event (1–5, default 3)."
+        }
+       },
+       "required": [
+        "key",
+        "query"
+       ]
+      }
+     }
+    },
+    "required": [
+     "events"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_role_sound",
+   "description": "Returns a sound for a named event or interaction in an app or game — a button click, purchase success, error beep, level-up, dialogue blip, notification. The role is plain words: role ids (click, success, purchase-success, dialogue-blip, notification…) and common aliases (button click, ka-ching, jump scare, text blip…) are accepted. Returns a qualified candidate for that role when one satisfies the requested constraints, with MP3 and WAV URLs, 2-3 alternates and the family page for browsing more. Free downloads are WAV or MP3 alike, counted by sound, not format. Optional style: crisp (short, bright, dry), soft (darker, gentler), spacious (reverb, longer tail), balanced (default: most typical). Unknown roles return not_found with the full role list; GET https://sfxmint.com/api/v1/roles lists roles with aliases.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "role": {
+      "type": "string",
+      "description": "Role id or alias, e.g. 'click', 'button click', 'purchase-success', 'ka-ching', 'error beep', 'level-up', 'dialogue blip', 'notification'"
+     },
+     "style": {
+      "type": "string",
+      "enum": [
+       "balanced",
+       "crisp",
+       "soft",
+       "spacious"
+      ],
+      "description": "Optional. balanced (default) = the family's most typical take; crisp = short, bright, dry; soft = darker, gentler; spacious = reverb, longer tail"
+     },
+     "max_duration_ms": {
+      "type": "number",
+      "description": "Hard maximum length of the sound in milliseconds: a file may run longer with near-silence after the sound (audible_ms is the sound, duration_ms the file; checks say which was met)."
+     },
+     "loop": {
+      "type": "boolean",
+      "description": "Require prepared loop metadata; seam evidence is returned separately."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "wav",
+       "mp3",
+       "ogg"
+      ],
+      "description": "Delivery format the candidate must have (ogg = Ogg Vorbis, only sounds published before 2026-10-14 have it); default MP3 and WAV URLs."
+     }
+    },
+    "required": [
+     "role"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_sound",
+   "description": "Returns full metadata for one sound by slug, including download URLs, per-format SHA-256 and byte counts, description and acoustics measured from the WAV (silence before the sound, where it peaks, audible length, attack, tail, brightness, levels, character labels).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Sound slug, e.g. 'impact-punch-01'"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_sound_set",
+   "description": "Returns a coherent set of sounds for an app or game in one call — one sound per role, with format metadata, hashes and stable download URLs. Sets include UI styles, game and app scenarios (fantasy-rpg covers spells, combat, loot, quests and level-up), acoustic-drum-kit, animal-calls (15 isolated calls), and dungeon-traps (6 isolated mechanisms). With an API key the answer also has credits: new_sounds (not kept yet) and credits_left on the account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "wav",
+       "mp3",
+       "ogg"
+      ],
+      "description": "File format for selection and checks (default WAV; WAV and MP3 download free alike; OGG only among sounds published before 2026-10-14). Legacy urls remains MP3; download_urls follows this format."
+     },
+     "set": {
+      "type": "string",
+      "enum": [
+       "ui-crisp",
+       "ui-soft",
+       "ui-spacious",
+       "retro-game",
+       "chat-app",
+       "saas-app",
+       "checkout",
+       "learning",
+       "puzzle-game",
+       "platformer",
+       "horror-game",
+       "fantasy-rpg",
+       "video-editing",
+       "smart-device",
+       "wellness",
+       "ai-coding-tool",
+       "acoustic-drum-kit",
+       "animal-calls",
+       "dungeon-traps",
+       "podcast",
+       "stream-alerts",
+       "presentation",
+       "sci-fi-game",
+       "card-game",
+       "tower-defense",
+       "survival-crafting",
+       "fps-shooter",
+       "medieval-combat",
+       "racing-game",
+       "fighting-game",
+       "roblox-game",
+       "youtube-shorts",
+       "stealth-game",
+       "zombie-survival",
+       "cozy-farming",
+       "sports-game",
+       "boss-fight",
+       "roblox-emotes"
+      ],
+      "description": "Set id (default ui-crisp). Includes acoustic-drum-kit, animal-calls and dungeon-traps alongside the UI and scenario sets listed in the enum."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_listen_page",
+   "description": "Makes a listening page on SFXMint for audio chosen for several events of one app or game: candidates grouped by event, about three each, the recommended one picked first. Accepts static CC0 SFX slugs, free CC0 BGM refs (bgm:<track_id>), and with an API key the account's own delivered AI takes (order:<order_id>, expanding up to 3 done takes, or 1-based order:<order_id>:<take>). The person opens the page's link, plays each sound, picks one per event, can leave a note on each and presses Done. The page works for 24 hours; with an API key, only that key's account reads the picks back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "The project in a few words, shown on the page, e.g. 'Platformer: forest level'"
+     },
+     "events": {
+      "type": "array",
+      "description": "One entry per event",
+      "items": {
+       "type": "object",
+       "properties": {
+        "event": {
+         "type": "string",
+         "description": "The event, e.g. 'jump', 'coin pickup', 'menu click'"
+        },
+        "label": {
+         "type": "string",
+         "description": "Optional: how the page names it"
+        },
+        "sounds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "1–5 candidate refs: SFX slug, bgm:<track_id> (free BGM), or with an API key order:<order_id> / 1-based order:<order_id>:<take> (account-owned delivered AI take)"
+        },
+        "recommended": {
+         "type": "string",
+         "description": "Optional: your pick among sounds (the first when left out)"
+        }
+       },
+       "required": [
+        "event",
+        "sounds"
+       ]
+      }
+     }
+    },
+    "required": [
+     "events"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_picks",
+   "description": "Reads back the picks of a listening page made with an API key: for each event the audio ref the person chose, their note, download URLs, whether they pressed Done, and what downloading each costs today (downloaded today, kept with credits, within the day's free downloads, a download credit, past both with a payment link, or generated for an already paid AI take).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "The page's code from create_listen_page"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_connect",
+   "description": "Reads a connect request from a download refused without a key (its connect_id): api_key once the user pressed Connect on the link, made on their free account and handed over once; while they have not, status pending with the link and code again. The key goes in the project's .env as SFXMINT_API_KEY and in the header Authorization: Bearer <api_key>.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "connect_id": {
+      "type": "string",
+      "description": "connect_id from the refused download"
+     }
+    },
+    "required": [
+     "connect_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_account",
+   "description": "Checks whether this connection carries a valid SFXMint API key and returns remaining AI-made sounds and library download allowances. Read-only and uncharged; without a key it returns keys_url and buy_url.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "submit_feedback",
+   "description": "Sends user-approved product feedback, a feature request, a bug report, or a support question to the SFXMint team and returns a reference id. Works with or without an API key, subject to daily rate limits, and records the user's message with optional category, friction tags, usage frequency, error context, and reply email.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "description": "The user's feedback, feature request, bug details, or support question (3–1500 characters)."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "feedback",
+       "feature_request",
+       "bug_report",
+       "support"
+      ],
+      "description": "Optional type: 'feedback' (default), 'feature_request', 'bug_report', or 'support'."
+     },
+     "reply_email": {
+      "type": "string",
+      "description": "Optional email address if the user wants a direct reply (especially for support or bug reports; keyed accounts also link their account email automatically)."
+     },
+     "frictions": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+       "type": "string",
+       "enum": [
+        "quality",
+        "search",
+        "pricing",
+        "workflow",
+        "features",
+        "good"
+       ]
+      },
+      "description": "Optional tags (up to 2) capturing what felt awkward or missing: quality, search, pricing, workflow, features, or good."
+     },
+     "frequency": {
+      "type": "string",
+      "enum": [
+       "weekly",
+       "monthly",
+       "project",
+       "one_off"
+      ],
+      "description": "Optional usage cadence: 'weekly', 'monthly', 'project' (every few months), or 'one_off' (just this project)."
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent"
+      ],
+      "description": "Who authored the note: 'user' (default, user's own words) or 'agent' (technical error context approved by the user)."
+     },
+     "context": {
+      "type": "string",
+      "description": "Optional brief technical context for bug_report or support (e.g. failing action, status code, or client name, up to 400 characters)."
+     }
+    },
+    "required": [
+     "message"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "upload_to_roblox",
+   "description": "Upload local audio files (.mp3, .wav, .ogg, .flac) directly from this machine to Roblox Open Cloud Assets API v1 using the local ROBLOX_OPEN_CLOUD_KEY environment variable, deduplicating by SHA-256 per creator in roblox-assets.json and generating a Rojo-ready SoundConfig.luau module with rbxassetid:// URIs.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "directory": {
+      "type": "string",
+      "description": "Local directory containing .mp3, .wav, .ogg, or .flac files (or path to a sounds.json manifest in that directory)."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Explicit list of local audio file paths to upload when directory is not provided."
+     },
+     "user_id": {
+      "type": "string",
+      "description": "Numeric Roblox user ID for asset creation (falls back to ROBLOX_USER_ID)."
+     },
+     "group_id": {
+      "type": "string",
+      "description": "Numeric Roblox group ID for asset creation (falls back to ROBLOX_GROUP_ID)."
+     },
+     "luau_out": {
+      "type": "string",
+      "description": "Optional output path for the generated SoundConfig.luau module."
+     },
+     "map_out": {
+      "type": "string",
+      "description": "Optional output path for the roblox-assets.json SHA-256 deduplication map."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Validate files, check SHA-256 cache/deduplication, and preview uploads without calling the Roblox API (default: false)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

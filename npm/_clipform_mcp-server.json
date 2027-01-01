@@ -1,0 +1,4967 @@
+{
+ "registry": "npm",
+ "package": "@clipform/mcp-server",
+ "version": "6.20.4",
+ "downloads": "13572",
+ "licence": "MIT",
+ "source": "https://github.com/clipform/mcp-server",
+ "started": [
+  "mcp-server-clipform"
+ ],
+ "tools": [
+  {
+   "name": "clipform_create_form",
+   "title": "Create Clipform",
+   "description": "Use this when the user wants to collect answers from other people by video, voice or text through a link they share (quiz, survey, interview, testimonial, application, booking, client intake, or lead capture), including when they ask how to do that. Not for drafting questions as text only.\n\nCreate a new Clipform (interactive video-style form). Returns a viewer URL and form ID. When connected via an authenticated MCP client (e.g. claude.ai), the form lands directly in the user's workspace.\n\nIf the user hasn't said what to build yet, offer to build their first form and suggest starting points: quiz, survey, interview, testimonial, application, booking, client intake, lead capture, or something else.\n\nNode types (omit config to use defaults where shown):\n- choice: Single or multiple choice node with predefined options (supports options array). Config: choice ({enable_branching, show_answer_feedback, record_scores}), selection_mode (\"single\"|\"multiple\", default: \"single\"), allow_text_response (boolean, default: false), randomise_options (boolean, default: false), show_option_count (boolean, default: false), option_display (\"list\"|\"letters\", default: \"list\"). Defaults: {\"selection_mode\":\"single\",\"choice\":{\"enable_branching\":false},\"randomise_options\":false,\"show_option_count\":false,\"option_display\":\"list\"}\n- open: Free-form text responses from users. Config: formats (array of {format, order}), max_recording_seconds (number, default: 120). Defaults: {\"formats\":[{\"order\":0,\"format\":\"text\"},{\"order\":1,\"format\":\"audio\"},{\"order\":2,\"format\":\"video\"}]}\n- booking: Let respondents book a meeting on a connected Calendly account without leaving the form. Config: provider (\"calendly\"), workspace_integration_id (string), title (string), description (string), calendly ({event_type_uri, event_name, scheduling_url, duration})\n- details: Collect several fields on one screen - name, email, phone, address, date, and more. Config: title (string), fields (array of {id, type, label, order, required, is_custom}), description (string), consent_items (array of {id, name, label, order, type, document, require_scroll_to_accept}), Available field IDs: first_name, last_name, email, phone. Standard fields keep their names (no label needed); for other wording or a non-English form, add a custom field ({ id, is_custom: true, label, type }). consent_items[].type is \"consent\" (required agreement) or \"opt_in\" (optional). Defaults: {\"fields\":[{\"id\":\"first_name\",\"required\":true},{\"id\":\"email\",\"required\":true}],\"consent_items\":[]}\n- draw: Drawing canvas; respondents draw and it is saved as a PNG image. Config: title (string), description (string), paper_color (string, default: \"#FAF9F6\"), diagram ({opacity, scale, preset}). Defaults: {\"paper_color\":\"#FAF9F6\",\"stroke_colors\":[\"#1F2937\",\"#EF4444\",\"#3B82F6\",\"#22C55E\",\"#FACC15\"],\"stroke_widths\":[3,6,12],\"diagram\":{\"opacity\":1,\"scale\":1}}\n- camera: Capture a photo or video from the device camera. Config: title (string), description (string), camera_facing (\"user\"|\"environment\", default: \"user\"), allowed_capture (array of \"photo\"|\"video\"), camera_capture (array of \"photo\"|\"video\"), allow_library_upload (boolean, default: true), capture_order (array of \"photo\"|\"video\"|\"library\"), max_files (number, default: 1), min_files (number, default: 1)\n- payment: Collect a payment from respondents inline, charged to a connected Stripe account. Config: amount (number), currency (\"usd\"|\"eur\"|\"gbp\"|\"cad\"|\"aud\", default: \"usd\"), provider (\"stripe\"|\"paddle\", default: \"stripe\"), stripe_price_id (string), price_snapshot ({product_name, unit_amount, currency, interval, interval_count}), workspace_integration_id (string), title (string), description (string). Defaults: {\"amount\":null,\"currency\":\"usd\",\"provider\":\"stripe\"}\n- button: Simple button for acknowledgment or navigation (supports options array). Config: button_text (string, default: \"Continue\"), button_style (\"primary\"|\"secondary\"|\"outline\", default: \"primary\")\n- redirect: Redirect users to an external URL. Config: url (string). Defaults: {\"url\":\"\"}\n- file_download: Provide a file for respondents to download. Config: files (array of {file_name, display_name, file_path, file_size, mime_type}), button_text (string, default: \"Continue\"), description (string)\n- end_screen: Final screen shown when form is completed. Config: title (string, default: \"Thank you!\"), message (string, default: \"You're all done.\"), icon (\"tick\"|\"trophy\"|\"star\"|\"crown\"|\"party\"|\"none\", default: \"tick\"), show_share_button (boolean, default: false), cta_type (\"none\"|\"restart\"|\"external_link\", default: \"none\"), cta_text (string, default: \"Continue\"), cta_url (string), cta_open_in (\"same_tab\"|\"new_tab\", default: \"new_tab\"). Defaults: {\"title\":\"Thank you!\",\"message\":\"You're all done.\"}\n\nAll type definitions and config schemas are derived from @vid-master/config (node-types). Refer to the config descriptions above for the correct keys and shapes. AI-PROTECTED parameters have restrictions noted in their descriptions.\n\nExample: A form that asks a question, collects contact info, then finishes:\n{\n  title: \"Quick Survey\",\n  nodes: [\n    { type: \"open\", prompt: \"What's your biggest challenge?\" },\n    { type: \"details\", prompt: \"Leave your details\", config: { fields: [{ id: \"first_name\", required: true }, { id: \"email\", required: true }] } },\n    { type: \"end_screen\", prompt: \"Thanks for your response!\" }\n  ]\n}",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "workspace_id": {
+      "description": "Workspace to act in (id from clipform_whoami workspaces). Omit to use the connection's default workspace.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "title": {
+      "type": "string",
+      "description": "Form title"
+     },
+     "nodes": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "enum": [
+          "choice",
+          "open",
+          "booking",
+          "details",
+          "draw",
+          "camera",
+          "payment",
+          "button",
+          "redirect",
+          "file_download",
+          "end_screen"
+         ]
+        },
+        "prompt": {
+         "type": "string",
+         "description": "The text shown to the respondent. Line breaks (\\n) show as written on a plain background; on a video or image background the prompt shows as one caption of up to 3 lines."
+        },
+        "label": {
+         "description": "Short label for the node (used in logic builder). Defaults to the prompt text.",
+         "type": "string"
+        },
+        "required": {
+         "default": true,
+         "type": "boolean"
+        },
+        "config": {
+         "description": "Type-specific configuration keyed by node type. Omit to use defaults. Per-type keys, shapes, and defaults are listed in the clipform_create_form description; craft guidance via clipform_get_guide.",
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        },
+        "options": {
+         "description": "Answer options. choice: required, min 1, max 12, max 6 when option_display is \"letters\", content max 80 chars button: required, min 1, max 1, content max 28 chars",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "content": {
+            "type": "string",
+            "description": "Option text"
+           },
+           "is_correct": {
+            "description": "Mark this option as a correct answer for a quiz. Stored as the answer key; when score is not given it also sets score 1 (or 0 on the others).",
+            "type": "boolean"
+           },
+           "score": {
+            "description": "Score value for this option (for scored quizzes). Use 1 for correct, 0 for wrong. Scored options automatically enable correct-answer marking (record_scores) and correct/incorrect answer feedback on the node; set config.choice.show_answer_feedback: false to hide the feedback.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+           }
+          },
+          "required": [
+           "content"
+          ]
+         }
+        }
+       },
+       "required": [
+        "type",
+        "prompt"
+       ]
+      },
+      "description": "Ordered list of nodes/steps for the form"
+     },
+     "show_step_counter": {
+      "description": "Show step counter (e.g. '1/5'). Set true for quizzes.",
+      "type": "boolean"
+     },
+     "disable_back_navigation": {
+      "description": "Prevent going back. Set true for quizzes.",
+      "type": "boolean"
+     },
+     "primary_color": {
+      "description": "Primary/brand color as 6-digit hex (e.g. '#FF5500'). Used for buttons and accents.",
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+     },
+     "background_color": {
+      "description": "Background color as 6-digit hex (e.g. '#1A1A2E').",
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+     },
+     "font_family": {
+      "description": "AI-PROTECTED: Only set when the user explicitly requests a specific font.",
+      "type": "string"
+     },
+     "tags": {
+      "description": "Tags for indexing (e.g. ['quiz', 'trivia', 'arsenal']). Include format, genre, and topics.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "title",
+     "nodes"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "title": "Create Clipform"
+   },
+   "_meta": {
+    "anthropic/alwaysLoad": true,
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "description": "Form UUID - pass to follow-up tools"
+     },
+     "viewer_url": {
+      "type": "string",
+      "description": "Form URL for respondents - the live public URL. For a guest build held back from going live this is a private preview link instead: answers are not saved, do not share it with respondents."
+     },
+     "dashboard_url": {
+      "description": "Builder URL (sign in to edit). For an anonymous build this is a one-time sign-up link, not an editor.",
+      "type": "string"
+     },
+     "is_preview": {
+      "description": "True when viewer_url is a private preview (answers are not saved), false when it is the live URL.",
+      "type": "boolean"
+     },
+     "preview_url": {
+      "description": "Anonymous builds only. Private preview of the form. Answers are not saved, so do not share it with respondents.",
+      "type": "string"
+     },
+     "claim_url": {
+      "description": "Anonymous builds only. One-time link to sign up, keep this form and switch on its locked steps.",
+      "type": "string"
+     },
+     "nodes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "prompt": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "type",
+        "prompt"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Created nodes in order - IDs for attach_node_media / update_node"
+     },
+     "plan": {
+      "description": "Plan and auth context for this session",
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "auth_mode": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "auth_mode"
+      ],
+      "additionalProperties": false
+     },
+     "workspace_name": {
+      "description": "Name of the workspace the form was created in",
+      "type": "string"
+     }
+    },
+    "required": [
+     "form_id",
+     "viewer_url",
+     "nodes"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_import_form",
+   "title": "Import Form",
+   "description": "Copies the questions from a public Google Form, Typeform, Tally, or Zapier form into a new Clipform. The source form and its responses stay where they are. Supported URLs: Google Forms (docs.google.com or forms.gle - must be shared as \"Anyone with the link\"), Typeform (form.typeform.com/to/...), Tally (tally.so - must be public), and Zapier Forms (yourform.zapier.app or interfaces.zapier.com/embed/page/... - must be public, not behind a login). The source form must be publicly accessible; a private form's questions cannot be read. The new Clipform goes live straight away unless you pass is_live: false (then it stays a draft with a preview link, and clipform_update_form with is_live: true publishes it later). Some question types don't map cleanly to a Clipform node and are skipped rather than guessed at; the result always reports exactly what was imported vs skipped, and why.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "workspace_id": {
+      "description": "Workspace to act in (id from clipform_whoami workspaces). Omit to use the connection's default workspace.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Public URL of the Google Form, Typeform, Tally, or Zapier form to import"
+     },
+     "is_live": {
+      "description": "Publish the imported form right away. Default true. Pass false to keep it a draft (use preview_url to review it).",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "title": "Import Form"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "form_id": {
+      "description": "New form's UUID - pass to follow-up tools. Null when no importable questions were found (nothing was created).",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "viewer_url": {
+      "description": "The form's public address. It is live now when is_live is true; otherwise it is where the form WILL be live once published (clipform_update_form with is_live: true), and opening it now shows a maintenance screen. Null when no importable questions were found.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_live": {
+      "description": "True when the imported form is live at viewer_url. False for a draft, and also false when nothing was created. Null only when the API did not say (treat as a draft).",
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "preview_url": {
+      "description": "A time-limited link to view the unpublished draft right now - open this one to review a draft. Null when the form is live or nothing was created.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "builder_url": {
+      "description": "Link to edit the form in the Clipform builder. Null for an anonymous session or when nothing was created.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "live_refused_reason": {
+      "description": "Why an anonymous guest's import was kept as a draft instead of going live. Null otherwise.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "import_summary": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string",
+        "description": "Title of the source form"
+       },
+       "total_questions": {
+        "type": "number",
+        "description": "Total questions found in the source form"
+       },
+       "imported": {
+        "type": "number",
+        "description": "Questions successfully converted into Clipform nodes"
+       },
+       "skipped": {
+        "type": "number",
+        "description": "Questions that could not be converted"
+       },
+       "skipped_details": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {
+          "type": "string"
+         }
+        },
+        "description": "Per-skipped-question title, reason, and source question type"
+       },
+       "warnings": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Non-fatal issues surfaced during the import"
+       }
+      },
+      "required": [
+       "title",
+       "total_questions",
+       "imported",
+       "skipped",
+       "skipped_details",
+       "warnings"
+      ],
+      "additionalProperties": false
+     },
+     "workspace_name": {
+      "description": "Name of the workspace the form was created in",
+      "type": "string"
+     }
+    },
+    "required": [
+     "form_id",
+     "viewer_url",
+     "is_live",
+     "preview_url",
+     "builder_url",
+     "live_refused_reason",
+     "import_summary"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_list_forms",
+   "title": "List Clipforms",
+   "description": "List forms in your workspace with optional filtering. Returns paginated results (cursor-based). next_cursor is included when more results exist. To find or open a form by name, pass search with part of its title instead of paging through results. Needs a signed-in Clipform account (an anonymous session is asked to sign in).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "workspace_id": {
+      "description": "Workspace to act in (id from clipform_whoami workspaces). Omit to use the connection's default workspace.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "limit": {
+      "description": "Number of forms to return (default 25, max 100)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "cursor": {
+      "description": "Pagination cursor from previous response's next_cursor",
+      "type": "string"
+     },
+     "tag": {
+      "description": "Filter by tag name(s), comma-separated. AND logic: only forms with ALL tags are returned.",
+      "type": "string"
+     },
+     "published": {
+      "description": "Filter by publish status",
+      "type": "string",
+      "enum": [
+       "true",
+       "false"
+      ]
+     },
+     "search": {
+      "description": "Filter to forms whose title contains this text (case-insensitive substring). Use this to resolve a form by name in one call instead of paginating.",
+      "type": "string"
+     },
+     "sort": {
+      "description": "Sort field (default: created_at)",
+      "type": "string",
+      "enum": [
+       "created_at",
+       "updated_at"
+      ]
+     },
+     "order": {
+      "description": "Sort order (default: desc, newest first)",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "List Clipforms"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "forms": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "share_id": {
+         "type": "string"
+        },
+        "is_live": {
+         "type": "boolean"
+        },
+        "has_unpublished_changes": {
+         "type": "boolean"
+        },
+        "tags": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "color": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "id",
+           "name",
+           "color"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "builder_url": {
+         "description": "Dashboard Build tab for this form. Not present for an anonymous caller.",
+         "type": "string"
+        },
+        "viewer_url": {
+         "description": "Live respondent link. Only present for a published (is_live) form, and not for an anonymous caller.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "title",
+        "share_id",
+        "is_live",
+        "has_unpublished_changes",
+        "tags"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Matching forms (empty if none)"
+     },
+     "next_cursor": {
+      "description": "Pass as cursor to fetch the next page, or null when no more",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "forms",
+     "next_cursor"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_whoami",
+   "title": "Who Am I",
+   "description": "Show the current identity: auth mode (api key, oauth, session, or anonymous), active workspace, and plan limits. Needs a signed-in Clipform account (an anonymous session is asked to sign in).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Who Am I"
+   },
+   "_meta": {
+    "anthropic/alwaysLoad": true,
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "auth_mode": {
+      "type": "string",
+      "enum": [
+       "api_key",
+       "oauth",
+       "session",
+       "anonymous"
+      ],
+      "description": "How this session is authenticated"
+     },
+     "is_authenticated": {
+      "type": "boolean",
+      "description": "True for api_key, oauth, or session auth; false for anonymous"
+     },
+     "workspace": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "name"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Active workspace, or null when anonymous"
+     },
+     "plan": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "tier": {
+        "type": "number"
+       },
+       "node_limit": {
+        "description": "Max nodes per form, or null if unlimited",
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "form_limit": {
+        "description": "Max forms in the workspace, or null if unlimited",
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "name",
+       "tier",
+       "node_limit",
+       "form_limit"
+      ],
+      "additionalProperties": false,
+      "description": "Plan limits for the active workspace"
+     },
+     "workspaces": {
+      "description": "Workspaces the caller can target with workspace_id - present for session (dashboard) auth and the OAuth connector",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "default_workspace_id": {
+      "description": "OAuth connector only: the workspace used when a tool call omits workspace_id",
+      "type": "string"
+     },
+     "links": {
+      "description": "Workspace-level dashboard links - only present for a non-anonymous caller.",
+      "type": "object",
+      "properties": {
+       "dashboard": {
+        "type": "string",
+        "description": "Dashboard home for the active workspace."
+       },
+       "forms": {
+        "type": "string",
+        "description": "Forms list for the active workspace."
+       }
+      },
+      "required": [
+       "dashboard",
+       "forms"
+      ],
+      "additionalProperties": false
+     },
+     "notice": {
+      "description": "Anonymous sessions only: the account is a temporary preview until claimed.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "auth_mode",
+     "is_authenticated",
+     "workspace",
+     "plan"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_form",
+   "title": "Get Clipform",
+   "description": "Retrieve a form's details including all nodes in sequential order and their routing. Returns title, settings, and every node with its options, config, media status, next node, and - for a node that routes by answer - each answer's route (all set with clipform_set_logic).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     }
+    },
+    "required": [
+     "form_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Get Clipform"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "description": "Form UUID"
+     },
+     "title": {
+      "type": "string",
+      "description": "Form title"
+     },
+     "is_live": {
+      "type": "boolean",
+      "description": "Whether the form is published"
+     },
+     "has_unpublished_changes": {
+      "type": "boolean",
+      "description": "Live form has edits not yet republished"
+     },
+     "urls": {
+      "description": "Dashboard/viewer deeplinks for this form. An anonymous caller gets only 'viewer'.",
+      "type": "object",
+      "properties": {
+       "viewer": {
+        "description": "Live respondent link, or - for an anonymous caller's draft - a private preview link where answers are not saved (do not share it with respondents). Omitted for a non-anonymous caller's unpublished draft.",
+        "type": "string"
+       },
+       "builder": {
+        "description": "Build tab - the node/canvas editor. Not present for an anonymous caller.",
+        "type": "string"
+       },
+       "summary": {
+        "description": "Summary tab - form overview and key stats. Not present for an anonymous caller.",
+        "type": "string"
+       },
+       "responses": {
+        "description": "Responses tab - individual submissions. Not present for an anonymous caller.",
+        "type": "string"
+       },
+       "analytics": {
+        "description": "Analytics tab - views, starts, completion rate, drop-off per node. Not present for an anonymous caller.",
+        "type": "string"
+       },
+       "share": {
+        "description": "Share tab - link, QR, social. Not present for an anonymous caller.",
+        "type": "string"
+       },
+       "embed": {
+        "description": "Embed setup for websites. Not present for an anonymous caller.",
+        "type": "string"
+       },
+       "dynamic_link": {
+        "description": "Dynamic/personalized link setup. Not present for an anonymous caller.",
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "nodes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "prompt": {
+         "type": "string"
+        },
+        "required": {
+         "type": "boolean"
+        },
+        "config": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        },
+        "options": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "content": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "content"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "next": {
+         "description": "This node's outgoing edge, set via clipform_set_logic. Omitted for a chain tail or terminal node.",
+         "type": "object",
+         "properties": {
+          "target_id": {
+           "type": "string",
+           "description": "The node/screen ID this node routes to"
+          },
+          "target_type": {
+           "type": "string",
+           "enum": [
+            "node",
+            "end_screen",
+            "redirect",
+            "link_list"
+           ],
+           "description": "What kind of target target_id is"
+          }
+         },
+         "required": [
+          "target_id",
+          "target_type"
+         ],
+         "additionalProperties": false
+        },
+        "routes": {
+         "description": "Each answer's own route, for a node that routes by answer",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "option_id": {
+            "type": "string"
+           },
+           "option_content": {
+            "type": "string",
+            "description": "The answer's text"
+           },
+           "target_id": {
+            "type": "string",
+            "description": "The node/screen ID this answer routes to"
+           },
+           "target_type": {
+            "type": "string",
+            "enum": [
+             "node",
+             "end_screen",
+             "redirect",
+             "link_list"
+            ]
+           }
+          },
+          "required": [
+           "option_id",
+           "option_content",
+           "target_id",
+           "target_type"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "id",
+        "type",
+        "prompt",
+        "required"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Nodes in sequential order - IDs for update_node / attach_node_media"
+     }
+    },
+    "required": [
+     "form_id",
+     "title",
+     "is_live",
+     "has_unpublished_changes",
+     "nodes"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_share_code",
+   "title": "Get Clipform share code",
+   "description": "Get a form's share link, the code to embed it on a website, and the HTML block to put it in an email. Use the returned code exactly as-is - do not write or change a snippet yourself. Where to paste it is in the docs links. A form that is not published returns no code: publish it first with clipform_update_form (is_live: true).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     }
+    },
+    "required": [
+     "form_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Get Clipform share code"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "description": "Form UUID"
+     },
+     "share_id": {
+      "description": "The form's public share code",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "live",
+       "offline"
+      ],
+      "description": "offline = not published, so no code is returned"
+     },
+     "share_url": {
+      "description": "The live respondent link. An anonymous caller's draft gets a private preview link instead.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "embed_html": {
+      "description": "The website embed code, to paste as returned. Null when offline or anonymous.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "email_html": {
+      "description": "The email block (a linked poster image), to paste as returned. Null when offline, anonymous or without a poster.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "email_unavailable": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "no_poster"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why email_html is null on a live form"
+     },
+     "codes_unavailable": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "sign_in"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "sign_in: an anonymous caller gets the link only"
+     },
+     "docs": {
+      "type": "object",
+      "properties": {
+       "embedding": {
+        "type": "string",
+        "description": "Website embed guide"
+       },
+       "email": {
+        "type": "string",
+        "description": "Email sharing guide"
+       },
+       "wordpress": {
+        "type": "string",
+        "description": "WordPress guide"
+       },
+       "webflow": {
+        "type": "string",
+        "description": "Webflow guide"
+       }
+      },
+      "required": [
+       "embedding",
+       "email",
+       "wordpress",
+       "webflow"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "form_id",
+     "share_id",
+     "status",
+     "share_url",
+     "embed_html",
+     "email_html",
+     "email_unavailable",
+     "codes_unavailable",
+     "docs"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_update_form",
+   "title": "Update Clipform",
+   "description": "Update a form's title, publish status, settings, or tags. Only sends fields that are provided - omitted fields remain unchanged. AI-PROTECTED parameters have restrictions noted in their descriptions.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "title": {
+      "description": "New form title",
+      "type": "string"
+     },
+     "is_live": {
+      "description": "Setting true publishes/republishes the snapshot respondents see. Forms are live from creation, but edits and media attached AFTER creation are not visible until you re-send true - republishing is the expected final step of a build, never skip it after attaching media. Setting false takes the form offline (keeps the last published snapshot) - AI-PROTECTED: only take a form offline when the user explicitly asks.",
+      "type": "boolean"
+     },
+     "show_step_counter": {
+      "description": "Show step counter (e.g. '1/5'). Recommended for quizzes.",
+      "type": "boolean"
+     },
+     "disable_back_navigation": {
+      "description": "Prevent respondents from going back. Recommended for quizzes.",
+      "type": "boolean"
+     },
+     "total_steps": {
+      "description": "Override the total step count shown in the step counter. Set null to auto-calculate.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "primary_color": {
+      "description": "Primary/brand color as 6-digit hex (e.g. '#FF5500'). Used for buttons and accents.",
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+     },
+     "background_color": {
+      "description": "Background color as 6-digit hex (e.g. '#1A1A2E').",
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+     },
+     "font_family": {
+      "description": "AI-PROTECTED: Only set when the user explicitly requests a specific font.",
+      "type": "string"
+     },
+     "description": {
+      "description": "SEO description (meta description, og:description). Set null to clear.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "author": {
+      "description": "AI-PROTECTED: Only set when the user explicitly provides an author name. Set null to clear.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "logo_url": {
+      "description": "AI-PROTECTED: Only set when the user explicitly provides a logo URL. Set null to clear.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "show_branding": {
+      "description": "Show Clipform branding. Set false to remove (Pro plan).",
+      "type": "boolean"
+     },
+     "brand_name": {
+      "description": "AI-PROTECTED: Custom brand name shown in footer. Only set when user explicitly provides.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cover_media_asset_id": {
+      "description": "Cover image: the picture shown in emails, link previews and on the embed button, cropped to the form's 9:16 frame. A media_asset_id of a ready still image in this form's workspace. Set null to clear and fall back to the first step's media. Goes live on the next publish (is_live: true), which can be in the same call.",
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "alias": {
+      "description": "Readable link name for a template, so it is shared as app.clipform.io/try/NAME instead of an id. ONLY for forms in a Clipform Public workspace (others are refused). Lowercase letters, digits and single dashes, 3-50 characters (e.g. 'testimonial-howto'); reserved words and 9-character hex strings are refused. Adds a name: old names keep working, and a name is never reused by another form.",
+      "type": "string"
+     },
+     "tags": {
+      "description": "Replace all tags on this form. Pass the full desired set (e.g. ['quiz', 'trivia', 'slug:elephants']). Omit to leave tags unchanged.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "form_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Update Clipform"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "description": "Form UUID"
+     },
+     "updated_fields": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Names of the fields that were changed by this call"
+     }
+    },
+    "required": [
+     "form_id",
+     "updated_fields"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_delete_form",
+   "title": "Delete Clipform",
+   "description": "Move a form and all its nodes to the trash. It stops accepting responses immediately and can be restored later. Requires user confirmation before it runs. Needs a signed-in Clipform account (an anonymous session is asked to sign in).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID to delete (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "confirm": {
+      "description": "Set to true ONLY after the user has explicitly confirmed this destructive action. Leave unset otherwise - hosts that support confirmation dialogs will prompt the user automatically.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Delete Clipform"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_results",
+   "title": "Get Clipform Results",
+   "description": "View response counts, choice answer breakdowns, and recent open-text answers for a form. Answers to booking, contact details, file upload, drawing, camera, payment, and file download nodes are counts only - use the dashboard for per-response detail. Needs a signed-in Clipform account (an anonymous session is asked to sign in).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     }
+    },
+    "required": [
+     "form_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Get Clipform Results"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "total_responses": {
+      "type": "number",
+      "description": "Total unique respondents to the form"
+     },
+     "nodes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "node_id": {
+         "type": "string"
+        },
+        "node_type": {
+         "type": "string"
+        },
+        "prompt": {
+         "type": "string"
+        },
+        "total_responses": {
+         "type": "number",
+         "description": "People who answered this node"
+        },
+        "total_views": {
+         "type": "number",
+         "description": "People who reached (were shown) this node, answered or not, so never below total_responses; on an end screen, people who finished"
+        },
+        "selection_mode": {
+         "description": "Choice questions only. `multiple` = people could pick several options, so option counts add up past total_responses and the option percentages can sum past 100.",
+         "type": "string",
+         "enum": [
+          "single",
+          "multiple"
+         ]
+        },
+        "options": {
+         "description": "Answer breakdown - choice nodes only",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "label": {
+            "type": "string"
+           },
+           "count": {
+            "type": "number"
+           },
+           "percentage": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "label",
+           "count",
+           "percentage"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "recent_answers": {
+         "description": "Most recent open-text answers, capped at 20 - open questions only",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "text": {
+            "type": "string"
+           },
+           "submitted_at": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "text",
+           "submitted_at"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "node_id",
+        "node_type",
+        "prompt",
+        "total_responses",
+        "total_views"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Nodes in form order. The booking, contact details, file upload, drawing, camera, payment, and file download nodes carry only total_responses/total_views - no per-response detail."
+     },
+     "results_url": {
+      "description": "Dashboard Responses tab for this form. Not present for an anonymous caller.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "total_responses",
+     "nodes"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_responses",
+   "title": "List form responses",
+   "description": "List a Clipform form's individual responses (submissions) with time filtering - complements clipform_get_results (aggregates). Answers questions like 'what came in during the last 24 hours', 'what's the longest answer', 'what did people say'. Text answers plus a non-PII payment summary (amount and status); booking, contact details, file upload, drawing, and camera answers and audio/video recordings are redacted to placeholders and the customer's payment details stay in the dashboard (the responses URL from clipform_get_form). Responses are sorted newest first unless sort: 'oldest'. Needs a signed-in Clipform account (an anonymous session is asked to sign in).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "description": "Form UUID (from clipform_list_forms / clipform_create_form)"
+     },
+     "since": {
+      "description": "Only responses submitted at or after this ISO 8601 time (e.g. '2026-08-29T00:00:00Z')",
+      "type": "string",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "format": "date-time"
+     },
+     "until": {
+      "description": "Only responses submitted at or before this ISO 8601 time",
+      "type": "string",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "format": "date-time"
+     },
+     "query": {
+      "description": "Only responses whose text answers contain this string (case-insensitive)",
+      "type": "string"
+     },
+     "sort": {
+      "description": "Order by submission time. Default: newest",
+      "type": "string",
+      "enum": [
+       "newest",
+       "oldest"
+      ]
+     },
+     "limit": {
+      "description": "Max responses to return (default 20, max 50)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "form_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "List form responses"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "total_matching": {
+      "type": "number",
+      "description": "Responses matching the filters (before the limit cap)"
+     },
+     "returned": {
+      "type": "number",
+      "description": "Responses in this result"
+     },
+     "locked_over_plan_limit": {
+      "type": "number",
+      "description": "Matching responses hidden by the plan's response limit"
+     },
+     "responses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "submitted_at": {
+         "type": "string",
+         "description": "ISO 8601 submission time"
+        },
+        "response_id": {
+         "description": "Response id, for clipform_mark_responses_complete",
+         "type": "string"
+        },
+        "status": {
+         "type": "string"
+        },
+        "answers": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "question": {
+            "type": "string"
+           },
+           "type": {
+            "type": "string"
+           },
+           "answer": {
+            "type": "string",
+            "description": "Text answer, or a redaction placeholder"
+           }
+          },
+          "required": [
+           "question",
+           "type",
+           "answer"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "submitted_at",
+        "status",
+        "answers"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Matching responses, filtered/sorted/capped per the inputs"
+     }
+    },
+    "required": [
+     "total_matching",
+     "returned",
+     "locked_over_plan_limit",
+     "responses"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_mark_responses_complete",
+   "title": "Mark responses complete",
+   "description": "Mark answered but unfinished responses complete. Each one is sent to the form's webhooks, Google Sheets and email notifications and counts toward usage, exactly like a finished response. This cannot be undone. Get response_id values from clipform_get_responses. Already completed, unanswered and over-plan-limit responses are skipped. Requires user confirmation before it runs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "response_ids": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "description": "The response_id of each unfinished response, from clipform_get_responses"
+     },
+     "confirm": {
+      "description": "Set to true ONLY after the user has explicitly confirmed this destructive action. Leave unset otherwise - hosts that support confirmation dialogs will prompt the user automatically.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form_id",
+     "response_ids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Mark responses complete"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_add_node",
+   "title": "Add Node",
+   "description": "Add a new node to an existing form. Inserted before the end screen by default; after_node_id controls insertion position. Inserting into a linear flow automatically re-links the chain (the node before the insertion point points to the new node, which points to what followed) - you do not need clipform_set_logic for a simple insert. For a second ending that only some answers reach (an end screen or redirect), pass unlinked: true and then route to it with clipform_set_logic. Node types and config schemas match clipform_create_form.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "node": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "type": "string",
+        "enum": [
+         "choice",
+         "open",
+         "booking",
+         "details",
+         "draw",
+         "camera",
+         "payment",
+         "button",
+         "redirect",
+         "file_download",
+         "end_screen"
+        ]
+       },
+       "prompt": {
+        "type": "string",
+        "description": "The text shown to the respondent. Line breaks (\\n) show as written on a plain background; on a video or image background the prompt shows as one caption of up to 3 lines."
+       },
+       "label": {
+        "description": "Short label for the node (used in logic builder). Defaults to the prompt text.",
+        "type": "string"
+       },
+       "required": {
+        "default": true,
+        "type": "boolean"
+       },
+       "config": {
+        "description": "Type-specific configuration keyed by node type. Omit to use defaults. Per-type keys, shapes, and defaults are listed in the clipform_create_form description; craft guidance via clipform_get_guide.",
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "options": {
+        "description": "Answer options. choice: required, min 1, max 12, max 6 when option_display is \"letters\", content max 80 chars button: required, min 1, max 1, content max 28 chars",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "content": {
+           "type": "string",
+           "description": "Option text"
+          },
+          "is_correct": {
+           "description": "Mark this option as a correct answer for a quiz. Stored as the answer key; when score is not given it also sets score 1 (or 0 on the others).",
+           "type": "boolean"
+          },
+          "score": {
+           "description": "Score value for this option (for scored quizzes). Use 1 for correct, 0 for wrong. Scored options automatically enable correct-answer marking (record_scores) and correct/incorrect answer feedback on the node; set config.choice.show_answer_feedback: false to hide the feedback.",
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 999
+          }
+         },
+         "required": [
+          "content"
+         ]
+        }
+       }
+      },
+      "required": [
+       "type",
+       "prompt"
+      ],
+      "description": "The node to add"
+     },
+     "after_node_id": {
+      "description": "Insert after this node ID. Omit to append before the end screen. Not used with unlinked.",
+      "type": "string"
+     },
+     "unlinked": {
+      "description": "Create an ending (end_screen or redirect) outside the flow, so nothing routes to it until you point an answer at it with clipform_set_logic. Only for ending types: a question added this way would sit outside the flow.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form_id",
+     "node"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "title": "Add Node"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "node_id": {
+      "type": "string",
+      "description": "ID of the created node - pass to update_node / attach_node_media"
+     },
+     "type": {
+      "type": "string",
+      "description": "Node type that was added"
+     }
+    },
+    "required": [
+     "node_id",
+     "type"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_update_node",
+   "title": "Update Node",
+   "description": "Update one or more existing nodes' text, type, config, or options. Pass multiple updates in one call instead of separate tool calls. Requires node IDs (returned by clipform_create_form, clipform_add_node, or clipform_get_form). Does not change node positions in the flow. All type definitions and config schemas are derived from @vid-master/config (node-types).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "updates": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "node_id": {
+         "type": "string",
+         "description": "The node ID to update"
+        },
+        "prompt": {
+         "description": "New node prompt text. Line breaks (\\n) show as written on a plain background; on a video or image background the prompt shows as one caption of up to 3 lines.",
+         "type": "string"
+        },
+        "label": {
+         "description": "Short label for the node (used in logic builder)",
+         "type": "string"
+        },
+        "type": {
+         "description": "Change the node type",
+         "type": "string",
+         "enum": [
+          "choice",
+          "open",
+          "booking",
+          "details",
+          "draw",
+          "camera",
+          "payment",
+          "button",
+          "redirect",
+          "file_download",
+          "end_screen"
+         ]
+        },
+        "required": {
+         "description": "Whether an answer is required",
+         "type": "boolean"
+        },
+        "config": {
+         "description": "Type-specific configuration keyed by node type. Omit to use defaults. Per-type keys, shapes, and defaults are listed in the clipform_create_form description; craft guidance via clipform_get_guide. Merged shallowly into the stored config - only the keys you pass are changed. Set a key to null to delete it; nested objects are replaced wholesale. When type is changed in the same call, config replaces the stored configuration instead of merging.",
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        },
+        "options": {
+         "description": "The full option list (for choice nodes). Include each option's id from clipform_get_form to keep that option and its routes, answer key and results. Options without an id are added as new, except that if no option has an id, options are matched to the existing ones by text, then by position, so their routes are kept. Options left out are removed together with their routes. Omit to keep existing options.",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "content": {
+            "type": "string",
+            "description": "Option text"
+           },
+           "is_correct": {
+            "description": "Mark this option as a correct answer for a quiz. Stored as the answer key; when score is not given it also sets score 1 (or 0 on the others).",
+            "type": "boolean"
+           },
+           "score": {
+            "description": "Score value for this option (for scored quizzes). Use 1 for correct, 0 for wrong. Scored options automatically enable correct-answer marking (record_scores) and correct/incorrect answer feedback on the node; set config.choice.show_answer_feedback: false to hide the feedback.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+           },
+           "id": {
+            "description": "The option's id from clipform_get_form. Include it to keep this option with its routes, answer key and results; omit it to add a new option (if no option in the list has an id, options are matched to the existing ones instead).",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+           }
+          },
+          "required": [
+           "content"
+          ]
+         }
+        }
+       },
+       "required": [
+        "node_id"
+       ]
+      },
+      "description": "One or more node updates to apply"
+     }
+    },
+    "required": [
+     "form_id",
+     "updates"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Update Node"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "node_id": {
+         "type": "string"
+        },
+        "ok": {
+         "type": "boolean"
+        },
+        "warnings": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "error": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "node_id",
+        "ok"
+       ],
+       "additionalProperties": false
+      },
+      "description": "One result per requested update, in order"
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_delete_node",
+   "title": "Delete Node",
+   "description": "Delete a node from a form. The logic chain is automatically re-linked (the previous node will point to the next one). Cannot delete the start node or the last end screen. On a live form the node stays on the live form until the form is published. Requires user confirmation before it runs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "node_id": {
+      "type": "string",
+      "description": "The node ID to delete"
+     },
+     "confirm": {
+      "description": "Set to true ONLY after the user has explicitly confirmed this destructive action. Leave unset otherwise - hosts that support confirmation dialogs will prompt the user automatically.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form_id",
+     "node_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Delete Node"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_discard_changes",
+   "title": "Discard Changes",
+   "description": "Throw away the unpublished edits on a live form and put its draft back to what is published, so an agent's edits can be rolled back. Restores questions, options, routing, theme, form settings, variables and node media (a swapped or removed clip comes back from the media library when it is still there, otherwise that node keeps its current media and the result says so). Does NOT restore the form name, the public results visibility, or response moderation: those apply immediately. Edits made since the last publish cannot be recovered. The live form is not touched, and no media file or library item is ever deleted. Fails if the form was never published or has no restore point yet (publish it once). Requires user confirmation before it runs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "confirm": {
+      "description": "Set to true ONLY after the user has explicitly confirmed this destructive action. Leave unset otherwise - hosts that support confirmation dialogs will prompt the user automatically.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Discard Changes"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_upload_media_asset",
+   "title": "Upload Media Asset",
+   "description": "Put one or more media files into your workspace media library (max 10, uploaded sequentially). This is step one of attaching media to a node - follow up with clipform_attach_node_media to place the returned media_asset_id on a node.\n\nWhen a public URL is provided, the media is fetched and stored automatically. The API picks where each asset is stored based on its size and type. Word-level captions from clipform_generate_tts enable per-word highlighting in the viewer once attached - pass the caption_ref it returned instead of hand-copying the captions array.\n\nPDFs (media_type document) are for consent agreements: they return a document descriptor, not a media_asset_id.\n\nProvide media via `items` (explicit type + URL), `files` (files attached by the host client), or both. At least one is required.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "workspace_id": {
+      "description": "Workspace to act in (id from clipform_whoami workspaces). Omit to use the connection's default workspace.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "form_id": {
+      "description": "The form this is for (from clipform_create_form) - a routing hint only, to pick the right workspace. The result still lands in the workspace library, not on a node. Required on an anonymous session, or this lands in a different workspace and clipform_attach_node_media will not find it.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "items": {
+      "description": "One or more media items to create as workspace library assets",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "media_type": {
+         "type": "string",
+         "enum": [
+          "video",
+          "still",
+          "document"
+         ],
+         "description": "Type of media. Use document for a consent-agreement PDF (url required, PDF only)."
+        },
+        "filename": {
+         "description": "Display filename for a document (media_type document). Defaults to the URL's file name.",
+         "type": "string",
+         "maxLength": 200
+        },
+        "media_source": {
+         "default": "uploaded",
+         "description": "How the media was created",
+         "type": "string",
+         "enum": [
+          "uploaded",
+          "recorded"
+         ]
+        },
+        "url": {
+         "description": "Public URL that links directly to the media file itself. When provided, the server fetches and stores it directly.",
+         "type": "string",
+         "format": "uri"
+        },
+        "captions": {
+         "description": "Word-level captions from clipform_generate_tts. `words` is a required field on each caption (schema-enforced) - pass the full objects returned by clipform_generate_tts unmodified.",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "start": {
+            "type": "number",
+            "description": "Segment start time in seconds"
+           },
+           "end": {
+            "type": "number",
+            "description": "Segment end time in seconds"
+           },
+           "text": {
+            "type": "string",
+            "description": "Full segment text"
+           },
+           "words": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "word": {
+               "type": "string"
+              },
+              "start": {
+               "type": "number"
+              },
+              "end": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "word",
+              "start",
+              "end"
+             ]
+            },
+            "description": "Per-word timestamps within the segment. Required - copy the full array from clipform_generate_tts verbatim."
+           }
+          },
+          "required": [
+           "start",
+           "end",
+           "text",
+           "words"
+          ]
+         }
+        },
+        "caption_ref": {
+         "description": "caption_ref from clipform_generate_tts - an opaque handle that attaches that TTS run's word-level captions to this asset, resolved server-side. Preferred over captions.",
+         "type": "string"
+        },
+        "ai_generated": {
+         "description": "Whether this media was AI-generated. Drives the viewer's disclosure chip - set true for AI-rendered/synthesized media.",
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "media_type"
+       ]
+      }
+     },
+     "files": {
+      "description": "Files attached by the host client. Each becomes a video or still library asset (or a consent-agreement document for application/pdf) based on its declared mime_type.",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "download_url": {
+           "type": "string",
+           "description": "Short-lived URL the server downloads the file's bytes from"
+          },
+          "file_id": {
+           "description": "Host-assigned identifier for the attached file",
+           "type": "string"
+          },
+          "mime_type": {
+           "description": "Declared MIME type - determines whether the file becomes a video or still asset",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "file_name": {
+           "type": "string"
+          },
+          "size": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "download_url"
+         ],
+         "additionalProperties": {}
+        }
+       ]
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "title": "Upload Media Asset"
+   },
+   "_meta": {
+    "openai/fileParams": [
+     "files"
+    ],
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "media_asset_id": {
+         "description": "Absent for documents",
+         "type": "string"
+        },
+        "media_type": {
+         "type": "string"
+        },
+        "document": {
+         "description": "Consent-agreement descriptor (documents only) - set as consent_items[i].document via clipform_update_node",
+         "type": "object",
+         "properties": {
+          "storage_path": {
+           "type": "string"
+          },
+          "filename": {
+           "type": "string"
+          },
+          "url": {
+           "type": "string"
+          },
+          "version": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "storage_path",
+          "filename",
+          "url",
+          "version"
+         ],
+         "additionalProperties": false
+        },
+        "stored": {
+         "type": "boolean",
+         "description": "Bytes already stored (URL-based); false when an upload_url is pending"
+        },
+        "upload_url": {
+         "type": "string"
+        },
+        "upload_method": {
+         "type": "string"
+        },
+        "ok": {
+         "type": "boolean"
+        },
+        "error": {
+         "type": "string"
+        },
+        "warnings": {
+         "description": "Non-fatal problems, e.g. a caption_ref that could not be used - the asset was still stored",
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "media_type",
+        "stored",
+        "ok"
+       ],
+       "additionalProperties": false
+      },
+      "description": "One result per item, in order"
+     },
+     "workspace_name": {
+      "description": "Name of the workspace the media library entries were created in",
+      "type": "string"
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_complete_media_upload",
+   "title": "Complete Media Upload",
+   "description": "Confirm a signed-PUT upload finished, after PUTting the bytes to the upload_url returned by clipform_upload_media_asset with upload_method put. The API verifies the object actually landed in storage before it moves the asset on from processing - call this right after the PUT succeeds, or the asset stays invisible in the library. Not needed when the upload method was TUS.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "media_asset_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The media_asset_id returned by clipform_upload_media_asset for the PUT upload"
+     },
+     "form_id": {
+      "description": "The form this is for (from clipform_create_form) - a routing hint only, to pick the right workspace. The result still lands in the workspace library, not on a node. Required on an anonymous session, or this lands in a different workspace and clipform_attach_node_media will not find it.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "required": [
+     "media_asset_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Complete Media Upload"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "media_asset_id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "description": "The asset's status after this call - ready on success (processing while a video is still being prepared), or its already-settled status when called again (noop)"
+     }
+    },
+    "required": [
+     "media_asset_id",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_attach_node_media",
+   "title": "Attach Node Media",
+   "description": "Attach an existing workspace media asset (from clipform_upload_media_asset) to one or more nodes (max 10). Pass one item or many; multiple items attach sequentially. Only works on node types that support media (choice, open, scale, draw, binary, button). A media asset is reusable - attach the same media_asset_id to several nodes.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "items": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "node_id": {
+         "type": "string",
+         "description": "The node ID"
+        },
+        "media_asset_id": {
+         "type": "string",
+         "description": "A media asset ID returned by clipform_upload_media_asset"
+        },
+        "fit_media": {
+         "description": "Show the whole frame (contain) instead of cover-cropping. ALWAYS set true when attaching renders from clipform_render_composition or clipform_render_video_template - they are composed 9:16 frames that must never be cropped. Leave unset for user-supplied media (arbitrary aspect ratios want the cover default).",
+         "type": "boolean"
+        },
+        "show_captions": {
+         "description": "Display captions/subtitles on the node. Defaults to on; pass false to hide them.",
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "node_id",
+        "media_asset_id"
+       ]
+      },
+      "description": "One or more attachments to make"
+     }
+    },
+    "required": [
+     "form_id",
+     "items"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Attach Node Media"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "node_id": {
+         "type": "string"
+        },
+        "ok": {
+         "type": "boolean"
+        },
+        "media_asset_id": {
+         "type": "string"
+        },
+        "error": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "node_id",
+        "ok"
+       ],
+       "additionalProperties": false
+      },
+      "description": "One result per item, in order"
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_node_media",
+   "title": "Get Node Media",
+   "description": "Get the media attached to a node, including processing status. Useful for checking if a video upload has finished processing.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "node_id": {
+      "type": "string",
+      "description": "The node ID"
+     }
+    },
+    "required": [
+     "form_id",
+     "node_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Get Node Media"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "media": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "media_type": {
+          "type": "string"
+         },
+         "status": {
+          "type": "string"
+         },
+         "duration": {
+          "type": "number"
+         },
+         "transcription_status": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "media_type",
+         "status"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attached media (null if the node has none)"
+     }
+    },
+    "required": [
+     "media"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_delete_node_media",
+   "title": "Delete Node Media",
+   "description": "Remove media from a node by unlinking it; the media asset and its files stay in the workspace library and keep working on any other node or live form that uses them. Requires user confirmation before it runs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "node_id": {
+      "type": "string",
+      "description": "The node ID"
+     },
+     "confirm": {
+      "description": "Set to true ONLY after the user has explicitly confirmed this destructive action. Leave unset otherwise - hosts that support confirmation dialogs will prompt the user automatically.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form_id",
+     "node_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Delete Node Media"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_set_logic",
+   "title": "Set Node Logic",
+   "description": "Set where one or more nodes go next. Pass multiple nodes in one call instead of separate tool calls.\n\n- Linear: one rule with only target_node_id (A to B to C).\n- By answer: on a single-select choice node with branching on, give one rule per answer with option_content set to the option's text, plus an optional default rule without option_content. Every answer needs a route: one with no rule of its own and no default has nowhere to go, and publishing fails. Different answers can go to different nodes or end screens. A multi-select choice has one route out, so answer rules are refused there.\n\nTurning branching on: set config.choice.enable_branching: true in clipform_create_form, or with clipform_update_node. update_node replaces the whole choice object, so send the node's full current choice config from clipform_get_form with enable_branching added - a choice object with only enable_branching drops quiz settings such as record_scores.\n\nA second ending that only some answers reach is added with clipform_add_node and unlinked: true.\n\nA call replaces that node's routing entirely - it does not merge with any prior target. A default rule covers the answers that exist now; an answer added later needs its own rule. clipform_get_form shows each answer's route afterwards, and flags any answer with no route.\n\nExample:\n  nodes: [\n    { node_id: \"q1-id\", rules: [{ target_node_id: \"q2-id\" }] },\n    { node_id: \"country-id\", rules: [\n      { option_content: \"United Kingdom\", target_node_id: \"video-id\" },\n      { option_content: \"Somewhere else\", target_node_id: \"sorry-end-id\" }\n    ] }\n  ]",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form UUID (returned by clipform_create_form, not the short share_id from the URL)"
+     },
+     "nodes": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "node_id": {
+         "type": "string",
+         "description": "The node ID to set routing on"
+        },
+        "rules": {
+         "minItems": 1,
+         "maxItems": 13,
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "target_node_id": {
+            "type": "string",
+            "description": "The node ID this route goes to: any other node, including an end screen"
+           },
+           "option_content": {
+            "description": "Route only this answer: the option's text exactly as clipform_get_form lists it, without the (id: ...) suffix. Omit for the node's default route, which covers every current answer without a rule of its own.",
+            "type": "string"
+           }
+          },
+          "required": [
+           "target_node_id"
+          ]
+         },
+         "description": "One rule without option_content for a single next node, or one rule per answer (option_content) plus an optional default rule"
+        }
+       },
+       "required": [
+        "node_id",
+        "rules"
+       ]
+      },
+      "description": "One or more nodes to set logic on"
+     }
+    },
+    "required": [
+     "form_id",
+     "nodes"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Set Node Logic"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "node_id": {
+         "type": "string"
+        },
+        "ok": {
+         "type": "boolean"
+        },
+        "rules_count": {
+         "type": "number"
+        },
+        "error": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "node_id",
+        "ok"
+       ],
+       "additionalProperties": false
+      },
+      "description": "One result per node, in order"
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_list_links",
+   "title": "List Links",
+   "description": "List the workspace's Links: branded addresses (your custom domain plus a path) you can repoint at a different form later. Each shows the form it opens, its path, and the address to share once your custom domain is active. Pass form_id to see only that form's links. Needs a signed-in Clipform account.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "description": "Only links that open this form",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "List Links"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "link_id": {
+         "type": "string",
+         "description": "The link's id - pass it to clipform_set_link or clipform_delete_link"
+        },
+        "name": {
+         "type": "string"
+        },
+        "form_id": {
+         "description": "The form it opens, or null when it is not pointed at one",
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "form_title": {
+         "description": "Title of that form (listing only)",
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "slug": {
+         "description": "The link's path on the custom domain (null only on an older link made before paths were required)",
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "custom_url": {
+         "description": "The link's address on the workspace's active custom domain - share this. Null until a custom domain is active",
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "link_id",
+        "name",
+        "form_id",
+        "slug",
+        "custom_url"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "count": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "links",
+     "count"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_set_link",
+   "title": "Create or update a Link",
+   "description": "Create a Link (no link_id; name and slug required) or update one (link_id). A link is your custom domain plus a path: slug is the path (e.g. spring-promo). Set form_id to the form it should open (null detaches it). Repointing or detaching a link changes what everyone opening its address sees. Returns the address to share once your custom domain is active. Creating needs the Pro plan. Needs a signed-in Clipform account.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "link_id": {
+      "description": "The link to update (from clipform_list_links). Omit to create a new link.",
+      "type": "string",
+      "minLength": 1
+     },
+     "name": {
+      "description": "The link's name. Required when creating.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "form_id": {
+      "description": "The form the link opens. null detaches it from its form.",
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "slug": {
+      "description": "The link's path on your custom domain (lowercase letters, numbers, hyphens). Required when creating.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "title": "Create or update a Link"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "created",
+       "updated"
+      ]
+     },
+     "link": {
+      "type": "object",
+      "properties": {
+       "link_id": {
+        "type": "string",
+        "description": "The link's id - pass it to clipform_set_link or clipform_delete_link"
+       },
+       "name": {
+        "type": "string"
+       },
+       "form_id": {
+        "description": "The form it opens, or null when it is not pointed at one",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "form_title": {
+        "description": "Title of that form (listing only)",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "slug": {
+        "description": "The link's path on the custom domain (null only on an older link made before paths were required)",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "custom_url": {
+        "description": "The link's address on the workspace's active custom domain - share this. Null until a custom domain is active",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "link_id",
+       "name",
+       "form_id",
+       "slug",
+       "custom_url"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "action",
+     "link"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_delete_link",
+   "title": "Delete a Link",
+   "description": "Delete a Link. Anyone opening its address afterwards gets a not-found page, so only do this when the link is no longer in use. The form it opened is not touched. Requires user confirmation before it runs. Needs a signed-in Clipform account.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "link_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The link to delete (from clipform_list_links)"
+     },
+     "confirm": {
+      "description": "Set to true ONLY after the user has explicitly confirmed this destructive action. Leave unset otherwise - hosts that support confirmation dialogs will prompt the user automatically.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "link_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Delete a Link"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "deleted": {
+      "type": "boolean"
+     },
+     "link_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "deleted",
+     "link_id"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_log_generation",
+   "title": "Log Form Generation Audit",
+   "description": "Internal audit step run by a form-generation workflow. Records a completed generation's content provenance (sources, image attributions) for the flow that just built the form. Not a user action - only call it as the final step of a generation workflow you are running, never in response to a plain create or edit request.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "form_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "The form ID (UUID format, not the share ID)"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Short description of what was generated"
+     },
+     "details": {
+      "type": "object",
+      "properties": {
+       "sources": {
+        "description": "Knowledge sources used",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "title": {
+           "type": "string"
+          },
+          "url": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "title"
+         ]
+        }
+       },
+       "images": {
+        "description": "Images used with attribution",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "url": {
+           "type": "string"
+          },
+          "attribution": {
+           "type": "string"
+          },
+          "license": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "url"
+         ]
+        }
+       }
+      },
+      "description": "Content sources and attributions"
+     }
+    },
+    "required": [
+     "form_id",
+     "summary",
+     "details"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "title": "Log Form Generation Audit"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_generate_tts",
+   "title": "Generate Text-to-Speech",
+   "description": "Generate narration audio from text with word-level captions. Use this for quiz question narration, survey introductions, form instructions, or any node that benefits from a human voice. Proactively suggest narration for quizzes and content-rich forms - it significantly improves engagement.\n\nAvailable voices: ryan (British male, clear), sonia (British female, warm), andrew (American male, smooth), ava (American female, vibrant), guy (American male, deep). Pick ONE voice that fits the topic - e.g. a London quiz gets ryan or sonia, a US sports quiz gets andrew or guy - and reuse that SAME voice for every item and every call across the whole form. Never mix voices within one form unless the user explicitly asks for multiple voices.\n\nUse the tone parameter to direct HOW the voice speaks. Always set a tone that matches the form's mood - e.g. quizzes: \"Energetic and playful, like a quiz show host teasing the audience\", surveys: \"Professional but warm, encouraging honest answers\", personality quizzes: \"Curious and reflective\". This dramatically improves the narration quality.\n\nPass one item or many (max 10) - multiple items run in parallel. Returns audio_url and caption_ref per item - pass caption_ref downstream to clipform_render_composition / clipform_render_video_template / clipform_upload_media_asset to attach this run's word-level captions instead of hand-copying the captions array.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "workspace_id": {
+      "description": "Workspace to act in (id from clipform_whoami workspaces). Omit to use the connection's default workspace.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "form_id": {
+      "description": "The form this is for (from clipform_create_form) - a routing hint only, to pick the right workspace. The result still lands in the workspace library, not on a node. Required on an anonymous session, or this lands in a different workspace and clipform_attach_node_media will not find it.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "items": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "text": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 5000,
+         "description": "Narration text"
+        },
+        "voice": {
+         "default": "ryan",
+         "description": "Voice: ryan (British male, clear/articulate), sonia (British female, warm/bright), andrew (American male, smooth/neutral), ava (American female, vibrant/friendly), guy (American male, deep/authoritative). Pick ONE voice for the whole form based on its topic and audience, then reuse that same voice on every item and every call - never mix voices within a form unless the user explicitly asks for more than one.",
+         "type": "string",
+         "enum": [
+          "ryan",
+          "sonia",
+          "andrew",
+          "ava",
+          "guy"
+         ]
+        },
+        "tone": {
+         "description": "Style instructions for how the voice should sound. E.g. 'Speak like an energetic quiz show host, playful and teasing' or 'Warm and conversational, like chatting with a friend'. Infer from context if not specified by the user.",
+         "type": "string",
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "text"
+       ]
+      },
+      "description": "One or more TTS items to generate"
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "title": "Generate Text-to-Speech"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ok": {
+         "type": "boolean"
+        },
+        "audio_url": {
+         "type": "string"
+        },
+        "caption_ref": {
+         "description": "Pass this as the caption_ref param on clipform_render_composition / clipform_render_video_template / clipform_upload_media_asset to attach this run's word-level captions - never hand-copy the captions array.",
+         "type": "string"
+        },
+        "captions": {
+         "description": "Word-level captions, for reference only - prefer passing caption_ref downstream instead of copying this array.",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "start": {
+            "type": "number"
+           },
+           "end": {
+            "type": "number"
+           },
+           "text": {
+            "type": "string"
+           },
+           "words": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "word": {
+               "type": "string"
+              },
+              "start": {
+               "type": "number"
+              },
+              "end": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "word",
+              "start",
+              "end"
+             ],
+             "additionalProperties": false
+            }
+           }
+          },
+          "required": [
+           "start",
+           "end",
+           "text",
+           "words"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "error": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ok"
+       ],
+       "additionalProperties": false
+      },
+      "description": "One result per item, in order"
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_search_media",
+   "title": "Search Media",
+   "description": "Search images or stock video clips. Pass one query or many (max 10) - multiple queries run in one call instead of separate tool calls. Use results to feed into clipform_render_video_template (slideshow) for narrated slideshow videos, or upload directly as still images via clipform_upload_media_asset then clipform_attach_node_media. All results are pre-cleared for commercial use. Results include a description (alt text where the provider has it) - use it to pick visually distinct images.\n\nExample: { queries: [{ query: \"saturn rings\" }, { query: \"mars surface\", count: 3 }] } returns portrait images for both.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "queries": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string",
+         "description": "What to search for (e.g. 'african lion', 'saturn rings')"
+        },
+        "kind": {
+         "description": "image = stock photos (default), video = stock clips",
+         "type": "string",
+         "enum": [
+          "image",
+          "video"
+         ]
+        },
+        "count": {
+         "description": "Max results per provider (default 6 for image, 3 for video)",
+         "type": "number",
+         "minimum": 1,
+         "maximum": 20
+        },
+        "orientation": {
+         "description": "portrait (default) fills the 9:16 frame; landscape gets auto blur-pad framing in Ken Burns videos",
+         "type": "string",
+         "enum": [
+          "portrait",
+          "landscape",
+          "any"
+         ]
+        }
+       },
+       "required": [
+        "query"
+       ]
+      },
+      "description": "One or more search queries to run"
+     }
+    },
+    "required": [
+     "queries"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Search Media"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "searches": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "image",
+          "video"
+         ]
+        },
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "title": {
+            "type": "string"
+           },
+           "url": {
+            "type": "string"
+           },
+           "width": {
+            "type": "number"
+           },
+           "height": {
+            "type": "number"
+           },
+           "duration": {
+            "type": "number"
+           },
+           "source": {
+            "type": "string"
+           },
+           "attribution": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "url"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "query",
+        "kind",
+        "items"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Results grouped by query (items empty if a query found nothing or failed)"
+     }
+    },
+    "required": [
+     "searches"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_render_composition",
+   "title": "Render Composition",
+   "description": "Render a specialised video composition to MP4 or PNG - custom animated visuals that a video template can't provide, such as geography animations or designed motion graphics. Available composition names and their required input props schemas come from clipform_list_compositions.\n\nOutput formats: mp4 (H.264) or png (single frame). Returns a public URL when complete.\n\nFor multi-render builds (e.g. one clip per quiz question), pass everything in ONE call via items (max 10): all renders fire in parallel and you get one job ID each - then collect the results in a single clipform_check_render call with job_ids. Single render: pass compositionId/inputProps at the top level (wait: true blocks until the render is ready; wait: false returns a job ID).\n\nChoosing a render tool: for a recognisable form/quiz beat (guess-the-city, this-or-that, mystery reveal, multiple choice, photo montage...) reach for a video template first (clipform_list_video_templates + clipform_render_video_template) - it is a one-call recipe. For a photo/clip montage, narrated or silent, use the slideshow template (pass audio_url to sync it to a voice track). Use clipform_render_composition only when neither fits and you need a custom layer stack.\nA render for a form node is not done until it is attached to that node. Pass node_id (and form_id) so the completed render attaches itself automatically - do not poll clipform_check_render to completion or manually chain clipform_upload_media_asset + clipform_attach_node_media; fire the render and move on. In batch mode, set node_id per item (see items) and form_id once at the top level.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "compositionId": {
+      "description": "Single render: the composition ID. Call clipform_list_compositions to see available options (e.g. 'Slideshow', 'Map', 'Grid', 'Timeline', 'Silhouette', 'Text', 'Rebus', 'Scene', 'ShortFormQuiz', 'ScorecardQuiz', 'ScorecardGK', 'CountrySilhouetteQuiz'). Use items instead for multiple renders.",
+      "type": "string"
+     },
+     "outputFormat": {
+      "default": "mp4",
+      "description": "Single render: output format (default: mp4)",
+      "type": "string",
+      "enum": [
+       "mp4",
+       "png"
+      ]
+     },
+     "inputProps": {
+      "description": "Single render: props object matching the composition's schema from clipform_list_compositions. Validated STRICTLY - unknown or missing props fail with the schema in the error, nothing renders silently with defaults. For map compositions (Map), wide shots (camera.zoom < 9) may round lat/lng to 1 decimal place to improve cache hit rates; close shots and pin drops should keep full precision — the pin lands exactly on `target`.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "wait": {
+      "default": true,
+      "description": "Single render only: true (default) blocks until the render is ready and returns its URL; false returns a job ID for clipform_check_render. Batch items always run fire-and-poll.",
+      "type": "boolean"
+     },
+     "items": {
+      "description": "Batch mode: multiple renders in one call. All fire in parallel; returns one job ID per item - collect with clipform_check_render (job_ids). Use this whenever rendering more than one clip.",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "compositionId": {
+         "type": "string",
+         "description": "The composition ID (see clipform_list_compositions)"
+        },
+        "outputFormat": {
+         "default": "mp4",
+         "description": "Output format (default: mp4)",
+         "type": "string",
+         "enum": [
+          "mp4",
+          "png"
+         ]
+        },
+        "inputProps": {
+         "description": "Props matching the composition's schema - validated strictly",
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        },
+        "node_id": {
+         "description": "Form node to attach this item's render to automatically once it completes. Requires the batch's top-level form_id.",
+         "type": "string"
+        },
+        "captions": {
+         "description": "Word-level captions from clipform_generate_tts - carried onto the attached media asset. Only used when node_id is set.",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "start": {
+            "type": "number",
+            "description": "Segment start time in seconds"
+           },
+           "end": {
+            "type": "number",
+            "description": "Segment end time in seconds"
+           },
+           "text": {
+            "type": "string",
+            "description": "Full segment text"
+           },
+           "words": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "word": {
+               "type": "string"
+              },
+              "start": {
+               "type": "number"
+              },
+              "end": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "word",
+              "start",
+              "end"
+             ]
+            },
+            "description": "Per-word timestamps within the segment. Required - copy the full array from clipform_generate_tts verbatim."
+           }
+          },
+          "required": [
+           "start",
+           "end",
+           "text",
+           "words"
+          ]
+         }
+        },
+        "caption_ref": {
+         "description": "caption_ref from clipform_generate_tts - an opaque handle that attaches that TTS run's word-level captions to the media asset, resolved server-side. Preferred over captions. Only used when node_id is set.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "compositionId"
+       ]
+      }
+     },
+     "node_id": {
+      "description": "Single render only: form node to attach this render to automatically once it completes. Requires form_id. For batch mode, set node_id per item instead.",
+      "type": "string"
+     },
+     "form_id": {
+      "description": "The form UUID - required when node_id is set (single render) or any item sets node_id (batch).",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "captions": {
+      "description": "Single render only: word-level captions from clipform_generate_tts, carried onto the attached media asset. Only used when node_id is set. For batch mode, set captions per item instead.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "start": {
+         "type": "number",
+         "description": "Segment start time in seconds"
+        },
+        "end": {
+         "type": "number",
+         "description": "Segment end time in seconds"
+        },
+        "text": {
+         "type": "string",
+         "description": "Full segment text"
+        },
+        "words": {
+         "minItems": 1,
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "word": {
+            "type": "string"
+           },
+           "start": {
+            "type": "number"
+           },
+           "end": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "word",
+           "start",
+           "end"
+          ]
+         },
+         "description": "Per-word timestamps within the segment. Required - copy the full array from clipform_generate_tts verbatim."
+        }
+       },
+       "required": [
+        "start",
+        "end",
+        "text",
+        "words"
+       ]
+      }
+     },
+     "caption_ref": {
+      "description": "Single render only: caption_ref from clipform_generate_tts - an opaque handle that attaches that TTS run's word-level captions to the media asset, resolved server-side. Preferred over captions. Only used when node_id is set. For batch mode, set caption_ref per item instead.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "title": "Render Composition"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "jobs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "status": {
+         "type": "string",
+         "enum": [
+          "rendering",
+          "complete"
+         ]
+        },
+        "job_id": {
+         "description": "Present when status is 'rendering' - pass to check_render",
+         "type": "string"
+        },
+        "public_url": {
+         "description": "Present when status is 'complete' - attach via upload_media_asset then attach_node_media (fit_media: true), unless node_id was set (auto-attached)",
+         "type": "string"
+        },
+        "composition_id": {
+         "type": "string"
+        },
+        "output_format": {
+         "type": "string"
+        },
+        "attached": {
+         "description": "True when node_id was provided and the render was attached to the node automatically (present once the attach outcome is known).",
+         "type": "boolean"
+        },
+        "media_asset_id": {
+         "description": "The workspace media asset created from this render, when attached.",
+         "type": "string"
+        },
+        "republished": {
+         "description": "True when the form was live and was republished to include this media.",
+         "type": "boolean"
+        },
+        "attach_error": {
+         "description": "Present when node_id was provided but auto-attach failed - the render itself still succeeded.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "status"
+       ],
+       "additionalProperties": false
+      },
+      "description": "One entry per render (single or batch)"
+     }
+    },
+    "required": [
+     "jobs"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_list_compositions",
+   "title": "List Compositions",
+   "description": "Browse available video compositions and their expected props schemas. Call this before using clipform_render_composition to discover visual styles and their input props. For an image or photo montage, reach for a video template (clipform_list_video_templates + clipform_render_video_template) instead of a composition.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "List Compositions"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "compositions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "width": {
+         "type": "number"
+        },
+        "height": {
+         "type": "number"
+        },
+        "fps": {
+         "type": "number"
+        },
+        "durationInFrames": {
+         "type": "number"
+        },
+        "props": {
+         "type": "string",
+         "description": "Compact props summary (name*: type)"
+        },
+        "propsSchema": {
+         "description": "Full JSON Schema for inputProps",
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "required": [
+        "id",
+        "width",
+        "height",
+        "fps",
+        "durationInFrames",
+        "props"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Available compositions - pass an id to render_composition"
+     }
+    },
+    "required": [
+     "compositions"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_list_video_templates",
+   "title": "List Video Templates",
+   "description": "Browse available video templates - curated Scene arrangements (bed + overlay + sane defaults) that render through the Scene composition from a small controls object. Call this before clipform_render_video_template to see template names and their exposed controls. For a fully custom layer stack, assemble Scene layers directly via clipform_render_composition instead.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "List Video Templates"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "templates": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "tier": {
+         "type": "string"
+        },
+        "description": {
+         "type": "string"
+        },
+        "keywords": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Natural-language phrases a user's intent might match against this template"
+        },
+        "controls": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Control names, '?'-suffixed when optional"
+        },
+        "exampleControls": {
+         "description": "A worked, ready-to-render controls object for this template - copy and adapt it",
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "required": [
+        "name",
+        "tier",
+        "description",
+        "keywords",
+        "controls"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Available video templates - pass a name + controls to clipform_render_video_template"
+     }
+    },
+    "required": [
+     "templates"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_render_video_template",
+   "title": "Render Video Template",
+   "description": "Render a curated video template (a pre-arranged Scene: bed + overlay + sane defaults) to MP4 or PNG from a small controls object, instead of hand-assembling Scene layers. Call clipform_list_video_templates first for available template names and their controls. Renders through the Scene composition under the hood.\n\nChoosing a render tool: for a recognisable form/quiz beat (guess-the-city, this-or-that, mystery reveal, multiple choice, photo montage...) reach for a video template first (clipform_list_video_templates + clipform_render_video_template) - it is a one-call recipe. For a photo/clip montage, narrated or silent, use the slideshow template (pass audio_url to sync it to a voice track). Use clipform_render_composition only when neither fits and you need a custom layer stack.\nA render for a form node is not done until it is attached to that node. Pass node_id (and form_id) so the completed render attaches itself automatically - do not poll clipform_check_render to completion or manually chain clipform_upload_media_asset + clipform_attach_node_media; fire the render and move on.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "template": {
+      "type": "string",
+      "description": "Video template name (see clipform_list_video_templates)."
+     },
+     "controls": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Template-specific controls (see clipform_list_video_templates for the exposed control surface)."
+     },
+     "outputFormat": {
+      "default": "mp4",
+      "description": "Output format (default: mp4)",
+      "type": "string",
+      "enum": [
+       "mp4",
+       "png"
+      ]
+     },
+     "wait": {
+      "default": true,
+      "description": "true (default) blocks until the render is ready and returns its URL; false returns a job ID for clipform_check_render.",
+      "type": "boolean"
+     },
+     "node_id": {
+      "description": "Form node to attach this render to automatically once it completes - skips the manual clipform_upload_media_asset + clipform_attach_node_media steps and republishes the form if it's currently live. Requires form_id.",
+      "type": "string"
+     },
+     "form_id": {
+      "description": "The form UUID (required when node_id is set).",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "captions": {
+      "description": "Word-level captions from clipform_generate_tts - carried onto the attached media asset. Only used when node_id is set.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "start": {
+         "type": "number",
+         "description": "Segment start time in seconds"
+        },
+        "end": {
+         "type": "number",
+         "description": "Segment end time in seconds"
+        },
+        "text": {
+         "type": "string",
+         "description": "Full segment text"
+        },
+        "words": {
+         "minItems": 1,
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "word": {
+            "type": "string"
+           },
+           "start": {
+            "type": "number"
+           },
+           "end": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "word",
+           "start",
+           "end"
+          ]
+         },
+         "description": "Per-word timestamps within the segment. Required - copy the full array from clipform_generate_tts verbatim."
+        }
+       },
+       "required": [
+        "start",
+        "end",
+        "text",
+        "words"
+       ]
+      }
+     },
+     "caption_ref": {
+      "description": "caption_ref from clipform_generate_tts - an opaque handle that attaches that TTS run's word-level captions to the media asset, resolved server-side. Preferred over captions. Only used when node_id is set. Defaults to controls.audio_url when that is a clipform_generate_tts track (slideshow narration), so narrated montages keep their captions.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "template",
+     "controls"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "title": "Render Video Template"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "rendering",
+       "complete"
+      ]
+     },
+     "job_id": {
+      "description": "Present when status is 'rendering' - pass to clipform_check_render",
+      "type": "string"
+     },
+     "public_url": {
+      "description": "Present when status is 'complete' - attach via upload_media_asset then attach_node_media (fit_media: true), unless node_id was set (auto-attached)",
+      "type": "string"
+     },
+     "template": {
+      "type": "string"
+     },
+     "duration_seconds": {
+      "description": "Final video length in seconds - the narration's real length when audio_url drove it.",
+      "type": "number"
+     },
+     "output_format": {
+      "type": "string"
+     },
+     "attached": {
+      "description": "True when node_id was provided and the render was attached to the node automatically (present once the attach outcome is known).",
+      "type": "boolean"
+     },
+     "media_asset_id": {
+      "description": "The workspace media asset created from this render, when attached.",
+      "type": "string"
+     },
+     "republished": {
+      "description": "True when the form was live and was republished to include this media.",
+      "type": "boolean"
+     },
+     "attach_error": {
+      "description": "Present when node_id was provided but auto-attach failed - the render itself still succeeded.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_list_assets",
+   "title": "List Assets",
+   "description": "List available creative assets (sound effects, animations, fonts) for video compositions.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "type": {
+      "description": "Asset type to list (default: all)",
+      "type": "string",
+      "enum": [
+       "sfx",
+       "animation",
+       "font",
+       "all"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "List Assets"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     },
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "sfx": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "description": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "animations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "description": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "fonts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "weights": {
+         "type": "array",
+         "items": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "number"
+           }
+          ]
+         }
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "sfx",
+     "animations",
+     "fonts"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    },
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_check_render",
+   "title": "Check Render Status",
+   "description": "Check the status of render jobs started by clipform_render_video_template or clipform_render_composition.\n\nPass job_ids to check a whole batch in ONE call - one line of status per job. Pass job_id for a single job. Returns the output URL for each completed render. Typical render time: 10-60 seconds. Attach is automatic when node_id was provided to the render tool - no need to poll to completion, and the attach outcome is reported here once known.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "job_id": {
+      "description": "A single job ID returned by the render tool",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "job_ids": {
+      "description": "Multiple job IDs - check the whole batch in one call instead of one call per job",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Check Render Status"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "jobs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "job_id": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "rendering",
+          "complete",
+          "failed",
+          "not_found"
+         ]
+        },
+        "public_url": {
+         "type": "string"
+        },
+        "duration_seconds": {
+         "type": "number"
+        },
+        "elapsed_seconds": {
+         "type": "number"
+        },
+        "error": {
+         "type": "string"
+        },
+        "attached": {
+         "description": "True when the render's node_id was set and it attached to the node automatically.",
+         "type": "boolean"
+        },
+        "media_asset_id": {
+         "description": "The workspace media asset created from this render, when attached.",
+         "type": "string"
+        },
+        "republished": {
+         "description": "True when the form was live and was republished to include this media.",
+         "type": "boolean"
+        },
+        "attach_error": {
+         "description": "Present when node_id was set but auto-attach failed - the render itself still succeeded.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "job_id",
+        "status"
+       ],
+       "additionalProperties": false
+      },
+      "description": "One entry per queried job; attach completed public_urls via upload_media_asset then attach_node_media unless already auto-attached"
+     }
+    },
+    "required": [
+     "jobs"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_guide",
+   "title": "Get Craft Guide",
+   "description": "Retrieve craft knowledge for building a specific form type. Returns question psychology, difficulty curves, narration style, scoring setup, and writing principles as markdown. Does NOT return a step-by-step build workflow - use clipform_get_workflow for that.\n\nAvailable types: quiz, survey, interview, funnel, testimonial, application, booking, intake, lead-capture.\nAliases also accepted: trivia → quiz, test → quiz, exam → quiz, feedback → survey, poll → survey, nps → survey, questionnaire → survey, case-study → interview, callout → interview, lead-gen → funnel, qualification → funnel, lead-magnet → funnel, story → testimonial, review → testimonial, job-application → application, admission → application, enrollment → application, grant → application, registration → booking, signup → booking, event → booking, rsvp → booking, workshop → booking, client-intake → intake, onboarding → intake, enquiry → intake, inquiry → intake, new-client → intake, lead → lead-capture, lead-form → lead-capture, enquiry-form → lead-capture, waitlist → lead-capture, get-a-quote → lead-capture.\nQuiz variants (optional): personality, comprehension, composition - appends variant-specific addendum to the base quiz guide.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "Form type to get the craft guide for (accepts aliases like 'feedback' → survey)"
+     },
+     "variant": {
+      "description": "Quiz sub-variant. Only used when type is 'quiz'. Omit for a standard scored quiz.",
+      "type": "string",
+      "enum": [
+       "personality",
+       "comprehension",
+       "composition"
+      ]
+     }
+    },
+    "required": [
+     "type"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Get Craft Guide"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     },
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    },
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_search_docs",
+   "title": "Search Clipform Docs",
+   "description": "Search Clipform's help docs for how a feature works, where to paste a form (WordPress, Webflow, Shopify, email, any website) and how to fix a problem. Use it instead of answering from memory, and cite the url of the section you used. Returns the best matching sections as markdown; read a whole page with clipform_get_docs_page.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 200,
+      "description": "What to look up, in plain words (e.g. 'embed shows an empty box on WordPress')"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Search Clipform Docs"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     },
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "title": {
+         "type": "string",
+         "description": "Docs page title"
+        },
+        "section": {
+         "description": "Section heading on that page",
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "url": {
+         "type": "string",
+         "description": "Public docs URL to cite"
+        },
+        "content": {
+         "type": "string",
+         "description": "The section as markdown, shortened if long"
+        }
+       },
+       "required": [
+        "title",
+        "section",
+        "url",
+        "content"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    },
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_docs_page",
+   "title": "Read Clipform Docs Page",
+   "description": "Read one whole Clipform help docs page as markdown. Pass a docs path or the url from clipform_search_docs (e.g. /help/embed or https://www.clipform.io/docs/help/embed/). Use it when a search section is not enough, and cite the page url.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "A docs path or URL, usually a url returned by clipform_search_docs"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Read Clipform Docs Page"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     },
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Docs page title"
+     },
+     "url": {
+      "type": "string",
+      "description": "Public docs URL to cite"
+     },
+     "markdown": {
+      "type": "string",
+      "description": "The page as markdown"
+     },
+     "truncated": {
+      "type": "boolean",
+      "description": "True when a very long page was cut short"
+     }
+    },
+    "required": [
+     "title",
+     "url",
+     "markdown",
+     "truncated"
+    ],
+    "additionalProperties": false
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    },
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clipform_get_workflow",
+   "title": "Get Build Workflow",
+   "description": "Retrieve a step-by-step build workflow for creating a specific form type. Returns the exact tool sequence, form settings, node configuration, scoring setup, and end screen config as a build recipe.\n\nDoes NOT return craft knowledge (question psychology, difficulty curves, narration style) - use clipform_get_guide for that.\n\nAvailable types: quiz, survey, interview, testimonial, application, booking, intake, lead-capture.\nAliases also accepted: trivia → quiz, test → quiz, exam → quiz, feedback → survey, poll → survey, nps → survey, questionnaire → survey, case-study → interview, callout → interview, lead-gen → funnel, qualification → funnel, lead-magnet → funnel, story → testimonial, review → testimonial, job-application → application, admission → application, enrollment → application, grant → application, registration → booking, signup → booking, event → booking, rsvp → booking, workshop → booking, client-intake → intake, onboarding → intake, enquiry → intake, inquiry → intake, new-client → intake, lead → lead-capture, lead-form → lead-capture, enquiry-form → lead-capture, waitlist → lead-capture, get-a-quote → lead-capture.\nQuiz variants (optional): personality, comprehension, composition - returns the variant-specific workflow instead of the base quiz workflow.\n\nOptional args by type:\n- quiz: topic, question_count (8)\n- quiz (variant: personality): topic, categories, question_count (8)\n- quiz (variant: comprehension): question_count (8), audience\n- interview: purpose, response_format (all), needs_consent (true)\n- survey: topic, anonymous (true)\n- funnel: outcomes, criteria, needs_contact (true)\n- testimonial: use_case\n- application: role\n- booking: event_name, event_type\n- intake: use_case, response_format (all)\n- lead-capture: use_case\n- any type: skill (a Clipform plugin skill name, adds that topic's guide and template links)",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "Form type to get the build workflow for (accepts aliases like 'feedback' → survey)"
+     },
+     "variant": {
+      "description": "Quiz sub-variant. Only used when type is 'quiz'. Omit for a standard scored quiz.",
+      "type": "string",
+      "enum": [
+       "personality",
+       "comprehension",
+       "composition"
+      ]
+     },
+     "topic": {
+      "description": "Topic or theme (quiz, survey)",
+      "type": "string"
+     },
+     "question_count": {
+      "description": "Number of questions, default 8 (quiz types)",
+      "type": "number"
+     },
+     "categories": {
+      "description": "Comma-separated outcome categories (quiz variant: personality)",
+      "type": "string"
+     },
+     "audience": {
+      "description": "Target audience (quiz variant: comprehension)",
+      "type": "string"
+     },
+     "purpose": {
+      "description": "What you're collecting (interview)",
+      "type": "string"
+     },
+     "response_format": {
+      "description": "How respondents reply (interview)",
+      "type": "string",
+      "enum": [
+       "video",
+       "audio",
+       "text",
+       "all"
+      ]
+     },
+     "needs_consent": {
+      "description": "Include consent statement (interview)",
+      "type": "boolean"
+     },
+     "anonymous": {
+      "description": "Anonymous survey (survey)",
+      "type": "boolean"
+     },
+     "outcomes": {
+      "description": "Segments or recommendations (funnel)",
+      "type": "string"
+     },
+     "criteria": {
+      "description": "Routing criteria (funnel)",
+      "type": "string"
+     },
+     "needs_contact": {
+      "description": "Include contact capture (funnel)",
+      "type": "boolean"
+     },
+     "use_case": {
+      "description": "What stories to collect (testimonial)",
+      "type": "string"
+     },
+     "role": {
+      "description": "What the application is for (application)",
+      "type": "string"
+     },
+     "event_name": {
+      "description": "Event or offering name (booking)",
+      "type": "string"
+     },
+     "event_type": {
+      "description": "Type of event (booking)",
+      "type": "string"
+     },
+     "skill": {
+      "description": "Plugin skill name, adds its guide and template links to the end of the recipe",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Get Build Workflow"
+   },
+   "_meta": {
+    "securitySchemes": [
+     {
+      "type": "noauth"
+     },
+     {
+      "type": "oauth2",
+      "scopes": [
+       "mcp"
+      ]
+     }
+    ]
+   },
+   "securitySchemes": [
+    {
+     "type": "noauth"
+    },
+    {
+     "type": "oauth2",
+     "scopes": [
+      "mcp"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,260 @@
+{
+ "registry": "npm",
+ "package": "dsh-design-studio",
+ "version": "3.2.0",
+ "downloads": "32857",
+ "licence": "MIT",
+ "source": "https://github.com/orderg-x/dsh-design-studio",
+ "started": [
+  "design-studio",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "preview_page",
+   "description": "在右侧「设计工作台」实时预览本机 HTML 设计稿或开发服务器（后续改动自动刷新，无需重复调用）。新画或改设计稿前先加载 ui-design 技能；把已有项目改好看也先加载它，直接改源码、不新建设计稿；仅把回答做成一页且有 show_page 时改用 show_page。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "本机 HTML 绝对路径，或开发服务器地址/端口（如 5173）"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "web",
+       "app",
+       "miniprogram",
+       "tablet",
+       "desktop",
+       "embedded",
+       "poster",
+       "slides",
+       "email",
+       "resume",
+       "document",
+       "bigscreen",
+       "diagram",
+       "dshplugin",
+       "framed"
+      ],
+      "description": "设计类型（详见 ui-design 技能类型表），默认 web"
+     },
+     "size": {
+      "type": "string",
+      "description": "画幅 WxH，如 1080x1920，默认按类型"
+     },
+     "devices": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "初始响应式设备视口列表，如 [\"390x844\",\"820x1180\"]"
+     },
+     "screens": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "开发服务器要并排展示的路由，如 [\"/\",\"/#/login\"]"
+     }
+    },
+    "required": [
+     "target"
+    ]
+   }
+  },
+  {
+   "name": "check_design",
+   "description": "无头浏览器按真实尺寸检测预览设计的溢出、叠字、对比度、栏位遮挡、报错与缺资源（严重问题最多附 2 张局部图）。须先调 preview_page。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "screens": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "指定屏名或路由（可用 ?state= 状态）；不填全量"
+     },
+     "sizes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "指定尺寸如 [\"375x667\"]，最多 4 种；不填按页面设备"
+     },
+     "dark": {
+      "type": "boolean"
+     },
+     "click": {
+      "type": "string",
+      "description": "同 look_design"
+     },
+     "images": {
+      "type": "boolean",
+      "description": "严重问题附局部图（默认 true，最多 2 张）"
+     }
+    }
+   }
+  },
+  {
+   "name": "look_design",
+   "description": "无头浏览器真实渲染截图用于视觉验收（默认截当前聚焦屏，一次最多 4 张）。须先调 preview_page。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "screens": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "屏名或路由（支持 ?state=），最多 4 屏；不填默认聚焦屏"
+     },
+     "size": {
+      "type": "string",
+      "description": "尺寸如 375x667 或宽度 375；不填按设计尺寸"
+     },
+     "at": {
+      "type": "string",
+      "enum": [
+       "top",
+       "bottom",
+       "full"
+      ],
+      "description": "默认 top 顶屏，full 整页"
+     },
+     "selector": {
+      "type": "string",
+      "description": "仅截指定 CSS 选择器元素"
+     },
+     "dark": {
+      "type": "boolean"
+     },
+     "click": {
+      "type": "string",
+      "description": "先点开再截（弹窗、下拉、标签页）：按钮文字或选择器"
+     }
+    }
+   }
+  },
+  {
+   "name": "read_design_changes",
+   "description": "读取设计工作台未读手改摘要与页面设置；收到手改通知时先调用，more 为真继续读。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetKey": {
+      "type": "string",
+      "description": "通知中的 targetKey"
+     },
+     "from": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "起始序号，默认最早未读"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+     }
+    }
+   }
+  },
+  {
+   "name": "studio_context",
+   "description": "查看当前画布、屏幕、项目规矩、未读手改、修复便签和反馈。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "wait_for_feedback",
+   "description": "领取画布反馈。处理完成后用 ack_feedback 确认。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "timeoutMs": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 30000
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 10
+     },
+     "immediate": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   }
+  },
+  {
+   "name": "ack_feedback",
+   "description": "确认反馈的 ids 或 leaseId，或用 changeReceipt 确认 read_design_changes 返回的 receipt。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "leaseId": {
+      "type": "string"
+     },
+     "changeReceipt": {
+      "type": "string"
+     },
+     "allowPending": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "begin_design_task",
+   "description": "开始设计任务。请保留返回的 taskId。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "taskId": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "finish_design_task",
+   "description": "用 begin_design_task 返回的 taskId 结束设计任务。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "taskId": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "done",
+       "failed",
+       "aborted"
+      ],
+      "default": "done"
+     }
+    },
+    "required": [
+     "taskId"
+    ]
+   }
+  }
+ ]
+}

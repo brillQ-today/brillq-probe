@@ -1,0 +1,826 @@
+{
+ "registry": "npm",
+ "package": "bilibili-mcp-server",
+ "version": "1.2.0",
+ "downloads": "29427",
+ "licence": "MIT",
+ "source": "https://github.com/iseenope/bilibili-mcp-server",
+ "started": [
+  "bilibili-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "bilibili_reply",
+   "description": "在 B站视频下发布评论或回复他人评论",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号（如 BV1xx）或 avid（数字）"
+     },
+     "message": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "评论内容，最大 1000 字符"
+     },
+     "parentRpid": {
+      "type": "string",
+      "description": "要回复的评论 rpid（楼中楼回复时使用）"
+     },
+     "rootRpid": {
+      "type": "string",
+      "description": "根评论 rpid（二级以上回复时使用）"
+     },
+     "type": {
+      "type": "number",
+      "default": 1,
+      "description": "评论区类型：1=视频(默认)，12=专栏，17=动态"
+     }
+    },
+    "required": [
+     "videoId",
+     "message"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_delete_comment",
+   "description": "删除自己在 B站的评论",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     },
+     "rpid": {
+      "type": "string",
+      "description": "要删除的评论 rpid"
+     },
+     "type": {
+      "type": "number",
+      "default": 1,
+      "description": "评论区类型：1=视频(默认)"
+     }
+    },
+    "required": [
+     "videoId",
+     "rpid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_like_comment",
+   "description": "给 B站评论点赞或取消点赞",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     },
+     "rpid": {
+      "type": "string",
+      "description": "评论 rpid"
+     },
+     "action": {
+      "type": "number",
+      "default": 1,
+      "description": "操作：1=点赞(默认)，0=取消赞"
+     },
+     "type": {
+      "type": "number",
+      "default": 1,
+      "description": "评论区类型：1=视频(默认)"
+     }
+    },
+    "required": [
+     "videoId",
+     "rpid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_video_comments",
+   "description": "获取 B站视频的评论列表，包含评论内容、作者信息、点赞数等",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     },
+     "max": {
+      "type": "number",
+      "default": 10,
+      "description": "最多返回几条评论（默认 10）"
+     }
+    },
+    "required": [
+     "videoId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_search",
+   "description": "搜索 B站视频。⚠️ 注意：B站 totalrank 算法不按时间排，系列剧集最新一集可能不在第 1 页。如要查某 UP 主最新视频，建议先用搜索找到 UP主 uid，再调用 bilibili_user_videos 工具",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keyword": {
+      "type": "string",
+      "description": "搜索关键词"
+     },
+     "page": {
+      "type": "number",
+      "default": 1,
+      "description": "页码，默认 1"
+     },
+     "order": {
+      "type": "string",
+      "enum": [
+       "totalrank",
+       "click",
+       "pubdate",
+       "dm",
+       "stow",
+       "scores"
+      ],
+      "default": "totalrank",
+      "description": "排序：totalrank=综合(默认，按热度), click=最多播放, pubdate=最新发布, dm=最多弹幕, stow=最多收藏, scores=最多评论"
+     },
+     "duration": {
+      "type": "number",
+      "description": "时长筛选：0=全部(默认), 1=<10分钟, 2=10-30分钟, 3=30-60分钟, 4=>60分钟"
+     }
+    },
+    "required": [
+     "keyword"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_video_info",
+   "description": "获取 B站视频的详细信息，包含标题、简介、播放量、弹幕数、评论数、点赞数、投币数、收藏数、分享数等",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     }
+    },
+    "required": [
+     "videoId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_video_subtitle",
+   "description": "获取 B站视频的字幕文本（AI 语音转文字），返回带时间轴的字幕内容",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     },
+     "lang": {
+      "type": "string",
+      "default": "zh-CN",
+      "description": "字幕语言代码，如 zh-CN, en"
+     }
+    },
+    "required": [
+     "videoId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_video_danmaku",
+   "description": "获取 B站视频的弹幕列表，包含弹幕内容、出现时间、类型、颜色等",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     },
+     "segment": {
+      "type": "number",
+      "default": 1,
+      "description": "弹幕分段索引（每 6 分钟一段），默认 1"
+     }
+    },
+    "required": [
+     "videoId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_hot",
+   "description": "获取 B站当前热门视频列表，包含播放量、弹幕数、点赞数等数据",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "number",
+      "default": 1,
+      "description": "页码，默认 1"
+     },
+     "max": {
+      "type": "number",
+      "default": 10,
+      "description": "每页数量，默认 10"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_search_hot",
+   "description": "获取 B站热搜关键词列表",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_send_danmaku",
+   "description": "向视频发送一条弹幕。B 站对此操作有极严格的风控，新账号或操作频繁的账号可能直接被风控拦截。建议每天不超过 5 条。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     },
+     "cid": {
+      "type": "number",
+      "description": "视频分 P 的 cid（通过 bilibili_video_info 获取）"
+     },
+     "progress": {
+      "type": "number",
+      "description": "弹幕出现时间点（毫秒），例如 30000 = 第 30 秒"
+     },
+     "message": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "弹幕内容（最多 100 字符）"
+     },
+     "color": {
+      "type": "number",
+      "default": 16777215,
+      "description": "弹幕颜色（十进制 RGB），默认 16777215（白色）"
+     },
+     "mode": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 1,
+      "description": "弹幕模式：1=滚动, 4=底部, 5=顶部, 7=高级"
+     }
+    },
+    "required": [
+     "videoId",
+     "cid",
+     "progress",
+     "message"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_videos",
+   "description": "获取指定 UP 主的视频列表，按发布时间排序",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "number",
+      "description": "UP主 UID"
+     },
+     "max": {
+      "type": "number",
+      "default": 10,
+      "description": "最多返回几条视频（默认 10）"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_info",
+   "description": "获取 B站用户信息，包含昵称、签名、等级、粉丝数、关注数、直播间信息等",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "number",
+      "description": "用户 UID"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_favorites",
+   "description": "获取用户的收藏夹列表及内容",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "number",
+      "description": "用户 UID"
+     },
+     "folderId": {
+      "type": "number",
+      "description": "收藏夹 ID（如不指定则返回收藏夹列表）"
+     },
+     "max": {
+      "type": "number",
+      "default": 10,
+      "description": "最多返回几条（默认 10）"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_detect_replies",
+   "description": "检测 B站视频/评论下的新回复，列出上次检查之后的新内容。不自动回复，需要人工确认后操作。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "可选：指定视频 BV 号（如 BV1xx）过滤该视频的回复，不指定则查所有回复通知"
+     },
+     "max": {
+      "type": "number",
+      "default": 20,
+      "description": "最多检查几条（默认 20）"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_refresh_cookie",
+   "description": "手动触发 B站 Cookie 刷新。检查当前 Cookie 状态，如需要则执行完整的 6 步刷新流程（含 RSA 加密、refresh_csrf 获取、刷新、确认更新）",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_notifications",
+   "description": "查看 B站未读消息概览，包含回复、@提及、点赞等通知",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_login",
+   "description": "生成 B站 扫码登录二维码。返回二维码图片（Base64）和 login_key，将 login_key 传给 bilibili_login_check 检查登录状态",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_login_check",
+   "description": "检查 B站 扫码登录状态。调用 bilibili_login 获取二维码后，传入返回的 loginKey 进行轮询检查。扫码成功后自动保存 Cookie",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "loginKey": {
+      "type": "string",
+      "description": "bilibili_login 返回的 loginKey"
+     },
+     "maxRetries": {
+      "type": "number",
+      "default": 30,
+      "description": "最多轮询次数（每次间隔 2 秒），默认 30 次约 60 秒"
+     }
+    },
+    "required": [
+     "loginKey"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_dynamics",
+   "description": "获取指定 UP 主的最新动态（包括视频投稿、转发、图文等）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "number",
+      "description": "UP主 UID"
+     },
+     "max": {
+      "type": "number",
+      "default": 10,
+      "description": "最多返回几条动态（默认 10）"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_article_info",
+   "description": "获取 B站 专栏文章的详细内容，包含标题、正文、发布时间、作者、数据统计等",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cvid": {
+      "type": "number",
+      "description": "专栏文章 ID（CV 号，如 123456）"
+     }
+    },
+    "required": [
+     "cvid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_articles",
+   "description": "获取指定 UP 主发布的专栏文章列表，包含阅读数、发布时间等",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "number",
+      "description": "UP主 UID"
+     },
+     "max": {
+      "type": "number",
+      "default": 10,
+      "description": "最多返回几条专栏（默认 10）"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_live_info",
+   "description": "查询 B站 UP 主的直播间信息。输入 uid（用户 ID），返回直播状态（是否开播）、直播间标题、人气值（热度）、关注数、直播分类、弹幕热词等。注意：人气值是热度指标，非真实观看人数",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "UP 主的用户 uid（可通过 bilibili_search 搜索获取）"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_live_screenshot",
+   "description": "获取直播间的当前画面截图，返回给具备视觉能力的模型分析。返回内容包括：1) 直播间元数据（标题/人气/UP主等）；2) 关键帧截图（keyframe）。如模型无视觉能力，仅文字信息可用，AI 应提示\"无法查看图像\"。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "UP 主的用户 uid。可通过 bilibili_search 搜索获取"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_follow",
+   "description": "关注指定 UP 主。需登录态，行为会被 B 站风控监控，不建议短时间内大量关注",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "目标用户 UID"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_unfollow",
+   "description": "取消关注指定 UP 主",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "目标用户 UID"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_followings",
+   "description": "查询指定用户的关注列表（TA 关注了谁）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "用户 UID"
+     },
+     "page": {
+      "type": "number",
+      "default": 1,
+      "description": "页码，默认 1"
+     },
+     "pageSize": {
+      "type": "number",
+      "default": 20,
+      "description": "每页数量，默认 20"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_user_followers",
+   "description": "查询指定用户的粉丝列表（谁关注了 TA）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "用户 UID"
+     },
+     "page": {
+      "type": "number",
+      "default": 1,
+      "description": "页码，默认 1"
+     },
+     "pageSize": {
+      "type": "number",
+      "default": 20,
+      "description": "每页数量，默认 20"
+     }
+    },
+    "required": [
+     "uid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_video_download",
+   "description": "下载 B 站视频到本地。自动下载视频+音频并用 ffmpeg 合并为 MP4。要求系统已安装 ffmpeg。⚠️ 仅供个人备份使用，请勿传播。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoId": {
+      "type": "string",
+      "description": "视频 BV 号或 avid"
+     },
+     "cid": {
+      "type": "number",
+      "description": "分 P 的 cid（不指定则取第一 P）"
+     },
+     "quality": {
+      "type": "string",
+      "enum": [
+       "1080P",
+       "720P",
+       "480P",
+       "360P",
+       "4K"
+      ],
+      "default": "1080P",
+      "description": "画质，默认 1080P（大会员才能看 4K/1080P+）"
+     },
+     "outputDir": {
+      "type": "string",
+      "default": "./bilibili-downloads",
+      "description": "输出目录，默认 ./bilibili-downloads"
+     }
+    },
+    "required": [
+     "videoId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_article_download",
+   "description": "下载 B 站专栏为 Markdown 文件（可选择是否下载图片）。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cvid": {
+      "type": "number",
+      "description": "专栏文章 ID（CV 号）"
+     },
+     "outputDir": {
+      "type": "string",
+      "default": "./bilibili-downloads",
+      "description": "输出目录，默认 ./bilibili-downloads"
+     },
+     "downloadImages": {
+      "type": "boolean",
+      "default": true,
+      "description": "是否下载文章中的图片到本地（默认 true）"
+     }
+    },
+    "required": [
+     "cvid"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "bilibili_download_list",
+   "description": "查看已下载的文件列表（按时间倒序）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "outputDir": {
+      "type": "string",
+      "default": "./bilibili-downloads",
+      "description": "下载目录，默认 ./bilibili-downloads"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

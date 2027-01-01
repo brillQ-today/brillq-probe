@@ -1,0 +1,4386 @@
+{
+ "registry": "npm",
+ "package": "semiotic",
+ "version": "3.15.3",
+ "downloads": "70877",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/nteract/semiotic",
+ "started": [
+  "semiotic-mcp"
+ ],
+ "tools": [
+  {
+   "name": "auditArtifact",
+   "title": "Audit an explicit artifact contract",
+   "description": "Evaluate a chart and its explicit artifact contract under a named policy. The tool audits only supplied claims, evidence, source identity, review state, and time state; missing facts remain missing or unknown. Results are capped and report truncation explicitly.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Semiotic component name."
+     },
+     "props": {
+      "description": "Chart props/config. Data may be supplied here or separately.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "data": {
+      "description": "Optional explicit row data overriding props.data.",
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "contract": {
+      "type": "object",
+      "properties": {
+       "contractVersion": {
+        "type": "string"
+       },
+       "artifact": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "purpose": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "claims": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "evidence": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       }
+      },
+      "required": [
+       "contractVersion",
+       "artifact",
+       "purpose",
+       "claims",
+       "evidence"
+      ],
+      "additionalProperties": {},
+      "description": "Complete explicit artifact contract. Validate against semiotic://artifact-contract-schema; omitted source, review, and time facts stay omitted or explicitly unknown."
+     },
+     "policyId": {
+      "type": "string",
+      "enum": [
+       "exploratory",
+       "operational-streaming",
+       "editorial",
+       "public-civic",
+       "agent-generated"
+      ],
+      "description": "Explicit built-in policy identifier used for this operation."
+     },
+     "exceptions": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "rule": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "rationale": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 1200
+        },
+        "owner": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 240
+        },
+        "expiresAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        },
+        "reviewAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        }
+       },
+       "required": [
+        "rule",
+        "rationale",
+        "owner"
+       ],
+       "additionalProperties": false,
+       "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+      }
+     },
+     "now": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+     }
+    },
+    "required": [
+     "component",
+     "contract",
+     "policyId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "acceptable",
+       "conditional",
+       "refuse",
+       "invalid-contract"
+      ]
+     },
+     "policy": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "version": {
+        "type": "string"
+       },
+       "appliedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       },
+       "rejectedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       }
+      },
+      "required": [
+       "id",
+       "version"
+      ],
+      "additionalProperties": false
+     },
+     "contractValidation": {
+      "type": "object",
+      "properties": {
+       "valid": {
+        "type": "boolean"
+       },
+       "errors": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "warnings": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "valid",
+       "errors",
+       "warnings"
+      ],
+      "additionalProperties": false
+     },
+     "obligationSummary": {
+      "type": "object",
+      "properties": {
+       "pass": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "fail": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "warn": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "manual": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "unknown": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "notApplicable": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "pass",
+       "fail",
+       "warn",
+       "manual",
+       "unknown",
+       "notApplicable"
+      ],
+      "additionalProperties": false
+     },
+     "claimSummary": {
+      "type": "object",
+      "properties": {
+       "pass": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "fail": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "warn": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "manual": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "unknown": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "notApplicable": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "pass",
+       "fail",
+       "warn",
+       "manual",
+       "unknown",
+       "notApplicable"
+      ],
+      "additionalProperties": false
+     },
+     "temporalSummary": {
+      "type": "object",
+      "properties": {
+       "pass": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "fail": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "warn": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "manual": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "unknown": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "notApplicable": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "pass",
+       "fail",
+       "warn",
+       "manual",
+       "unknown",
+       "notApplicable"
+      ],
+      "additionalProperties": false
+     },
+     "obligations": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "relation": {
+         "type": "string",
+         "enum": [
+          "claim-support",
+          "representation-fit",
+          "reception",
+          "time",
+          "challenge-and-correction",
+          "accountability",
+          "abstention",
+          "preservation"
+         ]
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "fail",
+          "warn",
+          "manual",
+          "unknown",
+          "not-applicable"
+         ]
+        },
+        "message": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        },
+        "repair": {
+         "type": "string"
+        },
+        "evidenceIds": {
+         "maxItems": 25,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "id",
+        "relation",
+        "status",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "selectedRepresentation": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 240
+       },
+       "kind": {
+        "type": "string",
+        "enum": [
+         "chart",
+         "custom-recipe",
+         "table",
+         "text",
+         "small-multiples",
+         "collect-more-data",
+         "wait-for-settlement",
+         "no-comparison",
+         "no-claim",
+         "no-action"
+        ]
+       },
+       "label": {
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "props": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "score": {
+        "type": "number"
+       },
+       "reasons": {
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "caveats": {
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "label",
+       "reasons"
+      ],
+      "additionalProperties": false
+     },
+     "alternatives": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "maxLength": 240
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "chart",
+          "custom-recipe",
+          "table",
+          "text",
+          "small-multiples",
+          "collect-more-data",
+          "wait-for-settlement",
+          "no-comparison",
+          "no-claim",
+          "no-action"
+         ]
+        },
+        "label": {
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "props": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        },
+        "score": {
+         "type": "number"
+        },
+        "reasons": {
+         "maxItems": 8,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "caveats": {
+         "maxItems": 8,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "label",
+        "reasons"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "repairs": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "identity",
+          "configuration",
+          "contract"
+         ]
+        },
+        "path": {
+         "type": "string"
+        },
+        "action": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "changesClaim": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "id",
+        "action",
+        "reason",
+        "changesClaim"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "manualChecks": {
+      "maxItems": 25,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "truncated": {
+      "type": "object",
+      "properties": {
+       "obligations": {
+        "type": "boolean"
+       },
+       "alternatives": {
+        "type": "boolean"
+       },
+       "repairs": {
+        "type": "boolean"
+       },
+       "manualChecks": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "obligations",
+       "alternatives",
+       "repairs",
+       "manualChecks"
+      ],
+      "additionalProperties": false
+     },
+     "surfaceVersion": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "policy",
+     "contractValidation",
+     "surfaceVersion"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "recommendRepresentation",
+   "title": "Recommend a defensible representation",
+   "description": "Recommend chart and non-chart outcomes from explicit data and an explicit artifact contract. Evidence, source, review, and time facts are never synthesized. The named policy can recommend waiting, collecting data, or making no claim instead of forcing a chart.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "data": {
+      "description": "Explicit row data; omit only when contract evidence is sufficient.",
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "contract": {
+      "type": "object",
+      "properties": {
+       "contractVersion": {
+        "type": "string"
+       },
+       "artifact": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "purpose": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "claims": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "evidence": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       }
+      },
+      "required": [
+       "contractVersion",
+       "artifact",
+       "purpose",
+       "claims",
+       "evidence"
+      ],
+      "additionalProperties": {},
+      "description": "Complete explicit artifact contract. Validate against semiotic://artifact-contract-schema; omitted source, review, and time facts stay omitted or explicitly unknown."
+     },
+     "policyId": {
+      "type": "string",
+      "enum": [
+       "exploratory",
+       "operational-streaming",
+       "editorial",
+       "public-civic",
+       "agent-generated"
+      ],
+      "description": "Explicit built-in policy identifier used for this operation."
+     },
+     "exceptions": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "rule": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "rationale": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 1200
+        },
+        "owner": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 240
+        },
+        "expiresAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        },
+        "reviewAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        }
+       },
+       "required": [
+        "rule",
+        "rationale",
+        "owner"
+       ],
+       "additionalProperties": false,
+       "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+      }
+     },
+     "now": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+     },
+     "intent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "maxItems": 12,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "preferredComponent": {
+      "description": "Optional Semiotic component preference.",
+      "type": "string",
+      "maxLength": 120
+     },
+     "maxChartCandidates": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+     },
+     "identifiers": {
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "contract",
+     "policyId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "recommended",
+       "conditional",
+       "refuse",
+       "invalid-contract"
+      ]
+     },
+     "policy": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "version": {
+        "type": "string"
+       },
+       "appliedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       },
+       "rejectedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       }
+      },
+      "required": [
+       "id",
+       "version"
+      ],
+      "additionalProperties": false
+     },
+     "contractValidation": {
+      "type": "object",
+      "properties": {
+       "valid": {
+        "type": "boolean"
+       },
+       "errors": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "warnings": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "valid",
+       "errors",
+       "warnings"
+      ],
+      "additionalProperties": false
+     },
+     "selected": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 240
+       },
+       "kind": {
+        "type": "string",
+        "enum": [
+         "chart",
+         "custom-recipe",
+         "table",
+         "text",
+         "small-multiples",
+         "collect-more-data",
+         "wait-for-settlement",
+         "no-comparison",
+         "no-claim",
+         "no-action"
+        ]
+       },
+       "label": {
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "props": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "score": {
+        "type": "number"
+       },
+       "reasons": {
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "caveats": {
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "label",
+       "reasons"
+      ],
+      "additionalProperties": false
+     },
+     "alternatives": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "maxLength": 240
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "chart",
+          "custom-recipe",
+          "table",
+          "text",
+          "small-multiples",
+          "collect-more-data",
+          "wait-for-settlement",
+          "no-comparison",
+          "no-claim",
+          "no-action"
+         ]
+        },
+        "label": {
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "props": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        },
+        "score": {
+         "type": "number"
+        },
+        "reasons": {
+         "maxItems": 8,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "caveats": {
+         "maxItems": 8,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "label",
+        "reasons"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "rejected": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "maxLength": 240
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "chart",
+          "custom-recipe",
+          "table",
+          "text",
+          "small-multiples",
+          "collect-more-data",
+          "wait-for-settlement",
+          "no-comparison",
+          "no-claim",
+          "no-action"
+         ]
+        },
+        "label": {
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "props": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        },
+        "score": {
+         "type": "number"
+        },
+        "reasons": {
+         "maxItems": 8,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "caveats": {
+         "maxItems": 8,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "rejectedBecause": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "label",
+        "reasons",
+        "rejectedBecause"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "reasons": {
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "truncated": {
+      "type": "object",
+      "properties": {
+       "alternatives": {
+        "type": "boolean"
+       },
+       "rejected": {
+        "type": "boolean"
+       },
+       "reasons": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "alternatives",
+       "rejected",
+       "reasons"
+      ],
+      "additionalProperties": false
+     },
+     "surfaceVersion": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "policy",
+     "contractValidation",
+     "surfaceVersion"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "repairArtifact",
+   "title": "Repair an explicit artifact contract",
+   "description": "Propose repairs for a chart and explicit artifact contract. By default this is proposal-only. If enabled, safe application fills missing component and configuration/data identity fields only; existing bindings are never overwritten. Mismatches require an explicit revision and claim reassessment. Source, evidence, review, approval, and time facts are never invented. Returned contracts omit evidence samples, report transfer losses, and are withheld above a 64 KiB UTF-8 cap.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Semiotic component name."
+     },
+     "props": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "data": {
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "contract": {
+      "type": "object",
+      "properties": {
+       "contractVersion": {
+        "type": "string"
+       },
+       "artifact": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "purpose": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "claims": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "evidence": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       }
+      },
+      "required": [
+       "contractVersion",
+       "artifact",
+       "purpose",
+       "claims",
+       "evidence"
+      ],
+      "additionalProperties": {},
+      "description": "Complete explicit artifact contract. Validate against semiotic://artifact-contract-schema; omitted source, review, and time facts stay omitted or explicitly unknown."
+     },
+     "policyId": {
+      "type": "string",
+      "enum": [
+       "exploratory",
+       "operational-streaming",
+       "editorial",
+       "public-civic",
+       "agent-generated"
+      ],
+      "description": "Explicit built-in policy identifier used for this operation."
+     },
+     "exceptions": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "rule": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "rationale": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 1200
+        },
+        "owner": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 240
+        },
+        "expiresAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        },
+        "reviewAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        }
+       },
+       "required": [
+        "rule",
+        "rationale",
+        "owner"
+       ],
+       "additionalProperties": false,
+       "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+      }
+     },
+     "now": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+     },
+     "applySafeIdentityRepairs": {
+      "description": "Fill missing identity fields only; existing mismatches require an explicit revision and claim reassessment. Defaults to false.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "component",
+     "contract",
+     "policyId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "unchanged",
+       "repaired",
+       "requires-input",
+       "invalid-contract"
+      ]
+     },
+     "policy": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "version": {
+        "type": "string"
+       },
+       "appliedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       },
+       "rejectedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       }
+      },
+      "required": [
+       "id",
+       "version"
+      ],
+      "additionalProperties": false
+     },
+     "contractValidation": {
+      "type": "object",
+      "properties": {
+       "valid": {
+        "type": "boolean"
+       },
+       "errors": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "warnings": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "valid",
+       "errors",
+       "warnings"
+      ],
+      "additionalProperties": false
+     },
+     "contract": {
+      "type": "object",
+      "properties": {
+       "contractVersion": {
+        "type": "string"
+       },
+       "artifact": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "purpose": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "claims": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "evidence": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       }
+      },
+      "required": [
+       "contractVersion",
+       "artifact",
+       "purpose",
+       "claims",
+       "evidence"
+      ],
+      "additionalProperties": {},
+      "description": "Complete explicit artifact contract. Validate against semiotic://artifact-contract-schema; omitted source, review, and time facts stay omitted or explicitly unknown."
+     },
+     "contractTransfer": {
+      "type": "object",
+      "properties": {
+       "format": {
+        "type": "string"
+       },
+       "preservation": {
+        "type": "string",
+        "enum": [
+         "full-fidelity",
+         "claim-evidence-preserved",
+         "visual-only",
+         "lossy",
+         "unknown"
+        ]
+       },
+       "preservedPaths": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "omittedPaths": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "warnings": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "format",
+       "preservation",
+       "preservedPaths",
+       "omittedPaths",
+       "warnings"
+      ],
+      "additionalProperties": false
+     },
+     "beforeStatus": {
+      "type": "string",
+      "enum": [
+       "acceptable",
+       "conditional",
+       "refuse"
+      ]
+     },
+     "afterStatus": {
+      "type": "string",
+      "enum": [
+       "acceptable",
+       "conditional",
+       "refuse"
+      ]
+     },
+     "ledger": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "identity",
+          "configuration",
+          "contract"
+         ]
+        },
+        "path": {
+         "type": "string"
+        },
+        "action": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "applied": {
+         "type": "boolean"
+        },
+        "changesClaim": {
+         "type": "boolean"
+        },
+        "suggestedComponent": {
+         "type": "string"
+        },
+        "suggestedVariant": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "path",
+        "action",
+        "reason",
+        "applied",
+        "changesClaim"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "truncated": {
+      "type": "object",
+      "properties": {
+       "ledger": {
+        "type": "boolean"
+       },
+       "contract": {
+        "type": "boolean"
+       },
+       "transfer": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ledger",
+       "contract",
+       "transfer"
+      ],
+      "additionalProperties": false
+     },
+     "surfaceVersion": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "policy",
+     "contractValidation",
+     "surfaceVersion"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "explainRefusal",
+   "title": "Explain an artifact policy refusal",
+   "description": "Evaluate an explicit artifact contract under a named policy and explain why publication or action is refused. Missing evidence, source, review, and time facts stay explicit rather than being guessed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Semiotic component name."
+     },
+     "props": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "data": {
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "contract": {
+      "type": "object",
+      "properties": {
+       "contractVersion": {
+        "type": "string"
+       },
+       "artifact": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "purpose": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       "claims": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "evidence": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       }
+      },
+      "required": [
+       "contractVersion",
+       "artifact",
+       "purpose",
+       "claims",
+       "evidence"
+      ],
+      "additionalProperties": {},
+      "description": "Complete explicit artifact contract. Validate against semiotic://artifact-contract-schema; omitted source, review, and time facts stay omitted or explicitly unknown."
+     },
+     "policyId": {
+      "type": "string",
+      "enum": [
+       "exploratory",
+       "operational-streaming",
+       "editorial",
+       "public-civic",
+       "agent-generated"
+      ],
+      "description": "Explicit built-in policy identifier used for this operation."
+     },
+     "exceptions": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "rule": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "rationale": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 1200
+        },
+        "owner": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 240
+        },
+        "expiresAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        },
+        "reviewAt": {
+         "type": "string",
+         "maxLength": 64,
+         "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+        }
+       },
+       "required": [
+        "rule",
+        "rationale",
+        "owner"
+       ],
+       "additionalProperties": false,
+       "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+      }
+     },
+     "now": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+     }
+    },
+    "required": [
+     "component",
+     "contract",
+     "policyId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "refuse",
+       "not-refused",
+       "invalid-contract"
+      ]
+     },
+     "evaluationStatus": {
+      "type": "string",
+      "enum": [
+       "acceptable",
+       "conditional",
+       "refuse"
+      ]
+     },
+     "policy": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "version": {
+        "type": "string"
+       },
+       "appliedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       },
+       "rejectedExceptions": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "rationale": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1200
+          },
+          "owner": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 240
+          },
+          "expiresAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          },
+          "reviewAt": {
+           "type": "string",
+           "maxLength": 64,
+           "description": "Explicit reference clock for review, freshness, and expiry checks. Use an ISO 8601 timestamp."
+          }
+         },
+         "required": [
+          "rule",
+          "rationale",
+          "owner"
+         ],
+         "additionalProperties": false,
+         "description": "Accountable policy exception. It applies only when a supplied expiry or review bound remains in the future at the explicit reference clock."
+        }
+       }
+      },
+      "required": [
+       "id",
+       "version"
+      ],
+      "additionalProperties": false
+     },
+     "contractValidation": {
+      "type": "object",
+      "properties": {
+       "valid": {
+        "type": "boolean"
+       },
+       "errors": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "warnings": {
+        "maxItems": 25,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "valid",
+       "errors",
+       "warnings"
+      ],
+      "additionalProperties": false
+     },
+     "explanation": {
+      "type": "string"
+     },
+     "failures": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "relation": {
+         "type": "string",
+         "enum": [
+          "claim-support",
+          "representation-fit",
+          "reception",
+          "time",
+          "challenge-and-correction",
+          "accountability",
+          "abstention",
+          "preservation"
+         ]
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "fail",
+          "warn",
+          "manual",
+          "unknown",
+          "not-applicable"
+         ]
+        },
+        "message": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        },
+        "repair": {
+         "type": "string"
+        },
+        "evidenceIds": {
+         "maxItems": 25,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "id",
+        "relation",
+        "status",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "repairs": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "identity",
+          "configuration",
+          "contract"
+         ]
+        },
+        "path": {
+         "type": "string"
+        },
+        "action": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "changesClaim": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "id",
+        "action",
+        "reason",
+        "changesClaim"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "truncated": {
+      "type": "object",
+      "properties": {
+       "failures": {
+        "type": "boolean"
+       },
+       "repairs": {
+        "type": "boolean"
+       },
+       "explanation": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "failures",
+       "repairs",
+       "explanation"
+      ],
+      "additionalProperties": false
+     },
+     "surfaceVersion": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "policy",
+     "contractValidation",
+     "surfaceVersion"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "convertVegaLite",
+   "title": "Convert a Vega-Lite chart",
+   "description": "Import a single-view Vega-Lite spec with inline data as a Semiotic ChartConfig. Strict mode reports unsupported semantics. Request lossy mode to receive a schema-validated approximation with warnings.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "spec": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "A Vega-Lite specification with inline data.values."
+     },
+     "mode": {
+      "description": "Defaults to strict.",
+      "type": "string",
+      "enum": [
+       "strict",
+       "lossy"
+      ]
+     }
+    },
+    "required": [
+     "spec"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string"
+     },
+     "props": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "version": {
+      "type": "string"
+     },
+     "createdAt": {
+      "type": "string"
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "component",
+     "props",
+     "version",
+     "createdAt"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "getSchema",
+   "description": "Return the prop schema for a Semiotic chart component. Pass { component: '<name>' } to get its props, or omit component to list all available components. Components marked [renderable] can be passed to renderChart for static SVG output.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "description": "Component name, e.g. 'LineChart'. Omit to list all.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "suggestChart",
+   "description": "Lightweight heuristic chart recommender for a small data sample (1-5 rows) with capability filtering (push API, linked hover, SSR, selection, legend). Returns ranked recommendations with example props. For richer capability-descriptor ranking (scores, reasons, caveats) and the full 13-intent taxonomy, prefer `suggestCharts` (plural).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "data": {
+      "minItems": 1,
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      },
+      "description": "1-5 sample data objects"
+     },
+     "intent": {
+      "description": "Visualization intent. Accepts this engine's intents (comparison, trend, distribution, relationship, composition, geographic, network, hierarchy) AND the richer suggestCharts taxonomy (compare-categories, part-to-whole, correlation, flow, geo, rank, …), which is translated automatically; an unrecognized intent is ignored rather than rejected.",
+      "type": "string"
+     },
+     "capabilities": {
+      "description": "Capability constraints — set a key to true to require, false to forbid. Unset keys are ignored.",
+      "type": "object",
+      "properties": {
+       "push": {
+        "description": "Require ref-based push API (live streaming via ref.current.push())",
+        "type": "boolean"
+       },
+       "linkedHover": {
+        "description": "Require cross-chart linked hover support",
+        "type": "boolean"
+       },
+       "ssr": {
+        "description": "Require server-side rendering via renderChart()",
+        "type": "boolean"
+       },
+       "selection": {
+        "description": "Require named selection / cross-filter support",
+        "type": "boolean"
+       },
+       "legend": {
+        "description": "Require a top-level legend",
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "data"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "renderChart",
+   "description": "Render a Semiotic chart to static SVG or PNG. This is a static snapshot path: props must include data immediately, and ref/push-mode charts cannot be rendered through this tool. Returns SVG text by default or an image/png artifact when format='png', plus a \"Render evidence\" JSON block (mark counts by type, resolved axis domains, empty flag, annotation count, accessible name) — read the evidence instead of parsing the SVG to verify the chart actually rendered data marks. An optional explicit contract is preserved in render evidence together with its transfer status; missing contract facts are not inferred. Optionally pass theme CSS custom properties (--semiotic-bg, --semiotic-text, etc.) to style the output. PNG requires the 'sharp' package to be installed. Available components: AreaChart, BarChart, BigNumber, BoxPlot, BubbleChart, BumpChart, CalendarHeatmapRecipe, CandlestickChart, ChainReactionChart, ChordDiagram, ChoroplethMap, CirclePack, CollisionSwarmChart, ConnectedScatterplot, CrucibleChart, DependencyForestChart, DifferenceChart, DistanceCartogram, DonutChart, DotPlot, EventDropChart, FlowCircuitChart, FlowMap, ForceDirectedGraph, FunnelChart, GaltonBoardChart, GaugeChart, GauntletChart, GroupedBarChart, Heatmap, Histogram, LikertChart, LineChart, MinimapChart, MotifBraidChart, MultiAxisLineChart, OrbitDiagram, PacketFlowChart, ParallelCoordinatesRecipe, PieChart, ProcessFlowChart, ProcessSankey, ProportionalSymbolMap, QuadrantChart, RadarChart, RidgelinePlot, SankeyDiagram, Scatterplot, ScatterplotMatrix, StackedAreaChart, StackedBarChart, SwarmPlot, SwimlaneChart, TemporalHistogram, TreeDiagram, Treemap, UnitPileChart, ViolinPlot, WaterfallChart, WordCloud.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name, e.g. 'LineChart', 'BarChart'"
+     },
+     "props": {
+      "description": "Chart props object, e.g. { data: [...], xAccessor: 'x' }.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "contract": {
+      "description": "Optional explicit artifact contract. The render evidence reports whether it was preserved, invalid, or an unsupported version.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "theme": {
+      "description": "CSS custom properties for theming, e.g. { '--semiotic-bg': '#1a1a2e', '--semiotic-text': '#ededed' }. Only --semiotic-* variables are applied.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "format": {
+      "description": "Output format: 'svg' (default) returns SVG markup, 'png' returns image/png artifact data. PNG requires the 'sharp' package.",
+      "type": "string",
+      "enum": [
+       "svg",
+       "png"
+      ]
+     }
+    },
+    "required": [
+     "component"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "renderInteractiveChart",
+   "title": "Render interactive Semiotic chart",
+   "description": "Render a static-data Semiotic chart as a ChatGPT Apps widget. Use this after suggestCharts/getSchema/diagnoseConfig when the user wants to see an interactive chart inside ChatGPT. The server renders Semiotic to SVG and the widget adds fit, zoom, data, hover, and render-evidence controls. Available components: AreaChart, BarChart, BigNumber, BoxPlot, BubbleChart, BumpChart, CalendarHeatmapRecipe, CandlestickChart, ChainReactionChart, ChordDiagram, ChoroplethMap, CirclePack, CollisionSwarmChart, ConnectedScatterplot, CrucibleChart, DependencyForestChart, DifferenceChart, DistanceCartogram, DonutChart, DotPlot, EventDropChart, FlowCircuitChart, FlowMap, ForceDirectedGraph, FunnelChart, GaltonBoardChart, GaugeChart, GauntletChart, GroupedBarChart, Heatmap, Histogram, LikertChart, LineChart, MinimapChart, MotifBraidChart, MultiAxisLineChart, OrbitDiagram, PacketFlowChart, ParallelCoordinatesRecipe, PieChart, ProcessFlowChart, ProcessSankey, ProportionalSymbolMap, QuadrantChart, RadarChart, RidgelinePlot, SankeyDiagram, Scatterplot, ScatterplotMatrix, StackedAreaChart, StackedBarChart, SwarmPlot, SwimlaneChart, TemporalHistogram, TreeDiagram, Treemap, UnitPileChart, ViolinPlot, WaterfallChart, WordCloud.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Renderable chart component name, e.g. 'LineChart', 'BarChart', 'GaugeChart'."
+     },
+     "props": {
+      "description": "Static Semiotic chart props, including data/accessors where required.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "theme": {
+      "description": "CSS custom properties such as { '--semiotic-bg': '#fff', '--semiotic-text': '#111' }. Only --semiotic-* variables are applied.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "component"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://semiotic/chart-widget.html"
+    },
+    "openai/outputTemplate": "ui://semiotic/chart-widget.html",
+    "openai/toolInvocation/invoking": "Rendering Semiotic chart...",
+    "openai/toolInvocation/invoked": "Rendered Semiotic chart."
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "datumCount": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "evidence": {
+      "anyOf": [
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "component",
+     "title",
+     "summary",
+     "datumCount",
+     "evidence"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "diagnoseConfig",
+   "description": "Diagnose a Semiotic chart configuration for common problems (empty data, bad dimensions, missing accessors, wrong data shape, color contrast issues, etc). Pass usageMode='push' for ref-based React HOCs that intentionally omit data; omit usageMode or pass 'static' for renderChart/MCP/server configs where data is required. Checks WCAG color contrast ratios and suggests COLOR_BLIND_SAFE_CATEGORICAL for accessibility. Returns a human-readable diagnostic report with actionable fixes.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name, e.g. 'LineChart'"
+     },
+     "props": {
+      "description": "Chart props object, e.g. { data: [...], xAccessor: 'x' }.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "usageMode": {
+      "description": "Validation mode. Use 'push' for ref-based React HOCs that omit data; use 'static' or omit for renderChart/MCP/static data configs.",
+      "type": "string",
+      "enum": [
+       "static",
+       "push",
+       "renderChart",
+       "server"
+      ]
+     }
+    },
+    "required": [
+     "component"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "auditAccessibility",
+   "description": "Audit a Semiotic chart configuration against the Chartability (POUR-CAF) accessibility framework — Perceivable, Operable, Understandable, Robust, Compromising, Assistive, Flexible. Statically grades the config (no DOM/AT): credits the built-ins every HOC ships (keyboard nav, focus ring, skip link, screen-reader data table, reduced-motion + forced-colors, shareable state), flags author-actionable gaps (missing title/description/summary, low contrast, small text, color-only encoding, undescribed trends, data density), and routes everything that needs real assistive-technology testing to a 'manual' item. Returns a per-principle report with the 14 critical heuristics marked. Pass inChartContainer=true to credit data-download/share affordances. Pair with manual NVDA/JAWS/VoiceOver testing — Chartability is not a pass/fail certification.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name, e.g. 'LineChart'"
+     },
+     "props": {
+      "description": "Chart props object, e.g. { data: [...], xAccessor: 'x', title: '...' }.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "inChartContainer": {
+      "description": "True if the chart is (or will be) wrapped in a ChartContainer exposing data-download/copy-config actions.",
+      "type": "boolean"
+     },
+     "describe": {
+      "description": "True if ChartContainer's describe option (auto-generated L1–L3 description via describeChart) is enabled — passes the 'features described' heuristic.",
+      "type": "boolean"
+     },
+     "navigable": {
+      "description": "True if ChartContainer's navigable option (structured navigation tree via buildNavigationTree) is enabled — passes the 'navigable structure' heuristic.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "component"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "critiqueChart",
+   "description": "Critique a chart's configuration, representation, and fit to the supplied analytical intent. Returns a concise static assessment, ranked findings, and the capability score when data supports it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Semiotic component name."
+     },
+     "props": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Chart configuration including its authored data."
+     },
+     "intent": {
+      "description": "A registered analytical intent such as trend or distribution.",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "component",
+     "props"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "evaluateChart",
+   "description": "Evaluate a Semiotic chart through one deterministic quality pass: numeric data contracts, configuration and representation/deception checks, and static Chartability accessibility heuristics. Returns the independent audit reports plus a severity-ranked findings list and notification feed. Pass data separately when it should override props.data; use inChartContainer, describe, or navigable to describe the intended accessibility wrapper. This is static analysis and does not replace manual assistive-technology testing or render evidence.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name, e.g. 'LineChart'."
+     },
+     "props": {
+      "description": "Chart props/config, including accessors and optional data.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "data": {
+      "description": "Optional explicit dataset. When supplied, this is used as the effective props.data for evaluation.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "inChartContainer": {
+      "description": "Whether the chart will be wrapped in ChartContainer or an equivalent control surface.",
+      "type": "boolean"
+     },
+     "describe": {
+      "description": "Whether ChartContainer's generated description is enabled.",
+      "type": "boolean"
+     },
+     "navigable": {
+      "description": "Whether ChartContainer's structured navigation tree is enabled.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "component"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "auditMobileVisualization",
+   "description": "Audit a Semiotic chart configuration for mobile visualization risks. Use before generating phone-sized charts or when adapting a desktop chart to mobile. Flags fixed desktop widths, rough mark-density overload, hover-only detail, small touch targets, complex gestures without controls, legend dependence, annotation overload, and missing mobile transformation hints. Static analysis only: still verify rendered charts at phone widths.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name, e.g. 'LineChart', 'Scatterplot', or 'BarChart'."
+     },
+     "props": {
+      "description": "Chart props/config to audit.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "viewportWidth": {
+      "description": "Mobile viewport width in CSS pixels. Defaults to 390.",
+      "type": "integer",
+      "minimum": 240,
+      "maximum": 1600
+     },
+     "targetSize": {
+      "description": "Desired comfortable touch target size in CSS pixels. Defaults to 44.",
+      "type": "integer",
+      "minimum": 24,
+      "maximum": 80
+     },
+     "inChartContainer": {
+      "description": "Whether the chart is wrapped in ChartContainer or an equivalent summary/control surface.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "component"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reportIssue",
+   "description": "Generate a GitHub issue URL for Semiotic bug reports or feature requests. Returns a URL the user can open to submit. For rendering bugs, include the component name, props summary, and any diagnoseConfig output in the body.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Issue title, e.g. 'Bug: BarChart tooltip shows undefined'"
+     },
+     "body": {
+      "description": "Issue body with details, reproduction steps, diagnoseConfig output",
+      "type": "string"
+     },
+     "labels": {
+      "description": "GitHub labels, e.g. ['bug'] or 'bug'",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "string"
+       }
+      ]
+     }
+    },
+    "required": [
+     "title"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "applyTheme",
+   "description": "Get usage instructions for a named Semiotic theme preset. Returns ThemeProvider examples, CSS custom properties, and design token export patterns. Available themes: light, dark, high-contrast, pastels, pastels-dark, bi-tool, bi-tool-dark, italian, italian-dark, tufte, tufte-dark, journalist, journalist-dark, playful, playful-dark, carbon, carbon-dark.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "description": "Theme preset name, e.g. 'tufte', 'pastels-dark', 'bi-tool'. Omit to list all available themes.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "interrogateChart",
+   "description": "Conversational interrogation of a Semiotic chart. Extract a statistical summary and answer natural language questions about the data, trends, and outliers. Returns a summary and guidance for an AI to generate a textual answer and visual annotations.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name, e.g. 'LineChart'"
+     },
+     "props": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "The full chart props including data"
+     },
+     "query": {
+      "description": "A natural language question about the chart data",
+      "type": "string"
+     }
+    },
+    "required": [
+     "component",
+     "props"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "groundChart",
+   "title": "Ground a Semiotic chart for a non-visual reader",
+   "description": "Build the agent-reader grounding payload for a Semiotic chart: the layered L1–L3 natural-language description, the L4 communicative-act sentence (what the chart is asking the reader to do), and a structured navigation tree (chart → axes/series → datum). Use this to interpret a chart faithfully without pixels.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name, e.g. 'LineChart'"
+     },
+     "props": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "The full chart props including data"
+     }
+    },
+    "required": [
+     "component",
+     "props"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string"
+     },
+     "description": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "intent": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "structure": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "physics": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "component",
+     "description",
+     "text"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "suggestStreamCharts",
+   "description": "Recommend streaming Semiotic charts for a schema (not row data). Pass fields (with optional cardinality and additive hints) plus optional throughput (band or rows/sec), retention, shape ('append'|'keyed'|'aggregate'), and keyFields. Ranks realtime XY charts plus push-capable ordinal/value/xy charts (BarChart, PieChart, Scatterplot, BigNumber, GaugeChart, …). Returns suggestions, excluded fits-reasons, the ranking intents (inferred when none is given), schema warnings, and optional stretch picks when audience is set.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "schema": {
+      "type": "object",
+      "properties": {
+       "fields": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "numeric",
+            "categorical",
+            "date",
+            "boolean"
+           ]
+          },
+          "role": {
+           "type": "string",
+           "enum": [
+            "x",
+            "y",
+            "value",
+            "category",
+            "series",
+            "size",
+            "key"
+           ]
+          },
+          "cardinality": {
+           "description": "Expected distinct values for a categorical, boolean, or key field.",
+           "type": "number",
+           "minimum": 0
+          },
+          "additive": {
+           "description": "Whether summing the measure across events is meaningful (counts, amounts, changes) or not (prices, latencies, percentages).",
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "name",
+          "kind"
+         ],
+         "additionalProperties": {}
+        }
+       },
+       "throughput": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "low",
+           "medium",
+           "high"
+          ]
+         },
+         {
+          "type": "number"
+         }
+        ]
+       },
+       "retention": {
+        "type": "string",
+        "enum": [
+         "windowed",
+         "cumulative"
+        ]
+       },
+       "shape": {
+        "type": "string",
+        "enum": [
+         "append",
+         "keyed",
+         "aggregate"
+        ]
+       },
+       "keyFields": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "fields"
+      ],
+      "additionalProperties": {},
+      "description": "Stream schema — fields plus throughput/retention/shape hints. No row data."
+     },
+     "intent": {
+      "description": "Ranking intent.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "audience": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "schema"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "suggestStreamDashboard",
+   "description": "Compose a multi-panel dashboard from one or more stream schemas. Honors AudienceProfile.dashboard layout policy (cellBudget, leadFamilies, windowPreference).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "schemas": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "numeric",
+              "categorical",
+              "date",
+              "boolean"
+             ]
+            },
+            "role": {
+             "type": "string",
+             "enum": [
+              "x",
+              "y",
+              "value",
+              "category",
+              "series",
+              "size",
+              "key"
+             ]
+            },
+            "cardinality": {
+             "description": "Expected distinct values for a categorical, boolean, or key field.",
+             "type": "number",
+             "minimum": 0
+            },
+            "additive": {
+             "description": "Whether summing the measure across events is meaningful (counts, amounts, changes) or not (prices, latencies, percentages).",
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "name",
+            "kind"
+           ],
+           "additionalProperties": {}
+          }
+         },
+         "throughput": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "low",
+             "medium",
+             "high"
+            ]
+           },
+           {
+            "type": "number"
+           }
+          ]
+         },
+         "retention": {
+          "type": "string",
+          "enum": [
+           "windowed",
+           "cumulative"
+          ]
+         },
+         "shape": {
+          "type": "string",
+          "enum": [
+           "append",
+           "keyed",
+           "aggregate"
+          ]
+         },
+         "keyFields": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "fields"
+        ],
+        "additionalProperties": {}
+       },
+       {
+        "minItems": 1,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "fields": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "numeric",
+               "categorical",
+               "date",
+               "boolean"
+              ]
+             },
+             "role": {
+              "type": "string",
+              "enum": [
+               "x",
+               "y",
+               "value",
+               "category",
+               "series",
+               "size",
+               "key"
+              ]
+             },
+             "cardinality": {
+              "description": "Expected distinct values for a categorical, boolean, or key field.",
+              "type": "number",
+              "minimum": 0
+             },
+             "additive": {
+              "description": "Whether summing the measure across events is meaningful (counts, amounts, changes) or not (prices, latencies, percentages).",
+              "type": "boolean"
+             }
+            },
+            "required": [
+             "name",
+             "kind"
+            ],
+            "additionalProperties": {}
+           }
+          },
+          "throughput": {
+           "anyOf": [
+            {
+             "type": "string",
+             "enum": [
+              "low",
+              "medium",
+              "high"
+             ]
+            },
+            {
+             "type": "number"
+            }
+           ]
+          },
+          "retention": {
+           "type": "string",
+           "enum": [
+            "windowed",
+            "cumulative"
+           ]
+          },
+          "shape": {
+           "type": "string",
+           "enum": [
+            "append",
+            "keyed",
+            "aggregate"
+           ]
+          },
+          "keyFields": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "fields"
+         ],
+         "additionalProperties": {}
+        }
+       }
+      ]
+     },
+     "intent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "budget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     },
+     "audience": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "schemas"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "suggestDashboard",
+   "description": "Generate a dashboard of complementary chart panels for a dataset — each panel answers a distinct analytical intent (trend, rank, distribution, correlation, etc.) and the engine diversifies by chart family by default. Heuristic only; no LLM call. Use when the user asks 'show me this data' or 'build me a dashboard' rather than picking one chart.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      },
+      "description": "Row data — array of objects."
+     },
+     "intents": {
+      "description": "Intents to cover. Omit to let the engine pick based on the data shape.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "maxPanels": {
+      "description": "Maximum panels (default 6).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     },
+     "diversifyByFamily": {
+      "description": "Prefer not to repeat chart families across panels (default true).",
+      "type": "boolean"
+     },
+     "identifiers": {
+      "description": "Fields that identify records and must not be used as visual encodings or measures.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fieldRoles": {
+      "description": "Per-field semantic or exact encoding-role hints used before chart ranking.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "identifier",
+          "measure",
+          "dimension",
+          "temporal",
+          "x",
+          "y",
+          "size",
+          "category",
+          "series",
+          "time",
+          "ignore"
+         ]
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "identifier",
+           "measure",
+           "dimension",
+           "temporal",
+           "x",
+           "y",
+           "size",
+           "category",
+           "series",
+           "time",
+           "ignore"
+          ]
+         }
+        }
+       ]
+      }
+     },
+     "audience": {
+      "description": "Audience profile — familiarity, adoption targets, exposure level, and reception modality.",
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "familiarity": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "number"
+        }
+       },
+       "targets": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "direction": {
+           "type": "string",
+           "enum": [
+            "increase",
+            "decrease"
+           ]
+          },
+          "weight": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 3
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "direction"
+         ]
+        }
+       },
+       "exposureLevel": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 0
+         },
+         {
+          "type": "number",
+          "const": 1
+         },
+         {
+          "type": "number",
+          "const": 2
+         }
+        ]
+       },
+       "receptionModality": {
+        "type": "string",
+        "enum": [
+         "visual",
+         "screen-reader",
+         "sonified",
+         "agent"
+        ]
+       }
+      }
+     }
+    },
+    "required": [
+     "data"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "suggestTokenEncoding",
+   "description": "Recommend a semantic token / ISOTYPE encoding for a reader task. Use before drawing repeated dots, icons, glyphs, natural-frequency grids, quantile dotplots, or hybrid bar-token views. Returns the recommended tokenEncoding, warnings, alternatives, and matching suggestCharts capability intents. Accepts canonical token intents (precise-comparison, probability-estimation, risk-communication, memory, support-decision, etc.) and friendly aliases (measure, estimate probability, understand risk, remember, decide).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "taskIntent": {
+      "type": "string",
+      "description": "Reader task intent, e.g. 'estimate probability', 'understand risk', 'remember', 'measure', 'decide', or canonical token intents like 'probability-estimation'."
+     },
+     "dataType": {
+      "description": "Data shape or meaning behind the tokenized view.",
+      "type": "string",
+      "enum": [
+       "count",
+       "measure",
+       "distribution",
+       "probability",
+       "risk",
+       "category"
+      ]
+     },
+     "audience": {
+      "description": "Audience for the recommendation.",
+      "type": "string",
+      "enum": [
+       "expert",
+       "general-public",
+       "internal"
+      ]
+     },
+     "precisionNeed": {
+      "description": "How much exact magnitude reading matters.",
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "availableSpace": {
+      "description": "Space budget for visible tokens.",
+      "type": "string",
+      "enum": [
+       "small",
+       "medium",
+       "large"
+      ]
+     },
+     "concreteEntity": {
+      "description": "Concrete icon/glyph concept, e.g. person, bus, server. Becomes tokenEncoding.icon when useful.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "taskIntent"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "suggestStretchCharts",
+   "description": "Recommend literacy-growth chart picks for a dataset given an AudienceProfile. Returns charts the data supports but the audience is unfamiliar with (familiarity ≤ 3, or ≤ 4 at exposureLevel 2), each paired with the familiar chart it could substitute for and a rationale. Use when the consumer wants to gently expose users to less familiar but more analytically appropriate visualizations.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      },
+      "description": "Row data."
+     },
+     "audience": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "familiarity": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "number"
+        }
+       },
+       "targets": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "direction": {
+           "type": "string",
+           "enum": [
+            "increase",
+            "decrease"
+           ]
+          },
+          "weight": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 3
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "direction"
+         ]
+        }
+       },
+       "exposureLevel": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 0
+         },
+         {
+          "type": "number",
+          "const": 1
+         },
+         {
+          "type": "number",
+          "const": 2
+         }
+        ]
+       },
+       "receptionModality": {
+        "description": "Reception channel — see suggestCharts.",
+        "type": "string",
+        "enum": [
+         "visual",
+         "screen-reader",
+         "sonified",
+         "agent"
+        ]
+       }
+      },
+      "description": "Audience profile — familiarity, targets, exposure level, reception modality."
+     },
+     "intent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "identifiers": {
+      "description": "Fields that identify records and must not be used as visual encodings or measures.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fieldRoles": {
+      "description": "Per-field semantic or exact encoding-role hints used before chart ranking.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "identifier",
+          "measure",
+          "dimension",
+          "temporal",
+          "x",
+          "y",
+          "size",
+          "category",
+          "series",
+          "time",
+          "ignore"
+         ]
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "identifier",
+           "measure",
+           "dimension",
+           "temporal",
+           "x",
+           "y",
+           "size",
+           "category",
+           "series",
+           "time",
+           "ignore"
+          ]
+         }
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "data",
+     "audience"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "repairChartConfig",
+   "title": "Repair an unsuitable chart choice",
+   "description": "Validate that a chart component is a sensible choice for a dataset, and if not, propose ranked alternatives that fit. Returns a structured status of ok, alternative, or unknown.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Chart component name to validate, e.g. 'PieChart'"
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      },
+      "description": "Row data — array of objects."
+     },
+     "intent": {
+      "description": "User intent — informs ranking of alternatives when the chart doesn't fit.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "maxAlternatives": {
+      "description": "Cap on alternatives returned (default 3).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+     },
+     "identifiers": {
+      "description": "Fields that identify records and must not be used as visual encodings or measures.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fieldRoles": {
+      "description": "Per-field semantic or exact encoding-role hints used before chart ranking.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "identifier",
+          "measure",
+          "dimension",
+          "temporal",
+          "x",
+          "y",
+          "size",
+          "category",
+          "series",
+          "time",
+          "ignore"
+         ]
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "identifier",
+           "measure",
+           "dimension",
+           "temporal",
+           "x",
+           "y",
+           "size",
+           "category",
+           "series",
+           "time",
+           "ignore"
+          ]
+         }
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "component",
+     "data"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "alternative",
+       "unknown"
+      ]
+     },
+     "component": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "alternatives": {
+      "type": "array",
+      "items": {}
+     },
+     "profile": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "repairs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "status",
+     "component",
+     "profile"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "proposeChartVariants",
+   "description": "Propose and score chart variants for a selected Semiotic component. Uses the capability registry plus heuristic variant discovery: registered variants, conservative transforms, and same-intent cross-family alternatives. Returns ranked proposals with fit/novelty/risk scores, rationale, and ready-to-use props. Use after suggestCharts when an agent wants to actively explore variants rather than stop at the first chart recommendation.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string",
+      "description": "Base chart component to vary, e.g. 'LineChart', 'BarChart', or 'BoxPlot'."
+     },
+     "props": {
+      "description": "Existing chart props. If props.data is present it is profiled; network/hierarchy/geo object data can be passed here as raw input.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "data": {
+      "description": "Row data to profile. Overrides props.data when present.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "intent": {
+      "description": "Ranking intent(s), e.g. trend, distribution, rank, compare-categories, composition-over-time.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "maxResults": {
+      "description": "Cap on proposals returned (default 8).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "audience": {
+      "description": "Audience profile — familiarity, adoption targets, exposure level, and reception modality.",
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "familiarity": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "number"
+        }
+       },
+       "targets": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "direction": {
+           "type": "string",
+           "enum": [
+            "increase",
+            "decrease"
+           ]
+          },
+          "weight": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 3
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "direction"
+         ]
+        }
+       },
+       "exposureLevel": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 0
+         },
+         {
+          "type": "number",
+          "const": 1
+         },
+         {
+          "type": "number",
+          "const": 2
+         }
+        ]
+       },
+       "receptionModality": {
+        "description": "Reception channel — see suggestCharts.",
+        "type": "string",
+        "enum": [
+         "visual",
+         "screen-reader",
+         "sonified",
+         "agent"
+        ]
+       }
+      }
+     },
+     "identifiers": {
+      "description": "Fields that identify records and must not be used as visual encodings or measures.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fieldRoles": {
+      "description": "Per-field semantic or exact encoding-role hints used before chart ranking.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "identifier",
+          "measure",
+          "dimension",
+          "temporal",
+          "x",
+          "y",
+          "size",
+          "category",
+          "series",
+          "time",
+          "ignore"
+         ]
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "identifier",
+           "measure",
+           "dimension",
+           "temporal",
+           "x",
+           "y",
+           "size",
+           "category",
+           "series",
+           "time",
+           "ignore"
+          ]
+         }
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "component"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "suggestCharts",
+   "title": "Recommend Semiotic charts",
+   "description": "Recommend Semiotic charts for a dataset using heuristic capability descriptors. Returns ranked, structured suggestions with scores, reasons, caveats, and ready-to-use props; no LLM call is made.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      },
+      "description": "Row data — array of objects."
+     },
+     "intent": {
+      "description": "Ranking intent. One of: trend, compare-series, compare-categories, rank, part-to-whole, distribution, correlation, flow, hierarchy, geo, outlier-detection, composition-over-time, change-detection. Custom intents accepted.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "maxResults": {
+      "description": "Cap on suggestions returned (default 8).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+     },
+     "allow": {
+      "description": "Restrict to these component names.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "deny": {
+      "description": "Exclude these component names.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "identifiers": {
+      "description": "Fields that identify records and must not be used as visual encodings or measures.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fieldRoles": {
+      "description": "Per-field semantic or exact encoding-role hints used before chart ranking.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "identifier",
+          "measure",
+          "dimension",
+          "temporal",
+          "x",
+          "y",
+          "size",
+          "category",
+          "series",
+          "time",
+          "ignore"
+         ]
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "identifier",
+           "measure",
+           "dimension",
+           "temporal",
+           "x",
+           "y",
+           "size",
+           "category",
+           "series",
+           "time",
+           "ignore"
+          ]
+         }
+        }
+       ]
+      }
+     },
+     "audience": {
+      "description": "Audience profile — familiarity, adoption targets, exposure level, and reception modality.",
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "familiarity": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "number"
+        }
+       },
+       "targets": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "direction": {
+           "type": "string",
+           "enum": [
+            "increase",
+            "decrease"
+           ]
+          },
+          "weight": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 3
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "direction"
+         ]
+        }
+       },
+       "exposureLevel": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 0
+         },
+         {
+          "type": "number",
+          "const": 1
+         },
+         {
+          "type": "number",
+          "const": 2
+         }
+        ]
+       },
+       "receptionModality": {
+        "description": "Reception channel. A non-visual value down-ranks charts the audience can't receive in that channel and adds receivability caveats.",
+        "type": "string",
+        "enum": [
+         "visual",
+         "screen-reader",
+         "sonified",
+         "agent"
+        ]
+       }
+      }
+     }
+    },
+    "required": [
+     "data"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "suggestions": {
+      "type": "array",
+      "items": {}
+     }
+    },
+    "required": [
+     "suggestions"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

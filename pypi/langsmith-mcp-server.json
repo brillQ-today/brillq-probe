@@ -1,0 +1,718 @@
+{
+ "registry": "pypi",
+ "package": "langsmith-mcp-server",
+ "version": "0.1.1",
+ "downloads": "121470",
+ "licence": "MIT",
+ "source": "https://github.com/langchain-ai/langsmith-mcp-server",
+ "started": [
+  "langsmith-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "list_prompts",
+   "description": "Fetch prompts from LangSmith with optional filtering.\n\nArgs:\n    is_public (str): Filter by prompt visibility - \"true\" for public prompts,\n                    \"false\" for private prompts (default: \"false\")\n    limit (int): Maximum number of prompts to return (default: 20)\n\nReturns:\n    Dict[str, Any]: Dictionary containing the prompts and metadata",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "is_public": {
+      "default": "false",
+      "type": "string"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "get_prompt_by_name",
+   "description": "Get a specific prompt by its exact name.\n\nArgs:\n    prompt_name (str): The exact name of the prompt to retrieve\n    ctx: FastMCP context (automatically provided)\n\nReturns:\n    Dict[str, Any]: Dictionary containing the prompt details and template,\n                  or an error message if the prompt cannot be found",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "prompt_name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "prompt_name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "push_prompt",
+   "description": "Call this tool when you need to understand how to create and push prompts to LangSmith.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Generic wrapper for non-object return types.",
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "get_thread_history",
+   "description": "Retrieve one page of message history for a specific conversation thread.\n\nUses char-based pagination: pages are built by character budget (max_chars_per_page).\nLong strings are truncated to preview_chars. Supply page_number (1-based) on every call;\nuse the returned total_pages to request further pages.\n\nArgs:\n    thread_id (str): The unique ID of the thread to fetch history for\n    project_name (str): The name of the project containing the thread\n                       (format: \"owner/project\" or just \"project\")\n    page_number (int): 1-based page index (required)\n    max_chars_per_page (int): Max character count per page, capped at 30000 (default: 25000)\n    preview_chars (int): Truncate long strings to this length with \"… (+N chars)\" (default: 150)\n\nReturns:\n    Dict with result (list of messages), page_number, total_pages, max_chars_per_page,\n    preview_chars; or an error message if the thread cannot be found",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "thread_id": {
+      "type": "string"
+     },
+     "project_name": {
+      "type": "string"
+     },
+     "page_number": {
+      "type": "integer"
+     },
+     "max_chars_per_page": {
+      "default": 25000,
+      "type": "integer"
+     },
+     "preview_chars": {
+      "default": 150,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "thread_id",
+     "project_name",
+     "page_number"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "fetch_runs",
+   "description": "Fetch LangSmith runs from one or more projects with flexible filters and automatic pagination.\n\nAll results are paginated by character budget to keep responses manageable. Use page_number\nand total_pages from the response to iterate through multiple pages.\n\n---\n📤 RETURNS (always paginated)\n------------------------------\nDict with: runs, page_number, total_pages, max_chars_per_page, preview_chars.\nMay include _truncated, _truncated_message, _truncated_preview if content exceeded budget.\n\n---\n⚙️ PARAMETERS (required)\n------------------------\nproject_name : str\n    The project name to fetch runs from. For multiple projects, use JSON array string:\n    '[\"project1\", \"project2\"]'\n\nlimit : int (required)\n    Maximum number of runs to fetch from LangSmith API (capped at 100).\n    These runs are then paginated by character budget into pages.\n\npage_number : int, default 1\n    1-based page index. Use with total_pages from response to iterate through pages.\n\ntrace_id : str, optional\n    Return only runs that belong to this trace UUID.\n    Example: \"123e4567-e89b-12d3-a456-426614174000\"\n\nrun_type : str, optional\n    Filter runs by type: \"llm\", \"chain\", \"tool\", \"retriever\".\n\nerror : str, optional\n    \"true\" for errored runs, \"false\" for successful runs.\n\nis_root : str, optional\n    \"true\" for only top-level traces, \"false\" to exclude roots.\n\nfilter : str, optional\n    Filter Query Language (FQL) expression. Common fields:\n    id, name, run_type, start_time, end_time, latency, total_tokens, error, tags,\n    feedback_key, feedback_score, metadata_key, metadata_value, execution_order.\n\n    Operators: eq, neq, gt, gte, lt, lte, has, search, and, or, not.\n\n    Examples:\n    'gt(latency, \"5s\")'                                # runs > 5 seconds\n    'neq(error, null)'                                 # errored runs\n    'has(tags, \"beta\")'                                # tagged \"beta\"\n    'and(eq(name,\"ChatOpenAI\"), eq(run_type,\"llm\"))'   # name AND type\n    'search(\"image classification\")'                   # full-text search\n\ntrace_filter : str, optional\n    Filter on the root run of each trace tree.\n    Example: 'and(eq(feedback_key,\"user_score\"), eq(feedback_score,1))'\n\ntree_filter : str, optional\n    Filter on any run in the trace tree (siblings/children included).\n    Example: 'eq(name,\"ExpandQuery\")'\n\norder_by : str, default \"-start_time\"\n    Sort field; prefix \"-\" for descending. Examples: \"-start_time\", \"latency\"\n\nreference_example_id : str, optional\n    Filter runs by dataset example ID.\n\nmax_chars_per_page : int, default 25000\n    Max JSON character count per page (capped at 30000). Pagination splits by this budget.\n\npreview_chars : int, default 150\n    Truncate long strings to this length with \"… (+N chars)\". Keeps responses readable.\n\n---\n🧪 EXAMPLES\n-----------\n1️⃣ Get latest 10 root runs:\nfetch_runs(\"my-project\", limit=10, page_number=1, is_root=\"true\")\n\n2️⃣ Get errored tool runs:\nfetch_runs(\"my-project\", limit=50, page_number=1, run_type=\"tool\", error=\"true\")\n\n3️⃣ Runs > 5s with \"experimental\" tag:\nfetch_runs(\"my-project\", limit=50, page_number=1,\n           filter='and(gt(latency,\"5s\"), has(tags,\"experimental\"))')\n\n4️⃣ All runs for a trace (paginate through pages):\nr = fetch_runs(\"my-project\", limit=50, page_number=1, trace_id=\"abc-123\")\n# Check r[\"total_pages\"] and fetch subsequent pages if needed",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_name": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "page_number": {
+      "default": 1,
+      "type": "integer"
+     },
+     "trace_id": {
+      "default": null,
+      "type": "string"
+     },
+     "run_type": {
+      "default": null,
+      "type": "string"
+     },
+     "error": {
+      "default": null,
+      "type": "string"
+     },
+     "is_root": {
+      "default": null,
+      "type": "string"
+     },
+     "filter": {
+      "default": null,
+      "type": "string"
+     },
+     "trace_filter": {
+      "default": null,
+      "type": "string"
+     },
+     "tree_filter": {
+      "default": null,
+      "type": "string"
+     },
+     "order_by": {
+      "default": "-start_time",
+      "type": "string"
+     },
+     "reference_example_id": {
+      "default": null,
+      "type": "string"
+     },
+     "max_chars_per_page": {
+      "default": 25000,
+      "type": "integer"
+     },
+     "preview_chars": {
+      "default": 150,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_name",
+     "limit"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "list_projects",
+   "description": "List LangSmith projects with optional filtering and detail level control.\n\nFetches projects from LangSmith, optionally filtering by name and controlling\nthe level of detail returned. Can return either simplified project information\nor full project details.\nIn case a dataset id or name is provided, you don't need to provide a project name.\n\n---\n🧩 PURPOSE\n----------\nThis function provides a convenient way to list and explore LangSmith projects.\nIt supports:\n- Filtering projects by name (partial match)\n- Limiting the number of results\n- Choosing between simplified or full project information\n- Automatically extracting deployment IDs from nested project data\n\n---\n⚙️ PARAMETERS\n-------------\nlimit : int, default 5\n    Maximum number of projects to return (as string, e.g., \"5\"). This can be adjusted by agents\n    or users based on their needs.\n\nproject_name : str, optional\n    Filter projects by name using partial matching. If provided, only projects\n    whose names contain this string will be returned.\n    Example: `project_name=\"Chat\"` will match \"Chat-LangChain\", \"ChatBot\", etc.\n\nmore_info : str, default \"false\"\n    Controls the level of detail returned:\n    - `\"false\"` (default): Returns simplified project information with only\n    essential fields: `name`, `project_id`, and `agent_deployment_id` (if available)\n    - `\"true\"`: Returns full project details as returned by the LangSmith API\n\nreference_dataset_id : str, optional\n    The ID of the reference dataset to filter projects by.\n    Either this OR `reference_dataset_name` must be provided (but not both).\n\nreference_dataset_name : str, optional\n    The name of the reference dataset to filter projects by.\n    Either this OR `reference_dataset_id` must be provided (but not both).\n\n---\n📤 RETURNS\n----------\nList[dict]\n    A list of project dictionaries. The structure depends on `more_info`:\n\n    **When `more_info=False` (simplified):**\n    ```python\n    [\n        {\n            \"name\": \"Chat-LangChain\",\n            \"project_id\": \"787d5165-f110-43ff-a3fb-66ea1a70c971\",\n            \"agent_deployment_id\": \"deployment-123\"  # Only if available\n        },\n        ...\n    ]\n    ```\n\n    **When `more_info=True` (full details):**\n    Returns complete project objects with all fields from the LangSmith API,\n    including metadata, settings, statistics, and nested structures.\n\n---\n🧪 EXAMPLES\n------------\n1️⃣ **List first 5 projects (simplified)**\n```python\nprojects = list_projects(limit=\"5\")\n```\n\n2️⃣ **Search for projects with \"Chat\" in the name**\n```python\nprojects = list_projects(project_name=\"Chat\", limit=\"10\")\n```\n\n3️⃣ **Get full project details**\n```python\nprojects = list_projects(limit=\"3\", more_info=\"true\")\n```\n\n4️⃣ **Find a specific project with full details**\n```python\nprojects = list_projects(project_name=\"MyProject\", more_info=\"true\", limit=\"1\")\n```\n\n---\n🧠 NOTES FOR AGENTS\n--------------------\n- Use `more_info=\"false\"` for quick project discovery and listing\n- Use `more_info=\"true\"` when you need detailed project information\n- The `agent_deployment_id` field is automatically extracted from nested\nproject data when available, making it easy to identify agent deployments\n- Projects are filtered to exclude reference projects by default\n- The function uses `name_contains` for filtering, so partial matches work",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "default": 5,
+      "type": "integer"
+     },
+     "project_name": {
+      "default": null,
+      "type": "string"
+     },
+     "more_info": {
+      "default": "false",
+      "type": "string"
+     },
+     "reference_dataset_id": {
+      "default": null,
+      "type": "string"
+     },
+     "reference_dataset_name": {
+      "default": null,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "get_billing_usage",
+   "description": "Fetch organization billing usage (trace counts) with workspace names inline.\n\nReturns metrics from GET /api/v1/orgs/current/billing/usage. Each metric's\n`groups` is augmented to { workspace_uuid: { \"workspace_name\": \"<name>\", \"value\": <number> } }.\nIf workspace is provided (UUID or display name), only that workspace's entries\nare included in each metric's groups.\n\nArgs:\n    starting_on: Start of date range (ISO 8601), e.g. \"2025-09-01T00:00:00Z\"\n    ending_before: End of date range (ISO 8601), e.g. \"2025-10-01T00:00:00Z\"\n    workspace: Optional single workspace UUID or display name to filter to\n    on_current_plan: \"true\" to include only usage on current plan (default)\n\nReturns:\n    List of billing metric objects with augmented groups, or dict with \"error\" key",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "starting_on": {
+      "type": "string"
+     },
+     "ending_before": {
+      "type": "string"
+     },
+     "workspace": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "on_current_plan": {
+      "default": "true",
+      "type": "string"
+     }
+    },
+    "required": [
+     "starting_on",
+     "ending_before"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "list_experiments",
+   "description": "List LangSmith experiment projects (reference projects) with mandatory dataset filtering.\n\nFetches experiment projects from LangSmith that are associated with a specific dataset.\nThese are projects used for model evaluation and comparison. Requires either a\ndataset ID or dataset name to filter experiments.\n\n---\n🧩 PURPOSE\n----------\nThis function provides a convenient way to list and explore LangSmith experiment projects.\nIt supports:\n- Filtering experiments by reference dataset (mandatory)\n- Filtering projects by name (partial match)\n- Limiting the number of results\n- Automatically extracting deployment IDs from nested project data\n- Returns simplified project information with key metrics (latency, cost, feedback stats)\n\n---\n⚙️ PARAMETERS\n-------------\nreference_dataset_id : str, optional\n    The ID of the reference dataset to filter experiments by.\n    Either this OR `reference_dataset_name` must be provided (but not both).\n\nreference_dataset_name : str, optional\n    The name of the reference dataset to filter experiments by.\n    Either this OR `reference_dataset_id` must be provided (but not both).\n\nlimit : int, default 5\n    Maximum number of experiments to return. This can be adjusted by agents\n    or users based on their needs.\n\nproject_name : str, optional\n    Filter projects by name using partial matching. If provided, only projects\n    whose names contain this string will be returned.\n    Example: `project_name=\"Chat\"` will match \"Chat-LangChain\", \"ChatBot\", etc.\n\n---\n📤 RETURNS\n----------\nDict[str, Any]\n    A dictionary containing an \"experiments\" key with a list of simplified experiment project dictionaries:\n\n    ```python\n    {\n        \"experiments\": [\n            {\n                \"name\": \"Experiment-Chat-LangChain\",\n                \"experiment_id\": \"787d5165-f110-43ff-a3fb-66ea1a70c971\",\n                \"feedback_stats\": {...},  # Feedback statistics if available\n                \"latency_p50_seconds\": 1.626,  # 50th percentile latency in seconds\n                \"latency_p99_seconds\": 2.390,   # 99th percentile latency in seconds\n                \"total_cost\": 0.00013005,       # Total cost in dollars\n                \"prompt_cost\": 0.00002085,      # Prompt cost in dollars\n                \"completion_cost\": 0.0001092,   # Completion cost in dollars\n                \"agent_deployment_id\": \"deployment-123\"  # Only if available\n            },\n            ...\n        ]\n    }\n    ```\n\n---\n🧪 EXAMPLES\n------------\n1️⃣ **List experiments for a dataset by ID**\n```python\nexperiments = list_experiments(reference_dataset_id=\"f5ca13c6-96ad-48ba-a432-ebb6bf94528f\")\n```\n\n2️⃣ **List experiments for a dataset by name**\n```python\nexperiments = list_experiments(reference_dataset_name=\"my-dataset\", limit=10)\n```\n\n3️⃣ **Find experiments with specific name pattern**\n```python\nexperiments = list_experiments(\n    reference_dataset_id=\"f5ca13c6-96ad-48ba-a432-ebb6bf94528f\",\n    project_name=\"Chat\",\n    limit=1\n)\n```\n\n---\n🧠 NOTES FOR AGENTS\n--------------------\n- Returns simplified experiment information with key metrics (latency, cost, feedback stats)\n- The `agent_deployment_id` field is automatically extracted from nested\n  project data when available, making it easy to identify agent deployments\n- Experiments are filtered to include only reference projects (associated with datasets)\n- The function uses `name_contains` for filtering, so partial matches work\n- You must provide either `reference_dataset_id` OR `reference_dataset_name`, but not both\n- Experiment projects are used for model evaluation and comparison across different runs",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "reference_dataset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reference_dataset_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 5,
+      "type": "integer"
+     },
+     "project_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "list_datasets",
+   "description": "Fetch LangSmith datasets.\n\nNote: If no arguments are provided, all datasets will be returned.\n\nArgs:\n    dataset_ids (Optional[str]): Dataset IDs to filter by as JSON array string (e.g., '[\"id1\", \"id2\"]') or single ID\n    data_type (Optional[str]): Filter by dataset data type (e.g., 'chat', 'kv')\n    dataset_name (Optional[str]): Filter by exact dataset name\n    dataset_name_contains (Optional[str]): Filter by substring in dataset name\n    metadata (Optional[str]): Filter by metadata as JSON object string (e.g., '{\"key\": \"value\"}')\n    limit (int): Max number of datasets to return (default: 20)\n    ctx: FastMCP context (automatically provided)\n\nReturns:\n    Dict[str, Any]: Dictionary containing the datasets and metadata,\n                    or an error message if the datasets cannot be retrieved",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dataset_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "dataset_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "dataset_name_contains": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "metadata": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "list_examples",
+   "description": "Fetch examples from a LangSmith dataset with advanced filtering options.\n\nNote: Either dataset_id, dataset_name, or example_ids must be provided.\nIf multiple are provided, they are used in order of precedence: example_ids, dataset_id, dataset_name.\n\nArgs:\n    dataset_id (Optional[str]): Dataset ID to retrieve examples from\n    dataset_name (Optional[str]): Dataset name to retrieve examples from\n    example_ids (Optional[str]): Specific example IDs as JSON array string (e.g., '[\"id1\", \"id2\"]') or single ID\n    limit (int): Maximum number of examples to return (default: 10)\n    offset (int): Number of examples to skip (default: 0)\n    filter (Optional[str]): Filter string using LangSmith query syntax (e.g., 'has(metadata, {\"key\": \"value\"})')\n    metadata (Optional[str]): Metadata to filter by as JSON object string (e.g., '{\"key\": \"value\"}')\n    splits (Optional[str]): Dataset splits as JSON array string (e.g., '[\"train\", \"test\"]') or single split\n    inline_s3_urls (Optional[str]): Whether to inline S3 URLs: \"true\" or \"false\" (default: SDK default if not specified)\n    include_attachments (Optional[str]): Whether to include attachments: \"true\" or \"false\" (default: SDK default if not specified)\n    as_of (Optional[str]): Dataset version tag OR ISO timestamp to retrieve examples as of that version/time\n    ctx: FastMCP context (automatically provided)\n\nReturns:\n    Dict[str, Any]: Dictionary containing the examples and metadata,\n                    or an error message if the examples cannot be retrieved",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dataset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "dataset_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "example_ids": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "metadata": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "splits": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "inline_s3_urls": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "include_attachments": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "read_dataset",
+   "description": "Read a specific dataset from LangSmith.\n\nNote: Either dataset_id or dataset_name must be provided to identify the dataset.\nIf both are provided, dataset_id takes precedence.\n\nArgs:\n    dataset_id (Optional[str]): Dataset ID to retrieve\n    dataset_name (Optional[str]): Dataset name to retrieve\n    ctx: FastMCP context (automatically provided)\n\nReturns:\n    Dict[str, Any]: Dictionary containing the dataset details,\n                    or an error message if the dataset cannot be retrieved\n\nExample in case you need to create a separate python script to read a dataset:\n    ```python\n    from langsmith import Client\n\n    client = Client()\n    dataset = client.read_dataset(dataset_name=\"My Dataset\")\n    # Or by ID:\n    # dataset = client.read_dataset(dataset_id=\"dataset-id-here\")\n    ```",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dataset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "dataset_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "read_example",
+   "description": "Read a specific example from LangSmith.\n\nArgs:\n    example_id (str): Example ID to retrieve\n    as_of (Optional[str]): Dataset version tag OR ISO timestamp to retrieve the example as of that version/time\n    ctx: FastMCP context (automatically provided)\n\nReturns:\n    Dict[str, Any]: Dictionary containing the example details,\n                    or an error message if the example cannot be retrieved\n\nExample in case you need to create a separate python script to read an example:\n    ```python\n    from langsmith import Client\n\n    client = Client()\n    example = client.read_example(example_id=\"example-id-here\")\n    # Or with version:\n    # example = client.read_example(example_id=\"example-id-here\", as_of=\"v1.0\")\n    ```",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "example_id": {
+      "type": "string"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "example_id"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "create_dataset",
+   "description": "Call this tool when you need to understand how to create datasets in LangSmith.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Generic wrapper for non-object return types.",
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "update_examples",
+   "description": "Call this tool when you need to understand how to update dataset examples in LangSmith.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Generic wrapper for non-object return types.",
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "run_experiment",
+   "description": "Call this tool when you need to understand how to run experiments and evaluations in LangSmith.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Generic wrapper for non-object return types.",
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  }
+ ]
+}

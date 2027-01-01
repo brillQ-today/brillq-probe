@@ -1,0 +1,330 @@
+{
+ "registry": "npm",
+ "package": "@aictx/memory",
+ "version": "0.2.1",
+ "downloads": "13194",
+ "licence": "MIT",
+ "source": "https://github.com/aictx/memory",
+ "started": [
+  "memory-mcp"
+ ],
+ "tools": [
+  {
+   "name": "query_memory",
+   "title": "Query Memory",
+   "description": "Query local Memory and return a token-budgeted markdown subgraph of matching memory.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "Question to answer from project memory."
+     },
+     "budget": {
+      "description": "Optional token budget for the rendered result.",
+      "type": "number"
+     },
+     "project_root": {
+      "description": "Optional initialized local Memory project root to select for this tool call. Use this when one globally started MCP server serves multiple projects. This selects a project; it is not arbitrary filesystem access, and reads/writes remain confined to the resolved project's .memory directory. Relative paths resolve from the MCP server launch directory; absolute paths are recommended.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "inspect_memory",
+   "title": "Inspect Memory",
+   "description": "Inspect one Memory object and its direct relations.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Memory object ID to inspect."
+     },
+     "project_root": {
+      "description": "Optional initialized local Memory project root to select for this tool call. Use this when one globally started MCP server serves multiple projects. This selects a project; it is not arbitrary filesystem access, and reads/writes remain confined to the resolved project's .memory directory. Relative paths resolve from the MCP server launch directory; absolute paths are recommended.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "save_memory",
+   "title": "Save Memory",
+   "description": "Save durable project memory from intent-first agent input: create or update feature/decision/gotcha/question nodes, mark stale, supersede, or delete.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Task or reason for this durable memory update."
+     },
+     "nodes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "description": "Existing object id to update, or an explicit id for a new object.",
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9-]*$"
+        },
+        "kind": {
+         "description": "Required when creating a node. Use \"project\" without an id to update this repo's project node, whose title and first body sentence form the product map header; project nodes cannot be created.",
+         "type": "string",
+         "enum": [
+          "feature",
+          "decision",
+          "gotcha",
+          "question",
+          "project"
+         ]
+        },
+        "title": {
+         "description": "Required when creating a node.",
+         "type": "string",
+         "minLength": 1
+        },
+        "body": {
+         "description": "Required when creating a node.",
+         "type": "string",
+         "minLength": 1
+        },
+        "stage": {
+         "description": "Feature-only lifecycle stage.",
+         "type": "string",
+         "enum": [
+          "idea",
+          "building",
+          "shipped",
+          "paused",
+          "dead"
+         ]
+        },
+        "anchors": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         },
+         "description": "Repo-relative glob strings linking this node to code, e.g. src/index/ or src/**/*.ts."
+        },
+        "tags": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "evidence": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "type": "string",
+            "enum": [
+             "memory",
+             "relation",
+             "file",
+             "commit",
+             "task",
+             "source"
+            ]
+           },
+           "id": {
+            "type": "string",
+            "minLength": 1
+           }
+          },
+          "required": [
+           "kind",
+           "id"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "related": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "predicate": {
+            "type": "string",
+            "enum": [
+             "affects",
+             "depends_on",
+             "supersedes",
+             "related_to"
+            ]
+           },
+           "to": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9-]*$"
+           },
+           "confidence": {
+            "type": "string",
+            "enum": [
+             "low",
+             "medium",
+             "high"
+            ]
+           }
+          },
+          "required": [
+           "predicate",
+           "to"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "stale": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9-]*$"
+        },
+        "reason": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "required": [
+        "id",
+        "reason"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "supersede": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9-]*$"
+        },
+        "superseded_by": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9-]*$"
+        },
+        "reason": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "required": [
+        "id",
+        "superseded_by",
+        "reason"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "delete": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9-]*$"
+        },
+        "reason": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "required": [
+        "id",
+        "reason"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "project_root": {
+      "description": "Optional initialized local Memory project root to select for this tool call. Use this when one globally started MCP server serves multiple projects. This selects a project; it is not arbitrary filesystem access, and reads/writes remain confined to the resolved project's .memory directory. Relative paths resolve from the MCP server launch directory; absolute paths are recommended.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "status_memory",
+   "title": "Memory Status",
+   "description": "Summarize the product graph: features by stage, open questions, stale anchors, last activity, and last sync.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "project_root": {
+      "description": "Optional initialized local Memory project root to select for this tool call. Use this when one globally started MCP server serves multiple projects. This selects a project; it is not arbitrary filesystem access, and reads/writes remain confined to the resolved project's .memory directory. Relative paths resolve from the MCP server launch directory; absolute paths are recommended.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

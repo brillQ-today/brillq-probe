@@ -1,0 +1,1544 @@
+{
+ "registry": "npm",
+ "package": "lazycow",
+ "version": "0.70.0",
+ "downloads": "15500",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/kensaurus/lazycow-studio",
+ "started": [
+  "lazycow",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "studio_status",
+   "title": "Studio status",
+   "description": "Check that Lazycow Studio is running and healthy: version, which project is open, what it holds and what to do next, whether this computer can render (with a fix for each problem), and what the render queue is doing. Call this first if anything else fails.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "version": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string"
+     },
+     "stale": {
+      "type": "boolean"
+     },
+     "queue": {
+      "type": "object",
+      "properties": {
+       "running": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "queued": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "found": {
+         "type": "string"
+        },
+        "fix": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "workspace": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "contents": {
+      "type": "object"
+     },
+     "next": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "version",
+     "queue"
+    ]
+   },
+   "annotations": {
+    "title": "Studio status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "setup_options",
+   "title": "One prompt setup: what can be set",
+   "description": "Everything about the open project that can be set up from one sentence: each setting with its value now, its limits and what it does; the ready-made themes; what only the person can do (signing in, keys, spending, approving) with its page; the plan that waits for them; and how the last one ended, row by row. Read this first, then send one plan with propose_setup. It changes nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "What can be set up",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "settings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "does": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id"
+       ]
+      }
+     },
+     "yours": {
+      "type": "array"
+     },
+     "today": {
+      "type": "string"
+     },
+     "waiting": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "last": {
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "settings",
+     "yours",
+     "waiting",
+     "last"
+    ]
+   }
+  },
+  {
+   "name": "propose_setup",
+   "title": "One prompt setup: send the plan",
+   "description": "Send the person one plan for the studio's settings, made from what they said. Nothing changes: they see each change as before and after with your reason, may leave rows out, and press once; one press undoes it all. Only settings from setup_options. One value that is not allowed refuses the whole plan and names it: mend that and send the whole plan again. Take facts (names, links, places, folders) only from the person. Never put a key or a password in it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wish": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "What the person asked for, in their own words. Needed for a new plan."
+     },
+     "summary": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "One or two sentences on what the plan does, in their language."
+     },
+     "add": {
+      "type": "boolean",
+      "description": "true: more of the plan that waits; a setting named again takes the place of the first. Use it to build the plan answer by answer while you chat: the person watches it grow on their page."
+     },
+     "say": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "With add: one short sentence to them, shown on the page."
+     },
+     "take_out": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+       "type": "string"
+      },
+      "description": "With add: ids of settings to take out of the plan again."
+     },
+     "ready": {
+      "type": "boolean",
+      "description": "With add: true when you have asked all you need."
+     },
+     "changes": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "What to set.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "set": {
+         "type": "string",
+         "description": "The id of a setting in setup_options."
+        },
+        "to": {
+         "description": "The new value, as setup_options describes it."
+        },
+        "why": {
+         "type": "string",
+         "maxLength": 240,
+         "description": "One short sentence for the person, in their language."
+        }
+       },
+       "required": [
+        "set",
+        "to"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "questions": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Only when you cannot ask in the chat: they press an answer on their page, and setup_options gives it back (chat). Help with the answer: give choices, say which one you advise and why.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ask": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "choices": {
+         "type": "array",
+         "maxItems": 5,
+         "items": {
+          "type": "string",
+          "maxLength": 60
+         }
+        },
+        "many": {
+         "type": "boolean",
+         "description": "More than one choice may be pressed."
+        },
+        "why": {
+         "type": "string",
+         "maxLength": 160,
+         "description": "What the answer is for."
+        },
+        "best": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "maxLength": 60
+         },
+         "description": "The choice you advise, spelled as in choices (several with many)."
+        },
+        "because": {
+         "type": "string",
+         "maxLength": 120,
+         "description": "Why you advise it."
+        },
+        "hint": {
+         "type": "string",
+         "maxLength": 120,
+         "description": "An example for a free answer."
+        },
+        "sets": {
+         "type": "string",
+         "description": "The setting it is about, so that its place on the page lights up."
+        }
+       },
+       "required": [
+        "ask"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "left": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "What the person still does themselves.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "accounts",
+          "keys",
+          "footage",
+          "review",
+          "projects"
+         ]
+        },
+        "why": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "id"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Propose a setup",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "plan": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "rows": {
+        "type": "array"
+       },
+       "questions": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "id",
+       "rows"
+      ]
+     },
+     "same": {
+      "type": "array"
+     },
+     "page": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "plan",
+     "same",
+     "page"
+    ]
+   }
+  },
+  {
+   "name": "list_reels",
+   "title": "List reels",
+   "description": "List the reels in the open project, newest first (20 unless you give a limit), with their review status (draft = not made yet, rendered = waiting for a person to review, approved = ready to post, rejected, reroll = asked to be remade), length, music, faces/consent, freshness (0-100: how new the reel is next to the reels people see around it, with what is already seen: clips, music, headline pattern, lines, caption) and any render job in progress. Filter by status or theme.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "any",
+       "draft",
+       "rendered",
+       "approved",
+       "rejected",
+       "reroll",
+       "making"
+      ],
+      "default": "any",
+      "description": "Only reels in this review status. \"making\" = a render is queued or running."
+     },
+     "theme": {
+      "type": "string",
+      "description": "Only reels of this theme (see list_themes)."
+     },
+     "search": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Only reels with these words in the title, the slug, the theme or the text on screen. Several words must all match."
+     },
+     "include_house": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also list the built-in house reels (view, fire, field, winter)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 20
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "slug": {
+         "type": "string"
+        },
+        "title": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "theme": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "status": {
+         "type": "string"
+        },
+        "rendered": {
+         "type": "boolean"
+        },
+        "seconds": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "clips": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "fresh": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "updated": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "job": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "status": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "pct": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "label": {
+           "type": "string"
+          },
+          "eta": {
+           "type": [
+            "number",
+            "null"
+           ]
+          }
+         }
+        }
+       },
+       "required": [
+        "slug",
+        "status"
+       ]
+      }
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "annotations": {
+    "title": "List reels",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reel_details",
+   "title": "Reel details",
+   "description": "Everything about one reel: title, review status and notes, every shot (file, timing, role), music and sound, the files prepared for each network, and its current render job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The reel's slug, e.g. \"fire-1107\" (from list_reels)."
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "overview": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "review": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "status": {
+        "type": "string"
+       },
+       "notes": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "job": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "status": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "label": {
+        "type": "string"
+       },
+       "eta": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     },
+     "manifest": {
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "job"
+    ]
+   },
+   "annotations": {
+    "title": "Reel details",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_themes",
+   "title": "List themes",
+   "description": "The themes the studio can make a reel for (each is one story with a number of shot slots; a theme made from a genre preset names its genre), and the genre presets any project can add with add_theme_preset (a common myth, before you come, which one?, just the sound with no music, one take). Use a theme key with make_reels or make_reel.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "themes": {
+      "type": "object"
+     },
+     "presets": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id"
+       ]
+      }
+     }
+    },
+    "required": [
+     "themes",
+     "presets"
+    ]
+   },
+   "annotations": {
+    "title": "List themes",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "make_reels",
+   "title": "Make reels (autopilot)",
+   "description": "Start making new reels: one per theme from the newest footage (clips picked by the studio, approved words, licence-clean music), each queued to render one after another. Returns the new slugs; follow each with job_status. Rendering takes minutes per reel. The new reels still need a person's review and approval in the studio before they can be published.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "themes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Theme keys from list_themes. Leave out for every theme."
+     },
+     "render": {
+      "type": "boolean",
+      "default": true,
+      "description": "false: plan only, nothing is rendered. Look at it with reel_storyboard, exchange a picture with swap_shot, then render_reel."
+     },
+     "since": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Use footage shot on or after this date (YYYY-MM-DD). Default: the last 60 days."
+     },
+     "faces": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allow clips with faces (they then need consent or Blur faces before approval)."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "none",
+       "advert",
+       "product",
+       "review",
+       "event",
+       "behind",
+       "news",
+       "explainer",
+       "teaching",
+       "language",
+       "recipe",
+       "fitness",
+       "interview",
+       "viral",
+       "comedy",
+       "animation",
+       "gaming",
+       "pets",
+       "story",
+       "vlog",
+       "travel",
+       "music",
+       "dj",
+       "relax",
+       "beforeafter"
+      ],
+      "default": "auto",
+      "description": "The kind of video, which decides the cut, pace, sound and words you leave open: advert, product, review, event, behind (the scenes), news, explainer, teaching, language (lessons), recipe, fitness, interview, viral, comedy, animation, gaming, pets, story, vlog, travel, music (background music), dj (live sets), relax, beforeafter. auto = the project's own kinds take turns (video_kinds); none = no kind."
+     },
+     "cut": {
+      "type": "string",
+      "enum": [
+       "short",
+       "long",
+       "walk",
+       "take",
+       "auto"
+      ],
+      "description": "Left out: the kind of video decides, and without one it is short. auto = drawn per reel (short, walk or take; one the footage cannot carry falls back to short). short = the looping reel (16-25 s); take = one take: two held shots of about 12 s, one line (20-30 s), the closest to a camera time-lapse; long = a 40-60 s explainer for LinkedIn and Facebook; walk = a 25-40 s site walk: five long, calm shots (5-9 s each) like a camera time-lapse, for Shorts, Reels and TikTok."
+     },
+     "vary": {
+      "type": "boolean",
+      "default": true,
+      "description": "Give each reel a different text layout and effects."
+     },
+     "mood": {
+      "type": "string",
+      "enum": [
+       "calm",
+       "steady",
+       "lively"
+      ],
+      "description": "The pace of a short reel's cuts and the tempo of its track: calm = long shots and a slow track, lively = quick cuts; a field report keeps its own calm pace. Leave out to let each reel draw one (what was seen least lately, and what worked once enough posts are measured)."
+     },
+     "arc": {
+      "type": "string",
+      "enum": [
+       "build",
+       "settle",
+       "pulse",
+       "even"
+      ],
+      "description": "How a short reel's shot lengths move: build = shots get shorter towards the end, settle = quick cuts first then longer shots, pulse = short and long in turn, even = an even pace. Every arc opens on a short hook shot and ends on a held shot. Leave out to draw one."
+     },
+     "asks": {
+      "type": "boolean",
+      "default": false,
+      "description": "Ask, then answer: each new reel answers the approved question that waits, when its footage shows the answer, and ends on a new one. See reel_questions."
+     },
+     "treatments": {
+      "type": "boolean",
+      "default": true,
+      "description": "Let a short reel play one or two shots backwards (sky and landscape only), in slow motion (footage of 50 fps or more), sped up or pushed in. false keeps every shot as filmed."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "none",
+       "countdown",
+       "timeline",
+       "pov",
+       "report"
+      ],
+      "default": "auto",
+      "description": "What kind of reel each one is, from the recipes that work on any footage: auto = drawn per reel, the kinds seen least lately first (one the footage cannot carry, such as a day with shots from fewer than three times of day, is replaced by another, and by none only when every other failed too; a format you name is never swapped for another); none = the plain reel. Ignored when recipe is given."
+     },
+     "sound": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "music",
+       "ambient",
+       "under"
+      ],
+      "default": "auto",
+      "description": "music = a licence-clean track over everything; ambient = the clips' own sound only; under = the clips' own sound with the track quiet under it; auto = drawn per reel. ambient and under need clips that carry sound (60% of the reel), or the reel falls back to music."
+     },
+     "text": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "captions",
+       "single",
+       "stack",
+       "topline"
+      ],
+      "default": "auto",
+      "description": "How the words sit on screen: captions = headline, lines replacing each other, end card; single = the headline held over the whole reel; stack = the lines stay and build a list; topline = one plain line at the top, like a phone's text tool; auto = drawn per reel."
+     },
+     "recipe": {
+      "type": "string",
+      "enum": [
+       "countdown",
+       "timeline",
+       "pov",
+       "altitude",
+       "report",
+       "myth",
+       "packing",
+       "route",
+       "quiz",
+       "none"
+      ],
+      "description": "Stage every new reel with this word recipe instead of its theme's (none = the plain house reel); overrides format. countdown = numbered proof lines; timeline = morning-to-night rail; pov = typed headline; altitude = the headline is a counter climbing to the approved altitude; report = field report: shots of one capture day in clock order, each stamped with its capture date and time of day; myth = the headline (a common assumption) is struck through, then the lines answer it; packing = the lines build up as a checklist that stays on screen; route = a route line draws over aerial shots under the altitude counter; quiz = which one?: A/B badges on a split screen and a neutral reveal at the end (use with a split-look theme)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "slug": {
+         "type": "string"
+        },
+        "theme": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "slug"
+       ]
+      }
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "annotations": {
+    "title": "Make reels (autopilot)",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "job_status",
+   "title": "Job status",
+   "description": "Progress of background jobs. With a slug: that job (a render or remix uses the reel slug; a product video uses its id \"pv-<kit>--<preset>\" and, when done, its result holds the file and its link; a post uses \"post-<slug>-<network>\"; a YouTube upload uses the reel slug; footage scans use \"footage\"; photo posts use \"stills\"). Without a slug: every render that is queued or running.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Job key; leave out to list active renders."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "label": {
+      "type": "string"
+     },
+     "eta": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "slug": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "label": {
+         "type": "string"
+        },
+        "eta": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "slug"
+       ]
+      }
+     }
+    }
+   },
+   "annotations": {
+    "title": "Job status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_posts",
+   "title": "List posts",
+   "description": "The posting log: every planned reminder, queued, scheduled, posted, failed or dropped post, newest first, with network, time and link. Filter by reel, network or status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Only posts of this reel."
+     },
+     "network": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]*$",
+      "description": "Only this network, e.g. youtube, bluesky, facebook, instagram."
+     },
+     "status": {
+      "type": "string",
+      "description": "Only this status, e.g. planned, queued, scheduled, posted, failed, dropped."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "default": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "slug": {
+         "type": "string"
+        },
+        "network": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string"
+        },
+        "at": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "url": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "note": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "slug",
+        "network",
+        "status"
+       ]
+      }
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "annotations": {
+    "title": "List posts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "plan_post",
+   "title": "Plan a post",
+   "description": "Add a reminder to the posting log: post this reel on this network at this time. Nothing is posted; a person (or publish_reel later) does the posting. Times are in the audience's time zone unless an offset is given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The reel's slug."
+     },
+     "network": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]*$",
+      "description": "e.g. youtube, instagram, tiktok, facebook, bluesky, x, linkedin, threads."
+     },
+     "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}([+-]\\d{2}:\\d{2})?$",
+      "description": "When: YYYY-MM-DDTHH:MM, optionally with +HH:MM, e.g. 2026-11-09T19:00+09:00."
+     }
+    },
+    "required": [
+     "slug",
+     "network",
+     "at"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "title": "Plan a post",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_accounts",
+   "title": "List accounts",
+   "description": "Which networks are switched on for this project and under which account name, which networks the studio can post to by itself and whether each is connected, and the YouTube connection. Never returns passwords, tokens or keys.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "networks": {
+      "type": [
+       "array",
+       "object"
+      ],
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "on": {
+         "type": "boolean"
+        },
+        "account": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "direct": {
+      "type": "object"
+     },
+     "youtube": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "networks",
+     "direct",
+     "youtube"
+    ]
+   },
+   "annotations": {
+    "title": "List accounts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "publish_reel",
+   "title": "Publish a reel",
+   "description": "Post an APPROVED reel to a network now, or schedule it with `at`. Only reels a person has approved in the studio can be published: this tool checks the review status first and refuses anything that is not \"approved\". Networks the studio posts to itself: youtube (or youtube-shorts), and any connected network in list_accounts (e.g. bluesky, facebook, x; X charges the person about $0.015 a post, or $0.20 when its link is kept). Runs as a background job; follow it with job_status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The approved reel's slug."
+     },
+     "network": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]*$",
+      "description": "youtube, bluesky, facebook, … (see list_accounts)."
+     },
+     "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}([+-]\\d{2}:\\d{2})?$",
+      "description": "Schedule for this time (YYYY-MM-DDTHH:MM, optionally +HH:MM). Leave out to post now."
+     },
+     "privacy": {
+      "type": "string",
+      "enum": [
+       "private",
+       "unlisted",
+       "public"
+      ],
+      "description": "YouTube only. Default private; a scheduled upload stays private until its time."
+     },
+     "post_id": {
+      "type": "integer",
+      "description": "Optional: the id of a planned post from list_posts that this post fulfils."
+     }
+    },
+    "required": [
+     "slug",
+     "network"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "job": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "label": {
+      "type": "string"
+     },
+     "eta": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "job",
+     "status"
+    ]
+   },
+   "annotations": {
+    "title": "Publish a reel",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "perf_summary",
+   "title": "Performance: what worked",
+   "description": "What worked and what did not across posted reels, by choice (look, recipe, text layout, length, hook, music, theme, posting weekday and hour), in plain sentences with their uncertainty, e.g. \"punch look: about 1.6x the median views on TikTok (5 posts; still uncertain)\". Each post is compared with its own network's median. Read-only; below 15 measured posts it says the numbers are early hints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]*$",
+      "description": "One network (youtube, tiktok, facebook, bluesky, x, ...). Leave out for all networks pooled."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "ready": {
+      "type": "boolean"
+     },
+     "measured": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "needed": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "worked": {
+      "type": "array"
+     },
+     "didnt": {
+      "type": "array"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Performance: what worked",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "perf_suggest",
+   "title": "Performance: what to try next",
+   "description": "Suggestions for the next reels: picture look, word recipe, text layout, length and posting hour (on the audience's clock, Settings › General › time zone), each with why. Thompson sampling over what has worked, with a share of suggestions (default 30%) that explore less-tested choices on purpose; until 15 posts are measured every suggestion explores. Read-only: suggestions only steer how drafts are made; a person still approves every reel and nothing is posted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]*$",
+      "description": "Suggest for one network. Leave out for all networks pooled."
+     },
+     "n": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 3,
+      "description": "How many suggestions."
+     },
+     "explore": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.3,
+      "description": "Share of suggestions that explore."
+     },
+     "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999999,
+      "description": "Same seed, same suggestions."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "ready": {
+      "type": "boolean"
+     },
+     "measured": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "needed": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "suggestions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "look": {
+         "type": "string"
+        },
+        "recipe": {
+         "type": "string"
+        },
+        "style": {
+         "type": "string"
+        },
+        "hour": {}
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "title": "Performance: what to try next",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_words",
+   "title": "Words: does it read as machine-written?",
+   "description": "Read texts (on-screen lines, post captions, a reply) for the signs of generated copy: brochure phrases (\"hidden gem\", 特別なひととき), inflated words (\"delve\", 唯一無二), set-ups instead of facts (\"not just X, it's Y\", だけでなく…も), chat leftovers and punctuation habits, plus the project's own list. Each sign comes with why and what a person would write instead. Under the project's level (warn, strict or off; Make › Words). Read-only: it changes nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "texts": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "1 to 50 texts, each up to 2000 characters."
+     }
+    },
+    "required": [
+     "texts"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "level": {
+      "type": "string"
+     },
+     "count": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "tells": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "found": {
+            "type": "string"
+           },
+           "group": {
+            "type": "string"
+           },
+           "fix": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       },
+       "required": [
+        "tells"
+       ]
+      }
+     }
+    }
+   },
+   "annotations": {
+    "title": "Words: does it read as machine-written?",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_tools",
+   "title": "Find another studio tool",
+   "description": "The studio has more tools than the ones listed: research on the web, AI steps and their prices, better cuts of a reel (versions), trip films, photo posts and Stories, product videos, moving or stopping bookings, comments, posting times, website, projects, the log. Say what you want to do in a few words, in English or Japanese (\"move booking\", \"予約をずらしたい\"), or give a tool's exact name; the answer has the best match with its arguments, and the names of others that may fit. Then run it with use_read_tool or use_write_tool, as it says. Without a query: the name of every tool.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "best",
+       "full"
+      ],
+      "default": "best",
+      "description": "full: the arguments of every match, not only of the best one (a longer answer)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "tools": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "run_with": {
+         "type": "string"
+        },
+        "costs_money": {
+         "type": "boolean"
+        },
+        "inputSchema": {
+         "type": "object"
+        },
+        "returns": {
+         "type": "object"
+        }
+       },
+       "required": [
+        "name",
+        "title",
+        "run_with"
+       ]
+      }
+     }
+    },
+    "required": [
+     "tools"
+    ]
+   },
+   "annotations": {
+    "title": "Find a tool",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "use_read_tool",
+   "title": "Run a studio tool that only reads",
+   "description": "Run one of the tools find_tools names that only reads: nothing on this computer or on a network changes and nothing is spent. Tools that change something are refused here.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "pattern": "^[a-z_]{2,60}$",
+      "description": "A tool name from find_tools."
+     },
+     "arguments": {
+      "type": "object",
+      "description": "That tool's own arguments, as find_tools shows them.",
+      "properties": {},
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Run a reading tool",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "use_write_tool",
+   "title": "Run a studio tool that changes something",
+   "description": "Run one of the tools find_tools names that makes, changes, posts, stops or pays for something. Read its description first and say what it will do. The studio's own rules stay: only reels a person approved can be published, and AI steps stop at the spending limits.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "pattern": "^[a-z_]{2,60}$",
+      "description": "A tool name from find_tools."
+     },
+     "arguments": {
+      "type": "object",
+      "description": "That tool's own arguments, as find_tools shows them.",
+      "properties": {},
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Run a changing tool",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,752 @@
+{
+ "registry": "npm",
+ "package": "@lzehrung/codegraph",
+ "version": "3.19.0",
+ "downloads": "13278",
+ "licence": "MIT",
+ "source": "https://github.com/lzehrung/codegraph",
+ "started": [
+  "codegraph",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "description": "Deterministic ranked search across files, symbols, chunks, SQL objects, and graph context.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "depth": {
+      "default": 1,
+      "description": "Graph neighborhood depth (maximum 5).",
+      "maximum": 5,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "from": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 20,
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "mode": {
+      "enum": [
+       "hybrid",
+       "symbol",
+       "path",
+       "text",
+       "graph",
+       "sql"
+      ],
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "name": "search"
+  },
+  {
+   "description": "Deterministic symbol-identity lookup with exact locations and filters. Use hybrid search instead for paths, prose, SQL, snippets, or graph evidence.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "exportedOnly": {
+      "type": "boolean"
+     },
+     "fileGlob": {
+      "type": "string"
+     },
+     "includeImports": {
+      "type": "boolean"
+     },
+     "kinds": {
+      "items": {
+       "enum": [
+        "function",
+        "class",
+        "variable",
+        "interface",
+        "type",
+        "default",
+        "table",
+        "view",
+        "index",
+        "constraint",
+        "routine",
+        "resource",
+        "data",
+        "module",
+        "output"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "limit": {
+      "default": 50,
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "name": "workspace_symbols"
+  },
+  {
+   "description": "Preview a semantic rename by portable symbol handle without changing files. Filename results are suggestions only; no apply tool exists.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "handle": {
+      "type": "string"
+     },
+     "includeComments": {
+      "type": "boolean"
+     },
+     "includeFilenames": {
+      "type": "boolean"
+     },
+     "includeStrings": {
+      "type": "boolean"
+     },
+     "maxEdits": {
+      "default": 5000,
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "newName": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "handle",
+     "newName"
+    ],
+    "type": "object"
+   },
+   "name": "rename_preview"
+  },
+  {
+   "description": "Build a read-only refactor evidence packet by symbol handle from one snapshot. Optional rename evidence is authoritative and no apply tool exists.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "handle": {
+      "type": "string"
+     },
+     "includeSource": {
+      "type": "boolean"
+     },
+     "maxCallers": {
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "maxHierarchy": {
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "maxReferences": {
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "renameTo": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "handle"
+    ],
+    "type": "object"
+   },
+   "name": "refactor_plan"
+  },
+  {
+   "description": "Find proven semantic callers or callees and exact grouped callsites for a portable symbol handle. Incoming results include direct source contexts unless disabled. Use refs for every symbol reference and file_deps for file-level dependencies.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "depth": {
+      "default": 1,
+      "maximum": 15,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "direction": {
+      "enum": [
+       "callers",
+       "callees"
+      ],
+      "type": "string"
+     },
+     "handle": {
+      "type": "string"
+     },
+     "includeCallerContexts": {
+      "description": "Include direct module and anonymous callers (default on).",
+      "type": "boolean"
+     },
+     "includeHeuristic": {
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 25,
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "handle",
+     "direction"
+    ],
+    "type": "object"
+   },
+   "name": "calls"
+  },
+  {
+   "description": "Find proven direct or transitive supertypes or subtypes for a portable symbol handle. Returns currently extracted extends and implements relationships only.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "depth": {
+      "default": 1,
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "direction": {
+      "enum": [
+       "supertypes",
+       "subtypes"
+      ],
+      "type": "string"
+     },
+     "handle": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 25,
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "handle",
+     "direction"
+    ],
+    "type": "object"
+   },
+   "name": "type_hierarchy"
+  },
+  {
+   "description": "Find proven implementations for a type or supported interface/trait member handle without name-only inference.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "handle": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 25,
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "handle"
+    ],
+    "type": "object"
+   },
+   "name": "implementations"
+  },
+  {
+   "description": "One hybrid search plus context from top results. Not a first step; use refs or calls for known symbols.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "includeSource": {
+      "default": false,
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 5,
+      "maximum": 50,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "maxPackets": {
+      "default": 3,
+      "maximum": 10,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "maxPaths": {
+      "default": 3,
+      "maximum": 10,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "name": "explore"
+  },
+  {
+   "description": "Build a compact first-turn packet for agent repo context.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "budget": {
+      "enum": [
+       "small",
+       "medium",
+       "large"
+      ],
+      "type": "string"
+     },
+     "includeRoots": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "name": "orient"
+  },
+  {
+   "description": "Retrieve a bounded evidence packet by file path, symbol name, SQL object name, or stable target.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "maxDuplicates": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "maxSnippets": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "maxSymbols": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "target": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "type": "object"
+   },
+   "name": "packet_get"
+  },
+  {
+   "description": "Read a bounded project file by relative path with line pagination and optional graph context.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "allowSensitive": {
+      "default": false,
+      "type": "boolean"
+     },
+     "file": {
+      "type": "string"
+     },
+     "includeGraphContext": {
+      "default": false,
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 2000,
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "maxBytes": {
+      "default": 80000,
+      "maximum": 500000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 1,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "type": "object"
+   },
+   "name": "get_file"
+  },
+  {
+   "description": "Resolve a stable search or explain handle.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "handle": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "handle"
+    ],
+    "type": "object"
+   },
+   "name": "get_symbol"
+  },
+  {
+   "description": "Resolve a definition by portable handle, qualified file::symbol path, or file position.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "oneOf": [
+     {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "file"
+         ]
+        },
+        {
+         "required": [
+          "line"
+         ]
+        },
+        {
+         "required": [
+          "column"
+         ]
+        }
+       ]
+      },
+      "required": [
+       "handle"
+      ]
+     },
+     {
+      "not": {
+       "required": [
+        "handle"
+       ]
+      },
+      "required": [
+       "file",
+       "line",
+       "column"
+      ]
+     }
+    ],
+    "properties": {
+     "column": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "file": {
+      "type": "string"
+     },
+     "handle": {
+      "type": "string"
+     },
+     "line": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "name": "goto"
+  },
+  {
+   "description": "Find references by portable handle, qualified file::symbol path, or file position.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "oneOf": [
+     {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "file"
+         ]
+        },
+        {
+         "required": [
+          "line"
+         ]
+        },
+        {
+         "required": [
+          "column"
+         ]
+        }
+       ]
+      },
+      "required": [
+       "handle"
+      ]
+     },
+     {
+      "not": {
+       "required": [
+        "handle"
+       ]
+      },
+      "required": [
+       "file",
+       "line",
+       "column"
+      ]
+     }
+    ],
+    "properties": {
+     "column": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "file": {
+      "type": "string"
+     },
+     "handle": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 25,
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "line": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "name": "refs"
+  },
+  {
+   "description": "List file dependencies or reverse file dependencies by file path, qualified file::symbol path, or portable handle.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "depth": {
+      "default": 1,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "direction": {
+      "enum": [
+       "deps",
+       "rdeps"
+      ],
+      "type": "string"
+     },
+     "file": {
+      "description": "File path, qualified file::symbol path, or portable symbol handle.",
+      "type": "string"
+     },
+     "limit": {
+      "default": 25,
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file",
+     "direction"
+    ],
+    "type": "object"
+   },
+   "name": "file_deps"
+  },
+  {
+   "description": "Find the shortest dependency path between two files.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "from",
+     "to"
+    ],
+    "type": "object"
+   },
+   "name": "path"
+  },
+  {
+   "description": "Build compact impact context for a git range.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "base": {
+      "type": "string"
+     },
+     "head": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "base",
+     "head"
+    ],
+    "type": "object"
+   },
+   "name": "impact"
+  },
+  {
+   "description": "Build review context for a git range.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "base": {
+      "type": "string"
+     },
+     "head": {
+      "type": "string"
+     },
+     "reviewDepth": {
+      "enum": [
+       "minimal",
+       "standard",
+       "deep"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "base",
+     "head"
+    ],
+    "type": "object"
+   },
+   "name": "review"
+  },
+  {
+   "description": "Run a bounded read-only SQL query against the graph SQLite artifact.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "default": 100,
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "params": {
+      "items": {
+       "oneOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array"
+     },
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "name": "query_sqlite"
+  },
+  {
+   "description": "Invalidate the in-memory Codegraph session and optionally rebuild it.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "warmup": {
+      "enum": [
+       "off",
+       "base",
+       "symbols"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "refresh_index"
+  },
+  {
+   "description": "Build Codegraph artifacts when write tools are explicitly enabled.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "force": {
+      "type": "boolean"
+     },
+     "graphJson": {
+      "type": "boolean"
+     },
+     "outDir": {
+      "type": "string"
+     },
+     "questions": {
+      "type": "boolean"
+     },
+     "report": {
+      "type": "boolean"
+     },
+     "sqlite": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "name": "artifact_build"
+  }
+ ]
+}

@@ -1,0 +1,1198 @@
+{
+ "registry": "npm",
+ "package": "@meterapp/skillhook",
+ "version": "0.32.1",
+ "downloads": "16148",
+ "licence": "MIT",
+ "source": "https://github.com/meterapp/skillhook",
+ "started": [
+  "skillhook",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "skillhook_status",
+   "title": "skillhook status",
+   "description": "Overview: home directory, server state, public URL, skills and recent jobs. Call this first.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_skills",
+   "title": "List skills",
+   "description": "Lists every skill with runner, model, auth type, whether its secret is configured, and its webhook URL.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_skill",
+   "title": "Get skill",
+   "description": "Returns a skill's summary and the full SKILL.md content.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "skill name (directory name)"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "create_skill",
+   "title": "Create skill",
+   "description": "Creates <home>/skills/<name>/SKILL.md. Writes the instructions (markdown body) and the skillhook frontmatter (runner, model, auth, filters). For bearer/basic/hmac auth a secret is generated and returned once; for provider-signed auth (github, sentry, granola, stripe, slack, linear, svix, standard-webhooks) call set_secret with the provider's signing secret afterwards.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "lowercase letters, digits and hyphens"
+     },
+     "description": {
+      "type": "string",
+      "description": "what the skill does and when it runs (1-1024 chars)"
+     },
+     "instructions": {
+      "type": "string",
+      "description": "markdown body: what the agent should do with the payload. Use {{payload}} / {{payload.some.path}} placeholders or let skillhook append the event automatically."
+     },
+     "runner": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "shell"
+      ]
+     },
+     "model": {
+      "description": "e.g. opus, sonnet, haiku, claude-opus-5, gpt-5-codex",
+      "type": "string"
+     },
+     "effort": {
+      "description": "low|medium|high|xhigh|max",
+      "type": "string"
+     },
+     "auth_type": {
+      "description": "default bearer",
+      "type": "string",
+      "enum": [
+       "none",
+       "bearer",
+       "basic",
+       "hmac",
+       "github",
+       "sentry",
+       "linear",
+       "standard-webhooks",
+       "granola",
+       "svix",
+       "stripe",
+       "slack"
+      ]
+     },
+     "secret_env": {
+      "description": "env var holding the secret; default SKILLHOOK_SECRET_<NAME>",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "working directory for the agent, e.g. ~/dev/my-repo",
+      "type": "string"
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "when": {
+      "description": "filters, e.g. [{\"path\":\"action\",\"equals\":\"created\"}]",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "env": {
+      "description": "env var names from .env to expose to the agent",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "overwrite": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "description",
+     "instructions"
+    ]
+   }
+  },
+  {
+   "name": "update_skill_file",
+   "title": "Update SKILL.md",
+   "description": "Replaces a skill's SKILL.md with new content after validating the frontmatter.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string",
+      "description": "complete SKILL.md text including frontmatter"
+     }
+    },
+    "required": [
+     "name",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "validate_skills",
+   "title": "Validate skills",
+   "description": "Parses every SKILL.md (or one) and reports errors and missing secrets.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "run_skill",
+   "title": "Run skill",
+   "description": "Runs a skill with a payload through the same prompt, runner and job pipeline as a webhook, skipping HTTP auth, the skill's when filters and de-duplication. Uses the running server when there is one (job visible in its queue), otherwise runs in-process. Set wait_seconds to block for the result; otherwise poll get_job. Use send_test_webhook to exercise auth and filters too.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "payload": {
+      "description": "JSON payload the skill receives (object, array, string…)"
+     },
+     "headers": {
+      "description": "extra request headers to simulate, e.g. {\"x-github-event\":\"issues\"}",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "runner": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "shell"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "effort": {
+      "type": "string"
+     },
+     "wait_seconds": {
+      "description": "default 120",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1800
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "test_skill",
+   "title": "Test a SKILL.md that is not installed",
+   "description": "Runs the complete text of a SKILL.md (frontmatter included) with a payload, exactly like run_skill, without installing it: the file is kept in the job directory (jobs/<id>/skill/<name>/SKILL.md) and the job has trigger `test`. Use it to try a draft before create_skill, or to see how a change would behave. Through the running server when there is one, otherwise in-process.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "skill_md": {
+      "type": "string",
+      "description": "the whole SKILL.md text, frontmatter included; `name` must be a valid skill name"
+     },
+     "payload": {},
+     "headers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "runner": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "shell"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "effort": {
+      "type": "string"
+     },
+     "cwd": {
+      "description": "working directory for the run (default: the skill's `cwd`, else the copy's own directory inside the job)",
+      "type": "string"
+     },
+     "wait_seconds": {
+      "description": "default 120",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1800
+     }
+    },
+    "required": [
+     "skill_md"
+    ]
+   }
+  },
+  {
+   "name": "send_test_webhook",
+   "title": "Send signed test webhook",
+   "description": "Signs a payload the way the skill's auth expects and POSTs it to /hooks/<name>, proving the HTTP path (auth, filters, queue) works. Defaults to the local server; set public=true to go through the public URL.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "payload": {},
+     "public": {
+      "type": "boolean"
+     },
+     "base_url": {
+      "type": "string"
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "list_jobs",
+   "title": "List jobs",
+   "description": "Recent jobs, newest first. `status` is how the process ended, `outcome` whether the task was done. `waiting: true` lists only the jobs waiting for a person (an unanswered question, or outcome needs_human not yet resumed): answer them with answer_job, or close_job those that no longer need anyone. `after` (the `next_after` of the previous call) pages further back; `since` is an ISO-8601 instant.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "skill": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "succeeded",
+       "failed",
+       "timed_out",
+       "cancelled",
+       "interrupted"
+      ]
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "completed",
+       "partial",
+       "needs_human",
+       "nothing_to_do",
+       "failed",
+       "unknown"
+      ]
+     },
+     "trigger": {
+      "type": "string",
+      "enum": [
+       "webhook",
+       "cli",
+       "mcp",
+       "api",
+       "schedule",
+       "replay",
+       "test",
+       "resume"
+      ]
+     },
+     "failure": {
+      "description": "only jobs that failed this way: auth, billing, usage_limit, rate_limit, budget, max_turns, not_found, timeout, crash, unknown",
+      "type": "string",
+      "enum": [
+       "auth",
+       "billing",
+       "usage_limit",
+       "rate_limit",
+       "budget",
+       "max_turns",
+       "not_found",
+       "timeout",
+       "crash",
+       "unknown"
+      ]
+     },
+     "waiting": {
+      "type": "boolean"
+     },
+     "since": {
+      "type": "string"
+     },
+     "after": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     }
+    }
+   }
+  },
+  {
+   "name": "list_deliveries",
+   "title": "List deliveries",
+   "description": "Every request to /hooks/<skill> the server received, newest first, with its outcome: accepted (a job was created), duplicate, in_flight, skipped (a when filter), rejected (401, 404, 413, 503, …), challenge, error. Use it to see why a webhook did not run. `after` pages further back.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "skill": {
+      "type": "string"
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "accepted",
+       "duplicate",
+       "in_flight",
+       "skipped",
+       "rejected",
+       "challenge",
+       "error"
+      ]
+     },
+     "since": {
+      "type": "string"
+     },
+     "after": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     }
+    }
+   }
+  },
+  {
+   "name": "replay_delivery",
+   "title": "Replay delivery",
+   "description": "Runs a recorded delivery again through the skill as it is now, as a new job with trigger `replay`: the original payload, headers and query, no signature check, `when` filters applied unless skip_filters, identical in-flight work is reused when deduplication is enabled on the running server. A delivery that was rejected needs `force` (its body was never verified). Uses the running server when there is one, otherwise runs in-process.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "skip_filters": {
+      "description": "run even when the skill's `when` conditions do not match the original request",
+      "type": "boolean"
+     },
+     "runner": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "shell"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "effort": {
+      "type": "string"
+     },
+     "wait_seconds": {
+      "description": "default 120",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1800
+     },
+     "force": {
+      "description": "replay a delivery that was rejected or errored",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "replay_job",
+   "title": "Replay job",
+   "description": "Runs the request an earlier job received again, as a new job with trigger `replay` and `replay_of` pointing at the original (same payload, headers and query; `when` filters applied unless skip_filters; runner/model/effort may be overridden).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "skip_filters": {
+      "description": "run even when the skill's `when` conditions do not match the original request",
+      "type": "boolean"
+     },
+     "runner": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "shell"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "effort": {
+      "type": "string"
+     },
+     "wait_seconds": {
+      "description": "default 120",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1800
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_delivery",
+   "title": "Get delivery",
+   "description": "One delivery record; `include_body` adds the request body when the log kept it (rejected and filtered deliveries) or the payload of the job an accepted delivery created.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "include_body": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_job",
+   "title": "Get job",
+   "description": "Job record plus optional artifacts (result, response, prompt, stdout, stderr, payload, event) and, when the agent reported any, its progress timeline, pending question and answer.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "include": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "stdout",
+        "stderr",
+        "prompt",
+        "result",
+        "payload",
+        "event",
+        "response"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "answer_job",
+   "title": "Answer a job",
+   "description": "A person's answer to a job that is waiting: delivered live to the agent's pending job_ask_human call when the job is still running (`delivered: live`); otherwise recorded and, unless resume is `never`, a new job with trigger `resume` continues the agent's session with it (`claude --resume` / `codex exec resume`; `delivered: resumed`, `resume_job_id`). Use list_jobs with waiting: true to find such jobs; pass `option` when the person picked one of the question's options, `options` for the picks of a multiple-choice question (the answer then lists them one per line), `by` to say who answered.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "answer": {
+      "description": "The answer; may be left out when option or options say it all",
+      "type": "string",
+      "minLength": 1
+     },
+     "option": {
+      "type": "string"
+     },
+     "options": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "by": {
+      "type": "string"
+     },
+     "resume": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "never"
+      ]
+     },
+     "wait_seconds": {
+      "description": "how long to wait for the resume job (default 120; 0 returns at once)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1800
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "prompt_project",
+   "title": "Prompt a project",
+   "description": "Sends instructions to an agent working in a linked repository (list_projects gives the names), without writing a skill: the prompt becomes an ad-hoc job run with the machine's default runner (or `runner`) in the project's directory, the checkout as it is. The result has the job id, which is also the task's thread id: follow_up_job continues the same session later, get_job and list_jobs show how it goes. Placeholders such as {{job_dir}} work as in a skillhook.yaml `prompt:` hook.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "project": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A linked project's name (list_projects), a trailing part of its path, or its directory"
+     },
+     "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "runner": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "shell"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "effort": {
+      "type": "string"
+     },
+     "by": {
+      "type": "string"
+     },
+     "wait_seconds": {
+      "description": "how long to wait for the job (default 0: return once it is queued)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1800
+     }
+    },
+    "required": [
+     "project",
+     "prompt"
+    ]
+   }
+  },
+  {
+   "name": "follow_up_job",
+   "title": "Follow up on a job",
+   "description": "Sends a follow-up to a task: any job id of it works, the message reaches its latest job. Running and waiting on a question: it is the answer (`delivered: live`). Queued or running otherwise: it waits on the job and its session continues with it once the job ends (`queued`). Finished: a new job (trigger resume, same thread_id) continues the agent's session with it now (`resumed`). Use it to give a prompted or webhook-started agent more work, a correction or a question about what it did.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+     },
+     "by": {
+      "type": "string"
+     },
+     "wait_seconds": {
+      "description": "how long to wait for the continuing job (default 0)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1800
+     }
+    },
+    "required": [
+     "id",
+     "message"
+    ]
+   }
+  },
+  {
+   "name": "close_job",
+   "title": "Close a waiting job",
+   "description": "Stops a finished job from waiting for a person without answering it: nothing is delivered and no agent resumes. Use it when the question went stale or the finding cleared by itself (list_jobs with waiting: true finds them); the job records `closed: {at, by, reason}` and leaves the waiting list. A job still running is answered with answer_job or stopped with cancel_job instead.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "reason": {
+      "description": "why it no longer needs a person",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "by": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "cancel_job",
+   "title": "Cancel job",
+   "description": "Cancels a queued or running job on the running server.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "set_secret",
+   "title": "Set secret",
+   "description": "Stores a secret in <home>/.env (mode 600). `name` is an ENV_VAR_NAME, a skill name (its secret_env) or \"admin\". Use it for provider signing secrets (Granola whsec_…, Sentry client secret, GitHub webhook secret) and for API keys a skill needs via `env:`.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "value"
+    ]
+   }
+  },
+  {
+   "name": "generate_secret",
+   "title": "Generate secret",
+   "description": "Generates a random secret for a skill (or \"admin\") and returns it once. Existing secrets are kept unless force=true.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "force": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "list_secrets",
+   "title": "List secret names",
+   "description": "Names of secrets in <home>/.env (values are never returned).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_webhook_urls",
+   "title": "Webhook URLs",
+   "description": "Webhook URL per skill, using the public URL (Tailscale/config) when one exists.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "skill": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "expose",
+   "title": "Expose via Tailscale",
+   "description": "mode=funnel: public HTTPS URL (internet). mode=serve: tailnet-only URL. mode=off: disable. mode=status: current exposure. The URL is permanent (your Tailscale node name) and survives reboots.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "funnel",
+       "serve",
+       "off",
+       "status"
+      ]
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "service",
+   "title": "Background service",
+   "description": "install: run the server at login (launchd/systemd) and keep it alive. status/restart/uninstall/logs. One service per user: when it serves another home, install, restart and uninstall refuse and name that home.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "install",
+       "uninstall",
+       "status",
+       "restart",
+       "logs"
+      ]
+     },
+     "lines": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "cloud_status",
+   "title": "Skillhook Cloud status",
+   "description": "Whether this machine is paired with Skillhook Cloud (the opt-in dashboard for every machine's webhooks, jobs and health), its URL, machine id and mode (observe: the cloud can look; control: it can also run skills and change the configuration), whether the token is present (never the token itself), the running server's link state (connected, degraded, disconnected with the reason, last sync, events waiting) and whether an organisation API key is kept here for the fleet (api_key; the skillhook-cloud MCP server and `skillhook cloud overview` use it). Pairing is not a tool on purpose: the person runs `skillhook cloud connect --code <code from their dashboard>` in a terminal, so a code from an untrusted source can never hand this machine to someone else's account.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "cloud_disconnect",
+   "title": "Disconnect from Skillhook Cloud",
+   "description": "Stops the link to Skillhook Cloud: sets cloud.enabled to false, revokes and removes the machine token and key, deletes the local spool, and tells a running server (which stops syncing within seconds). Nothing leaves the machine afterwards. keep_token keeps the token in .env for a later reconnect.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "keep_token": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "cloud_report_issue",
+   "title": "Report an issue to Skillhook",
+   "description": "Sends a problem report to the Skillhook team through Skillhook Cloud, from this paired machine (what `skillhook cloud report` does). Use it only when the person asked to report something, and tell them what goes out (dry_run: true returns exactly that without sending): the title and body (write them from what the person said), optional kind, severity, contact_email and the job id, delivery id or skill it is about, and unless diagnostics is false the machine's facts: skillhook, Node and OS versions, cloud mode, the link's state, whether each runner is ready and the failing or warning health checks, all scrubbed of every .env value. Never payloads, logs, prompts or job output. Returns the issue number and URL and whether a confirmation email went out. Fails on a machine that is not paired (`skillhook cloud connect`) or under SKILLHOOK_NO_CLOUD.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 20000
+     },
+     "kind": {
+      "description": "default bug",
+      "type": "string",
+      "enum": [
+       "bug",
+       "question",
+       "feature",
+       "other"
+      ]
+     },
+     "severity": {
+      "description": "default normal",
+      "type": "string",
+      "enum": [
+       "low",
+       "normal",
+       "high",
+       "urgent"
+      ]
+     },
+     "contact_email": {
+      "description": "where the Skillhook team answers",
+      "type": "string"
+     },
+     "job_id": {
+      "description": "this machine's job id the report is about",
+      "type": "string"
+     },
+     "delivery_id": {
+      "type": "string"
+     },
+     "skill": {
+      "type": "string"
+     },
+     "diagnostics": {
+      "description": "attach the machine's facts (default true)",
+      "type": "boolean"
+     },
+     "dry_run": {
+      "description": "return the report that would be sent, send nothing",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "title"
+    ]
+   }
+  },
+  {
+   "name": "doctor",
+   "title": "Doctor",
+   "description": "Checks Node, config, secrets, skills, Claude/Codex login, Tailscale exposure, server and service.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_health",
+   "title": "Health report",
+   "description": "Everything doctor checks plus, with deep (default), every MCP server Claude Code and Codex know (connected, needs authentication, failed), installed plugins, `codex doctor`, disk space and each skill's last run, grouped (system, skillhook, runners, tools, skills, exposure). Through the running server's cached report when there is one (`refresh` probes again); otherwise probed now.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deep": {
+      "type": "boolean"
+     },
+     "refresh": {
+      "type": "boolean"
+     },
+     "network": {
+      "description": "ask the npm registry and probe the public URL (default false through the server, true locally)",
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_config",
+   "title": "Get config",
+   "description": "The effective skillhook.json (defaults applied), which keys the running server applies live (`hot_keys`) and which need a restart (`restart_keys`: host, port), and what is pending a restart. From the running server when there is one.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "update_config",
+   "title": "Update config",
+   "description": "Change skillhook.json: `set` maps dotted keys to values ({\"concurrency\": 3, \"defaults.model\": \"sonnet\"}), `unset` lists dotted keys to remove. One validated write; an invalid result changes nothing. The running server re-reads the file at once and says which keys it applied live and which (host, port) wait for a restart (`restart_server`).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "set": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "unset": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "restart_server",
+   "title": "Restart server",
+   "description": "Ask the running server to restart: it pauses dispatch while keeping intake and cloud sync available, lets running jobs finish for up to wait_seconds (default 30), then exits only if idle. On timeout it resumes dispatch without terminating jobs; `force: true` terminates them. Launchd / systemd starts it again after an exit. Only works for a server run as the service (409 otherwise); use it after update_config changed host or port, or after an update was installed.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "force": {
+      "type": "boolean"
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    }
+   }
+  },
+  {
+   "name": "check_update",
+   "title": "Check for updates",
+   "description": "Ask the npm registry for the newest skillhook (what `skillhook update` does). With `install: true` and a newer version, upgrade with the package manager that installed skillhook and restart the background service when it has no jobs in progress; a busy service keeps running the old version until `restart_server`.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "install": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_stats",
+   "title": "Stats",
+   "description": "Numbers over the jobs and deliveries on this machine: jobs by status, outcome, trigger, runner and failure kind, success and completion rates, duration and queue-wait percentiles, cost and tokens, deliveries by outcome and HTTP status, and the same per skill. `since` takes 24h, 7d, 2w or an ISO-8601 instant.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "since": {
+      "type": "string"
+     },
+     "until": {
+      "type": "string"
+     },
+     "skill": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_runners",
+   "title": "Runner readiness",
+   "description": "Is each runner (claude, codex, shell) installed and logged in, or given an API key: what every job checks before it starts (a `fallback:` runner takes over, or the job fails fast with failure.kind auth). Through the running server's cached answer when there is one (`refresh` probes again).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "refresh": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_accounts",
+   "title": "Accounts",
+   "description": "The Claude Code and Codex accounts (named logins) skills run as: for each its state (ready, needs_login, expired, limited, missing_secret, disabled), who it is logged in as, its plan, its usage windows (5h, weekly, per model; with `usage: true` asked from each account's CLI now), its last use, its jobs of the last 24 hours, the skills that use it, and `attention`: what needs a person, each with the command that fixes it. With `mcp: true` (slow: every server connects) also `mcp`: the MCP servers, claude.ai / ChatGPT connectors and plugins each account's runs get, whether each connected, needs authentication or failed, and attention items for them. Logging in is done by a person in a terminal (`skillhook accounts login <name>`), never by a tool.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "usage": {
+      "type": "boolean"
+     },
+     "mcp": {
+      "type": "boolean"
+     },
+     "refresh": {
+      "type": "boolean"
+     },
+     "account": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_projects",
+   "title": "List linked projects",
+   "description": "Repositories whose skillhook.yaml is served by this machine: directory, file, and each hook with its runner, kind (run/skill/prompt), auth, cwd and webhook URL. This is the version-controlled answer to 'which skill runs from which webhook'. `name` is what prompt_project takes.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "link_project",
+   "title": "Link project",
+   "description": "Registers a repository's skillhook.yaml (dir, or the YAML file itself) in skillhook.json so its hooks are served at /hooks/<name>; the running server picks them up without a restart. With init=true a starter skillhook.yaml is written first when none exists (a `run: git pull --ff-only` hook for merged GitHub pull requests). Secrets skillhook manages (bearer/basic/hmac) are generated and returned once; provider-signed hooks need set_secret afterwards.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "dir": {
+      "type": "string",
+      "description": "repository directory (or path to its skillhook.yaml)"
+     },
+     "init": {
+      "description": "write a starter skillhook.yaml when the directory has none",
+      "type": "boolean"
+     },
+     "no_secret": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "dir"
+    ]
+   }
+  },
+  {
+   "name": "unlink_project",
+   "title": "Unlink project",
+   "description": "Stops serving a repository's hooks (they answer 404 at once). The repository and its skillhook.yaml are not touched.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "dir": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "dir"
+    ]
+   }
+  },
+  {
+   "name": "list_schedules",
+   "title": "List schedules",
+   "description": "Every skill or hook with a `schedule:`: cron, time zone, catch_up and overlap policy, whether it is enabled and also has a webhook, the next due time, and the last slot, job and status (live from the running server when there is one). A hook with `webhook: false` runs only on its schedule.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_examples",
+   "title": "List example skills",
+   "description": "Bundled example skills (hello, granola-meeting-actions, sentry-triage, …) that add_example can copy.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   }
+  },
+  {
+   "name": "add_example",
+   "title": "Add example skill",
+   "description": "Copies a bundled example into <home>/skills (optionally under another name) and generates its secret when skillhook manages it.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "as": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  }
+ ]
+}

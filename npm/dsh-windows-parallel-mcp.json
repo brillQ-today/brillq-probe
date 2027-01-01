@@ -1,0 +1,1085 @@
+{
+ "registry": "npm",
+ "package": "dsh-windows-parallel-mcp",
+ "version": "0.40.1",
+ "downloads": "506402",
+ "licence": "MIT",
+ "source": "https://github.com/drscrewdriver/dsh-windows-parallel-mcp",
+ "started": [
+  "wpm-mcp"
+ ],
+ "tools": [
+  {
+   "name": "wpm",
+   "title": "Windows Parallel",
+   "description": "Drive one Windows window via 21 actions, cheapest door first; report what happened.\nACTIONS (name | level/worst level | what it does):\n  - action=windows | L4/L4 | list drivable windows\n  - action=monitors | L4/L4 | list monitors (physical px)\n  - action=click | L4/L2 | click point or snapshot label\n  - action=type | L4/L2 | type text into target\n  - action=focus | L4/L2 | focus a control, reverse flash\n  - action=status | L4/L4 | engine and focus status\n  - action=snapshot | L4/L4 | numbered UIA element table\n  - action=screenshot | L4/L4 | PNG + coordinate mapping\n  - action=preview | L4/L4 | what a click would hit\n  - action=get | L4/L4 | read one element property\n  - action=wait | L4/L4 | wait for condition/title/idle\n  - action=launch | L1/L1 | start a whitelisted program\n  - action=clipboard | L4/L2 (per op: read=L4, write=L2) | read/write clipboard\n  - action=window | L3/L3 (per op: minimize=L3, restore=L3, move=L3, resize=L3, topmost=L3) | window min/rest/move/resize/topmost\n  - action=key | L1/L1 | virtual key, press or down/up\n  - action=scroll | L4/L2 | scroll under a point\n  - action=hover | L4/L4 | hover a point without click\n  - action=drag | L4/L1 | press, move, release gesture\n  - action=mouse | L1/L1 | mouse down/up hold across calls\n  - action=sequence | L1/L1 | ordered steps in one request\n  - action=handoff | L4/L2 (per op: status=L4, hold=L2, release=L2) | human lease hold/release/status\n  - action=reference | L4/L4 | full refusal summaries and notes\nREFUSAL CODES (name: short; use action=reference for full detail):\n  - no_hwnd: no window handle\n  - paused: owner paused input\n  - elevated_target: target elevated\n  - unreachable: no door or usable UIA\n  - uia_tree_empty: UIA tree empty\n  - uia_probe_failed: UIA probe failed\n  - ambiguous_target: name is ambiguous\n  - terminal_no_door: terminal has no door\n  - needs_facts: no measured facts\n  - takeover_unavailable: takeover not available\n  - keyinject_unavailable: key injection closed\n  - action_failed: action failed\n  - repeat-blocked: repeat click blocked\n  - platform_unsupported: not implemented on this platform\n  - stale_ref: retired stale_ref\n  - restore_failed: foreground not restored\n  - takeover_aborted: takeover aborted\n  - app_launch_denied: launch denied\n  - policy_denied: policy ceiling denied\n  - user_active: owner is active\n  - invalid_argument: invalid argument\n  - worker_wedged: worker restart budget spent\n  - engine_busy: worker busy/queue timeout\n  - stale_snapshot: snapshot stale\n  - stale_screenshot: screenshot stale\n  - window_changed: window changed\n  - window_obscured: window obscured\n  - hover_unavailable: no hover target\n  - window_unavailable: window unavailable\n  - subagent_denied: L1 denied in subagent\n  - approval_denied: approval denied\n  - approval_unavailable: approval unavailable\n  - mouse_inject_unavailable: mouse injection closed\n  - app_consent_denied: app consent denied\n  - needs_human: needs human\n  - cross_layer_conflict: browser layer conflict\nCeiling `policy`: readonly|quiet|balanced|full; checked against worstLevel above; set by the process, never by a call.\nEvery call appends one audit row of decisions and lengths; no typed or copied content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "windows",
+       "monitors",
+       "click",
+       "type",
+       "focus",
+       "status",
+       "snapshot",
+       "screenshot",
+       "preview",
+       "get",
+       "wait",
+       "launch",
+       "clipboard",
+       "window",
+       "key",
+       "scroll",
+       "hover",
+       "drag",
+       "mouse",
+       "sequence",
+       "handoff",
+       "reference"
+      ],
+      "description": "Which of the declared actions to run. Each action carries its own required arguments; the branches below are generated from src/schema/tools.json."
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "oneOf": [
+     {
+      "type": "object",
+      "description": "wpm_windows: List live top-level windows the engine could drive: hwnd, title, window class, owning pid and screen rect. Read-only. Visible, titled, non-minimized windows only, because a list padded with invisible helper windows makes target selection guesswork.",
+      "properties": {
+       "action": {
+        "const": "windows",
+        "description": "windows -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_monitors: List monitors in PHYSICAL pixels: index, primary, bounds, dpi, scale (dpi/96), plus the virtual-screen rect and dpiAware. Read-only, no arguments. primary is the monitor containing (0,0).",
+      "properties": {
+       "action": {
+        "const": "monitors",
+        "description": "monitors -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_click: Click at a screen coordinate inside the named window, or at the element named by a snapshot `label`. Chooses the cheapest available door: a classic child window receives the click as a window message (quiet tier, measured 0/6 foreground changes), otherwise a UIA pattern is used and the foreground is reversed once afterwards (bounded-flash tier, measured net return 15..95 ms). The cursor does not move in either tier. With `space:\"image\"` the coordinates are IMAGE pixels from a `screenshot` and the engine converts them back to screen pixels -- the caller never multiplies a scale factor.",
+      "properties": {
+       "action": {
+        "const": "click",
+        "description": "click -- L4 typically, worst case L2 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle, as returned by wpm_windows."
+       },
+       "x": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen X coordinate (or image X with space:'image'). Must resolve to a child window of the target, otherwise the action is refused instead of being sent somewhere else."
+       },
+       "y": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen Y coordinate (or image Y with space:'image')."
+       },
+       "space": {
+        "type": "string",
+        "enum": [
+         "screen",
+         "image"
+        ],
+        "default": "screen",
+        "description": "Coordinate space of x/y. 'screen' (default) is physical screen pixels. 'image' means image pixels from the screenshot named by shotId; the engine converts them and still applies the point-ownership assertion, so a conversion bug cannot send the click to another window."
+       },
+       "shotId": {
+        "type": "string",
+        "description": "The shotId returned by wpm_screenshot. Required when space:'image' (a pre-worker refusal otherwise); an id that was already cleaned up is refused with stale_ref rather than reinterpreted."
+       },
+       "label": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "description": "Element number from wpm_snapshot. Act on that element through its UIA pattern instead of guessing from the point. x/y are still required and must fall inside the labelled element's rect, so 'the point is the contract' stays true."
+       },
+       "snapId": {
+        "type": "string",
+        "description": "The snapId the label came from. A label whose snapId has been superseded is refused with stale_ref -- element numbers are only meaningful for the frame they were printed in."
+       },
+       "allowRepeat": {
+        "type": "boolean",
+        "default": false,
+        "description": "click only: pass true to allow the same named/labelled UIA control to be clicked again in the same turn on the same snapshot; otherwise the second click is refused with repeat-blocked and nothing is sent. The result reports repeatForced=true and the audit records forced."
+       },
+       "settleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 2000,
+        "default": 350,
+        "description": "How long to let the app commit its state before the effect is judged."
+       },
+       "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "L1 only: an explicit confirmation bit recorded in the audit line. It does not replace takeoverAllowed / keyInjectAllowed / mouseInjectAllowed or the one-time system-input approval; it exists so an unattended run can say it meant the loud path."
+       },
+       "takeover": {
+        "type": "boolean",
+        "default": false,
+        "description": "Take the takeover tier: the real cursor moves to the action point and is always restored, the focus is held until the action ends, and a three-phase HUD is mandatory. Requires the takeoverAllowed setting or the call is refused with takeover_unavailable."
+       },
+       "takeoverMaxMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 500,
+        "maximum": 60000,
+        "default": 10000,
+        "description": "Takeover only: how long the action may hold the cursor/focus."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "x",
+       "y"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_type: Write text into the named window: either the first editable classic child (quiet tier) or a UIA element named by the caller (bounded-flash tier). No keystrokes are synthesized; the text is delivered through the window message or the pattern itself. WHAT HAPPENS AFTER THE WRITE IS READ BACK: the engine reads the control's value again (WM_GETTEXT on the message door, ValuePattern/LegacyIAccessible Current.Value on UIA) and only reports effect=readback-verified when the value it read equals the value predicted from what the control itself reported. A field that does not expose its text yields readback=unavailable and no upgrade; a value that came back different yields readbackMismatch=true while the effect stays what the write earned -- the application may legitimately reformat input, so a mismatch is data, not a refusal.",
+      "properties": {
+       "action": {
+        "const": "type",
+        "description": "type -- L4 typically, worst case L2 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle."
+       },
+       "text": {
+        "type": "string",
+        "description": "Text to write. Empty string is refused: it cannot be distinguished from a channel that silently did nothing."
+       },
+       "elementName": {
+        "type": "string",
+        "description": "Optional UIA Name or AutomationId of the control to write into. Naming an element forces the UIA tier, because a message tier cannot address 'the control called X'."
+       },
+       "label": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "description": "Element number from wpm_snapshot: write into that element through its UIA pattern. A faster, unambiguous alternative to elementName on a tree you have already read."
+       },
+       "snapId": {
+        "type": "string",
+        "description": "The snapId the label came from; a superseded snapId is refused with stale_ref."
+       },
+       "replace": {
+        "type": "boolean",
+        "default": false,
+        "description": "Replace the existing value instead of appending to it."
+       },
+       "caretPosition": {
+        "type": "string",
+        "enum": [
+         "idle",
+         "start",
+         "end"
+        ],
+        "default": "idle",
+        "description": "Message door only: where the caret should be before the characters are sent. 'idle' touches nothing (the caret is wherever the control left it, which for a never-focused field is position 0 -- measured). 'start' is EM_SETSEL(0,0); 'end' is EM_SETSEL(len,len) with len read from the control, because EM_SETSEL(-1,-1) is documented as document-end and measured as no-op on WinForms EDIT. On a value containing newlines the numeric end can land inside the buffer, so the result reports the requested and the applied pair and the readback judges. The UIA value channel replaces the whole value and has no caret to move: it answers caretIgnored=value-pattern instead of pretending."
+       },
+       "settleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 2000,
+        "default": 350,
+        "description": "How long to let the app commit its state before the effect is judged."
+       },
+       "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "L1 only: an explicit confirmation bit recorded in the audit line. It does not replace takeoverAllowed / keyInjectAllowed / mouseInjectAllowed or the one-time system-input approval; it exists so an unattended run can say it meant the loud path."
+       },
+       "takeover": {
+        "type": "boolean",
+        "default": false,
+        "description": "Take the takeover tier: the HUD is shown, the focus is held until the action ends, and (with keyInput) text may be typed into the foreground target."
+       },
+       "takeoverMaxMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 500,
+        "maximum": 60000,
+        "default": 10000,
+        "description": "Takeover only: how long the action may hold the cursor/focus."
+       },
+       "keyInput": {
+        "type": "string",
+        "enum": [
+         "none",
+         "inject"
+        ],
+        "default": "none",
+        "description": "Takeover only: 'inject' types the text with synthetic keyboard input into the foreground target, for windows with no message door and no UIA pattern (terminals). Requires keyInjectAllowed and the target in the foreground; otherwise the call is refused with keyinject_unavailable. The cursor is never moved by this path."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "text"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_focus: Move keyboard focus to a named control inside the target, then reverse the foreground change once. This action always needs a UIA element: the message tier cannot set keyboard focus, so a window with no pattern is refused rather than clicked at a guessed coordinate.",
+      "properties": {
+       "action": {
+        "const": "focus",
+        "description": "focus -- L4 typically, worst case L2 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle."
+       },
+       "elementName": {
+        "type": "string",
+        "description": "UIA Name or AutomationId of the control that should hold focus."
+       },
+       "label": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "description": "Element number from wpm_snapshot: focus that element. A faster, unambiguous alternative to elementName on a tree you have already read."
+       },
+       "snapId": {
+        "type": "string",
+        "description": "The snapId the label came from; a superseded snapId is refused with stale_ref."
+       },
+       "settleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 2000,
+        "default": 350,
+        "description": "How long to let the app commit its state before the effect is judged."
+       },
+       "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "L1 only: an explicit confirmation bit recorded in the audit line. It does not replace takeoverAllowed / keyInjectAllowed / mouseInjectAllowed or the one-time system-input approval; it exists so an unattended run can say it meant the loud path."
+       },
+       "takeover": {
+        "type": "boolean",
+        "default": false,
+        "description": "Take the takeover tier: the HUD is shown and the focus is held until the action ends, then restored. Requires the takeoverAllowed setting."
+       },
+       "takeoverMaxMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 500,
+        "maximum": 60000,
+        "default": 10000,
+        "description": "Takeover only: how long the action may hold the cursor/focus."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "elementName"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_status: Report the engine's state and the desktop's focus table: paused flag, foreground window and pid, the control that holds keyboard focus, the age of the last human input, and the engine's stated stance. From 0.12.0 it also reports the CLIENT-side facts the worker cannot speak for: the restart budget (`restarts=N/max`, 0.11.0) and the request queue (`workerBusy`, `queueDepth`, `lastActionAgeMs`) -- a busy serial worker cannot answer questions about its own busyness, so these are read from the host half's FIFO. Read-only; useful before acting and after a refusal, and it is the call to make `engine_busy` explainable.",
+      "properties": {
+       "action": {
+        "const": "status",
+        "description": "status -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_snapshot: Read the target's accessibility tree as a NUMBERED element table: one line per element with a continuous `label`, its control type, name, automation id, screen rect (physical pixels) and the UIA patterns it exposes. This is the frame the model reasons on and the label it answers with -- pass `label`+`snapId` to click/type/focus instead of guessing coordinates. The labels are resolved back to the ELEMENT (by UIA RuntimeId, measured stable across queries), so an action taken by label still uses the silent UIA pattern path and never degrades into a coordinate click. Read-only: no input, no focus change, no proof window. '0 element(s)' is a real answer (measured on windows that disable UI Automation) and is reported as such, not as a failure.",
+      "properties": {
+       "action": {
+        "const": "snapshot",
+        "description": "snapshot -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle from wpm_windows. Omit to search EVERY titled window (results carry hwnd + windowTitle)."
+       },
+       "maxElements": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "maximum": 5000,
+        "default": 300,
+        "description": "Hard cap on returned elements; the text then says 'truncated at N of M' and `truncated` is true. Measured trees: 71 visible elements for an 816-node Electron window, so the default is deliberately loose."
+       },
+       "interactableOnly": {
+        "type": "boolean",
+        "default": true,
+        "description": "Return only elements that expose a usable UIA pattern (the zero-cost first pass at a giant tree). Set false to see the whole visible tree, chrome included."
+       },
+       "sinceSnapId": {
+        "type": "string",
+        "description": "Report an incremental diff against this earlier snapId instead of re-describing every element: added / removed / changed, keyed by UIA RuntimeId. An unchanged tree produces an empty delta, which is the point -- repeating an unchanged table is the main token cost of a multi-step flow."
+       },
+       "root": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 5000,
+        "default": 0,
+        "description": "snapshot only (default 0 = the window): re-walk from the element behind this label instead of the whole window. A drilled frame is the same kind of table as a full one, so its labels act the same way."
+       },
+       "depth": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 64,
+        "default": 0,
+        "description": "snapshot only (default 0 = no bound): with root, stop after this many levels below it. Depth is what FindAll cannot answer, so it is computed by walking parents."
+       },
+       "intent": {
+        "type": "string",
+        "description": "What this frame is FOR (e.g. 'close the settings dialog'). It travels with the frame so a clean deciding subagent gets the goal and the numbered table together and answers with one label."
+       },
+       "find": {
+        "type": "string",
+        "description": "snapshot only: keep elements whose Name, AutomationId or ControlType contains this (case-insensitive). Labels number after the filter."
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_screenshot: Capture the target's screen rectangle to a PNG on disk and return the COORDINATE MAPPING as data: screenRect, imageSize, scale, identity, frame and dpiAware. The image is not returned inline (a plugin cannot mint an inline image block without the host's attachment service); write it to disk and read it with the host's image reader. The point of this action is not the picture -- it is that the caller never has to multiply a scale factor itself: hand the image coordinates straight back to click with space:'image' and the engine does the conversion, then still asserts that the point belongs to the target.",
+      "properties": {
+       "action": {
+        "const": "screenshot",
+        "description": "screenshot -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle from wpm_windows. Required unless fullScreen is true."
+       },
+       "fullScreen": {
+        "type": "boolean",
+        "default": false,
+        "description": "Capture the whole virtual screen instead of one window. Off by default on purpose: silently capturing the owner's entire desktop is exactly the kind of quiet overreach this product refuses elsewhere."
+       },
+       "maxWidth": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 7680,
+        "default": 0,
+        "description": "Downscale the saved image to at most this width. 0 (default) means scale=1 and identity=true -- no silent resampling, because a resized image is a CHANGED coordinate system and this action exists to make coordinates honest."
+       },
+       "region": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "screenshot only: crop to [x, y, width, height] in SCREEN pixels before writing. Clamped to the frame; the rectangle really taken returns in regionApplied."
+       },
+       "maxEdge": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 7680,
+        "default": 0,
+        "description": "screenshot only: cap the LONGEST edge (portrait-safe, unlike maxWidth). 0 = off; applied after region."
+       },
+       "markRegion": {
+        "type": "boolean",
+        "default": false,
+        "description": "screenshot only (default false): outline the captured rectangle for ~400ms, so which part of the desktop the image covers is answerable by looking. Clamped to the capture; too thin (<8px) or outside falls back to the whole capture (fellBack). Excluded from that capture."
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_preview: Show the owner where a click WOULD land, without clicking: draw the AI marker at the point (when the overlay is up) and report, as text, which element sits under it (name, control type, automation id, rect). This turns an irreversible click into a reviewable one, and it makes confirmation independent of vision -- the answer is what the OS says is at that point, not a guess from a picture. Silent by construction: it writes no input queue entry, takes no focus, and produces no proof window. Use it before a destructive click, or as the confirmation step after reading a snapshot.",
+      "properties": {
+       "action": {
+        "const": "preview",
+        "description": "preview -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle from wpm_windows."
+       },
+       "x": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen X coordinate to preview. Must belong to the target window, otherwise the call is refused instead of reporting an element from another application."
+       },
+       "y": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen Y coordinate to preview."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "x",
+       "y"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_get: Read ONE property of ONE element: a word, a rect or a list, instead of a 3.2k-character table. Address the element by label (from a snapshot this worker printed) or by elementName, and the same ambiguity rule applies: two controls answering to one name is ambiguous_target, never a first-match pick. The property set is closed (value|bounds|name|enabled|patterns|automationId|offscreen|controlType); an unknown name is invalid_argument rather than a guess. A control with no ValuePattern answers value=null with a note -- the read succeeded, the control simply has no value, so it is not a refusal. Use it before choosing an action: patterns says which of the five drivable patterns the element actually exposes, and enabled answers \"can I click this now\" without a click.",
+      "properties": {
+       "action": {
+        "const": "get",
+        "description": "get -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle from wpm_windows."
+       },
+       "label": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "description": "Element label from a snapshot this worker printed. The cheap path: it resolves back to the element you were looking at."
+       },
+       "elementName": {
+        "type": "string",
+        "description": "Match by Name or AutomationId instead of a label. Two elements answering to one name is ambiguous_target."
+       },
+       "snapId": {
+        "type": "string",
+        "description": "With label: the frame the label came from. A superseded frame is stale_snapshot, not a guess."
+       },
+       "property": {
+        "type": "string",
+        "enum": [
+         "value",
+         "bounds",
+         "name",
+         "enabled",
+         "patterns",
+         "automationId",
+         "offscreen",
+         "controlType"
+        ],
+        "default": "value",
+        "description": "Which property to read. Closed set: an unknown name is invalid_argument."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_wait: Wait for a condition instead of sleeping a guessed interval: element present (and optionally enabled), a window title containing a substring, or the owner going idle. Polls every 100ms, bounded by timeoutMs (0-30000, default 3000), and returns as soon as the condition holds -- a condition that never holds is ok:false with detail=timeout and the elapsed time, which is an ANSWER, not a refusal code. Read-only: it polls and never acts, so it costs no door, no focus and no input. Use it after an action that opens a dialog or enables a button, instead of retrying the action.",
+      "properties": {
+       "action": {
+        "const": "wait",
+        "description": "wait -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle from wpm_windows."
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "element",
+         "window",
+         "idle"
+        ],
+        "default": "element",
+        "description": "What to wait for. Closed set: an unknown name is invalid_argument."
+       },
+       "elementName": {
+        "type": "string",
+        "description": "condition=element: Name or AutomationId to wait for. Ambiguity is ambiguous_target, not a coin flip."
+       },
+       "state": {
+        "type": "string",
+        "enum": [
+         "exists",
+         "enabled"
+        ],
+        "default": "exists",
+        "description": "condition=element: wait until it merely exists, or until it is enabled."
+       },
+       "titleContains": {
+        "type": "string",
+        "description": "condition=window: case-insensitive substring the window title must contain."
+       },
+       "idleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "maximum": 600000,
+        "description": "condition=idle: how long the owner must have been away. Unknown input age never counts as idle."
+       },
+       "timeoutMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 30000,
+        "default": 3000,
+        "description": "Give up after this long (0 = one measurement, no waiting) and answer detail=timeout."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "condition"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_launch: Start a program. This is the one action whose consequences outlive the call, so it needs TWO switches and neither implies the other: appLaunchAllowed (the gate) and appLaunchAllow (an exact-name whitelist, empty by default = nothing may launch). A takeover permission is not a launch permission and vice versa. The started process is reported by pid; its window may not exist yet, because Process.Start returns while the app is still loading (measured: MainWindowHandle=0 for 1348 ms on a cold notepad), so waitMs polls for it and a window that has not appeared is reported as ok:true with hwnd=\"\" and detail=window-not-yet rather than as a failed launch. Arguments are passed through as given and written to the audit log, because a whitelist vouches for a program, not for what it is told to do.",
+      "properties": {
+       "action": {
+        "const": "launch",
+        "description": "launch -- L1 typically, worst case L1 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "target": {
+        "type": "string",
+        "description": "Program name or absolute exe path. It must appear in appLaunchAllow EXACTLY (case-insensitive, no wildcards, no prefixes): 'notepad' does not authorise 'notepad-helper.exe'."
+       },
+       "args": {
+        "type": "string",
+        "description": "One command line for the program. Recorded in the audit log verbatim; the whitelist does not parse it."
+       },
+       "waitMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 30000,
+        "default": 3000,
+        "description": "How long to wait for the process to publish a top-level window. 0 returns immediately with the pid and no hwnd."
+       }
+      },
+      "required": [
+       "action",
+       "target"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_clipboard: Read or write the system clipboard. A read is a READ (no input, no focus) but it is the most private one in this product: the clipboard may hold a password or a token the owner copied seconds ago. So a text read reports its LENGTH in the result and the audit log never sees the content, values are capped at 64 KB with truncation stated rather than silently cut, and a format that is neither text nor image is refused with the format names it DID find. A write goes through the same STA path that measured 138 ms cold, and an image write accepts a shotId so a screenshot can be pushed into the clipboard without the caller handling pixels. Writing is the louder half and is graded at the flash tier.",
+      "properties": {
+       "action": {
+        "const": "clipboard",
+        "description": "clipboard -- L4 typically, worst case L2 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "op": {
+        "type": "string",
+        "enum": [
+         "read",
+         "write"
+        ],
+        "description": "read: report what the clipboard holds (length, never payload). write: replace it."
+       },
+       "format": {
+        "type": "string",
+        "enum": [
+         "text",
+         "image"
+        ],
+        "default": "text",
+        "description": "Which clipboard format. image read writes a PNG under %LOCALAPPDATA%\\wpm\\clipboard; image write needs shotId."
+       },
+       "text": {
+        "type": "string",
+        "description": "write + format=text: the value. An empty write is refused: it cannot be told apart from a clipboard the owner already cleared."
+       },
+       "shotId": {
+        "type": "string",
+        "description": "write + format=image: the screenshot to put on the clipboard. A shotId the retention policy already dropped is refused with stale_ref."
+       }
+      },
+      "required": [
+       "action",
+       "op"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_window: Minimize, restore, move, resize or topmost ONE window named by hwnd. Every op is verified by reading the window's OWN state back -- IsIconic, the rect, the WS_EX_TOPMOST bit -- not by the syscall's return value, because a call that answered yes while the window said no is the failure this product has been trained on. move/resize never activate (SWP_NOACTIVATE) and topmost never takes the foreground. There is no 'all windows' op and no wildcards: an action that could address every window on the desktop would not need a target parameter. `topmost` is the promotion of a primitive that shipped as test-support-only (scripts/raise-topmost.ps1); 0.7.0 re-evaluated it and put it behind the flash tier rather than leaving it unreachable, and the finding records the reasoning that changed. From 0.23.0 an elevated target is refused with elevated_target unless the owner turned on elevationHelper and a helper is answering the pipe: this is the surface where UIPI says nothing at all -- ShowWindow and SetWindowPos return true across the integrity boundary and the window does not move -- so the target's level is measured before the op is attempted rather than inferred from a read-back that disagrees.",
+      "properties": {
+       "action": {
+        "const": "window",
+        "description": "window -- L3 typically, worst case L3 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "The window to act on. Required: without it there is no answer but no_hwnd, because 'the front window' is not a window this plugin may choose."
+       },
+       "op": {
+        "type": "string",
+        "enum": [
+         "minimize",
+         "restore",
+         "move",
+         "resize",
+         "topmost"
+        ],
+        "description": "Which change to make. The result reports the state that was read back afterwards, with verified=true only when it matches."
+       },
+       "x": {
+        "type": "integer",
+        "integer": true,
+        "description": "move: the target left edge in physical screen pixels."
+       },
+       "y": {
+        "type": "integer",
+        "integer": true,
+        "description": "move: the target top edge."
+       },
+       "width": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "description": "resize: the target width. A window may clamp it; the result says what it became."
+       },
+       "height": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 1,
+        "description": "resize: the target height."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "op"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_key: Send ONE virtual key to the named window, optionally with modifiers held, as press (down+up), or as down / up across calls. This is L1 system input: it needs takeover:true, the takeoverAllowed AND keyInjectAllowed settings, the target in the foreground, and (in a subagent session) it is refused outright. Modifiers are held around the key, so Ctrl+S is {key:'s', modifiers:['Ctrl']}. The result reports the VK name sent and effect=reported-by-send -- a synthetic keystroke is a dispatch, not an application-level confirmation; read the application's own value back to prove the effect.",
+      "properties": {
+       "action": {
+        "const": "key",
+        "description": "key -- L1 typically, worst case L1 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle. It must be the foreground window (or be raised) or the call is refused with keyinject_unavailable."
+       },
+       "key": {
+        "type": "string",
+        "description": "Virtual-key name: Enter, Tab, Escape, Space, Up/Down/Left/Right, Home/End, PageUp/PageDown, Insert, Delete, Backspace, F1-F24, a-z, 0-9, or a VK number like '0x0041'."
+       },
+       "modifiers": {
+        "type": "array",
+        "description": "Modifier names held around the key: Ctrl, Alt, Shift, Win. Example ['Ctrl'] for Ctrl+S."
+       },
+       "direction": {
+        "type": "string",
+        "enum": [
+         "press",
+         "down",
+         "up"
+        ],
+        "default": "press",
+        "description": "press = down+up in one call (default). down / up hold a key across calls, for chords that span another action."
+       },
+       "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "L1 only: an explicit confirmation bit recorded in the audit line. It does not replace takeoverAllowed / keyInjectAllowed / mouseInjectAllowed or the one-time system-input approval; it exists so an unattended run can say it meant the loud path."
+       },
+       "takeover": {
+        "type": "boolean",
+        "default": false,
+        "description": "Required true for this action: the HUD is shown and the focus is held until the key is sent."
+       },
+       "takeoverMaxMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 500,
+        "maximum": 60000,
+        "default": 10000,
+        "description": "Takeover only: how long the action may hold the cursor/focus."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "key"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_scroll: Scroll the content under a point: WM_MOUSEWHEEL posted to the child window at x,y first (L4, zero foreground change), falling back to the UIA Scroll pattern (L2, one self-reversing foreground flash) when the target has no message door. deltaY is in wheel notches x120: positive scrolls up/away from the user, negative down, and deltaX handles horizontal wheels. The result reports door and level so the caller can tell which path served it.",
+      "properties": {
+       "action": {
+        "const": "scroll",
+        "description": "scroll -- L4 typically, worst case L2 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle."
+       },
+       "x": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen X of the content to scroll under; must resolve to a child of the target."
+       },
+       "y": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen Y of the content to scroll under."
+       },
+       "deltaY": {
+        "type": "integer",
+        "integer": true,
+        "minimum": -12000,
+        "maximum": 12000,
+        "description": "Vertical wheel delta in notches x120: -120 = one notch down, +120 = one notch up (0 with deltaX for a horizontal-only scroll)."
+       },
+       "deltaX": {
+        "type": "integer",
+        "integer": true,
+        "minimum": -12000,
+        "maximum": 12000,
+        "default": 0,
+        "description": "Horizontal wheel delta in notches x120."
+       },
+       "settleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 2000,
+        "default": 350,
+        "description": "How long to let the app commit before the effect is judged."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "x",
+       "y",
+       "deltaY"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_hover: Move the mouse POINTER OVER a point without pressing anything (WM_MOUSEMOVE to the child window at x,y), then report the element the target's UI Automation tree says is under it. This is how a tooltip or a hover menu is opened without a click and without moving the owner's cursor: the pointer is never physically moved, only the window is told where it is. A target that exposes neither a message door nor an element at the point is refused with hover_unavailable rather than answered with a guess.",
+      "properties": {
+       "action": {
+        "const": "hover",
+        "description": "hover -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle."
+       },
+       "x": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen X to hover over; must resolve to a child of the target."
+       },
+       "y": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen Y to hover over."
+       },
+       "settleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 2000,
+        "default": 350,
+        "description": "How long the app gets to open the tooltip/hover surface before the element under the point is read."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "x",
+       "y"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_drag: Press at x,y, move by deltaX/deltaY and release: drag a selection, a scrollbar thumb or a window by its title bar. A classic child window is first offered the whole gesture as window messages (L4, zero foreground change); otherwise this is L1 system input -- the real cursor is moved to the start, the button held, the cursor stepped in bounded segments (each one abort-checked), and released, with the cursor always restored. The result reports door, level and how many segments ran, so a half-finished drag is visible rather than inferred.",
+      "properties": {
+       "action": {
+        "const": "drag",
+        "description": "drag -- L4 typically, worst case L1 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle."
+       },
+       "x": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen X of the press point; must resolve to a child of the target."
+       },
+       "y": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen Y of the press point."
+       },
+       "deltaX": {
+        "type": "integer",
+        "integer": true,
+        "minimum": -8000,
+        "maximum": 8000,
+        "default": 0,
+        "description": "Horizontal distance to move after the press, in screen pixels."
+       },
+       "deltaY": {
+        "type": "integer",
+        "integer": true,
+        "minimum": -8000,
+        "maximum": 8000,
+        "default": 0,
+        "description": "Vertical distance to move after the press, in screen pixels."
+       },
+       "mouseButton": {
+        "type": "string",
+        "enum": [
+         "left",
+         "right",
+         "middle"
+        ],
+        "default": "left",
+        "description": "Which button to hold for the drag."
+       },
+       "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "L1 only: an explicit confirmation bit recorded in the audit line. It does not replace takeoverAllowed / keyInjectAllowed / mouseInjectAllowed or the one-time system-input approval; it exists so an unattended run can say it meant the loud path."
+       },
+       "takeover": {
+        "type": "boolean",
+        "default": false,
+        "description": "Required for the L1 path: the HUD is shown, the focus is held, and the cursor is restored afterwards. The L4 message-door path does not need it."
+       },
+       "takeoverMaxMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 500,
+        "maximum": 60000,
+        "default": 10000,
+        "description": "L1 only: how long the drag may hold the cursor/focus."
+       },
+       "settleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 2000,
+        "default": 350,
+        "description": "How long to let the app commit before the effect is judged."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "x",
+       "y"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_mouse: Press or release a mouse button at a point with real synthetic mouse input, without a click cycle -- 'down' then later 'up' across calls, for a hold that spans another action. This is the loudest action in the product: it needs takeover:true, policy 'full', the mouseInjectAllowed AND takeoverAllowed settings, and the one-time system-input approval; inside a subagent session it is refused outright. The cursor is moved to the point by SetCursorPos only (this path never synthesises a move), and it is always restored.",
+      "properties": {
+       "action": {
+        "const": "mouse",
+        "description": "mouse -- L1 typically, worst case L1 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "hwnd": {
+        "type": "string",
+        "description": "Target top-level window handle. It must be the foreground window or be raised, or the call is refused."
+       },
+       "x": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen X to press/release at; must resolve to a child of the target."
+       },
+       "y": {
+        "type": "integer",
+        "integer": true,
+        "description": "Screen Y."
+       },
+       "mouseButton": {
+        "type": "string",
+        "enum": [
+         "left",
+         "right",
+         "middle"
+        ],
+        "default": "left",
+        "description": "Which button."
+       },
+       "direction": {
+        "type": "string",
+        "enum": [
+         "down",
+         "up"
+        ],
+        "default": "down",
+        "description": "down presses and holds the button; up releases it. Pair them in two calls (or use action=drag for one gesture)."
+       },
+       "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "L1 only: an explicit confirmation bit recorded in the audit line. It does not replace takeoverAllowed / keyInjectAllowed / mouseInjectAllowed or the one-time system-input approval; it exists so an unattended run can say it meant the loud path."
+       },
+       "takeover": {
+        "type": "boolean",
+        "default": false,
+        "description": "Required true: the HUD is shown, the focus is held, and the cursor is restored afterwards."
+       },
+       "takeoverMaxMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 500,
+        "maximum": 60000,
+        "default": 10000,
+        "description": "Takeover only: how long the action may hold the cursor/focus."
+       }
+      },
+      "required": [
+       "action",
+       "hwnd",
+       "x",
+       "y"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_sequence: Run an ordered list of steps inside ONE worker request instead of N tool round-trips. Each step is an object with the action name and that action's own arguments, executed in order by the engine; the first refusal stops the batch and the result reports completed[] plus refusedAt{index,code}. It is NOT a transaction: steps that already ran are not undone, which is why the per-step results are returned. The batch's level is the LOUDEST level among its steps (an undeclared step counts as L1), and the whole batch is refused before the first step when that level is above the policy ceiling.",
+      "properties": {
+       "action": {
+        "const": "sequence",
+        "description": "sequence -- L1 typically, worst case L1 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "steps": {
+        "type": "array",
+        "description": "Ordered steps. Each entry is an object: {action:'click', hwnd:'...', x:1, y:2} or {action:'key', key:'Tab', takeover:true}. Nested sequences are refused. Optional when/expect {elementName, state:'exists'|'enabled'} run one element probe before/after the step; failure stops the batch at stoppedAt with condition and ok:false (not a refusal code)."
+       },
+       "dryRun": {
+        "type": "boolean",
+        "default": false,
+        "description": "Check the policy ceiling and the subagent fence for every step without starting the worker or dispatching input. It does NOT resolve reachability (unreachable / ambiguous_target / stale_ref): those need a window probe. When true the result carries steps[{index,action,level,worstLevel,allowed,refusal?}], wouldRefuseAt and wouldRefuseCode."
+       },
+       "settleMs": {
+        "type": "integer",
+        "integer": true,
+        "minimum": 0,
+        "maximum": 2000,
+        "default": 350,
+        "description": "Default commit wait for steps that do not name their own settleMs."
+       }
+      },
+      "required": [
+       "action",
+       "steps"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_handoff: Who is driving this desktop right now: hold takes the lease for a person, release hands it back, status reads it. A held lease is what makes the agent's calls answer handoff_active instead of queueing behind a human who is mid-action; the TTL expires it automatically, and an expiring read reports autoReleased so the transition is never silent. Read-only for status; hold/release only touch the lease file.",
+      "properties": {
+       "action": {
+        "const": "handoff",
+        "description": "handoff -- L4 typically, worst case L2 of the disturbance ladder (1 loudest .. 4 silent)."
+       },
+       "op": {
+        "type": "string",
+        "enum": [
+         "hold",
+         "release",
+         "status"
+        ],
+        "default": "status",
+        "description": "hold: a person takes the desktop for ttlMs (default 600000, clamped 1000-3600000). release: hand it back now. status: read the lease without changing it."
+       },
+       "ttlMs": {
+        "type": "integer",
+        "minimum": 1000,
+        "maximum": 3600000,
+        "description": "hold only: how long the person's lease lasts. Out-of-range values are clamped by the engine, and the clamp is reported in the lease it returns."
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "description": "wpm_reference: Read the complete refusal-code summaries and notes on demand. Read-only: no window, input, or worker action is touched.",
+      "properties": {
+       "action": {
+        "const": "reference",
+        "description": "reference -- L4 typically, worst case L4 of the disturbance ladder (1 loudest .. 4 silent)."
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   }
+  }
+ ]
+}

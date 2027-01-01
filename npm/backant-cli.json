@@ -1,0 +1,813 @@
+{
+ "registry": "npm",
+ "package": "backant-cli",
+ "version": "0.7.46",
+ "downloads": "18332",
+ "licence": "MIT",
+ "source": "https://github.com/backant-app/backant-cli",
+ "started": [
+  "backant",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "backant_overview",
+   "description": "Return the local Backant CLI state, authenticated accounts, registered local projects, and remote servers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "refresh": {
+      "type": "boolean",
+      "description": "Refresh remote server list from Backant Cloud (default: false)"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_validate",
+   "description": "Validate a local Backant project (Contract v2 handler signatures, strict acyclic Flow DAGs, models, routes, jobs, services, assets).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectDir": {
+      "type": "string",
+      "description": "Absolute or relative path to the Backant project directory (defaults to current working directory)."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_snapshot",
+   "description": "Compile a deterministic JSON definition snapshot of a local Backant project without deploying.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectDir": {
+      "type": "string",
+      "description": "Path to the Backant project directory (defaults to current working directory)."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_skill_read",
+   "description": "Read the bundled Backant AI coding agent instructions (SKILL.md or a specific reference guide).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reference": {
+      "type": "string",
+      "enum": [
+       "main",
+       "project-definitions",
+       "auth-and-email",
+       "storage",
+       "sdks"
+      ],
+      "description": "Which bundled skill document to read (default: main)."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_inspect_models",
+   "description": "List live MongoDB models on a Backant server environment using local CLI credentials.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_data_query",
+   "description": "Query live model records (read-only, sensitive fields redacted) from a Backant server environment.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "model"
+    ],
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "Model name to query."
+     },
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "filter": {
+      "type": "string",
+      "description": "Optional Mongo-style JSON filter string, e.g. '{\"status\":\"open\"}'."
+     },
+     "sort": {
+      "type": "string",
+      "description": "Optional sort spec, e.g. 'createdAt:desc'."
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number (default: 1)."
+     },
+     "pageSize": {
+      "type": "number",
+      "description": "Records per page (1-100, default: 20)."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_logs_list",
+   "description": "List execution log summaries (read-only; omits request/response bodies) for a Backant server environment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "since": {
+      "type": "string",
+      "enum": [
+       "30m",
+       "1h",
+       "24h",
+       "7d",
+       "30d"
+      ],
+      "description": "Relative time window."
+     },
+     "start": {
+      "type": "string",
+      "description": "Custom inclusive start ISO date (requires end)."
+     },
+     "end": {
+      "type": "string",
+      "description": "Custom inclusive end ISO date (requires start)."
+     },
+     "errors": {
+      "type": "boolean",
+      "description": "Only return executions with errors."
+     },
+     "status": {
+      "type": "number",
+      "description": "Filter by HTTP response status code (100-599)."
+     },
+     "trace": {
+      "type": "string",
+      "description": "Filter by request traceId (e.g. tr_...)."
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number (default: 1)."
+     },
+     "pageSize": {
+      "type": "number",
+      "description": "Records per page (1-100, default: 50)."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_logs_get",
+   "description": "Fetch a single execution log with dbOperations, httpCalls, serviceCalls, consoleLogs, jobExecutions, error, and (in dev) redacted request/response bodies.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "executionId"
+    ],
+    "properties": {
+     "executionId": {
+      "type": "string",
+      "description": "Execution ID to inspect."
+     },
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_logs_ai",
+   "description": "Inspect AI model calls (provider, model, token usage, cache hits, USD cost, latency, errors) from recent execution logs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "since": {
+      "type": "string",
+      "enum": [
+       "30m",
+       "1h",
+       "24h",
+       "7d",
+       "30d"
+      ],
+      "description": "Relative time window."
+     },
+     "errors": {
+      "type": "boolean",
+      "description": "Only return failed AI calls."
+     },
+     "model": {
+      "type": "string",
+      "description": "Filter by model or provider substring."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_ai_compare",
+   "description": "Replay a recorded FlowRun AI span against multiple models in parallel (side-effect-free) and compare latency, tokens, costUsd, and schema validity.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "spanId",
+     "models"
+    ],
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "Durable FlowRun ID."
+     },
+     "spanId": {
+      "type": "string",
+      "description": "Recorded AICallSpan ID."
+     },
+     "models": {
+      "type": "string",
+      "description": "Comma-separated model IDs (e.g. gemini/gemini-2.5-flash,qwen/qwen3-flash)."
+     },
+     "logicalNodePath": {
+      "type": "string",
+      "description": "Optional logicalNodePath filter."
+     },
+     "temperature": {
+      "type": "string",
+      "description": "Optional override temperature (0..2)."
+     },
+     "thinking": {
+      "type": "string",
+      "description": "Optional override thinking level."
+     },
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_ai_eval",
+   "description": "Run a dataset of AI regression cases (from a .jsonl/.json file or inline cases array) against one or more models and compare passRate, schemaPassRate, deterministic assertions, optional LLM-as-judge score, latency, and costUsd.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "models"
+    ],
+    "properties": {
+     "dataset": {
+      "type": "string",
+      "description": "Optional path to a .jsonl or .json dataset file."
+     },
+     "cases": {
+      "type": "array",
+      "description": "Optional inline evaluation cases array ({ id, system, prompt, messages, schema, expect: { contains, notContains, regex, equals }, rubric }).",
+      "items": {
+       "type": "object"
+      }
+     },
+     "models": {
+      "type": "string",
+      "description": "Comma-separated model IDs (e.g. gemini/gemini-2.5-flash,qwen/qwen3-flash)."
+     },
+     "schema": {
+      "type": "string",
+      "description": "Optional shared JSON Schema file path or inline JSON string."
+     },
+     "systemPrompt": {
+      "type": "string",
+      "description": "Optional shared system prompt string or file path."
+     },
+     "rubric": {
+      "type": "string",
+      "description": "Optional LLM-as-judge grading rubric."
+     },
+     "judgeModel": {
+      "type": "string",
+      "description": "Optional judge model ID (default: gemini/gemini-2.5-flash)."
+     },
+     "temperature": {
+      "type": "string",
+      "description": "Optional override temperature (0..2)."
+     },
+     "thinking": {
+      "type": "string",
+      "description": "Optional thinking level (none|minimal|low|medium|high)."
+     },
+     "concurrency": {
+      "type": "string",
+      "description": "Optional parallel case concurrency (default: 4)."
+     },
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_call_endpoint",
+   "description": "Invoke a live Backant runtime HTTP route on a server environment and return status, durationMs, traceId, headers, and parsed body.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "method": {
+      "type": "string",
+      "enum": [
+       "GET",
+       "POST",
+       "PUT",
+       "PATCH",
+       "DELETE",
+       "HEAD",
+       "OPTIONS"
+      ],
+      "description": "HTTP method (default: GET)."
+     },
+     "path": {
+      "type": "string",
+      "description": "Route path relative to /:serverId/:env, e.g. '/hello' or '/api/orders'."
+     },
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ],
+      "description": "Target environment (default: dev)."
+     },
+     "query": {
+      "type": "object",
+      "description": "Optional query parameters as key-value pairs."
+     },
+     "headers": {
+      "type": "object",
+      "description": "Optional request headers."
+     },
+     "body": {
+      "description": "Optional JSON object/array or string request body."
+     },
+     "authToken": {
+      "type": "string",
+      "description": "Optional application user Bearer token for authenticated routes."
+     },
+     "asUser": {
+      "type": "string",
+      "description": "Non-prod only (dev/staging): automatically mint a short-lived test session token for an application user ('auto' for first active user, or an email/userId) using your platform developer credentials."
+     },
+     "staging": {
+      "type": "boolean",
+      "description": "Target the staging Backant stack instead of Cloud production."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_inspect_project",
+   "description": "Inspect a local Backant project's routes, models, jobs, flows, views, services, and assets in a single structured summary.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectDir": {
+      "type": "string",
+      "description": "Path to the Backant project directory (defaults to current working directory)."
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_list",
+   "description": "List deployed Durable Flows in a Backant environment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "server": {
+      "type": "string",
+      "description": "Target server ID or name."
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_run",
+   "description": "Trigger a Durable Flow and return runId, studioUrl, operatorUrl, and optional terminal output. In dev, if an earlier run with the same input still has valid finished steps, nothing starts and the result has started=false: call again with reuse='continue' to keep those steps and run only the rest (default choice), or reuse='fresh' only when the user wants to pay for every step again.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "flowId"
+    ],
+    "properties": {
+     "flowId": {
+      "type": "string",
+      "description": "Flow ID or record ID."
+     },
+     "input": {
+      "type": "object",
+      "description": "Trigger input payload."
+     },
+     "forkRun": {
+      "type": "string",
+      "description": "Optional source runId to clone completed upstream steps from."
+     },
+     "fromNode": {
+      "type": "string",
+      "description": "With forkRun: re-run from this nodeId. Omit it to re-run exactly the steps that changed or did not finish."
+     },
+     "reuse": {
+      "type": "string",
+      "enum": [
+       "continue",
+       "fresh"
+      ],
+      "description": "continue: keep the still-valid steps of an earlier run with the same input. fresh: start from the first step."
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Wait via SSE until the run settles or completes."
+     },
+     "server": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_runs_list",
+   "description": "List Durable FlowRuns (use status='waiting' to inspect the pending Human review queue).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flowId": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "waiting",
+       "completed",
+       "failed",
+       "cancelled"
+      ]
+     },
+     "limit": {
+      "type": "number"
+     },
+     "server": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_runs_get",
+   "description": "Inspect a Durable FlowRun including per-iteration loop traces, immutable flow_node_attempts (every prompt/model override tried on Canvas), humanDecisions, and presigned R2 asset URLs.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "runId"
+    ],
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "attempts": {
+      "type": "boolean",
+      "description": "Include immutable flow_node_attempts history (default: true)."
+     },
+     "resolveAssets": {
+      "type": "boolean",
+      "description": "Include presigned download URLs for all referenced assets (default: true)."
+     },
+     "server": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_runs_replay",
+   "description": "Replay a single loop iteration (logicalNodePath, e.g. 'paintAllViews[3].paintView') or node with AI model/prompt/aspectRatio overrides—works even while paused at a HumanNode.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "runId"
+    ],
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "nodeId": {
+      "type": "string"
+     },
+     "logicalNodePath": {
+      "type": "string",
+      "description": "Iteration/branch-scoped path (required when setting userPromptOverride inside a loop)."
+     },
+     "model": {
+      "type": "string"
+     },
+     "userPromptOverride": {
+      "type": "string"
+     },
+     "promptAppend": {
+      "type": "string"
+     },
+     "systemPromptOverride": {
+      "type": "string"
+     },
+     "aspectRatio": {
+      "type": "string"
+     },
+     "imageSize": {
+      "type": "string"
+     },
+     "pauseAfter": {
+      "type": "boolean"
+     },
+     "allowOutdatedGraph": {
+      "type": "boolean",
+      "description": "Replay the run's original graph although the flow's steps changed since. Prefer backant_flows_run with forkRun, which continues on the current flow."
+     },
+     "wait": {
+      "type": "boolean"
+     },
+     "server": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_runs_select_attempt",
+   "description": "Activate a specific historical attempt (v1, v2, v3) as the chosen output for a node or loop iteration, updating parent loop outputs and pending Human review payloads.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "logicalNodePath",
+     "attempt"
+    ],
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "logicalNodePath": {
+      "type": "string"
+     },
+     "attempt": {
+      "type": "number"
+     },
+     "server": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_runs_resume",
+   "description": "Submit human curation/approval decision JSON to resume a waiting FlowRun.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "runId"
+    ],
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "decision": {
+      "description": "Approved decision JSON payload."
+     },
+     "server": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "backant_flows_eval_export",
+   "description": "Export human curation diffs ({ aiDraft, expectedApprovedOutput }) and multi-attempt overrides as regression eval cases.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flowId": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "server": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "dev",
+       "staging",
+       "prod"
+      ]
+     },
+     "staging": {
+      "type": "boolean"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,218 @@
+{
+ "registry": "pypi",
+ "package": "awslabs-bedrock-kb-retrieval-mcp-server",
+ "version": "1.1.3",
+ "downloads": "81770",
+ "licence": "Apache Software License",
+ "source": "https://github.com/awslabs/mcp",
+ "started": [
+  "awslabs.bedrock-kb-retrieval-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "List all available Amazon Bedrock Knowledge Bases and their data sources.\n\nThis tool returns a mapping of knowledge base IDs to their details, including:\n- name: The human-readable name of the knowledge base\n- description: The description of the knowledge base\n- data_sources: A list of data sources within the knowledge base, each with:\n  - id: The unique identifier of the data source\n  - name: The human-readable name of the data source\n\n## Example response structure:\n```json\n{\n    \"kb-12345\": {\n        \"name\": \"Customer Support KB\",\n        \"description\": \"Knowledge base containing customer support documentation and FAQs\",\n        \"data_sources\": [\n            {\"id\": \"ds-abc123\", \"name\": \"Technical Documentation\"},\n            {\"id\": \"ds-def456\", \"name\": \"FAQs\"}\n        ]\n    },\n    \"kb-67890\": {\n        \"name\": \"Product Information KB\",\n        \"description\": \"Comprehensive product specifications and details\",\n        \"data_sources\": [\n            {\"id\": \"ds-ghi789\", \"name\": \"Product Specifications\"}\n        ]\n    }\n}\n```\n\n## How to use this information:\n1. Extract the knowledge base IDs (like \"kb-12345\") for use with the QueryKnowledgeBases tool\n2. Note the data source IDs if you want to filter queries to specific data sources\n3. Use the names to determine which knowledge base and data source(s) are most relevant to the user's query\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "ListKnowledgeBases",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Query an Amazon Bedrock Knowledge Base using natural language.\n\n## Usage Requirements\n- You MUST first use the ListKnowledgeBases tool to get valid knowledge base IDs\n- You can query different knowledge bases or make multiple queries to the same knowledge base\n\n## Query Tips\n- Use clear, specific natural language queries for best results\n- You can use this tool MULTIPLE TIMES with different queries to gather comprehensive information\n- Break complex questions into multiple focused queries\n- Consider querying for factual information and explanations separately\n\n## Tool output format\nThe response contains multiple JSON objects (one per line), each representing a retrieved document with:\n- content: The text content of the document\n- location: The source location of the document\n- score: The relevance score of the document\n\n\n## Interpretation Best Practices\n1. Extract and combine key information from multiple results\n2. Consider the source and relevance score when evaluating information\n3. Use follow-up queries to clarify ambiguous or incomplete information\n4. If the response is not relevant, try a different query, knowledge base, and/or data source\n5. After a few attempts, ask the user for clarification or a different query.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "A natural language query to search the knowledge base with",
+      "type": "string"
+     },
+     "knowledge_base_id": {
+      "description": "The knowledge base ID to query. It must be a valid ID from the ListKnowledgeBases tool",
+      "type": "string"
+     },
+     "number_of_results": {
+      "default": 10,
+      "description": "The number of results to return. Use smaller values for focused results and larger values for broader coverage.",
+      "type": "integer"
+     },
+     "reranking": {
+      "default": false,
+      "description": "Whether to rerank the results. Useful for improving relevance and sorting. Can be globally configured with BEDROCK_KB_RERANKING_ENABLED environment variable.",
+      "type": "boolean"
+     },
+     "reranking_model_name": {
+      "default": "AMAZON",
+      "description": "The name of the reranking model to use. Options: 'COHERE', 'AMAZON'",
+      "enum": [
+       "COHERE",
+       "AMAZON"
+      ],
+      "type": "string"
+     },
+     "data_source_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "The data source IDs to filter the knowledge base by. It must be a list of valid data source IDs from the ListKnowledgeBases tool"
+     },
+     "user_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End-user identity for access-control filtering. Required to reach content in ACL-aware data sources such as SharePoint, OneDrive or Confluence with per-document ACLs; that content is otherwise inaccessible. Omit for data sources without ACLs."
+     }
+    },
+    "required": [
+     "query",
+     "knowledge_base_id"
+    ]
+   },
+   "name": "QueryKnowledgeBases",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Answer a question from Amazon Bedrock **managed** knowledge bases using agentic retrieval.\n\nAgentic retrieval plans a strategy, runs one or more searches across the knowledge\nbases you give it, and optionally synthesises an answer with citations. Prefer it over\nQueryKnowledgeBases for questions that need multi-step reasoning, span several data\nsources or knowledge bases, or benefit from a written answer rather than raw passages.\n\n## Usage Requirements\n- You MUST first use the ListKnowledgeBases tool to get valid knowledge base IDs\n- This tool supports MANAGED knowledge bases only. For a knowledge base whose `type`\n  is not MANAGED, use QueryKnowledgeBases instead.\n\n## Choosing between this tool and QueryKnowledgeBases\n- QueryKnowledgeBases: a single search, returns ranked passages. Cheaper and faster.\n- AgenticQueryKnowledgeBases: multi-step planning, optional synthesised answer with\n  citations. Invokes a foundation model, so it costs more per call.\n\n## Tool output format\nA single JSON object:\n- `results`: retrieved items, each with `index`, `text`, `mimeType`, `metadata` and\n  `knowledgeBaseId`\n- `answer`: the synthesised answer (only when `generate_response` is true)\n- `citations`: spans of the answer mapped to `resultIndexes` into `results`\n- `trace`: condensed per-step trace (only when `include_trace` is true)\n- `warnings` / `failures` / `nextToken`: present only when non-empty\n\n## Interpretation Best Practices\n1. When an answer is present, use the citations to attribute claims to specific results\n2. Cross-check the answer against the `results` text rather than trusting it blindly\n3. If results are empty, retry with `include_trace=true` to see what the agent searched\n4. Narrow with `data_source_ids` when you know which source should hold the answer\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "A natural language question to answer from the knowledge bases",
+      "type": "string"
+     },
+     "knowledge_base_ids": {
+      "description": "Managed knowledge base IDs to search. Must be IDs from the ListKnowledgeBases tool whose \"type\" is MANAGED. More than one may be given, and the agent decides which to search.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "generate_response": {
+      "default": true,
+      "description": "Whether to synthesise a cited answer from the retrieved results. Set false to get results only, which is faster and cheaper.",
+      "type": "boolean"
+     },
+     "number_of_results": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum number of results per knowledge base."
+     },
+     "data_source_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Restrict retrieval to these data source IDs, from the ListKnowledgeBases tool."
+     },
+     "max_agent_iterations": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Cap on the agent planning iterations (minimum 2)."
+     },
+     "include_trace": {
+      "default": false,
+      "description": "Include a condensed per-step trace of the agent's planning and retrieval. Useful for debugging why results were or were not found.",
+      "type": "boolean"
+     },
+     "user_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End-user identity for access-control filtering. Required to reach content in ACL-aware data sources such as SharePoint, OneDrive or Confluence with per-document ACLs; that content is otherwise inaccessible. Omit for data sources without ACLs."
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Continuation token from a previous call's `nextToken`, to fetch the next page of results."
+     }
+    },
+    "required": [
+     "query",
+     "knowledge_base_ids"
+    ]
+   },
+   "name": "AgenticQueryKnowledgeBases",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  }
+ ]
+}

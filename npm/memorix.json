@@ -1,0 +1,544 @@
+{
+ "registry": "npm",
+ "package": "memorix",
+ "version": "2.7.1",
+ "downloads": "15881",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/avids2/memorix",
+ "started": [
+  "memorix"
+ ],
+ "tools": [
+  {
+   "name": "memorix_store",
+   "title": "Store Memory",
+   "description": "Store a new observation/memory. Automatically indexed for search. Use type to classify: gotcha ([GOTCHA] critical pitfall), decision ([DECISION] architecture choice), problem-solution ([FIX] bug fix), how-it-works ([INFO] explanation), what-changed ([CHANGE] change), discovery ([DISCOVERY] insight), why-it-exists ([WHY] rationale), trade-off ([TRADEOFF] compromise), session-request ([SESSION] original goal). Project visibility is the default. Personal or team visibility requires an explicitly joined coordination identity. Set longTerm only when the caller explicitly wants an additional source-backed long-term candidate; unconfirmed proposals stay candidates and confirmed requests can qualify automatically. For a read-only task, do not store unless the user explicitly asks to save a record.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "entityName": {
+      "type": "string",
+      "description": "The entity this observation belongs to (e.g., \"auth-module\", \"port-config\")"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "session-request",
+       "gotcha",
+       "problem-solution",
+       "reasoning",
+       "how-it-works",
+       "what-changed",
+       "discovery",
+       "why-it-exists",
+       "decision",
+       "trade-off",
+       "probe"
+      ],
+      "description": "Observation type for classification"
+     },
+     "title": {
+      "type": "string",
+      "description": "Short descriptive title (~5-10 words)"
+     },
+     "narrative": {
+      "type": "string",
+      "description": "Full description of the observation"
+     },
+     "facts": {
+      "description": "Structured facts (e.g., \"Default timeout: 60s\")",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filesModified": {
+      "description": "Files involved",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "concepts": {
+      "description": "Related concepts/keywords",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "topicKey": {
+      "description": "Use a stable non-secret topic key to save without narrative compression and read back via memorix_detail. If an observation with the same topicKey already exists in this project, it will be UPDATED instead of creating a new one. Use memorix_suggest_topic_key to generate a stable key. Good for evolving decisions, architecture docs, etc.",
+      "type": "string"
+     },
+     "progress": {
+      "description": "Progress tracking for task/feature observations",
+      "type": "object",
+      "properties": {
+       "feature": {
+        "type": "string",
+        "description": "Feature or task name"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "in-progress",
+         "completed",
+         "blocked"
+        ],
+        "description": "Current status"
+       },
+       "completion": {
+        "description": "Completion percentage 0-100",
+        "type": "number"
+       }
+      },
+      "required": [
+       "feature",
+       "status"
+      ]
+     },
+     "relatedCommits": {
+      "description": "Git commit hashes this memory relates to (links ground truth ↔ reasoning)",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "relatedEntities": {
+      "description": "Other entity names this memory cross-references",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "visibility": {
+      "description": "Retrieval scope. Project is the normal shared default; personal/team require memorix_session_start with joinTeam=true.",
+      "type": "string",
+      "enum": [
+       "personal",
+       "project",
+       "team"
+      ]
+     },
+     "longTerm": {
+      "description": "Optional explicit request to create a source-backed long-term candidate alongside this observation. Candidates are not automatically injected.",
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "enum": [
+         "episodic",
+         "semantic",
+         "procedural"
+        ],
+        "description": "Cognitive kind for an additional long-term candidate."
+       },
+       "scope": {
+        "default": "project",
+        "description": "Long-term scope. User capture is private source evidence and needs a bound agent identity.",
+        "type": "string",
+        "enum": [
+         "project",
+         "user",
+         "team"
+        ]
+       },
+       "tags": {
+        "description": "Small set of retrieval tags for the candidate.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "applicability": {
+        "description": "When this durable fact or procedure applies.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "overrideReadOnly": {
+      "description": "Use only when the user explicitly asks to save memory during a read-only or no-modification task.",
+      "type": "boolean"
+     },
+     "attachments": {
+      "description": "Safe public provenance references. They are stored as metadata for lexical retrieval; raw inline media is never stored.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "modality": {
+         "type": "string",
+         "enum": [
+          "image",
+          "audio",
+          "video",
+          "document"
+         ]
+        },
+        "url": {
+         "type": "string",
+         "description": "Public HTTPS provenance reference without query parameters or fragments. Memorix does not fetch this URL: attachment metadata is persisted and BM25-searchable, while observation vectors remain text-only."
+        },
+        "mimeType": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "modality",
+        "url"
+       ]
+      }
+     }
+    },
+    "required": [
+     "entityName",
+     "type",
+     "title",
+     "narrative"
+    ]
+   }
+  },
+  {
+   "name": "memorix_search",
+   "title": "Search Memory",
+   "description": "Search project memory. Returns a compact index (~50-100 tokens/result). Do not use as a follow-up to a complete memorix_project_context brief unless a specific fact is still missing or the user asks for deeper history; provide purpose when intentionally expanding. Use memorix_detail to fetch full content for specific IDs. Use memorix_timeline to see chronological context. Searches across all observations stored from any IDE session — enabling cross-session and cross-agent context retrieval.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search query (natural language or keywords)"
+     },
+     "transfer": {
+      "description": "Return shared methods from independently verified project examples for a new target. Include the required conditions in query.",
+      "type": "boolean"
+     },
+     "limit": {
+      "description": "Max results (default: 20)",
+      "type": "number"
+     },
+     "type": {
+      "description": "Filter by observation type",
+      "type": "string",
+      "enum": [
+       "session-request",
+       "gotcha",
+       "problem-solution",
+       "reasoning",
+       "how-it-works",
+       "what-changed",
+       "discovery",
+       "why-it-exists",
+       "decision",
+       "trade-off",
+       "probe"
+      ]
+     },
+     "maxTokens": {
+      "description": "Token budget — trim results to fit (0 = unlimited)",
+      "type": "number"
+     },
+     "scope": {
+      "default": "project",
+      "description": "Search scope: \"project\" (default) only searches current project, \"global\" searches all projects",
+      "type": "string",
+      "enum": [
+       "project",
+       "global"
+      ]
+     },
+     "since": {
+      "description": "Only return observations created after this date (ISO 8601 or natural like \"2025-01-15\")",
+      "type": "string"
+     },
+     "until": {
+      "description": "Only return observations created before this date (ISO 8601 or natural like \"2025-02-01\")",
+      "type": "string"
+     },
+     "status": {
+      "default": "active",
+      "description": "Filter by memory status. \"active\" (default) shows current memories, \"all\" includes resolved/archived.",
+      "type": "string",
+      "enum": [
+       "active",
+       "resolved",
+       "archived",
+       "all"
+      ]
+     },
+     "source": {
+      "description": "Filter by memory source. \"git\" returns only commit-derived ground truth memories. Omit for all sources.",
+      "type": "string",
+      "enum": [
+       "agent",
+       "git",
+       "manual"
+      ]
+     },
+     "quality": {
+      "default": "balanced",
+      "description": "Retrieval profile: fast stays local, balanced uses configured embeddings, thorough explicitly permits optional LLM refinement.",
+      "type": "string",
+      "enum": [
+       "fast",
+       "balanced",
+       "thorough"
+      ]
+     },
+     "purpose": {
+      "description": "Why this must expand beyond the latest Autopilot brief. Name the missing fact or the user's explicit request.",
+      "type": "string"
+     },
+     "force": {
+      "description": "Use only when the user explicitly asks to read a record already represented in the latest Autopilot brief.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "memorix_detail",
+   "title": "Memory Details",
+   "description": "Fetch full observation, mini-skill, or curated durable-memory details — includes source kind (explicit memory / hook trace / git evidence), value category, and cross-references (~500-1000 tokens each). Do not re-fetch content already covered by a complete memorix_project_context brief unless a specific fact is still missing or the user asks for deeper history; provide purpose when intentionally expanding. Use topicKey alone for an exact active project memory, or search first to find relevant IDs. Accepts typed refs from search results (e.g. \"obs:42\", \"skill:3\") and durable refs from a project brief (e.g. \"durable:<uuid>\") via the typedRefs field, or legacy numeric ids / object refs for backward compatibility.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "topicKey": {
+      "description": "Exact current-project topic saved by memorix_store. Do not combine with IDs or refs.",
+      "type": "string"
+     },
+     "ids": {
+      "description": "Observation IDs to fetch (legacy, from memorix_search results)",
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "refs": {
+      "description": "Explicit observation refs. Prefer this for global search results.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "number",
+         "description": "Observation ID"
+        },
+        "projectId": {
+         "description": "Project ID for global-search disambiguation",
+         "type": "string"
+        }
+       },
+       "required": [
+        "id"
+       ]
+      }
+     },
+     "typedRefs": {
+      "description": "Typed memory refs from search results or a project brief, e.g. \"obs:42\", \"skill:3\", \"durable:<uuid>\", \"obs:42@org/proj\"",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "purpose": {
+      "description": "Why this must expand beyond the latest Autopilot brief. Name the missing fact or the user's explicit request.",
+      "type": "string"
+     },
+     "force": {
+      "description": "Use only when the user explicitly asks to read a record already represented in the latest Autopilot brief.",
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "memorix_resolve",
+   "title": "Resolve Memories",
+   "description": "Mark observations as resolved (completed/no longer active). Resolved memories are hidden from default search but can still be found with status=\"all\". Use this to mark completed tasks, fixed bugs, or outdated information so they don't pollute future context.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Observation IDs to mark as resolved"
+     },
+     "status": {
+      "default": "resolved",
+      "description": "Target status: \"resolved\" (default, completed/done) or \"archived\" (permanently hidden)",
+      "type": "string",
+      "enum": [
+       "resolved",
+       "archived"
+      ]
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   }
+  },
+  {
+   "name": "memorix_project_context",
+   "title": "Memory Autopilot Project Context",
+   "description": "Build a compact Memory Autopilot brief for the current coding task. Schedules Code Memory refresh when needed, includes Start here files, reliable code-bound memories, stale/suspect cautions, and verification hints. For a named connection or deployment, include its alias in task for locally granted context. Skip self-contained tasks.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "description": "Current coding task or question",
+      "type": "string"
+     },
+     "conditions": {
+      "description": "Exact environment and revision label for task verification and outcomes",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "taskId": {
+      "description": "Optional task continuity ledger id to include in the brief",
+      "type": "string",
+      "maxLength": 120
+     },
+     "refresh": {
+      "description": "Code Memory refresh policy. auto refreshes only when missing or stale.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "always",
+       "never"
+      ]
+     },
+     "format": {
+      "default": "prompt",
+      "description": "Use \"prompt\" with a short task for agent recall. Only \"prompt\" over local stdio can include permitted private notes or device settings. \"summary\" is a project overview, \"receipt\" is bounded JSON and \"json\" gives diagnostics.",
+      "type": "string",
+      "enum": [
+       "prompt",
+       "summary",
+       "json",
+       "receipt"
+      ]
+     },
+     "agent": {
+      "description": "Optional target agent for compatible workflow selection.",
+      "type": "string",
+      "enum": [
+       "windsurf",
+       "cursor",
+       "claude-code",
+       "codex",
+       "copilot",
+       "antigravity",
+       "gemini-cli",
+       "openclaw",
+       "hermes",
+       "omp",
+       "kiro",
+       "opencode",
+       "trae"
+      ]
+     },
+     "limit": {
+      "description": "Reserved for future source limits; current prompt stays compact by default.",
+      "type": "number"
+     }
+    }
+   }
+  },
+  {
+   "name": "memorix_codegraph_status",
+   "title": "CodeGraph Memory Status",
+   "description": "Show CodeGraph Memory provider and index status for the current project.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {}
+   }
+  },
+  {
+   "name": "memorix_context_pack",
+   "title": "Context Pack",
+   "description": "Build a prompt-ready working context pack for a coding task. Combines relevant memories, CodeGraph Memory facts, freshness warnings, suggested reads, and verification hints. After a complete memorix_project_context brief, provide purpose only when deliberately expanding beyond it.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "Current coding task or question"
+     },
+     "limit": {
+      "description": "Max active memories to inspect before code-ref filtering (default: 20)",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 100
+     },
+     "purpose": {
+      "description": "Why this must expand beyond the latest Autopilot brief. Name the missing fact or the user's explicit request.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task"
+    ]
+   }
+  },
+  {
+   "name": "memorix_session_start",
+   "title": "Start Session",
+   "description": "Start a new coding session. Returns a compact continuation card with the latest handoff and a few memory references. Call this at the beginning of a session to track activity; retrieve a referenced memory only when it is relevant. Any previous active session for this project will be auto-closed. By default this is lightweight: it binds the project, opens a session, and avoids dumping full history into the new context. Coordination identity is opt-in via `joinTeam: true` or a separate `team_manage` join call.\n\nIMPORTANT for HTTP/control-plane mode: pass `projectRoot` with the absolute path to your workspace root (e.g., the directory open in your IDE). Memorix uses this to detect the git project and bind this session to the correct project context. Without it, project-scoped tools will be disabled.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "sessionId": {
+      "description": "Custom session ID (auto-generated if omitted)",
+      "type": "string"
+     },
+     "agent": {
+      "description": "Agent/IDE name (e.g., \"cursor\", \"windsurf\", \"claude-code\")",
+      "type": "string"
+     },
+     "agentType": {
+      "description": "Agent type used for optional coordination identity mapping (e.g., \"windsurf\", \"cursor\").",
+      "type": "string"
+     },
+     "instanceId": {
+      "description": "Stable instance ID for optional coordination identity across restarts. If omitted with joinTeam=true, Memorix derives a deterministic fallback from the project and agent identity.",
+      "type": "string"
+     },
+     "joinTeam": {
+      "description": "If true, also join orchestration coordination state for this session. Defaults to false.",
+      "type": "boolean"
+     },
+     "role": {
+      "description": "Explicit role override used only when joinTeam=true.",
+      "type": "string"
+     },
+     "projectRoot": {
+      "description": "Absolute path to the workspace/project root directory (e.g., the folder open in your IDE). Memorix will detect the git project from this path and bind this session to it. Required for HTTP transport when multiple projects are open simultaneously or when rebinding an existing control-plane session.",
+      "type": "string"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,466 @@
+{
+ "registry": "npm",
+ "package": "@rigour-labs/mcp",
+ "version": "7.6.1",
+ "downloads": "18886",
+ "licence": "MIT",
+ "source": "https://github.com/rigour-labs/rigour",
+ "started": [
+  "rigour-mcp"
+ ],
+ "tools": [
+  {
+   "name": "rigour_check",
+   "description": "Run quality gate checks on the project. MUST be called before declaring any coding task complete. By default it judges your change as the stop hook and push gate will: FAIL means something in it must be fixed. **Always show the user the headline summary from this tool's output** — it tells them what Rigour caught. If FAIL, call rigour_get_fix_packet for what to fix, with exact file:line.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "change",
+       "repo"
+      ],
+      "description": "'change' (default): your change, as the stop hook judges it. 'repo': the whole repository, for an audit, not a fix loop."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional file paths (relative to cwd) to limit scan scope for both deterministic and deep checks."
+     },
+     "deep": {
+      "type": "string",
+      "enum": [
+       "off",
+       "quick",
+       "full"
+      ],
+      "description": "Deep mode: 'off' (default), 'quick' (deep enabled with lite model), 'full' (deep enabled, combine with pro=true for full deep model)."
+     },
+     "pro": {
+      "type": "boolean",
+      "description": "Use full deep model (Qwen2.5-Coder-1.5B) instead of lite (Qwen2.5-Coder-0.5B) when deep is enabled."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional cloud API key for deep analysis."
+     },
+     "provider": {
+      "type": "string",
+      "description": "Cloud provider for deep analysis (claude, openai, gemini, groq, mistral, together, deepseek, ollama, etc.)."
+     },
+     "apiBaseUrl": {
+      "type": "string",
+      "description": "Custom API base URL for self-hosted/proxy deep endpoints."
+     },
+     "modelName": {
+      "type": "string",
+      "description": "Override cloud model name for deep analysis."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "title": "Run Quality Gates",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_get_fix_packet",
+   "description": "After rigour_check FAILs: your change's must-fix items (they block you), then optional notes, paged, each with file:line and the fix. Stay in your change unless a must-fix item names a file. Page with next_offset; re-run rigour_check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based violation offset. Start at 0, then use the next offset in the response."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Violations per page (default 5, maximum 10)."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "title": "Get Fix Packet",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_remember",
+   "description": "Store an instruction or convention to remember across sessions. Provide 'key' (short snake_case) and 'value' (the full text). scope: 'repo' (default, this repository), 'user' (all your repositories), or 'team' (this repository, and shared as a team candidate that teammates' agents receive once a person promotes it). Values containing credentials are refused.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "key": {
+      "type": "string",
+      "description": "A short snake_case identifier for this memory, e.g. 'api_response_format', 'naming_convention', 'testing_strategy'. This is used to retrieve the memory later."
+     },
+     "value": {
+      "type": "string",
+      "description": "The full instruction or convention text to persist. This is the content that will be recalled in future sessions."
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "repo",
+       "user",
+       "team"
+      ],
+      "description": "Where the memory applies. Default: repo."
+     }
+    },
+    "required": [
+     "cwd",
+     "key",
+     "value"
+    ]
+   },
+   "annotations": {
+    "title": "Store Memory",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_brief",
+   "description": "Before writing: with goal, the team's rules, lessons and settled points for the task, code that exists already, notes agents saved, the repo's build and test commands and its git history (max 10, cited); with only files, the word on each file you will edit. A [must] you break blocks at review.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "goal": {
+      "type": "string",
+      "description": "What the task is for: the request or the ticket summary."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional. Files the task will touch."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "title": "Brief Before Writing",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_recall",
+   "description": "Load stored conventions. At the START of a task, call it with 'query' describing the task to get the few memories that match by meaning, plus promoted team knowledge when team mode is on. With 'key' it returns that memory; with neither, every repository and user memory.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "key": {
+      "type": "string",
+      "description": "Optional. Key of specific memory to retrieve."
+     },
+     "query": {
+      "type": "string",
+      "description": "Optional. What you are about to do, e.g. 'add retry to the payments client'. Returns the closest memories by meaning."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "title": "Recall Memory",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_check_pattern",
+   "description": "CALL THIS BEFORE creating any new function, component, hook, or class. Checks if it already exists in the codebase (prevents duplication), checks for known security vulnerabilities, and BLOCKS writes to protected paths (.github/, CI/CD configs, rigour.yml). Always pass the target file path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the function, class, or component you want to create."
+     },
+     "type": {
+      "type": "string",
+      "description": "The type of pattern (e.g., 'function', 'component', 'hook', 'type')."
+     },
+     "intent": {
+      "type": "string",
+      "description": "What the code is for (e.g., 'format dates', 'user authentication')."
+     },
+     "signature": {
+      "type": "string",
+      "description": "Optional. The signature you plan to write, e.g. '(items: T[], size: number) => T[][]'. Matches existing code by shape, not only by name."
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional. Words for what it does, e.g. ['retry', 'backoff']."
+     },
+     "code": {
+      "type": "string",
+      "description": "Optional. Your draft: finds the same code under any name, even with variables renamed."
+     },
+     "file": {
+      "type": "string",
+      "description": "Target file path (relative to cwd) where the code will be written. Used to enforce protected path rules — writes to .github/, rigour.yml, etc. will be BLOCKED."
+     }
+    },
+    "required": [
+     "cwd",
+     "name"
+    ]
+   },
+   "annotations": {
+    "title": "Check Pattern Exists",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_review",
+   "description": "Review the change you just made before calling it done: runs Rigour's gates and keeps only findings on changed lines, each with file, line and a suggested fix. With no diff it reads your uncommitted work from git (new files included); pass base to review the whole branch (e.g. 'main'). Same verdict as `rigour review` in CI.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "base": {
+      "type": "string",
+      "description": "Review this branch against a base ref instead of uncommitted work, e.g. 'main'."
+     },
+     "diff": {
+      "type": "string",
+      "description": "A unified diff to review instead of reading git. Rarely needed."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Review exactly these files instead of the ones the change touches."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "gates",
+       "agent"
+      ],
+      "description": "\"agent\": also return review_task, the risky changed functions for you to review yourself, with what to check in each. No model is called by Rigour."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "title": "Review Change",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_reviewer_verdict",
+   "description": "What the model reviewer last decided for this branch: the items to fix (with id, file:line, consequence and evidence), which mode ran, and whether the verdict is for the current commit. Read-only: never runs a model, never dismisses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "title": "Reviewer Verdict",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_review_ack",
+   "description": "Record that you reviewed a function from rigour_review's review_task: verdict \"fixed\" (you fixed a defect) or \"no_issue\", with a note saying what you checked. Covers the function's current code only; editing it later puts it back in the task.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "file": {
+      "type": "string",
+      "description": "Repository-relative path, as in review_task."
+     },
+     "function": {
+      "type": "string",
+      "description": "Function name, as in review_task."
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "fixed",
+       "no_issue"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "description": "What you checked, e.g. 'callers pass a non-empty cursor; upsert conflict key matches the unique index'."
+     }
+    },
+    "required": [
+     "cwd",
+     "file",
+     "function",
+     "verdict",
+     "note"
+    ]
+   },
+   "annotations": {
+    "title": "Acknowledge Review",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_index",
+   "description": "Build or update the Rigour pattern index (.git/rigour/patterns.json). CALL THIS when the index is missing or stale — before rigour_context_scope or rigour_check_pattern. One AST pass extracts functions, classes, routes, and signatures for reuse, embedded locally so rigour_check_pattern can match by intent; semantic=false skips the embeddings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "semantic": {
+      "type": "boolean",
+      "description": "Embed patterns so an intent can find them (local Transformers.js model). Default: true; false records an explicit opt-out."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Force a full rebuild instead of incremental update. Default: false."
+     },
+     "output": {
+      "type": "string",
+      "description": "Custom path for the index file."
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "annotations": {
+    "title": "Build Pattern Index",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rigour_context_scope",
+   "description": "CALL THIS BEFORE reading source files. Returns a minimal editScope (3-10 files) with signatures from the pattern index instead of full file bodies. Uses semantic search when embeddings are available. If index is missing, instructs to call rigour_index first. Highest-impact token saver in the Rigour protocol.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Absolute path to the project root."
+     },
+     "query": {
+      "type": "string",
+      "description": "Natural-language description of what you need to work on (e.g. 'add priority field to task service')."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of pattern matches to return (default: 10)."
+     },
+     "taskId": {
+      "type": "string",
+      "description": "Optional task ID for context telemetry attribution."
+     },
+     "agentId": {
+      "type": "string",
+      "description": "Optional agent ID for context telemetry attribution."
+     }
+    },
+    "required": [
+     "cwd",
+     "query"
+    ]
+   },
+   "annotations": {
+    "title": "Scoped Context Retrieval",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

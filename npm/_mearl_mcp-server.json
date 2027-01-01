@@ -1,0 +1,2622 @@
+{
+ "registry": "npm",
+ "package": "@mearl/mcp-server",
+ "version": "3.15.4",
+ "downloads": "18817",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/mearlhq/mearl",
+ "started": [
+  "mearl-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "session_manage",
+   "description": "List, create, hand off, resume or end control sessions. list can filter by browser; new uses browser to pick the browser; handoff/resume/end take sessionId or session. After creating a session you must call end before finishing or exiting. For external Providers, use browser to specify the task. Resume only after the user explicitly hands control back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "list",
+       "new",
+       "handoff",
+       "resume",
+       "end"
+      ]
+     },
+     "browser": {
+      "type": "string"
+     },
+     "sessionId": {
+      "type": "string"
+     },
+     "providerOptions": {
+      "type": "object",
+      "description": "Task parameters for the selected Provider when using new"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "closeCreatedTabs": {
+      "type": "boolean",
+      "description": "end closes tabs created by the session by default; pass false to keep all. Reused user pages are always kept."
+     },
+     "keepTabIds": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "uniqueItems": true,
+      "description": "Result pages to keep on end."
+     },
+     "preserveEnvironment": {
+      "type": "boolean"
+     },
+     "keepArtifactIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   }
+  },
+  {
+   "name": "plugin_invoke",
+   "description": "Invoke a Mearl Skill plugin on the current MCP Server host; equivalent to the CLI `mearl <plugin>`. Missing plugins listed in the capability catalog can be installed on demand. The plugin name, subcommands, auth and input contract follow the corresponding Skill; Node plugins use the host environment, and browser operations use the currently selected or explicitly specified Browser ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "plugin": {
+      "type": "string",
+      "description": "Registered plugin name, or a plugin in the capability catalog that can be installed on demand"
+     },
+     "command": {
+      "type": "string",
+      "description": "Subcommand name registered by the plugin"
+     },
+     "input": {
+      "type": "object",
+      "description": "Business arguments for the plugin handler; empty object if omitted",
+      "additionalProperties": true
+     },
+     "browser": {
+      "type": "string",
+      "description": "Optional target browser ID or name; defaults to the current browser"
+     },
+     "timeoutSec": {
+      "type": "number",
+      "description": "Optional timeout in seconds for the underlying browser call"
+     }
+    },
+    "required": [
+     "plugin",
+     "command"
+    ]
+   }
+  },
+  {
+   "name": "browser_diagnostics",
+   "description": "Query diagnostic data for a tab or set an incremental checkpoint. operation: checkpoint (set an incremental boundary for logs/requests/tracking and return a cursor), requests (historical network/protocol requests), logs (console logs and exceptions), events (tracking events parsed by installed tracking capabilities). Without after, returns the latest items; with after, pages from the earliest unread item.",
+   "annotations": {
+    "destructiveHint": false
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "checkpoint",
+       "requests",
+       "logs",
+       "events"
+      ],
+      "description": "Diagnostic operation"
+     },
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "filter": {
+      "type": "string",
+      "description": "Regex filter: for requests matches URL/API name, for logs matches log content, for events matches name/url"
+     },
+     "since": {
+      "type": "number",
+      "description": "Only return data from the last N seconds (requests/logs/events)"
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor from checkpoint or a previous query; only returns data after it"
+     },
+     "source": {
+      "type": "string",
+      "description": "Source filter. requests: protocol/requests/all (default all); events: an installed tracking source name or all (default all)"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max items returned. Default 100 for logs, 20 for events; for requests equivalent to count"
+     },
+     "count": {
+      "type": "number",
+      "description": "requests: number of items returned, default 10, max 1000"
+     },
+     "includeBody": {
+      "type": "boolean",
+      "description": "requests: include request/response bodies; defaults to false when fields is set, otherwise true"
+     },
+     "includeHeaders": {
+      "type": "boolean",
+      "description": "requests: include request/response headers, default false"
+     },
+     "maxBodySize": {
+      "type": "number",
+      "description": "requests: max bytes per request/response body, default 50000"
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "requests: field paths to extract from the response body (e.g. [\"data.result.list\", \"data.total\"])"
+     },
+     "keysOnly": {
+      "type": "boolean",
+      "description": "requests: return only the response body structure (paths and types) without leaf values, default false"
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "log",
+       "warn",
+       "error",
+       "info",
+       "all"
+      ],
+      "description": "logs: log level filter, default all"
+     },
+     "event_type": {
+      "type": "string",
+      "description": "events: regex filter on event type (e.g. \"CLK\", \"PV\")"
+     },
+     "includeRaw": {
+      "type": "boolean",
+      "description": "events: return the full tracking URL, _raw, and _context, default false"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation",
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_intercept",
+   "description": "Manage per-tab API mocks and browser request rules. operation: get_mocks / set_mock (read/write API mocks by tabId), get_rules / set_rule (read/write browser request rules; with enabled=false and ruleId the rule is deleted).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "get_mocks",
+       "set_mock",
+       "get_rules",
+       "set_rule"
+      ],
+      "description": "Mock or request rule operation"
+     },
+     "tabId": {
+      "type": "number",
+      "description": "Required for get_mocks / set_mock: target tab ID"
+     },
+     "apiName": {
+      "type": "string",
+      "description": "Required for set_mock, optional for get_mocks: API name or regular expression"
+     },
+     "mockData": {
+      "type": [
+       "object",
+       "string"
+      ],
+      "description": "set_mock: full mock response object (alternative to fields; fields wins if both are given); for large bodies pass \"@/abs/resp.json\""
+     },
+     "fields": {
+      "type": "array",
+      "description": "set_mock: modify fields of the real response by path (alternative to mockData)",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Field path; supports dots and array indexes"
+        },
+        "value": {
+         "description": "Value to set"
+        }
+       },
+       "required": [
+        "path",
+        "value"
+       ]
+      }
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "set_mock: default true, false disables the mock and restores real data; set_rule: omit or true adds the rule, false with ruleId deletes it"
+     },
+     "duration": {
+      "type": "number",
+      "description": "set_mock: total response duration in ms, to simulate loading or timeouts"
+     },
+     "conditions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "set_mock: match a subset of request query/body; reserved field $index selects call order from 0"
+     },
+     "payloadFile": {
+      "type": "string",
+      "description": "set_mock: read config from a local JSON file (mutually exclusive with mockData/fields; highest priority)"
+     },
+     "ruleId": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Required for set_rule deletion: rule ID from get_rules"
+     },
+     "actionType": {
+      "type": "string",
+      "enum": [
+       "redirect",
+       "block",
+       "allow",
+       "upgradeScheme",
+       "modifyHeaders"
+      ],
+      "description": "Required for set_rule add: rule action type"
+     },
+     "filter": {
+      "type": "string",
+      "description": "Required for set_rule add: URL-matching regular expression"
+     },
+     "redirectUrl": {
+      "type": "string",
+      "description": "Required for set_rule actionType=redirect: target URL; supports \\1 \\2 capture groups"
+     },
+     "requestHeaders": {
+      "type": "array",
+      "description": "set_rule actionType=modifyHeaders: request header modifications",
+      "items": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "string"
+        },
+        "operation": {
+         "type": "string",
+         "enum": [
+          "set",
+          "append",
+          "remove"
+         ]
+        },
+        "value": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "header",
+        "operation"
+       ]
+      }
+     },
+     "responseHeaders": {
+      "type": "array",
+      "description": "set_rule actionType=modifyHeaders: response header modifications",
+      "items": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "string"
+        },
+        "operation": {
+         "type": "string",
+         "enum": [
+          "set",
+          "append",
+          "remove"
+         ]
+        },
+        "value": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "header",
+        "operation"
+       ]
+      }
+     },
+     "initiatorDomains": {
+      "type": "string",
+      "description": "set_rule: initiator domain restriction (comma-separated)"
+     },
+     "resourceTypes": {
+      "type": "array",
+      "description": "set_rule: resource type restriction",
+      "items": {
+       "type": "string",
+       "enum": [
+        "main_frame",
+        "sub_frame",
+        "script",
+        "stylesheet",
+        "image",
+        "xmlhttprequest",
+        "websocket",
+        "other"
+       ]
+      }
+     },
+     "priority": {
+      "type": "number",
+      "description": "set_rule: rule priority, higher number wins, default 1"
+     },
+     "description": {
+      "type": "string",
+      "description": "set_rule: rule description"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   }
+  },
+  {
+   "name": "browser_send_request",
+   "description": "Send an HTTP proxy request through the browser, automatically carrying cookies for the target domain (using the current browser login session). Supports JSON, multipart text fields, and file uploads; in extension mode, non-built-in domains must first be authorized with browser_manage request_permission.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Target request URL; must be a full URL (including http:// or https://)"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "GET",
+       "POST",
+       "PUT",
+       "DELETE",
+       "PATCH",
+       "HEAD",
+       "OPTIONS"
+      ],
+      "description": "HTTP method, default GET",
+      "default": "GET"
+     },
+     "headers": {
+      "type": "object",
+      "description": "Custom request headers (key-value pairs), merged with the auto-generated Cookie header",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "params": {
+      "type": "object",
+      "description": "URL query parameters (key-value pairs), appended to the URL",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "body": {
+      "description": "Request body. An object is serialized as JSON with Content-Type: application/json; a string is sent as-is"
+     },
+     "formData": {
+      "type": "object",
+      "description": "multipart/form-data text fields (values may be string/number/boolean); cannot be used with body",
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        }
+       ]
+      }
+     },
+     "files": {
+      "type": "array",
+      "description": "multipart file list, up to 20 files and 40 MiB total. Locally pass an absolute filePath; remotely pass base64 + filename (Base64 total up to 7 MiB)",
+      "maxItems": 20,
+      "items": {
+       "type": "object",
+       "properties": {
+        "fieldName": {
+         "type": "string",
+         "description": "multipart field name"
+        },
+        "filePath": {
+         "type": "string",
+         "description": "Absolute file path on the machine running native-host"
+        },
+        "base64": {
+         "type": "string",
+         "description": "File content as Base64; alternative to filePath"
+        },
+        "filename": {
+         "type": "string",
+         "description": "Upload filename; required with base64"
+        },
+        "contentType": {
+         "type": "string",
+         "description": "File MIME type; inferred from filename by default"
+        }
+       },
+       "required": [
+        "fieldName"
+       ],
+       "oneOf": [
+        {
+         "required": [
+          "filePath"
+         ]
+        },
+        {
+         "required": [
+          "base64",
+          "filename"
+         ]
+        }
+       ]
+      }
+     },
+     "withCookies": {
+      "type": "boolean",
+      "description": "Carry cookies for the target domain automatically, default true",
+      "default": true
+     },
+     "responseType": {
+      "type": "string",
+      "enum": [
+       "json",
+       "text",
+       "auto"
+      ],
+      "description": "Response parsing mode, default auto; in auto mode binary content is returned as a base64 string (bodyType=\"base64\")",
+      "default": "auto"
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Request timeout in ms, default 30000",
+      "default": 30000
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "browser_manage",
+   "description": "Manage browser instances, discover Providers, switch the default target, query capabilities, and request domain permissions. operation: list (show connections; pass provider/launchForm to discover attachable targets; queries the local machine when connector is omitted), select (lock the default target with browser; empty string restores auto-selection), capabilities (read-only query of actions, device presets, and installed App details), request_permission (prompt for access to a domain), launch / attach / detach / close / release (start, attach, detach, close, or release browser control; close/detach require browser).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "list",
+       "select",
+       "capabilities",
+       "request_permission",
+       "launch",
+       "attach",
+       "detach",
+       "close",
+       "release"
+      ],
+      "description": "Browser management operation"
+     },
+     "browser": {
+      "type": "string",
+      "description": "Target browserId or unique name; required for select (empty string clears the lock) and close/detach; optional for capabilities/request_permission/release"
+     },
+     "connector": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Remote Connector ID or name for list/launch/attach; cannot be combined with local:true"
+     },
+     "local": {
+      "type": "boolean",
+      "description": "Pass true for list/launch/attach to run on this machine; if a remote browser was selected earlier, select an empty string first to clear it"
+     },
+     "provider": {
+      "type": "string",
+      "minLength": 1,
+      "description": "list: query installed Provider help and forms; launch defaults to local; attach accepts cdp or a registered Provider"
+     },
+     "launchForm": {
+      "type": "object",
+      "description": "list: query the dynamic launch/attach form; pass { values: {} } on the first query",
+      "properties": {
+       "variant": {
+        "type": "string",
+        "description": "Form variant declared by the Provider"
+       },
+       "values": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Current form selection"
+       }
+      },
+      "required": [
+       "values"
+      ],
+      "additionalProperties": false
+     },
+     "app": {
+      "type": "string",
+      "description": "capabilities (optional): full App ID from the catalog, to query bridge methods and adjustable settings"
+     },
+     "domain": {
+      "type": "string",
+      "description": "Required for request_permission: bare domain to authorize (e.g. example.com)"
+     },
+     "deleteProfile": {
+      "type": "boolean",
+      "description": "close (optional): delete the local persistent Profile"
+     },
+     "name": {
+      "type": "string",
+      "description": "launch: instance name when using the default local Provider"
+     },
+     "providerOptions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "launch/attach: structured parameters passed to the selected Provider"
+     },
+     "headless": {
+      "type": "boolean",
+      "description": "launch: whether the local Provider runs headless, default true"
+     },
+     "userAgentMode": {
+      "type": "string",
+      "enum": [
+       "default",
+       "desktop"
+      ],
+      "description": "launch: local UA mode, default or desktop (matches the local Chrome UA)"
+     },
+     "persistent": {
+      "type": "boolean",
+      "description": "launch: keep the Profile after the local instance closes, default false"
+     },
+     "url": {
+      "type": "string",
+      "description": "launch: initial URL for the new browser"
+     },
+     "executablePath": {
+      "type": "string",
+      "description": "launch: custom Chrome executable path"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   }
+  },
+  {
+   "name": "browser_tab",
+   "description": "Manage browser tabs. operation: open (open or reuse a tab by URL rule; supports first-paint device/App emulation; returns tabId and webmcp), list (list all tabs), close (close the given tabId without ending the session; use session_manage end to wrap up), group (group by tabIds, or ungroup; extension mode only).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "open",
+       "list",
+       "close",
+       "group"
+      ],
+      "description": "Tab operation"
+     },
+     "tabId": {
+      "type": "number",
+      "description": "Required for close: tab ID to close"
+     },
+     "tabIds": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Required for group: tab IDs to group or ungroup"
+     },
+     "title": {
+      "type": "string",
+      "description": "group: group title; omit when ungroup=true"
+     },
+     "ungroup": {
+      "type": "boolean",
+      "description": "group: when true, ungroup and keep the tabs"
+     },
+     "url": {
+      "type": "string",
+      "description": "Required for open: URL to open or match for reuse"
+     },
+     "active": {
+      "type": "boolean",
+      "description": "open: activate the target tab, default false"
+     },
+     "openerTabId": {
+      "type": "number",
+      "description": "open: source tab ID, used to link the side-panel conversation"
+     },
+     "closeExisting": {
+      "type": "boolean",
+      "description": "open: close existing Agent-controlled tabs first, default false"
+     },
+     "group": {
+      "type": "string",
+      "description": "open: add the new tab to the group with this title (extension mode only)"
+     },
+     "reuse": {
+      "type": "string",
+      "enum": [
+       "never",
+       "prefer",
+       "require"
+      ],
+      "description": "open reuse policy: never always creates a new tab, prefer reuses when possible, require only reuses; default never"
+     },
+     "match": {
+      "type": "object",
+      "description": "open: URL matching rule when reusing tabs",
+      "properties": {
+       "urlPattern": {
+        "type": "string",
+        "description": "Full URL glob; supports *"
+       },
+       "ignoreSearch": {
+        "type": "boolean",
+        "description": "Ignore URL query, default false"
+       },
+       "ignoreHash": {
+        "type": "boolean",
+        "description": "Ignore URL hash, default false"
+       },
+       "onMultiple": {
+        "type": "string",
+        "enum": [
+         "error",
+         "first"
+        ],
+        "description": "Multiple matches error by default; first picks the first"
+       }
+      }
+     },
+     "restoreFocusOnClose": {
+      "type": "boolean",
+      "description": "open: restore the previously active tab when a newly created active tab closes, default false"
+     },
+     "emulation": {
+      "type": "object",
+      "description": "open: first-paint device emulation params (same as browser_environment device, without enabled/reload)",
+      "properties": {
+       "preset": {
+        "type": "string",
+        "enum": [
+         "iphone-duo-folded",
+         "iphone-duo-unfolded",
+         "iphone-17-pro",
+         "iphone-17e",
+         "pixel-11",
+         "ipad-mini-a17-pro",
+         "galaxy-s26",
+         "pura-x-max",
+         "iphone-15-pro",
+         "iphone-se",
+         "pixel-8",
+         "ipad-mini",
+         "galaxy-s23"
+        ]
+       },
+       "width": {
+        "type": "number"
+       },
+       "height": {
+        "type": "number"
+       },
+       "deviceScaleFactor": {
+        "type": "number"
+       },
+       "scale": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "mobile": {
+        "type": "boolean"
+       },
+       "userAgent": {
+        "type": "string"
+       },
+       "orientation": {
+        "type": "string",
+        "enum": [
+         "portrait",
+         "landscape"
+        ]
+       },
+       "touch": {
+        "type": "boolean"
+       },
+       "deviceShell": {
+        "type": "boolean"
+       },
+       "splitScreen": {
+        "type": "boolean"
+       }
+      }
+     },
+     "appProfile": {
+      "type": "string",
+      "description": "open: app profile ID to emulate, injected at first paint; also pass emulation.deviceShell=true if a system bar is needed"
+     },
+     "os": {
+      "type": "string",
+      "enum": [
+       "ios",
+       "android"
+      ],
+      "description": "open: container OS used with appProfile, default ios"
+     },
+     "bridgeConfig": {
+      "type": "object",
+      "description": "open: declarative bridge method overrides used with appProfile, e.g. { methods: { api: { behavior|response|noop, silent? } } }"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_screenshot",
+   "description": "Capture a visual screenshot of a tab (returned as a Base64 image); supports full-page viewport or single-element capture via CSS selector. Suited to visual checks, Canvas, cross-origin iframes, and UI debugging; after ordinary page actions, prefer the built-in observation results.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "selector": {
+      "type": "string",
+      "description": "Optional CSS selector; if given, only that element is captured"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "png",
+       "jpeg"
+      ],
+      "description": "Image format, default png",
+      "default": "png"
+     },
+     "quality": {
+      "type": "number",
+      "description": "JPEG quality (0-100), default 80",
+      "default": 80
+     },
+     "captureMode": {
+      "type": "string",
+      "enum": [
+       "cdp",
+       "visible"
+      ],
+      "description": "Default cdp. With CDP, visible activates the tab as needed; with the extension, visible captures the already-active tab and does not support selector"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_snapshot",
+   "description": "Get the page structure tree with @ref; refs can be used directly in later actions. Uses the accessibility tree by default; when AX is sparse, pass mode=\"dom\" to read the rendered DOM. Discovered WebMCP tools are returned in webmcp; use includeWebMcp=\"full\" to query again.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "full",
+       "interactive",
+       "viewport",
+       "dom"
+      ],
+      "description": "full is the complete AX tree (default); interactive keeps only AX controls in the current viewport; viewport is the visible AX tree; dom reads the actual rendered DOM"
+     },
+     "ocr": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "always",
+       "off"
+      ],
+      "description": "Desktop Provider only: when the AX tree is sparse or the window is self-drawn, enable system OCR to fill gaps and assign clickable @eN (default auto)"
+     },
+     "depth": {
+      "type": "number",
+      "description": "Max accessibility tree depth, default 15",
+      "default": 15
+     },
+     "rootSelector": {
+      "type": "string",
+      "description": "Get only the subtree of the given CSS element; mutually exclusive with rootRef"
+     },
+     "rootRef": {
+      "type": "string",
+      "description": "Get a subtree rooted at an existing snapshot ref (e.g. \"@e8\")"
+     },
+     "ancestorDepth": {
+      "type": "number",
+      "description": "Number of DOM ancestor levels to expand upward from rootRef, default 0, max 20",
+      "minimum": 0,
+      "maximum": 20
+     },
+     "query": {
+      "type": "object",
+      "description": "Filter the current mode tree by name / role, keeping only matched nodes and their ancestor paths",
+      "properties": {
+       "text": {
+        "type": "string",
+        "description": "Accessibility name to match"
+       },
+       "role": {
+        "type": "string",
+        "description": "AX role to match"
+       },
+       "exact": {
+        "type": "boolean",
+        "description": "text matches exactly by default; false matches substrings"
+       }
+      }
+     },
+     "includeWebMcp": {
+      "type": "string",
+      "enum": [
+       "full"
+      ],
+      "description": "Explicitly re-query the page WebMCP tool catalog, returning the webmcp array"
+     },
+     "maxNodes": {
+      "type": "number",
+      "description": "Max nodes to output; 0 means unlimited"
+     },
+     "maxChars": {
+      "type": "number",
+      "description": "Max characters to output, default 60000; 0 means unlimited"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_inspect",
+   "description": "Inspect page DOM layout/styles/occlusion/overflow, or list the main frame and all iframes. target defaults to elements; target=\"frames\" returns a frameId list usable with browser_page_eval / browser_page_click.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "target": {
+      "type": "string",
+      "enum": [
+       "elements",
+       "frames"
+      ],
+      "description": "Inspection target: elements (default; DOM geometry/styles/occlusion/overflow) or frames (list frameIds)",
+      "default": "elements"
+     },
+     "selector": {
+      "type": "string",
+      "description": "elements mode: native CSS, @eN ref, or the current DevTools selection \"$0\"; may be omitted for a full-page overflow scan"
+     },
+     "filter": {
+      "type": "string",
+      "enum": [
+       "all",
+       "overflowing",
+       "horizontal-overflow",
+       "vertical-overflow",
+       "scrollable"
+      ],
+      "description": "elements: result filter; a non-all filter is required when selector is omitted"
+     },
+     "styles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "elements: list of computed style properties to return"
+     },
+     "maxResults": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "elements: max detail entries returned, default 20"
+     },
+     "includeOuterHTML": {
+      "type": "boolean",
+      "description": "elements: include outerHTML (up to 3000 characters); default true for $0, false otherwise"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_navigate",
+   "description": "Navigate a tab to a URL, reload with refresh:true, or move through history with history:\"back\"|\"forward\". The three modes are mutually exclusive; discovered WebMCP tools are returned in webmcp.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "url": {
+      "type": "string",
+      "description": "URL to navigate to; mutually exclusive with refresh/history"
+     },
+     "refresh": {
+      "type": "boolean",
+      "description": "When true, reload the current page; mutually exclusive with url/history",
+      "default": false
+     },
+     "history": {
+      "type": "string",
+      "enum": [
+       "back",
+       "forward"
+      ],
+      "description": "Go back or forward in the tab history; mutually exclusive with url/refresh"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_click",
+   "description": "Click a page element; exactly one of selector, text, or point must be provided.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "selector": {
+      "type": "string",
+      "description": "Native CSS selector or @eN ref (must have the \"@\" prefix). Playwright pseudo-classes such as :has-text/:visible are unsupported. Mutually exclusive with text/point"
+     },
+     "text": {
+      "type": "string",
+      "description": "Locate by visible text (accessibility name); can be disambiguated with role/exact/scope. Mutually exclusive with selector/point"
+     },
+     "point": {
+      "type": "object",
+      "description": "Click at viewport coordinates (CSS pixels, origin top-left). Mutually exclusive with selector/text",
+      "properties": {
+       "x": {
+        "type": "number",
+        "description": "X coordinate (CSS pixels)"
+       },
+       "y": {
+        "type": "number",
+        "description": "Y coordinate (CSS pixels)"
+       }
+      },
+      "required": [
+       "x",
+       "y"
+      ]
+     },
+     "frameId": {
+      "type": "string",
+      "description": "Extension backend only: frame for the CSS/text query or active-frame coordinates; when omitted, containers use the current business frame"
+     },
+     "coordinateSpace": {
+      "type": "string",
+      "enum": [
+       "outer-viewport",
+       "active-frame"
+      ],
+      "description": "Only with point; defaults to active-frame in phone-shell preview, outer-viewport elsewhere"
+     },
+     "role": {
+      "type": "string",
+      "description": "Used with text: filter by AX role to disambiguate (e.g. \"button\", \"link\")"
+     },
+     "exact": {
+      "type": "boolean",
+      "description": "Used with text: default true for exact match; false matches substrings",
+      "default": true
+     },
+     "scope": {
+      "type": "string",
+      "description": "Used with text: restrict matching to the subtree of the given CSS element or @eN ref"
+     },
+     "clickMode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "dom",
+       "mouse",
+       "touch"
+      ],
+      "description": "Default auto: visible pages use trusted input matching the device, hidden pages use DOM; dom/mouse/touch can force a mode",
+      "default": "auto"
+     },
+     "button": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right",
+       "middle"
+      ],
+      "description": "Mouse button for trusted mouse clicks, default left",
+      "default": "left"
+     },
+     "clickCount": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "Consecutive mouse click count (1-3, e.g. 2 for double-click), default 1",
+      "default": 1
+     },
+     "captureClipboard": {
+      "type": "boolean",
+      "description": "When true, intercepts clipboard writes during the click and returns clipboard.{text,source} without modifying the OS clipboard"
+     },
+     "observe": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "default": {},
+      "description": "Enabled by default: observes DOM, related requests, and navigation stability, returning { action, observation }. With false and diagnostics off, returns the bare action result; with only diagnostics on, returns { action, diagnostics }",
+      "properties": {
+       "quietMs": {
+        "type": "number",
+        "description": "Stability window to wait after the last DOM change, default 100ms"
+       },
+       "firstChangeTimeoutMs": {
+        "type": "number",
+        "description": "Max wait when no DOM change occurs, default 500ms"
+       },
+       "timeoutMs": {
+        "type": "number",
+        "description": "Max time for the whole observation phase, default 3000ms (also caps same-page network waiting)"
+       },
+       "network": {
+        "type": "boolean",
+        "description": "Default true; false skips network tracking and same-page network-idle waiting but keeps DOM deltas and @eN refs (good for pure front-end transitions)"
+       },
+       "navigationGraceMs": {
+        "type": "number",
+        "description": "Base grace period to wait for navigation to start after a low-signal click or key press, default 1000ms"
+       },
+       "navigationTimeoutMs": {
+        "type": "number",
+        "description": "Max time to wait for the page to become ready after navigation starts, default 15000ms"
+       },
+       "networkIdleMs": {
+        "type": "number",
+        "description": "Time to stay quiet after the document loads and related requests drop to zero, default 500ms"
+       },
+       "contentReadyAfterMs": {
+        "type": "number",
+        "description": "Fallback guard period for structural stability, default min(5000, navigationTimeoutMs / 2)"
+       }
+      }
+     },
+     "diagnostics": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "default": false,
+      "description": "Default off; true returns error logs/business requests added during the action; an object customizes channels and can explicitly enable events",
+      "properties": {
+       "logs": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "log",
+           "warn",
+           "error",
+           "info",
+           "all"
+          ]
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         }
+        }
+       },
+       "requests": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string",
+          "enum": [
+           "protocol",
+           "requests",
+           "all"
+          ]
+         },
+         "count": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         },
+         "includeBody": {
+          "type": "boolean",
+          "default": false
+         },
+         "includeHeaders": {
+          "type": "boolean",
+          "default": false
+         },
+         "maxBodySize": {
+          "type": "number",
+          "description": "Max characters per request/response body"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 100,
+          "description": "Extract the given field paths from the response body, e.g. data.list[0].id"
+         },
+         "keysOnly": {
+          "type": "boolean",
+          "description": "Return only the data structure, without leaf values"
+         }
+        }
+       },
+       "events": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string"
+         },
+         "event_type": {
+          "type": "string"
+         },
+         "filter": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "includeRaw": {
+          "type": "boolean",
+          "default": false
+         }
+        }
+       }
+      }
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_type",
+   "description": "Type text into a DOM input (compatible with controlled components such as React), or omit selector to type directly into the focused canvas/terminal via trusted keyboard events.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "selector": {
+      "type": "string",
+      "description": "Native CSS selector or @eN ref (must have the \"@\" prefix). Omit to type directly into the currently focused target via trusted keyboard input"
+     },
+     "text": {
+      "type": "string",
+      "description": "Text to enter"
+     },
+     "clearFirst": {
+      "type": "boolean",
+      "description": "Clear existing input content first; defaults to true when selector is provided and false when selector is omitted"
+     },
+     "typeMode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "dom",
+       "keyboard"
+      ],
+      "description": "Input mode: auto uses DOM for selector targets and trusted CDP keyboard input when selector is omitted; keyboard dispatches trusted key events",
+      "default": "auto"
+     },
+     "observe": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "default": {},
+      "description": "Enabled by default: observes DOM, related requests, and navigation stability, returning { action, observation }. With false and diagnostics off, returns the bare action result; with only diagnostics on, returns { action, diagnostics }",
+      "properties": {
+       "quietMs": {
+        "type": "number",
+        "description": "Stability window to wait after the last DOM change, default 100ms"
+       },
+       "firstChangeTimeoutMs": {
+        "type": "number",
+        "description": "Max wait when no DOM change occurs, default 500ms"
+       },
+       "timeoutMs": {
+        "type": "number",
+        "description": "Max time for the whole observation phase, default 3000ms (also caps same-page network waiting)"
+       },
+       "network": {
+        "type": "boolean",
+        "description": "Default true; false skips network tracking and same-page network-idle waiting but keeps DOM deltas and @eN refs (good for pure front-end transitions)"
+       },
+       "navigationGraceMs": {
+        "type": "number",
+        "description": "Base grace period to wait for navigation to start after a low-signal click or key press, default 1000ms"
+       },
+       "navigationTimeoutMs": {
+        "type": "number",
+        "description": "Max time to wait for the page to become ready after navigation starts, default 15000ms"
+       },
+       "networkIdleMs": {
+        "type": "number",
+        "description": "Time to stay quiet after the document loads and related requests drop to zero, default 500ms"
+       },
+       "contentReadyAfterMs": {
+        "type": "number",
+        "description": "Fallback guard period for structural stability, default min(5000, navigationTimeoutMs / 2)"
+       }
+      }
+     },
+     "diagnostics": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "default": false,
+      "description": "Default off; true returns error logs/business requests added during the action; an object customizes channels and can explicitly enable events",
+      "properties": {
+       "logs": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "log",
+           "warn",
+           "error",
+           "info",
+           "all"
+          ]
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         }
+        }
+       },
+       "requests": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string",
+          "enum": [
+           "protocol",
+           "requests",
+           "all"
+          ]
+         },
+         "count": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         },
+         "includeBody": {
+          "type": "boolean",
+          "default": false
+         },
+         "includeHeaders": {
+          "type": "boolean",
+          "default": false
+         },
+         "maxBodySize": {
+          "type": "number",
+          "description": "Max characters per request/response body"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 100,
+          "description": "Extract the given field paths from the response body, e.g. data.list[0].id"
+         },
+         "keysOnly": {
+          "type": "boolean",
+          "description": "Return only the data structure, without leaf values"
+         }
+        }
+       },
+       "events": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string"
+         },
+         "event_type": {
+          "type": "string"
+         },
+         "filter": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "includeRaw": {
+          "type": "boolean",
+          "default": false
+         }
+        }
+       }
+      }
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId",
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_interact",
+   "description": "Perform hover, drag, scroll, or key press on the page, with built-in observation by default. operation: hover (needs selector), drag (needs from + to), scroll (needs direction; optional selector/distance/containerPolicy), press (needs key; use dialogId for native dialogs).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "hover",
+       "drag",
+       "scroll",
+       "press"
+      ],
+      "description": "Page interaction type"
+     },
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "selector": {
+      "type": "string",
+      "description": "Required for hover, optional for scroll: native CSS selector or @eN ref (must have the \"@\" prefix)"
+     },
+     "from": {
+      "description": "Required start point for drag: CSS/@eN selector or { x, y } viewport coordinates",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y"
+        ]
+       }
+      ]
+     },
+     "to": {
+      "description": "Required end point for drag: CSS/@eN selector or { x, y } viewport coordinates",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y"
+        ]
+       }
+      ]
+     },
+     "dragMode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "dom",
+       "mouse",
+       "touch"
+      ],
+      "description": "drag: dispatch mode, default auto"
+     },
+     "durationMs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5000,
+      "description": "drag: duration in ms, default 400"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "up",
+       "down",
+       "top",
+       "bottom"
+      ],
+      "description": "Required for scroll: scroll direction"
+     },
+     "distance": {
+      "type": "number",
+      "description": "scroll: distance in pixels (up/down only), default 600"
+     },
+     "containerPolicy": {
+      "type": "string",
+      "enum": [
+       "self",
+       "nearest"
+      ],
+      "description": "scroll: default self; nearest uses the closest scrollable ancestor when selector is not scrollable"
+     },
+     "key": {
+      "type": "string",
+      "description": "Required for press: named key (Enter, Tab, Escape, Backspace, Delete, Insert, Arrow*, Home, End, PageUp, PageDown, Space, F1-F12) or any single printable ASCII character"
+     },
+     "modifiers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "press: modifier key array (e.g. [\"Control\", \"Shift\"])"
+     },
+     "dialogId": {
+      "type": "string",
+      "description": "press: dialog.id when handling a native alert/confirm/prompt (used with Enter/Escape)"
+     },
+     "promptText": {
+      "type": "string",
+      "description": "press: text to enter when accepting a native prompt with dialogId + Enter"
+     },
+     "pressMode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "dom",
+       "keyboard"
+      ],
+      "description": "press: dispatch mode; auto falls back to DOM key events on hidden pages"
+     },
+     "observe": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "default": {},
+      "description": "Enabled by default: observes DOM, related requests, and navigation stability, returning { action, observation }. With false and diagnostics off, returns the bare action result; with only diagnostics on, returns { action, diagnostics }",
+      "properties": {
+       "quietMs": {
+        "type": "number",
+        "description": "Stability window to wait after the last DOM change, default 100ms"
+       },
+       "firstChangeTimeoutMs": {
+        "type": "number",
+        "description": "Max wait when no DOM change occurs, default 500ms"
+       },
+       "timeoutMs": {
+        "type": "number",
+        "description": "Max time for the whole observation phase, default 3000ms (also caps same-page network waiting)"
+       },
+       "network": {
+        "type": "boolean",
+        "description": "Default true; false skips network tracking and same-page network-idle waiting but keeps DOM deltas and @eN refs (good for pure front-end transitions)"
+       },
+       "navigationGraceMs": {
+        "type": "number",
+        "description": "Base grace period to wait for navigation to start after a low-signal click or key press, default 1000ms"
+       },
+       "navigationTimeoutMs": {
+        "type": "number",
+        "description": "Max time to wait for the page to become ready after navigation starts, default 15000ms"
+       },
+       "networkIdleMs": {
+        "type": "number",
+        "description": "Time to stay quiet after the document loads and related requests drop to zero, default 500ms"
+       },
+       "contentReadyAfterMs": {
+        "type": "number",
+        "description": "Fallback guard period for structural stability, default min(5000, navigationTimeoutMs / 2)"
+       }
+      }
+     },
+     "diagnostics": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "default": false,
+      "description": "Default off; true returns error logs/business requests added during the action; an object customizes channels and can explicitly enable events",
+      "properties": {
+       "logs": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "log",
+           "warn",
+           "error",
+           "info",
+           "all"
+          ]
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         }
+        }
+       },
+       "requests": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string",
+          "enum": [
+           "protocol",
+           "requests",
+           "all"
+          ]
+         },
+         "count": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         },
+         "includeBody": {
+          "type": "boolean",
+          "default": false
+         },
+         "includeHeaders": {
+          "type": "boolean",
+          "default": false
+         },
+         "maxBodySize": {
+          "type": "number",
+          "description": "Max characters per request/response body"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 100,
+          "description": "Extract the given field paths from the response body, e.g. data.list[0].id"
+         },
+         "keysOnly": {
+          "type": "boolean",
+          "description": "Return only the data structure, without leaf values"
+         }
+        }
+       },
+       "events": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string"
+         },
+         "event_type": {
+          "type": "string"
+         },
+         "filter": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "includeRaw": {
+          "type": "boolean",
+          "default": false
+         }
+        }
+       }
+      }
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation",
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_wait",
+   "description": "Standalone wait: use only when there is no preceding action, to wait a fixed time, a selector state, visible text, or a page condition (exactly one of the four). Async stabilization after clicks and input is handled by the built-in observation of the interaction tools.",
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "time": {
+      "type": "number",
+      "description": "Fixed wait in ms (exactly one of time/selector/text/condition)"
+     },
+     "selector": {
+      "type": "string",
+      "description": "CSS selector (exactly one of time/selector/text/condition)"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "attached",
+       "detached",
+       "visible",
+       "hidden"
+      ],
+      "description": "Target state for selector, default attached",
+      "default": "attached"
+     },
+     "text": {
+      "type": "string",
+      "description": "Visible text to wait for on the page (exactly one of time/selector/text/condition)"
+     },
+     "exact": {
+      "type": "boolean",
+      "description": "Whether text matches exactly, default false",
+      "default": false
+     },
+     "condition": {
+      "type": "string",
+      "description": "JS expression polled in the page main context; ends when truthy (exactly one of the four)"
+     },
+     "timeout": {
+      "type": "number",
+      "description": "Wait timeout in ms, default 10000",
+      "default": 10000
+     },
+     "interval": {
+      "type": "number",
+      "description": "selector/condition polling interval in ms, default 200",
+      "default": 200
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_eval",
+   "description": "Execute a minimal JavaScript expression in the page context (pass expression), or call a WebMCP tool declared by the page (pass toolRef + arguments). expression and toolRef are mutually exclusive. eval runs bare by default and returns { result }; pass an observe object only when you need to observe page changes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (from browser_tab open/list)"
+     },
+     "expression": {
+      "type": "string",
+      "description": "JavaScript expression to execute (mutually exclusive with toolRef)"
+     },
+     "frameId": {
+      "type": "string",
+      "description": "frameId returned by browser_page_inspect target=\"frames\"; when omitted, containers use the current business frame and normal pages use the main frame"
+     },
+     "awaitPromise": {
+      "type": "boolean",
+      "description": "Wait for completion when expression returns a Promise, default true",
+      "default": true
+     },
+     "observe": {
+      "type": "object",
+      "properties": {
+       "quietMs": {
+        "type": "number",
+        "description": "Stability window to wait after the last DOM change, default 100ms"
+       },
+       "firstChangeTimeoutMs": {
+        "type": "number",
+        "description": "Max wait when no DOM change occurs, default 500ms"
+       },
+       "timeoutMs": {
+        "type": "number",
+        "description": "Max time for the whole observation phase, default 3000ms (also caps same-page network waiting)"
+       },
+       "network": {
+        "type": "boolean",
+        "description": "Default true; false skips network tracking and same-page network-idle waiting but keeps DOM deltas and @eN refs (good for pure front-end transitions)"
+       },
+       "navigationGraceMs": {
+        "type": "number",
+        "description": "Base grace period to wait for navigation to start after a low-signal click or key press, default 1000ms"
+       },
+       "navigationTimeoutMs": {
+        "type": "number",
+        "description": "Max time to wait for the page to become ready after navigation starts, default 15000ms"
+       },
+       "networkIdleMs": {
+        "type": "number",
+        "description": "Time to stay quiet after the document loads and related requests drop to zero, default 500ms"
+       },
+       "contentReadyAfterMs": {
+        "type": "number",
+        "description": "Fallback guard period for structural stability, default min(5000, navigationTimeoutMs / 2)"
+       }
+      },
+      "description": "Pass only when the expression modifies the page and you need to observe the result"
+     },
+     "diagnostics": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "default": false,
+      "description": "Default off; true returns error logs/business requests added during the action; an object customizes channels and can explicitly enable events",
+      "properties": {
+       "logs": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "log",
+           "warn",
+           "error",
+           "info",
+           "all"
+          ]
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         }
+        }
+       },
+       "requests": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string",
+          "enum": [
+           "protocol",
+           "requests",
+           "all"
+          ]
+         },
+         "count": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         },
+         "includeBody": {
+          "type": "boolean",
+          "default": false
+         },
+         "includeHeaders": {
+          "type": "boolean",
+          "default": false
+         },
+         "maxBodySize": {
+          "type": "number",
+          "description": "Max characters per request/response body"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 100,
+          "description": "Extract the given field paths from the response body, e.g. data.list[0].id"
+         },
+         "keysOnly": {
+          "type": "boolean",
+          "description": "Return only the data structure, without leaf values"
+         }
+        }
+       },
+       "events": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string"
+         },
+         "event_type": {
+          "type": "string"
+         },
+         "filter": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "includeRaw": {
+          "type": "boolean",
+          "default": false
+         }
+        }
+       }
+      }
+     },
+     "toolRef": {
+      "type": "string",
+      "description": "Tool ref returned by the WebMCP catalog (mutually exclusive with expression)"
+     },
+     "arguments": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Used with toolRef: JSON arguments per the tool inputSchema, default {}"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId"
+    ]
+   }
+  },
+  {
+   "name": "browser_page_media",
+   "description": "Handle page file uploads, trigger downloads, and record tabs (local Chrome 153+). operation: upload (upload to input[type=file]; needs tabId + selector + files/filePaths), download (listen first, then click and wait for the download; needs tabId + trigger; outputPath can save to the host), record_start (needs tabId), record_status (needs browser + recordingId), record_stop (needs browser + recordingId; outputPath can export MP4 to the host; auto-stops after 60 seconds).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "upload",
+       "download",
+       "record_start",
+       "record_status",
+       "record_stop"
+      ],
+      "description": "File or recording operation"
+     },
+     "tabId": {
+      "type": "number",
+      "description": "Required for upload / download / record_start: target tab ID"
+     },
+     "browser": {
+      "type": "string",
+      "description": "record_* target browser; for record_status/record_stop pass the browserId returned by record_start"
+     },
+     "selector": {
+      "type": "string",
+      "description": "Required for upload: CSS selector or @eN ref pointing to input[type=file]"
+     },
+     "files": {
+      "type": "array",
+      "description": "upload: caller absolute path { filePath } or browser artifact { artifactId }; alternative to filePaths",
+      "items": {
+       "type": "object",
+       "properties": {
+        "filePath": {
+         "type": "string"
+        },
+        "artifactId": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "filePaths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "upload: array of absolute paths on the browser host; alternative to files"
+     },
+     "trigger": {
+      "type": "object",
+      "description": "Required for download: click params that trigger the download (same as browser_page_click without tabId)"
+     },
+     "url": {
+      "type": "string",
+      "description": "download (optional): expected download URL"
+     },
+     "timeout": {
+      "type": "number",
+      "description": "download: wait in ms, default 30000"
+     },
+     "recordingId": {
+      "type": "string",
+      "description": "Required for record_status / record_stop: recording ID returned by record_start"
+     },
+     "maxWidth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1920,
+      "description": "record_start: max width, default 1280"
+     },
+     "maxHeight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1080,
+      "description": "record_start: max height, default 720"
+     },
+     "frameRate": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "record_start: max frame rate, default 30"
+     },
+     "audio": {
+      "type": "boolean",
+      "description": "record_start: record tab audio, default false"
+     },
+     "outputPath": {
+      "type": "string",
+      "description": "download / record_stop (optional): save the downloaded file or MP4 chunks to a path on the MCP host"
+     },
+     "observe": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "properties": {
+       "quietMs": {
+        "type": "number",
+        "description": "Stability window to wait after the last DOM change, default 100ms"
+       },
+       "firstChangeTimeoutMs": {
+        "type": "number",
+        "description": "Max wait when no DOM change occurs, default 500ms"
+       },
+       "timeoutMs": {
+        "type": "number",
+        "description": "Max time for the whole observation phase, default 3000ms (also caps same-page network waiting)"
+       },
+       "network": {
+        "type": "boolean",
+        "description": "Default true; false skips network tracking and same-page network-idle waiting but keeps DOM deltas and @eN refs (good for pure front-end transitions)"
+       },
+       "navigationGraceMs": {
+        "type": "number",
+        "description": "Base grace period to wait for navigation to start after a low-signal click or key press, default 1000ms"
+       },
+       "navigationTimeoutMs": {
+        "type": "number",
+        "description": "Max time to wait for the page to become ready after navigation starts, default 15000ms"
+       },
+       "networkIdleMs": {
+        "type": "number",
+        "description": "Time to stay quiet after the document loads and related requests drop to zero, default 500ms"
+       },
+       "contentReadyAfterMs": {
+        "type": "number",
+        "description": "Fallback guard period for structural stability, default min(5000, navigationTimeoutMs / 2)"
+       }
+      },
+      "description": "Only for operation=\"upload\". Enabled by default: observes DOM, related requests, and navigation stability, returning { action, observation }. With false and diagnostics off, returns the bare action result; with only diagnostics on, returns { action, diagnostics }"
+     },
+     "diagnostics": {
+      "type": [
+       "object",
+       "boolean"
+      ],
+      "properties": {
+       "logs": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "log",
+           "warn",
+           "error",
+           "info",
+           "all"
+          ]
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         }
+        }
+       },
+       "requests": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string",
+          "enum": [
+           "protocol",
+           "requests",
+           "all"
+          ]
+         },
+         "count": {
+          "type": "number",
+          "default": 100
+         },
+         "filter": {
+          "type": "string"
+         },
+         "includeBody": {
+          "type": "boolean",
+          "default": false
+         },
+         "includeHeaders": {
+          "type": "boolean",
+          "default": false
+         },
+         "maxBodySize": {
+          "type": "number",
+          "description": "Max characters per request/response body"
+         },
+         "fields": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 100,
+          "description": "Extract the given field paths from the response body, e.g. data.list[0].id"
+         },
+         "keysOnly": {
+          "type": "boolean",
+          "description": "Return only the data structure, without leaf values"
+         }
+        }
+       },
+       "events": {
+        "type": [
+         "object",
+         "boolean"
+        ],
+        "properties": {
+         "source": {
+          "type": "string"
+         },
+         "event_type": {
+          "type": "string"
+         },
+         "filter": {
+          "type": "string"
+         },
+         "limit": {
+          "type": "number",
+          "default": 100
+         },
+         "includeRaw": {
+          "type": "boolean",
+          "default": false
+         }
+        }
+       }
+      },
+      "description": "Only for operation=\"upload\". Default off; true returns error logs/business requests added during the action; an object customizes channels and can explicitly enable events"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   }
+  },
+  {
+   "name": "browser_environment",
+   "description": "Configure tab environment and unpartitioned cookies.operation: device (enable or clear mobile device emulation; needs tabId + enabled), app_profile (emulate an app container: apply or clear an installed app profile and its JSBridge; needs tabId + enabled; list available IDs with browser_manage capabilities), timezone (override or clear the IANA time zone; needs tabId + timezone, empty string restores default), get_cookie (read one unpartitioned non-HttpOnly cookie; needs name and url and/or tabId), set_cookie (set an unpartitioned session cookie; needs name + value and url and/or tabId).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "enum": [
+       "device",
+       "app_profile",
+       "timezone",
+       "get_cookie",
+       "set_cookie"
+      ],
+      "description": "Environment or cookie operation"
+     },
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID (required for device/app_profile/timezone; optional for cookies, required when reload=true)"
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "Required for device / app_profile: true to enable, false to clear"
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "iphone-duo-folded",
+       "iphone-duo-unfolded",
+       "iphone-17-pro",
+       "iphone-17e",
+       "pixel-11",
+       "ipad-mini-a17-pro",
+       "galaxy-s26",
+       "pura-x-max",
+       "iphone-15-pro",
+       "iphone-se",
+       "pixel-8",
+       "ipad-mini",
+       "galaxy-s23"
+      ],
+      "description": "Built-in device preset providing viewport/DPR/UA; explicit fields override it"
+     },
+     "width": {
+      "type": "number",
+      "description": "device viewport width"
+     },
+     "height": {
+      "type": "number",
+      "description": "device viewport height"
+     },
+     "deviceScaleFactor": {
+      "type": "number",
+      "description": "device DPR"
+     },
+     "scale": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "device pixel ratio, default 1"
+     },
+     "mobile": {
+      "type": "boolean",
+      "description": "device: enable mobile rendering mode"
+     },
+     "userAgent": {
+      "type": "string",
+      "description": "device custom UA (required without preset)"
+     },
+     "orientation": {
+      "type": "string",
+      "enum": [
+       "portrait",
+       "landscape"
+      ],
+      "description": "device orientation, default portrait"
+     },
+     "touch": {
+      "type": "boolean",
+      "description": "device: enable touch events"
+     },
+     "deviceShell": {
+      "type": "boolean",
+      "description": "device: use an iframe WebView with a top status bar and bottom action area, default false"
+     },
+     "splitScreen": {
+      "type": "boolean",
+      "description": "device: split-screen App container in landscape (needs an app profile + deviceShell=true + landscape)"
+     },
+     "reload": {
+      "type": "boolean",
+      "description": "Default true for device / app_profile; default false for set_cookie"
+     },
+     "profile": {
+      "type": "string",
+      "description": "Required for app_profile with enabled=true: installed Profile ID"
+     },
+     "os": {
+      "type": "string",
+      "enum": [
+       "ios",
+       "android"
+      ],
+      "description": "app_profile container OS, default ios"
+     },
+     "refreshDefinition": {
+      "type": "boolean",
+      "description": "app_profile: adopt the latest Profile immediately, keeping explicit settings"
+     },
+     "lockDefinition": {
+      "type": "boolean",
+      "description": "app_profile: pin the current definition; by default it updates on next navigation"
+     },
+     "appVersion": {
+      "type": "string",
+      "description": "app_profile: override the default app version"
+     },
+     "deviceModel": {
+      "type": "string",
+      "description": "app_profile: Android device model name"
+     },
+     "bridgeConfig": {
+      "type": "object",
+      "description": "app_profile: declarative bridge method overrides, e.g. { methods: { api: { behavior|response|noop, silent? } } }"
+     },
+     "networkControl": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "value"
+      ],
+      "additionalProperties": false,
+      "description": "app_profile: optional network control { id, value }; null clears, omit to keep current"
+     },
+     "emulation": {
+      "type": "object",
+      "description": "app_profile: linked device emulation params (empty object uses the recommended device; deviceShell defaults to true); omit to leave device state unchanged",
+      "properties": {
+       "preset": {
+        "type": "string",
+        "enum": [
+         "iphone-duo-folded",
+         "iphone-duo-unfolded",
+         "iphone-17-pro",
+         "iphone-17e",
+         "pixel-11",
+         "ipad-mini-a17-pro",
+         "galaxy-s26",
+         "pura-x-max",
+         "iphone-15-pro",
+         "iphone-se",
+         "pixel-8",
+         "ipad-mini",
+         "galaxy-s23"
+        ]
+       },
+       "width": {
+        "type": "number"
+       },
+       "height": {
+        "type": "number"
+       },
+       "deviceScaleFactor": {
+        "type": "number"
+       },
+       "scale": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "mobile": {
+        "type": "boolean"
+       },
+       "userAgent": {
+        "type": "string"
+       },
+       "orientation": {
+        "type": "string",
+        "enum": [
+         "portrait",
+         "landscape"
+        ]
+       },
+       "touch": {
+        "type": "boolean"
+       },
+       "deviceShell": {
+        "type": "boolean"
+       },
+       "splitScreen": {
+        "type": "boolean"
+       }
+      }
+     },
+     "timezone": {
+      "type": "string",
+      "description": "Required for timezone: IANA time zone ID (e.g. Asia/Shanghai); empty string restores default"
+     },
+     "name": {
+      "type": "string",
+      "description": "Required for get_cookie / set_cookie: cookie name (listing all is unsupported)"
+     },
+     "value": {
+      "type": "string",
+      "description": "Required for set_cookie: cookie value (an empty string does not delete the cookie)"
+     },
+     "url": {
+      "type": "string",
+      "description": "get_cookie / set_cookie: URL to query or target; required without tabId"
+     },
+     "domain": {
+      "type": "string",
+      "description": "get_cookie / set_cookie: exact domain (only the target URL host or a parent domain)"
+     },
+     "path": {
+      "type": "string",
+      "description": "get_cookie / set_cookie: path (set_cookie defaults to /)"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   }
+  },
+  {
+   "name": "browser_run_actions",
+   "description": "Run several atomic operations in order without intermediate judgment, suited to tight sequences such as hover→click. Page actions inside steps have no built-in observation; execution stops at the first failed step, and run_actions cannot be nested. Use browser_run_code for conditions, loops or processing returned data; use step-by-step page tools when the model needs to understand the page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "actions": {
+      "type": "array",
+      "description": "Actions to run in order",
+      "items": {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "description": "Underlying action name without the browser_ prefix, e.g. page_hover, page_click; combine only steps that need no intermediate judgment"
+        },
+        "data": {
+         "type": "object",
+         "description": "Arguments for this action"
+        }
+       },
+       "required": [
+        "action"
+       ]
+      }
+     },
+     "tabId": {
+      "type": "number",
+      "description": "Target tab ID shared by all steps. A tabId set on a step takes precedence"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first browser_tab open / browser_page_snapshot; reuse the returned session.sessionId afterwards"
+     }
+    },
+    "required": [
+     "tabId",
+     "actions"
+    ]
+   }
+  },
+  {
+   "name": "browser_run_code",
+   "description": "Run JavaScript in a separate Node.js process on the MCP server host with the mearl SDK preinjected; supports top-level await, conditions, loops and data processing. For browser calls use existing SDK methods such as mearl.pageClick({tabId,selector}) or mearl.invoke(action,payload,options?); for Skill commands use mearl.invokePlugin(name,{command,input},options?). Use console.log(await mearl.help(\"pageClick\")) for shared command help, help({plugin,command?}) for plugin help, and mearl.structure(value) to inspect a bounded result structure. Print needed results with console.log and await every SDK call. JS variables are rebuilt on each call; session and tabId can be reused across calls. Use mearl.pageEval for DOM code. The script has host Node permissions; a timeout or cancel cannot undo operations already dispatched.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "JavaScript source, up to 1 MiB; load modules with await import()"
+     },
+     "browser": {
+      "type": "string",
+      "description": "Target browser ID or unique name"
+     },
+     "session": {
+      "type": "string",
+      "description": "Pass new on the first tab_open/page_snapshot call; reuse sessionId afterwards"
+     },
+     "timeoutSec": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2147483,
+      "description": "Execution time limit for the whole script; default 60 seconds"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+{
+ "registry": "npm",
+ "package": "@lumeo_hq/openbooks",
+ "version": "0.3.3",
+ "downloads": "101140",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/openlumeo/openbooks-js",
+ "started": [
+  "openbooks-mcp"
+ ],
+ "tools": [
+  {
+   "name": "search",
+   "title": "Search Open Books operations",
+   "description": "Find Open Books operations by keyword. Pass details true to include each operation's argument schema.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "default": "",
+      "type": "string",
+      "maxLength": 160
+     },
+     "details": {
+      "default": false,
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "operations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "max_steps": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "operations",
+     "max_steps"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "execute",
+   "title": "Verify financial documents",
+   "description": "Run an ordered batch of Open Books steps. Process a document, then read its records or full JSON from an earlier step id, or pass {\"$ref\":\"id.path\"} as an argument value. Set parallel for independent steps. A refused status is final.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "steps": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$"
+        },
+        "operation": {
+         "type": "string",
+         "maxLength": 40
+        },
+        "arguments": {
+         "default": {},
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "required": [
+        "id",
+        "operation"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "parallel": {
+      "default": false,
+      "type": "boolean"
+     },
+     "stop_on_error": {
+      "default": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "steps"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "error": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "message": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "code",
+       "message"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ ]
+}
