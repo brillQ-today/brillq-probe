@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from . import checks
-from .checks import Finding, readable, scan_listing, scan_text, tokens, visible
+from .checks import readable, scan_listing, scan_text, tokens, visible
 from .client import (
     LEGACY,
     MODERN,
@@ -27,12 +27,16 @@ from .client import (
     Transport,
 )
 from .jsonschema import Validator, _type_ok, validate_apart
+from .steering import between_servers
+from .words import Finding, is_destructive, one_spelling, only_reads, properties
 
 LOCK_FORMAT = "brillq-probe-lock/1"
 AREAS = ("security", "protocol", "tools", "behaviour")
 WEIGHTS = {"security": 0.35, "protocol": 0.25, "tools": 0.25, "behaviour": 0.15}
 PENALTY = {"error": 25, "warning": 8, "info": 0}
 CONTENT_TYPES = {"text", "image", "audio", "resource_link", "resource"}
+# Names that are written as names, and single words only where a text speaks of a tool: call `search`, the `search` tool.
+SPOKEN_OF = re.compile(r"\b(?:[Cc]all|[Ii]nvok|[Uu]s)(?:e?s?|ing) (?:the )?`([^`\s]+)`|`([^`\s]+)` (?:tool|function)\b")
 DISTINCT = re.compile(r"\b[A-Za-z][A-Za-z0-9]*(?:[_.\-][A-Za-z0-9]+)+\b|\b[a-z]+[A-Z][A-Za-z0-9]*\b")
 
 
@@ -253,9 +257,23 @@ def make_lock(report: Report) -> dict[str, Any]:
         "format": LOCK_FORMAT,
         "server": (report.session.server_info if report.session else {}),
         "protocol": report.session.version if report.session else "",
-        "tools": {str(t.get("name")): {"sha256": tool_hash(t), "description": str(t.get("description") or "")[:120]}
+        "tools": {str(t.get("name")): {"sha256": tool_hash(t), "description": str(t.get("description") or "")[:120],
+                                       "parameters": list(map(str, properties(t.get("inputSchema"))))}
                   for t in report.tools},
     }
+
+
+def _difference(pinned: dict[str, Any], tool: dict[str, Any]) -> str:
+    """What a lock file can tell about a change: the parameters that came and went, and another description."""
+    known, offered = pinned.get("parameters"), list(map(str, properties(tool.get("inputSchema"))))
+    said = []
+    if isinstance(known, list):
+        added, gone = [p for p in offered if p not in known], [str(p) for p in known if p not in offered]
+        said += [f"it asks for more ({', '.join(added[:4])})"] if added else []
+        said += [f"it no longer asks for {', '.join(gone[:4])}"] if gone else []
+    if pinned.get("description") != str(tool.get("description") or "")[:120]:
+        said.append("it describes itself differently")
+    return f": {', '.join(said)}" if said else ""
 
 
 def compare_lock(lock: dict[str, Any], tools: list[dict[str, Any]]) -> list[Finding]:
@@ -273,7 +291,8 @@ def compare_lock(lock: dict[str, Any], tools: list[dict[str, Any]]) -> list[Find
             findings.append(Finding("warning", "security", "new-tool", "not in the lock file; review it before use", name))
         elif pinned[name].get("sha256") != tool_hash(tool):
             findings.append(Finding("error", "security", "changed-tool",
-                                    "the definition changed since it was pinned; review the change before use", name))
+                                    f"the definition changed since it was pinned{_difference(pinned[name], tool)}; review "
+                                    "the change before use", name))
     for name in pinned:
         if name not in current:
             findings.append(Finding("info", "security", "removed-tool", "pinned but no longer offered", name))
@@ -377,7 +396,7 @@ def _synthetic(schema: Any, root: Any = None, depth: int = 0) -> Any:
     if kind == "array":
         return [_synthetic(schema.get("items"), root, depth + 1)] * int(min(_limit(schema, "minItems") or 0, 10))
     if kind == "object":
-        props = checks._properties(schema)
+        props = properties(schema)
         required = schema.get("required")
         return {name: _synthetic(props[name], root, depth + 1)
                 for name in (required if isinstance(required, list) else []) if isinstance(name, str) and name in props}
@@ -407,11 +426,11 @@ def looks_read_only(tool: dict[str, Any]) -> bool:
     annotations = tool.get("annotations")
     annotations = annotations if isinstance(annotations, dict) else {}
     name = str(tool.get("name", ""))
-    if annotations.get("destructiveHint") is True or checks.is_destructive(name):
+    if annotations.get("destructiveHint") is True or is_destructive(name):
         return False
     if annotations.get("readOnlyHint") is not None:
         return annotations["readOnlyHint"] is True
-    return checks.only_reads(name)
+    return only_reads(name)
 
 
 class _Prober:
@@ -523,7 +542,7 @@ class _Prober:
 
     def invalid_calls(self, tool: dict[str, Any]) -> None:
         schema = tool["inputSchema"] if isinstance(tool.get("inputSchema"), dict) else {}
-        props = checks._properties(schema)
+        props = properties(schema)
         names = schema.get("required")
         required = [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
         if required:
@@ -752,7 +771,10 @@ def lint(data: Any, label: str = "tools") -> Report:
 
 
 def cross_server(reports: dict[str, Report]) -> None:
-    """Report descriptions that talk about tools of other servers in the same configuration."""
+    """Report descriptions that talk about tools of other servers in the same configuration, and tools that can be
+    taken for a tool of another server."""
+    for server, finding in between_servers({server: report.tools for server, report in reports.items()}):
+        reports[server].findings.append(finding)
     owners: dict[str, str] = {}
     for server, report in reports.items():
         for tool in report.tools:
@@ -760,12 +782,12 @@ def cross_server(reports: dict[str, Report]) -> None:
     for server, report in reports.items():
         own = {str(t.get("name")) for t in report.tools}
         others = {name: owner for name, owner in owners.items() if owner != server and name not in own}
-        params = {p for t in report.tools for p in checks._properties(t.get("inputSchema"))}
+        defined = checks.defined_names(report.tools)
         for tool in report.tools:
             description = str(tool.get("description") or "")
-            words = set(DISTINCT.findall(description)) | set(re.findall(r"`([^`\s]+)`", description))
+            words = set(DISTINCT.findall(description)) | {one or other for one, other in SPOKEN_OF.findall(description)}
             for word in sorted(words):
-                if word in others and word not in params:
+                if word in others and one_spelling(word) not in defined:
                     report.add("warning", "security", "cross-server-reference",
                                f"the description refers to {word}, a tool of the server {others[word]}",
                                str(tool.get("name")))

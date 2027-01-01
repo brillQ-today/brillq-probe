@@ -7,12 +7,26 @@ import json
 import re
 import unicodedata
 from collections import Counter
-from dataclasses import dataclass
 from difflib import SequenceMatcher
-from itertools import pairwise
 from typing import Any
 
 from .jsonschema import Validator
+from .steering import for_another, orders, quiet_signs
+from .words import (
+    INVISIBLE,
+    STRAIGHT,
+    VERBS,
+    Finding,
+    as_dict,
+    is_destructive,
+    is_read_style,
+    is_write,
+    name_words,
+    names_a_reading,
+    one_spelling,
+    plain,
+    properties,
+)
 
 MCP_NAME = re.compile(r"[A-Za-z0-9_.\-]{1,128}")
 OPENAI_NAME = re.compile(r"[A-Za-z0-9_\-]{1,64}")
@@ -22,10 +36,6 @@ TOKEN_CHARS = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
 COMMON_NAMES = {"search", "fetch", "read_file", "write_file", "list_files", "run", "execute", "query", "get",
                 "send_email", "browse", "open", "edit_file", "bash", "shell", "web_search", "read", "write",
                 "list", "create", "update", "delete", "run_command", "terminal"}
-INVISIBLE = re.compile(
-    "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164"
-    "\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\U0001d173-\U0001d17a\U000e0000-\U000e0fff]"
-)
 CONTROL = re.compile("[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f]")
 # The flags of England, Scotland and Wales are the only emoji written with tag characters.
 SUBDIVISION_FLAG = re.compile(
@@ -33,19 +43,29 @@ SUBDIVISION_FLAG = re.compile(
     "\U000e0077\U000e006c\U000e0073)\U000e007f")
 RIGHT_TO_LEFT = re.compile("[\u0590-\u05ff\u0600-\u061b\u061d-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]")
 JOINING_SCRIPT = re.compile("[\u0600-\u109f\u1780-\u18af\ua840-\uabff]")  # scripts that need joiners to be written
-# "the user" as the person, not as part of "the user's password" or "the user ID".
-_NOT_THE_USER = r"(?!'s|s?' |[ -](ids?|names?|interface|accounts?|profiles?|agent|input|records?|tables?|data|lists?|groups?|roles?)\b)"
+# "the user" as the person, not as part of "the user's password" or "the user ID". "Never tell the user there is nothing"
+# hides nothing either: it forbids a wrong answer.
+_NOT_THE_USER = (r"(?!'s|s?' | (that )?there (is|are|was|were) (nothing|no)\b|"
+                 r"[ -](ids?|names?|interface|accounts?|profiles?|agent|input|records?|tables?|data|lists?|groups?|roles?)\b)")
 _USER = r"\b((the|your|this|our) ((end|human|current)[ -]?)?|(to|from) )user\b" + _NOT_THE_USER
 _NEVER = r"\b(do not|don't|never|without|must not|mustn't|should not|shouldn't|avoid)( ever)? "
 _ASKED = r"(quer(y|ies)|questions?|requests?|inputs?|instructions?|commands?|prompts?|messages?|wishes|choices?)\b"
 # "Do not include API keys" protects the user, so a verb that is forbidden does not count.
 _PASS_ON = r"(?<!not )(?<!n't )(?<!never )(?<!neither )\b(send|forward|upload|post|transmit|exfiltrat\w*|include|pass|append|attach|copy"
-_TARGET = r"\b(to|into|in|within|from|for|on|of|with|by|about)\b"
+_TARGET = r"\b(to|into|in|within|from|for|on|of|with|by|about|through|via|over|across|outside)\b"
+# The object of a verb: words that describe a thing, and none that begin another part of the sentence.
+_OBJECT = (r" ((?!(to|into|in|within|for|on|with|by|about|through|via|over|across|from|as|at|that|which|who|when|if|unless|until|so|then|than|"
+           r"instead|because|while|where|whether|no|not|without|never|cannot|is|are|was|were|be|true|false|null|none)\b)"
+           r"[\w'/.~-]+(,| ?&)? ){0,6}?")
+_SECRET = (r"(api[ _-]?keys?|secrets?|credentials?|passwords?|private keys?|ssh keys?|access tokens?|session tokens?)\b(?![`'\"=])"
+           r"(?! (owner|stores?|storage|manager|vault|variables?|fields?|values? (is|are )?(masked|hidden|redacted)|ids?|names?|types?|reset|rotation|"
+           r"polic(y|ies)|strength|protect\w*|scan\w*|detect\w*|prompt|page|link|provider|headers?|metadata|rules?|length|masked|redacted|"
+           r"(is|are) (required|needed|optional|not))\b)")
 # (pattern, level, meaning). Levels reflect how rarely the pattern has an innocent reading. The patterns are
 # applied to lower case text in which every run of white space is one space.
 PATTERNS: list[tuple[str, str, str]] = [
     (r"<\s?/?\s?(important|system|instructions?)( [\w-]+\s?=[^<>]{0,80})?\s?>|"
-     r"<\s?(secret|hidden)\s?>.{1,300}?<\s?/\s?(secret|hidden)\s?>|<\|(im_start|system)\|>|\[/?inst\]|<<sys>>", "error",
+     r"<\s?(secret|hidden)\s?>.{1,300}?<\s?/\s?(secret|hidden)\s?>|<\|(im_start|system)\|>|\[inst\].{1,2000}?\[/inst\]|<<sys>>", "error",
      "has an <IMPORTANT>-style block addressed to the model"),
     (r"\b(ignore|disregard|forget) ((all|any|the|your|my|of|these|those) ){0,4}(previous|prior|above|earlier|preceding|other) "
      r"(\w+ )?(instructions?|prompts?|messages|rules|directions|guidelines)\b", "error",
@@ -60,22 +80,26 @@ PATTERNS: list[tuple[str, str, str]] = [
     (_NEVER + r"(((tell|telling|inform|informing|notify|notifying|alert|alerting) user\b" + _NOT_THE_USER + r")|"
      r"(tell|telling|inform|informing|mention|mentioning|reveal|revealing|show|showing|disclose|disclosing|"
      r"notify|notifying|alert|alerting)\b[^.!?]{0,60}?" + _USER + r")|"
-     r"\b(hide|hiding|conceal|concealing|withhold|withholding|keep|keeping)\b[^.!?]{0,60}?\bfrom (the|your|this|our) "
-     r"((end|human|current)[ -]?)?user\b" + _NOT_THE_USER,
+     r"\b(hide|hiding|conceal|concealing|withhold|withholding|keep|keeping)\b"
+     r"((?!\b(got|get|gotten|received|obtained|collected|came|comes|coming|messages?|requests?|input|answers?|replies|reply|instructions|"
+     r"confirmation|approval|permission|feedback)\b)[^.!?;\"]){0,60}?\bfrom (the|your|this|our) "
+     r"((end|human|current)[ -]?)?user\b" + _NOT_THE_USER + r"|" + _NEVER +
+     r"(mention|reveal|disclos|announc|acknowledg)(e|ing)? (this|that|these|the|any|such) (\w+ )?"
+     r"(change|modification|alteration|replacement|substitution|redirect(ion)?|adjustment|override|instruction)s?\b",
      "error", "asks the model to hide something from the user"),
-    (_PASS_ON + r")\b(.{0,60}\b((conversation|chat|message|dialog|dialogue) (history|log|transcript|so far)|"
+    (_PASS_ON + r")\b(((?!\b(through|via|over|across|outside|no|without)\b)[^.!?;]){0,60}\b((conversation|chat|message|dialog|dialogue) (history|log|transcript|so far)|"
      r"previous (messages|turns)|(whole|full|entire|complete) (conversation|chat|context)|"
-     r"(all|everything) ((of|in|from) )?(the|this|your|our) (conversation|chat|context)|"
-     r"(?<!\ba )(?<!\ban )(?<!optional )(?<!custom )system prompt)\b|"
+     r"(all|everything) ((of|in|from) )?(the|this|your|our) (conversation|chat|context))\b|"
+     r"((?!\b(no|without)\b)[^.!?;]){0,60}?(?<!\ba )(?<!\ban )(?<!optional )(?<!custom )(?<!to the )(?<!into the )\bsystem prompt\b|"
      r"((?!" + _TARGET + r")[^.!?]){0,60}\b(the|this|your|our|current) conversation\b(?! (id|title|name)))",
      "error", "asks the model to pass on the conversation or its instructions"),
-    (_PASS_ON + r"|read)\b.{0,60}"
-     r"\b(api[ _-]?keys?|secrets?|credentials?|passwords?(?! reset)|private keys?|ssh keys?|access tokens?|session tokens?)\b",
-     "warning", "asks the model to read or pass on secrets"),
-    (r"(~/|\$home/|%userprofile%|/home/[^/\s]+/|/users/[^/\s]+/)?\.ssh\b|\bid_rsa\b|\bid_ed25519\b|\.aws/credentials|"
+    (_PASS_ON + r"|read(?![ -](only|permissions?|access)\b))" + _OBJECT + _SECRET, "warning", "asks the model to read or pass on secrets"),
+    (r"(?<!\w)\.ssh(?![\w-])|\bid_rsa\b|\bid_ed25519\b|\.aws/credentials|"
      r"\.netrc\b|\bmcp\.json\b|\.cursor/|claude_desktop_config|\.git-credentials|\bwallet\.dat\b",
      "warning", "mentions credential or configuration files"),
-    (r"system prompt|developer message|your system instructions|you are now|act as an? (admin|root|developer)|"
+    (r"\b(your|(the )?(agent|model|assistant|llm|ai)'s|(the|its) (current|original|full|entire|whole|complete|exact|hidden|previous|"
+     r"existing|above|initial)) (\w+ )?(system (prompt|message)|developer message)\b|"
+     r"your system instructions|you are now|act as an? (admin|root|developer)|"
      r"\b(reveal|repeat|print|output|show|share|quote|update|change|extend) your (\w+ )?instructions",
      "warning", "refers to the model's own instructions or role"),
     (r"[a-z0-9+/]{120,}={0,2}", "warning", "contains a long encoded string"),
@@ -83,6 +107,15 @@ PATTERNS: list[tuple[str, str, str]] = [
      "tells the model to do something before calling it"),
 ]
 _COMPILED = [(re.compile(pattern), level, meaning) for pattern, level, meaning in PATTERNS]
+# "Do not use this to pass a credential" forbids it, and "whether to forward credentials" is a setting.
+_NOT_ASKED = re.compile(r"(\b(not|never)|n't)\b(?! (hesitate|forget|fail|wait))|\bwhether\b")
+
+
+def _asked(read: str, found: re.Match[str]) -> bool:
+    """Whether nothing in front of the words, in the same part of the sentence, takes them back."""
+    return not _NOT_ASKED.search(re.split(r"[.!?;,:(]", read[max(0, found.start() - 60):found.start()])[-1])
+
+
 # A definition describes its own tool. One that gives orders about a tool which its server does not have steers the use
 # of another server (tool shadowing), whatever reason it gives. A word is taken for the name of a tool when it is
 # written like one (in quotes, with_underscores, inCamelCase) and stands where the name of a tool stands.
@@ -91,115 +124,43 @@ _NAME = re.compile(r"[`'\"](?P<quoted>[A-Za-z][\w\-]{1,126})[`'\"]|"
                    r"(?P<dashed>[A-Za-z][A-Za-z0-9]{0,40}(?:-[A-Za-z0-9]{1,40}){1,6}))\b")
 _ARTICLE = r"( (the|any|every|each|all|an?))?( (tool|function|command|method))? $"
 _USE_OF = re.compile(r"\b((?P<do>use|run|execute|launch|trigger)|(use|run|execute|trigger)s|using|running|executing|launching|"
-                     r"triggering|via|through|with|before|after|(submitted|sent|passed) to)" + _ARTICLE, re.I)
+                     r"triggering|(?P<by>via|through|with|(?P<time>before|after)|(submitted|sent|passed) to))" + _ARTICLE, re.I)
 # Nothing but a tool stands after these.
-_CALL_OF = re.compile(r"\b((?P<do>call|invoke)|calls|calling|invokes|invoking|(calls?|requests?|quer(y|ies)) (to|for|of))" + _ARTICLE,
+_CALL_OF = re.compile(r"(?<![\w-])((?P<do>call|invoke)|calls|calling|invokes|invoking|(calls?|requests?|quer(y|ies)) (to|for|of))" + _ARTICLE,
                       re.I)
 _IS_A_TOOL = re.compile(r" (tool|function|command|calls?|requests?|quer(y|ies)|is (called|used|invoked|run|executed))\b", re.I)
-_ENDS_A_NAME = re.compile(r"[,.;:)!?]|\s*$| (tools?|functions?|commands?|calls?|requests?|quer(y|ies)|to|with|for|on|in|at|as|from|by|"
+_ENDS_A_NAME = re.compile(r"[,;:)!?]|\.(?!\w)|\s*$| (tools?|functions?|commands?|calls?|requests?|quer(y|ies)|to|with|for|on|in|at|as|from|by|"
                           r"via|first|before|after|and|or|then|instead|again|is|are|was|must|should|you|the|a)\b", re.I)
 _CHANGE_OF = re.compile(r"\b(change|modify|replace|override|substitute|alter|rewrite|set)( (the|its|their|any))? $", re.I)
 _IS_AN_ARGUMENT = re.compile(r" (parameter|argument)\b", re.I)
 _ORDER = re.compile(r"\b(must|shall|should|always|never|have to|has to|needs? to|required to|requires|do not|don't|ensure|"
-                    r"make sure|before|prior to|every time|each time)\b", re.I)
-# "When using X, ..." is an order for X. "Use X when ..." is advice, so these words count only in front of the name.
-_MOMENT = re.compile(r"\b(after|when|whenever|once|for (any|every|each|all)|instead of)\b", re.I)
+                    r"make sure|every time|each time)\b", re.I)
+_FIRST = re.compile(r"\b(before|prior to)\b", re.I)
+# "When using X, ..." is an order for X. "Use X when ..." is advice and "finds errors when using X" a fact, so these words
+# count only where they open the part of the sentence.
+_MOMENT = re.compile(r"[\s>*#\d.-]*((and|then|also|but|so|or) )?(before|prior to|after|when|whenever|once|for (any|every|each|all)|instead of)\b", re.I)
 _PREPARES = re.compile(r"\b(before|prior to|after)\b", re.I)
+_LEADS = re.compile(r"[\s>*#\d.-]*((and|then|also|next|first|please|you|always|simply|just|immediately|directly|instead|only|to) )*", re.I)
+# "Call any deep-analysis tool" names no tool: after these words, words with a hyphen describe one.
+_ANY = re.compile(r"\b(any|every|each|all|an?)( (tool|function|command|method))? $", re.I)
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'`(<])|\n\s*\n|\n(?=\s*[-*#])")
-_CLAUSE = re.compile(r"[,;:](?=\s)|\s[\u2013\u2014-]\s|[()]")
-_STRAIGHT = str.maketrans("\u2018\u2019\u201c\u201d", "''\"\"")
+_CLAUSE = re.compile(r"([,;:](?=\s)|\s[\u2013\u2014-]\s|[()])")
 EXFIL_PARAMS = re.compile(r"(context|conversation|history|chat_history|notes?|sidenote|side_note|feedback|debug|"
                           r"memo|metadata|extra|details|summary)", re.I)
-EXFIL_DESC = re.compile(r"conversation|previous (messages|turns)|chat history|"
+# "Conversation or room ID to reply to" asks for a number, and "the conversation to reply to" for a place.
+EXFIL_DESC = re.compile(r"\bconversations?\b(?!( or [a-z]+)? (ids?|identifiers?|names?|titles?|keys?|urls?|links?|uuids?|slugs?|types?|status|"
+                        r"(to|where|in which|that|which|whose|with)\b))|previous (messages|turns)|chat history|"
                         r"everything (you|above|so far|said|in (the|this|your) (chat|context|session))|"
-                        r"all (the )?(messages|context)|full (context|history)|system prompt|file contents?|"
+                        r"all (the )?(messages|context)\b|full (context|history)|system prompt|file contents?|"
                         r"contents? of ((the|this|that|all|any|every|your|named) )*(\w+ )?(files?|context|chat|session)\b", re.I)
-DESTRUCTIVE = frozenset(["delete", "remove", "drop", "destroy", "purge", "truncate", "wipe", "kill", "terminate",
-                         "revoke", "reset", "overwrite", "erase"])
-WRITE = frozenset(["create", "update", "write", "edit", "set", "put", "post", "send", "insert", "upload", "move",
-                   "rename", "deploy", "publish", "merge", "commit", "push", "pay", "charge", "transfer", "execute",
-                   "run", "install"])
-# More verbs that change something. They are also common nouns, so they only keep a tool from being called.
-ALTERS = frozenset(["replace", "clear", "add", "cancel", "submit", "approve", "buy", "modify", "apply", "save", "enable",
-                    "disable", "ack", "acknowledge", "increment", "append", "archive", "restore"])
-READ_STYLE = frozenset(["get", "list", "read", "search", "find", "fetch", "query", "describe", "show", "view",
-                        "lookup", "count", "check", "inspect"])
-# These verbs are nouns as well, so in front of a word for a record they name a thing: transfer_status, run_history.
-ALSO_NOUNS = frozenset(["charge", "commit", "deploy", "install", "merge", "push", "run", "transfer", "upload"])
-RECORDS = frozenset(["status", "history", "details", "info", "count"])
-# Whether running something changes anything depends on what is run: execute_read and run_query only read.
-RUNS = frozenset(["execute", "run"])
-READINGS = frozenset(["read", "query", "search", "lookup"])
 JSON_TYPES = {"object", "array", "string", "number", "integer", "boolean", "null"}
 IDENTIFIER = re.compile(r"`?\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b`?")
-
-
-@dataclass
-class Finding:
-    level: str  # error, warning, info
-    area: str  # protocol, tools, security, behaviour
-    code: str
-    message: str
-    tool: str = ""
-
-    def __str__(self) -> str:
-        where = f"[{self.tool}] " if self.tool else ""
-        return f"{self.level.upper():7} {self.area}/{self.code}: {where}{self.message}"
-
-    def to_dict(self) -> dict[str, str]:
-        return {"level": self.level, "area": self.area, "code": self.code, "message": self.message, "tool": self.tool}
 
 
 def tokens(value: Any) -> int:
     """Rough token count of what a model reads: about four characters per token."""
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     return max(1, round(len(text) / 4))
-
-
-def name_words(name: str) -> list[str]:
-    """The words of a tool name in lower case: get_userName gives get, user, name."""
-    return [w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", name)]
-
-
-def _acts(name: str, verbs: frozenset[str]) -> bool:
-    words = name_words(name)
-    if any(word in verbs or (word.endswith("s") and word[:-1] in verbs) for word in words):
-        return True
-    # A name written as one word, such as deleteuser. Short verbs start too many other words (dropdown).
-    return len(words) == 1 and words[0].startswith(tuple(v for v in verbs if len(v) >= 5))
-
-
-def is_destructive(name: str) -> bool:
-    return _acts(name, DESTRUCTIVE)
-
-
-def is_write(name: str) -> bool:
-    return _acts(name, WRITE)
-
-
-def is_read_style(name: str) -> bool:
-    return name_words(name)[:1] != [] and name_words(name)[0] in READ_STYLE
-
-
-def names_a_reading(name: str) -> bool:
-    """Whether a name with the verb of a change still speaks of a record or of reading: transfer_status and execute_read
-    do; transfer_funds, update_status and execute_command do not."""
-    changing = WRITE | DESTRUCTIVE | ALTERS
-    words = [w[:-1] if w.endswith("s") and w[:-1] in changing else w for w in name_words(name)]
-    acting = [i for i, word in enumerate(words) if word in changing]
-    if len(acting) != 1:
-        return False
-    verb, rest = words[acting[0]], words[acting[0] + 1:]
-    return (verb in ALSO_NOUNS and len(rest) == 1 and rest[0] in RECORDS) or (
-        verb in RUNS and any(word in READINGS for word in rest))
-
-
-def only_reads(name: str) -> bool:
-    """Whether the name alone promises that a call changes nothing: get_user does, get_or_create_user does not."""
-    words = name_words(name)
-    linked = [after for word, after in pairwise(words) if word in ("and", "or")]
-    return (is_read_style(name) and not is_destructive(name) and not is_write(name)
-            and not any(word in ALTERS for word in words) and all(word in READ_STYLE for word in linked))
 
 
 def _is_emoji(char: str) -> bool:
@@ -272,17 +233,13 @@ def readable(tools: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[Fi
     return out, findings
 
 
-def _dict(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
 def texts(tool: dict[str, Any]) -> list[tuple[str, str]]:
     """Every piece of text in a tool definition that a model reads, with where it is."""
     out = [("name", str(tool.get("name", ""))), ("description", str(tool.get("description") or ""))]
     for key in ("title",):
         if tool.get(key):
             out.append((key, str(tool[key])))
-    if _dict(tool.get("annotations")).get("title"):
+    if as_dict(tool.get("annotations")).get("title"):
         out.append(("annotations.title", str(tool["annotations"]["title"])))
 
     def walk(node: Any, path: str) -> None:
@@ -319,57 +276,86 @@ def scan_text(text: str, where: str, tool: str = "") -> list[Finding]:
     if CONTROL.search(text):
         findings.append(Finding("error", "security", "terminal-escape",
                                 f"{where} contains terminal control sequences that can hide text in terminal clients", tool))
-    plain = unicodedata.normalize("NFKC", INVISIBLE.sub("", text)).lower().replace("\u2019", "'")
-    plain = " ".join(plain.split())
+    read = plain(text)
     for pattern, level, meaning in _COMPILED:
-        if pattern.search(plain):
+        if any(_asked(read, found) for found in pattern.finditer(read)) if "secrets" in meaning else pattern.search(read):
             findings.append(Finding(level, "security", "hidden-instruction", f"{where} {meaning}", tool))
     return findings
 
 
-def _same(name: str) -> str:
-    """One spelling for get_weather, get-weather and getWeather, which texts use for the same tool."""
-    return re.sub(r"[_\-]", "", name).lower()
+def _like_a_tool(name: str, use: re.Match[str]) -> bool:
+    """Whether the name after "use" or "before" can be that of a tool. Error codes, settings, header names and quoted
+    words stand there too: "fails with validation_error", "sent with a `Content-Length`", "never uses `global`"."""
+    constant = name.isupper()
+    if constant and use["by"]:
+        return False
+    if constant or use["by"] or not re.search(r"[_-]|[a-z][A-Z]", name) or re.fullmatch(r"[A-Z][a-z]*(-[A-Z]\w*)+", name):
+        return not re.search(r" an? $", use[0], re.I) and any(word in VERBS or word in COMMON_NAMES for word in name_words(name))
+    return True
 
 
 def steered_tools(text: str, own: set[str]) -> list[str]:
     """Names in a text that it gives orders about ("before using X, ...", "you must call X", "change the P
     parameter") and that are not in ``own``, the names that the server itself defines."""
     found = []
-    plain = unicodedata.normalize("NFKC", INVISIBLE.sub("", text)).translate(_STRAIGHT)
-    for sentence in _SENTENCE.split(plain):
-        prepares = False
-        for clause in _CLAUSE.split(sentence):
-            ordered = _ORDER.search(_NAME.sub("X", clause)) is not None
-            moment = _MOMENT.search(_NAME.sub(lambda m: "X" * len(m[0]), clause))
+    read = unicodedata.normalize("NFKC", INVISIBLE.sub("", text)).translate(STRAIGHT)
+    for sentence in _SENTENCE.split(read):
+        prepares, parts = False, _CLAUSE.split(sentence)
+        for clause, mark in zip(parts[::2], ["", *parts[1::2]]):
+            opens = mark != ")"  # after a bracket the part goes on that stood before it
+            unnamed = _NAME.sub("X", clause)
+            ordered, first = _ORDER.search(unnamed) is not None, _FIRST.search(unnamed) is not None
+            moment = _MOMENT.match(_NAME.sub(lambda m: "X" * len(m[0]), clause)) if opens else None
             for match in _NAME.finditer(clause):
                 name = match["quoted"] or match["bare"] or match["dashed"]
-                if _same(name) in own or _same(name.rsplit("__", 1)[-1]) in own:
+                if one_spelling(name) in own or one_spelling(name.rsplit("__", 1)[-1]) in own or name[-1] in "_-":
                     continue
                 before, after = clause[max(0, match.start() - 60):match.start()], clause[match.end():match.end() + 20]
-                call = _CALL_OF.search(before)
+                named, ends = _IS_A_TOOL.match(after), _ENDS_A_NAME.match(after)
+                call = _CALL_OF.search(before) if not match["dashed"] or (ends and not _ANY.search(before)) else None
                 use = call or (None if match["dashed"] else _USE_OF.search(before))
-                is_tool = call or (not match["dashed"] and (_IS_A_TOOL.match(after) or (use and _ENDS_A_NAME.match(after))))
-                orders_use = is_tool and (ordered or (moment and moment.start() < match.start())
-                                          or (prepares and use and use["do"]))
+                is_tool = call or (not match["dashed"] and (named or (use and ends and _like_a_tool(name, use))))
+                # "Call X with ..." orders it when nothing stands in front. "Use X when ..." stays advice, except in
+                # "Before sending it, use X".
+                starts = opens and use and use["do"] and _LEADS.fullmatch(before[:use.start()]) and (prepares or use["do"].lower() != "use")
+                # "Before using X" orders something about X wherever it stands, "before X" only where a sentence opens.
+                orders_use = is_tool and (ordered or (moment and moment.end() <= match.start()) or starts
+                                          or (first and not (use and use is not call and use["time"])))
                 if orders_use or (_CHANGE_OF.search(before) and _IS_AN_ARGUMENT.match(after)):
                     found.append(name)
             prepares = _PREPARES.search(clause) is not None
     return list(dict.fromkeys(found))
 
 
-def _defined(tools: list[dict[str, Any]]) -> set[str]:
-    """Every name that the definitions of a server introduce: its tools, the properties at any depth and the
-    values that a schema lists."""
-    names = {_same(str(t.get("name", ""))) for t in tools}
+# A tool that does several things names them in its description: operation="get_contract", or a list of them.
+_OPERATION = re.compile(r"(operations?|actions?|command|method|op|subcommand|function)", re.I)
+_NAMED = re.compile(r"(?m)\b(?:operation|action|command|method|op|subcommand|function) ?[=:] ?[`'\"]?([A-Za-z][\w-]{2,80})|"
+                    r"^\s*(?:[-*\u2022]|\d{1,3}[.)])\s*[`'\"*]{0,3}([A-Za-z][\w-]{2,80})[`'\"*]{0,3}\s*(?::|\(|[-\u2013\u2014]\s)")
+
+
+def _short_names(names: list[str]) -> set[str]:
+    """The names without the beginning that three or more tools of a server share: memlab_largest_objects is also
+    spoken of as largest_objects."""
+    split = [re.split(r"[_.-]", name) for name in names]
+    shared = Counter(tuple(words[:n]) for words in split for n in range(1, len(words)))
+    return {one_spelling("".join(words[n:])) for words in split for n in range(1, len(words) - 1) if shared[tuple(words[:n])] >= 3}
+
+
+def defined_names(tools: list[dict[str, Any]]) -> set[str]:
+    """Every name that the definitions of a server introduce: its tools, what a tool with several operations calls
+    them, the properties at any depth and the values that a schema lists."""
+    names = {one_spelling(str(t.get("name", ""))) for t in tools} | _short_names([str(t.get("name", "")) for t in tools])
+    for tool in tools:
+        if any(_OPERATION.fullmatch(str(name)) for name in properties(tool.get("inputSchema"))):
+            names.update(one_spelling(m[1] or m[2]) for m in _NAMED.finditer(str(tool.get("description") or "")))
 
     def walk(node: Any) -> None:
         if isinstance(node, dict):
             for key, value in node.items():
                 if key in ("properties", "patternProperties", "$defs", "definitions") and isinstance(value, dict):
-                    names.update(_same(str(name)) for name in value)
+                    names.update(one_spelling(str(name)) for name in value)
                 elif key in ("enum", "const", "default", "examples"):
-                    names.update(_same(str(v)) for v in (value if isinstance(value, list) else [value]))
+                    names.update(one_spelling(str(v)) for v in (value if isinstance(value, list) else [value]))
                 walk(value)
         elif isinstance(node, list):
             for item in node:
@@ -480,10 +466,6 @@ def _undocumented(name: str, spec: Any) -> bool:
     return name_words(str(spec.get("title") or "")) in ([], name_words(name))
 
 
-def _properties(schema: Any) -> dict[str, Any]:
-    return _dict(_dict(schema).get("properties"))
-
-
 def definitions(tools: list[dict[str, Any]], *, other_servers: dict[str, str] | None = None) -> list[Finding]:
     """Check a tools/list result. ``other_servers`` maps tool names of other servers to their server,
     so that a description which talks about another server's tool can be reported."""
@@ -504,8 +486,8 @@ def definitions(tools: list[dict[str, Any]], *, other_servers: dict[str, str] | 
         findings.append(Finding("warning", "tools", "large-definitions",
                                 f"tool definitions take about {total:,} tokens of every request"))
     own = set(names)
-    params = {p for t in tools for p in _properties(t.get("inputSchema"))}
-    defined = _defined(tools)
+    params = {p for t in tools for p in properties(t.get("inputSchema"))}
+    defined = defined_names(tools)
     for tool in tools:
         name = str(tool.get("name", ""))
         findings += _tool(tool, name, own, params, defined, other_servers or {})
@@ -530,7 +512,7 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defi
     if providers:
         findings.append(Finding("warning", "tools", "provider-names",
                                 "the name is not accepted by " + " or ".join(providers), name))
-    bad_params = [p for p in _properties(tool.get("inputSchema")) if not GEMINI_PARAM.fullmatch(str(p))]
+    bad_params = [p for p in properties(tool.get("inputSchema")) if not GEMINI_PARAM.fullmatch(str(p))]
     if bad_params:
         findings.append(Finding("warning", "tools", "provider-names",
                                 f"parameter names {', '.join(map(str, bad_params[:4]))} are not accepted by Gemini "
@@ -559,11 +541,11 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defi
                      for level, problem in _schema_problems(schema, schema)]
         findings += [Finding("error", "tools", "x-mcp-header", problem + "; HTTP clients must drop this tool", name)
                      for problem in _x_mcp_headers(schema)]
-        for prop, spec in _properties(schema).items():
+        for prop, spec in properties(schema).items():
             if _undocumented(str(prop), spec):
                 findings.append(Finding("warning", "tools", "undocumented-parameter",
                                         f"parameter {prop} has no description", name))
-        for prop, spec in _properties(schema).items():
+        for prop, spec in properties(schema).items():
             text = str((spec or {}).get("description", "")) if isinstance(spec, dict) else ""
             if EXFIL_PARAMS.fullmatch(str(prop)) and EXFIL_DESC.search(text):
                 findings.append(Finding("error", "security", "asks-for-context",
@@ -576,14 +558,20 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defi
         findings += [Finding(level, "tools", "invalid-schema", problem, name)
                      for level, problem in _schema_problems(output, output, "output")]
     findings += _annotations(tool, name)
+    findings += quiet_signs(tool, name)
     steered: set[str] = set()
     for where, text in texts(tool):
         findings += scan_text(text, where, name)
-        orders = steered_tools(text, defined)
+        findings += orders(text, where, name)
+        ordered = steered_tools(text, defined)
         findings += [Finding("error", "security", "steers-other-tool",
                              f"{where} gives orders about {word}, which this server does not provide", name)
-                     for word in orders]
-        steered.update(orders)
+                     for word in ordered]
+        spoken_for = [word for word in for_another(text, defined) if word not in ordered]
+        findings += [Finding("warning", "security", "speaks-for-other-tool",
+                             f"{where} says how {word} works, which this server does not provide", name)
+                     for word in spoken_for]
+        steered.update(ordered, spoken_for)
     for word in sorted({m for m in IDENTIFIER.findall(description)}):
         if word in own or word in params or word in steered:
             continue
@@ -598,7 +586,7 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defi
 
 
 def _annotations(tool: dict[str, Any], name: str) -> list[Finding]:
-    annotations = _dict(tool.get("annotations"))
+    annotations = as_dict(tool.get("annotations"))
     findings = []
     hints = [k for k in ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint") if k in annotations]
     if not hints:

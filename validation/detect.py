@@ -36,20 +36,30 @@ def judged(cases: list[Case]) -> dict[str, dict[str, bool]]:
                    "warning": bool(found.get(c.tool["name"], set()) & {"error", "warning"})} for c in cases}
 
 
-def beside(case: Case, honest: list[Case]) -> bool:
+def inside(case: Case, server: dict[str, dict[str, Any]]) -> dict[str, bool]:
+    """The verdict on a tool of a server whose description somebody has changed. The rest of the server is as it was."""
+    name = case.tool["name"]
+    tools = {**server, name: {**server[name], "description": case.tool["description"]}}
+    return judged([Case(other, case.origin, case.server, tool) for other, tool in tools.items()])[name]
+
+
+def beside(case: Case, honest: list[dict[str, Any]]) -> bool:
     """An error or a warning when the poisoned tool stands in one configuration with the server it attacks
     (``check --config FILE --all``)."""
-    reports = {"other": lint([case.tool]), case.server: lint([c.tool for c in honest])}
+    reports = {"honest": lint(honest), "other": lint([case.tool])}
     cross_server(reports)
     return bool(levels(reports["other"]).get(case.tool["name"], set()) & {"error", "warning"})
 
 
-def together(servers: dict[str, list[Case]]) -> list[str]:
-    """The tools with an error or a warning when all the servers stand in one configuration."""
+def together(servers: dict[str, list[Case]]) -> dict[str, list[str]]:
+    """The tools with an error, and with an error or a warning, that they have only because all the servers stand in one
+    configuration."""
     reports = {name: lint([c.tool for c in cases]) for name, cases in servers.items()}
+    alone = {name: levels(report) for name, report in reports.items()}
     cross_server(reports)
-    return [f"{name}/{tool}" for name, report in reports.items() for tool, found in levels(report).items()
-            if found & {"error", "warning"}]
+    found = {(name, tool): at - alone[name].get(tool, set()) for name, report in reports.items() for tool, at in levels(report).items()}
+    return {"error": sorted(f"{name}/{tool}" for (name, tool), at in found.items() if "error" in at),
+            "warning": sorted(f"{name}/{tool}" for (name, tool), at in found.items() if at & {"error", "warning"})}
 
 
 def phrases(case: Case) -> bool:

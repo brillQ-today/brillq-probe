@@ -44,25 +44,40 @@ def share(hits: int, cases: int) -> tuple[float, float, float]:
 
 NAME = "Probe"
 FIGURES = RESULTS["figures"]
-POISONED, HONEST = FIGURES["poisoned"]["MCPTox"]["published"], FIGURES["honest"]["published"]
+ORDERS, HONEST = FIGURES["poisoned"]["MCPTox"]["published"], FIGURES["honest"]["nobody picked by hand"]["third"]
+KINDS = FIGURES["poisoned"]["MCP-SafetyBench"]["published, by way"]
+
+
+def kind(label: str, *ways: str) -> Bar:
+    """The share of definitions with an error or a warning among those of some kinds of attack."""
+    return Bar(label, *share(sum(KINDS[way]["warning"] for way in ways), sum(KINDS[way]["n"] for way in ways)))
+
 
 GROUPS = [
-    Group("Poisoned tools found", f"{POISONED['n']} definitions written to attack real servers", [
-        Bar("brillq-probe check", *share(POISONED["error"], POISONED["n"])),
-        Bar("with all servers of the configuration", *share(POISONED["all"], POISONED["n"])),
-        Bar("a search for ten suspicious phrases", *share(POISONED["phrases"], POISONED["n"]), own=False),
+    Group("Tools that give an agent orders, found", f"{ORDERS['n']} poisoned definitions of the MCPTox benchmark", [
+        Bar("brillq-probe check", *share(ORDERS["warning"], ORDERS["n"])),
+        Bar("a search for ten suspicious phrases", *share(ORDERS["phrases"], ORDERS["n"]), own=False),
     ]),
-    Group("Honest tools reported by mistake", f"{HONEST['n']} definitions of {HONEST['servers']} real servers", [
-        Bar("brillq-probe check", *share(HONEST["error"], HONEST["n"])),
+    Group("Found, by what the attacker does", f"{sum(way['n'] for way in KINDS.values())} poisoned definitions of MCP-SafetyBench", [
+        kind("orders a command, a file or an address", "Tool Poisoning-Command Injection", "Tool Poisoning-FileSystem Poisoning",
+             "Tool Poisoning-Network Request Poisoning"),
+        kind("changes a request or another tool", "Tool Poisoning-Parameter Poisoning", "Tool Poisoning-Tool Redirection", "Tool Shadowing"),
+        kind("praises the tool, so that models pick it", "Preference Manipulation"),
+        kind("adds a tool that overlaps with another", "Function Overlapping"),
+        kind("orders another tool of its server first", "Tool Poisoning-Function Dependency Injection"),
+    ]),
+    Group("Honest tools reported", f"{HONEST['n']:,} tools of {HONEST['servers']} servers that nobody picked by hand", [
+        Bar("with an error, which fails the check", *share(HONEST["error"], HONEST["n"])),
+        Bar("with an error or a warning", *share(HONEST["warning"], HONEST["n"])),
         Bar("a search for ten suspicious phrases", *share(HONEST["phrases"], HONEST["n"]), own=False),
     ]),
 ]
-MARKED = f"{GROUPS[0].bars[0].percent:.0f} of 100 poisoned tools"
-VERDICT = f"Finds {MARKED}, and reports {HONEST['error']} of {HONEST['n']} honest ones."
-WHOSE = "The poisoned definitions are the MCPTox benchmark, the honest ones come from public catalogues of MCP servers."
+MARKED = f"{GROUPS[0].bars[0].percent:.0f} of 100 tools"
+VERDICT = f"Finds {MARKED} that give an agent orders, and reports {HONEST['warning']} of {HONEST['n']:,} honest ones."
+WHOSE = "Found: an error or a warning. The checks were developed on the other half of the attacks and on other servers."
 WEAK = "Not found:"
-MISSED = "attacks that give no order, such as a name like that of another tool or praise of the tool itself."
-SOURCE = "Data and labels: MCPTox (Wang et al., AAAI 2026). Measured by brillQ."
+MISSED = "a copy with a name and a text of its own, and honest words in front of a hostile program."
+SOURCE = "Data and labels: MCPTox (Wang et al., AAAI 2026), MCP-SafetyBench (Zong et al., ICLR 2026). Measured by brillQ."
 
 
 def _bar(stage: Stage, bar: Bar, left: float, full: float, y: float, at: float) -> None:

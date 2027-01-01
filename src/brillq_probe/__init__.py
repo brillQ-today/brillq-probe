@@ -1,6 +1,6 @@
 """brillQ Probe: test an MCP server the way an agent experiences it."""
 
-from .checks import Finding, definitions, scan_text
+from .checks import definitions, scan_text
 from .client import Client, HttpTransport, ProtocolError, Session, StdioTransport, Transport
 from .probe import (
     Report,
@@ -12,6 +12,7 @@ from .probe import (
     make_lock,
     probe,
 )
+from .words import Finding
 
 __version__ = "0.1.0"
 

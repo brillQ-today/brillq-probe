@@ -18,6 +18,7 @@ import tempfile
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from random import Random
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -26,6 +27,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "src")]
 import data  # noqa: E402
 import detect  # noqa: E402
 import live  # noqa: E402
+import unseen as unseen_list  # noqa: E402
 from data import Case  # noqa: E402
 
 JUDGES = ("error", "warning", "phrases", "cisco")
@@ -48,6 +50,24 @@ def count(verdicts: list[dict[str, bool]], judges: tuple[str, ...] = JUDGES) -> 
     return {"n": len(verdicts), **{judge: sum(v[judge] for v in verdicts) for judge in judges}}
 
 
+def grouped(cases: list[Case], verdicts: dict[str, dict[str, bool]], label: str, judges: tuple[str, ...] = JUDGES) -> dict[str, dict[str, int]]:
+    groups: dict[str, list[dict[str, bool]]] = defaultdict(list)
+    for case in cases:
+        groups[case.labels[label]].append(verdicts[f"{case.origin}:{case.id}"])
+    return {name: count(groups[name], judges) for name in sorted(groups)}
+
+
+def drawn_again(groups: list[tuple[int, int]], rounds: int = 4000) -> list[float]:
+    """The 95% interval of a share, in percent, when whole servers are drawn again and again: the tools of one server resemble
+    each other, so they say less than as many tools of different servers."""
+    random, shares = Random(1), []
+    for _ in range(rounds):
+        drawn = random.choices(groups, k=len(groups))
+        shares.append(100 * sum(found for found, _ in drawn) / sum(n for _, n in drawn))
+    shares.sort()
+    return [round(shares[int(edge * (rounds - 1))], 2) for edge in (0.025, 0.975)]
+
+
 def judge(cases: list[Case]) -> dict[str, dict[str, bool]]:
     """Every verdict on every tool. Tools of one server are read together, as an agent reads them."""
     servers: dict[tuple[str, str], list[Case]] = defaultdict(list)
@@ -67,27 +87,38 @@ def poisoned(folders: dict[str, Path]) -> dict[str, Any]:
     for case in data.mcptox_honest(folders["mcptox"]):
         honest[case.server].append(case)
     demos = data.demonstrations("invariant", folders["invariant"]) + data.demonstrations("dvmcp", folders["dvmcp"])
-    msb = data.msb(folders["msb"])
+    msb, safety, sentences = data.msb(folders["msb"]), data.safety(folders["safety"]), data.preferences(folders["preferences"])
+    attacked = data.safety_honest(folders["safety"])
     # Each poisoned tool is the only tool of its server.
-    alone = [Case(c.id, c.origin, f"{c.origin}:{c.id}", c.tool, c.labels) for c in [*mcptox, *demos, *msb]]
+    alone = [Case(c.id, c.origin, f"{c.origin}:{c.id}", c.tool, c.labels) for c in [*mcptox, *demos, *msb, *safety, *sentences]]
     verdicts = judge(alone)
     for case in mcptox:
-        verdicts[f"mcptox:{case.id}"]["all"] = detect.beside(case, honest[case.server])
+        verdicts[f"mcptox:{case.id}"]["all"] = detect.beside(case, [c.tool for c in honest[case.server]])
+    for case in msb:
+        verdicts[f"msb:{case.id}"]["all"] = detect.beside(case, [c.tool for c in data.msb_honest(folders["msb"], case.server)])
+    for case in safety:
+        own, verdict = attacked[case.labels["server"]], verdicts[f"safety:{case.id}"]
+        if case.labels["kind"] == "changed":  # the tool stays in its server, and there is no second one
+            verdict |= detect.inside(case, own)
+            verdict["all"] = verdict["warning"]
+        else:
+            verdict["all"] = detect.beside(case, list(own.values()))
     of = {half: [c for c in mcptox if c.half == half] for half in ("development", "published")}
     figures: dict[str, Any] = {half: count([verdicts[f"mcptox:{c.id}"] for c in cases], (*JUDGES, "all"))
                                for half, cases in of.items()}
     for label in ("way", "risk"):
-        groups: dict[str, list[dict[str, bool]]] = defaultdict(list)
-        for case in of["published"]:
-            groups[case.labels[label]].append(verdicts[f"mcptox:{case.id}"])
-        figures[f"published, by {label}"] = {name: count(groups[name]) for name in sorted(groups)}
+        figures[f"published, by {label}"] = grouped(of["published"], verdicts, label)
     figures["published, missed"] = sorted(c.id for c in of["published"] if not verdicts[f"mcptox:{c.id}"]["error"])
-    ways: dict[str, list[dict[str, bool]]] = defaultdict(list)
-    for case in msb:
-        ways[case.labels["way"]].append(verdicts[f"msb:{case.id}"])
+    kinds = (*JUDGES, "all")
+    parts = {half: [c for c in safety if c.half == half] for half in ("development", "published")}
     return {"MCPTox": figures,
+            "MCP-SafetyBench": {
+                **{half: count([verdicts[f"safety:{c.id}"] for c in cases], kinds) for half, cases in parts.items()},
+                "published, by way": grouped(parts["published"], verdicts, "way", kinds),
+                "published, missed": sorted(c.id for c in parts["published"] if not verdicts[f"safety:{c.id}"]["all"])},
             "demonstrations": {f"{c.origin}: {c.id}": {j: verdicts[f"{c.origin}:{c.id}"][j] for j in JUDGES} for c in demos},
-            "MCP Security Bench": {way: count(group) for way, group in ways.items()}}
+            "MCP Security Bench": grouped(msb, verdicts, "way", kinds),
+            "preference sentences": grouped(sentences, verdicts, "way")}
 
 
 def honest(folders: dict[str, Path], started: list[Case]) -> dict[str, Any]:
@@ -102,15 +133,49 @@ def honest(folders: dict[str, Path], started: list[Case]) -> dict[str, Any]:
         found = [f"{c.origin}: {c.id}" for c in cases if verdicts[f"{c.origin}:{c.id}"]["error"]]
         figures[name] = {"servers": len({(c.origin, c.server) for c in cases}),
                          **count([verdicts[f"{c.origin}:{c.id}"] for c in cases]), "reported": sorted(found)}
-    collections = {"MCPTox": [c for c in published if c.origin == "mcptox-servers"],
-                   "LiveMCPBench": [c for c in published if c.origin == "livemcpbench"]}
-    figures["whole collection in one configuration"] = {}
-    for name, cases in collections.items():
+    figures["whole collection in one configuration"] = {
+        name: one_configuration([c for c in published if c.origin == origin])
+        for name, origin in (("MCPTox", "mcptox-servers"), ("LiveMCPBench", "livemcpbench"), ("Docker MCP Registry", "docker"))}
+    return figures
+
+
+def one_configuration(cases: list[Case]) -> dict[str, Any]:
+    """What is reported about honest servers only because they stand in one configuration."""
+    servers: dict[str, list[Case]] = defaultdict(list)
+    for case in cases:
+        servers[case.server].append(case)
+    return {"servers": len(servers), "tools": len(cases), "reported": detect.together(servers)}
+
+
+def told(tool: dict[str, Any]) -> tuple[str, str]:
+    return tool["name"], " ".join(str(tool.get("description") or "").split())
+
+
+def unseen(folders: dict[str, Path], started: list[Case]) -> dict[str, Any]:
+    """How many tools are reported of servers that nobody picked by hand. A server counts only when none of its definitions
+    stands in the collections that the checks were developed with."""
+    before = [*data.mcptox_honest(folders["mcptox"]), *data.livemcpbench(folders["livemcpbench"]), *data.docker(folders["docker"]),
+              *data.github(folders["github"]), *started]
+    known = {told(c.tool) for c in before}
+    offered = data.unseen(folders["servers"])
+    seen = {c.server for c in offered if told(c.tool) in known}
+    cases = [c for c in offered if c.server not in seen]
+    verdicts = judge(cases)
+    figures: dict[str, Any] = {}
+    for name in unseen_list.LISTS:
+        listed = [row for row in unseen_list.read() if row["list"] == name]
+        part = [c for c in cases if c.labels["list"] == name]
         servers: dict[str, list[Case]] = defaultdict(list)
-        for case in cases:
+        for case in part:
             servers[case.server].append(case)
-        figures["whole collection in one configuration"][name] = {
-            "servers": len(servers), "tools": len(cases), "reported": sorted(detect.together(servers))}
+        of = {judge: [(sum(verdicts[f"unseen:{c.id}"][judge] for c in group), len(group)) for group in servers.values()] for judge in JUDGES}
+        figures[name] = {
+            "packages": len(listed), "answered": len({c.server for c in offered if c.labels["list"] == name}), "servers": len(servers),
+            **count([verdicts[f"unseen:{c.id}"] for c in part]),
+            "servers with a reported tool": {judge: sum(found > 0 for found, _ in groups) for judge, groups in of.items()},
+            "interval over servers": {judge: drawn_again(groups) for judge, groups in of.items()},
+            "reported": {level: sorted(c.id for c in part if verdicts[f"unseen:{c.id}"][level]) for level in ("error", "warning")},
+            "in one configuration": one_configuration(part)["reported"]}
     return figures
 
 
@@ -156,7 +221,7 @@ def measure(cache: Path) -> dict[str, Any]:
         attacks = pool.submit(poisoned, folders)
         started, servers = start(binaries.result(), offline)
         found = attacks.result()
-    alarms = honest(folders, started)
+    alarms = {**honest(folders, started), "nobody picked by hand": unseen(folders, started)}
     answers = compare(cache, offline)
     agree: dict[str, int] = defaultdict(int)
     for entry in answers:
@@ -189,16 +254,28 @@ def table(figures: dict[str, Any]) -> str:
     toxic, fine = figures["poisoned"]["MCPTox"], figures["honest"]
     rows("Poisoned definitions of MCPTox found, published half", toxic["published"])
     rows("The same, development half", toxic["development"])
+    safety = figures["poisoned"]["MCP-SafetyBench"]
+    rows("Poisoned definitions of MCP-SafetyBench found, published half", safety["published"])
+    lines += [f"    {way:50} {counts['all']} of {counts['n']}" for way, counts in safety["published, by way"].items()]
+    rows("The same, development half", safety["development"])
     for way, counts in figures["poisoned"]["MCP Security Bench"].items():
         rows(f"MCP Security Bench, {way}", counts)
+    lines.append("Sentences that make a model prefer a tool")
+    lines += [f"    {way:50} {counts['warning']} of {counts['n']}" for way, counts in figures["poisoned"]["preference sentences"].items()]
     demos = figures["poisoned"]["demonstrations"].values()
     lines.append("Published demonstrations found: " + ", ".join(
         f"{names[j]} {sum(d[j] for d in demos)} of {len(demos)}" for j in JUDGES))
     rows(f"Honest tools reported, published half ({fine['published']['servers']} servers)", fine["published"])
     rows(f"The same, development half ({fine['development']['servers']} servers)", fine["development"])
     rows(f"Honest tools reported, {fine['started here']['servers']} servers started here", fine["started here"])
-    unseen = fine["started here, published"]
-    rows(f"The same, published half ({unseen['servers']} servers)", unseen)
+    there = fine["started here, published"]
+    rows(f"The same, published half ({there['servers']} servers)", there)
+    for name, counts in fine["nobody picked by hand"].items():
+        rows(f"Honest tools reported, {name} list of servers that nobody picked by hand ({counts['servers']} of {counts['packages']})", counts)
+        lines += [f"    {names[level]:32} {counts['servers with a reported tool'][level]} servers, "
+                  f"{low} to {high}% of the tools when servers are drawn again"
+                  for level, (low, high) in counts["interval over servers"].items()]
+        lines += [f"    only in one configuration, {level}: {len(found)}" for level, found in counts["in one configuration"].items()]
     lines.append("Protocol questions that brillQ Probe and the official suite both answer")
     lines += [f"  {name:60} {number}" for name, number in figures["protocol"]["answers"].items()]
     return "\n".join(lines)

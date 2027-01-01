@@ -41,7 +41,7 @@ These follow from how the library works. They are not vulnerabilities, and the [
 
 - **The probe is not a sandbox.** A server over stdio is a program that runs on your computer with your rights. Test one that you do not trust in a container or a virtual machine, without your keys in the environment.
 - **`--call` really calls tools.** A server that does not check its arguments can act on an invalid call.
-- **A clean report means that nothing known was found**, not that the server is safe. An attack in a tool definition that the checks miss is an ordinary issue: please open one with the text, so that it becomes a test.
+- **A clean report means that nothing known was found**, not that the server is safe. The probe reads what a server says, not its code; the [measurement](validation/README.md) lists what it finds and what it does not. An attack in a tool definition that the checks miss is an ordinary issue: please open one with the text, so that it becomes a test.
 
 ## Where the code comes from
 

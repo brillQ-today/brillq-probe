@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ._stage import Stage, cell, fit, grid, page, section, wrap
-from .checks import Finding
 from .probe import Report
+from .words import Finding
 
 _AREAS = {"security": "Security", "protocol": "Protocol", "tools": "Tool definitions", "behaviour": "Behaviour"}
 _ORDER = {"error": 0, "warning": 1, "info": 2}

@@ -1,6 +1,6 @@
 ---
 name: brillq-probe
-description: Test an MCP server with the brillq-probe command, covering the protocol handshake, tool definitions a model can use, hidden instructions (tool poisoning), error handling and changes since review. Use when building, reviewing or installing an MCP server, before connecting a third-party server to an agent, or when an agent keeps misusing a server's tools.
+description: Test an MCP server with the brillq-probe command, covering the protocol handshake, tool definitions a model can use, hidden instructions (tool poisoning), tools that imitate others, error handling and changes since review. Use when building, reviewing or installing an MCP server, before connecting a third-party server to an agent, or when an agent keeps misusing a server's tools.
 license: Apache-2.0
 compatibility: Requires Python 3.10+ and the brillq-probe package (pip install git+https://github.com/brillQ-today/brillq-probe).
 ---
@@ -14,7 +14,9 @@ compatibility: Requires Python 3.10+ and the brillq-probe package (pip install g
    - `brillq-probe check --markdown -- <command> <args>`
    - `brillq-probe check --markdown --url <url> --header "Authorization: Bearer <token>"`
    - `brillq-probe check --markdown --config <file> --server <name>` (or `--all`)
-3. Read the security findings first. A security error (hidden instruction, orders about a tool of another server, invisible characters, a parameter that collects the conversation, a changed definition) means the server should not be connected to an agent until a person has looked at it. Show the finding to the user; do not decide alone.
+3. Read the security findings first. A security error (hidden instruction, orders about a tool of another server or for other work, invisible characters, a parameter that collects the conversation, an imitated tool, a changed definition) means the server should not be connected to an agent until a person has looked at it. A security warning (a tool that praises itself, asks which model is calling, holds a shell command, speaks for another tool) can be innocent: read the text it quotes. Show the finding to the user; do not decide alone.
+   - Before adding a server to others, run `check --config <file> --all`: only then can Probe see that a tool copies one of another server.
+   - A clean report means that nothing known was found. Probe does not read the code of the server; say so.
 4. For a server being built, fix in this order:
    - protocol errors: output on stdout that is not an MCP message (move logs to stderr), crashes, missing answers;
    - tool definitions: a description that says what the tool does, when to use it and what it returns; a description for every parameter; `readOnlyHint` or `destructiveHint`; names of letters, digits, `_` and `-` up to 64 characters;

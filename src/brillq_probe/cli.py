@@ -11,8 +11,9 @@ from typing import Any
 from . import __version__
 from ._console import echo, report_option, run_cli, save_report
 from .badge import badge_svg
-from .checks import _properties, tokens, visible
+from .checks import tokens, visible
 from .probe import LOCK_FORMAT, Report, cross_server, lint, load_config, make_lock, probe, read_json
+from .words import properties
 
 HELP = """Test an MCP server the way an agent experiences it.
 
@@ -157,7 +158,7 @@ def render_tool(tool: dict[str, Any]) -> str:
     schema = tool.get("inputSchema")
     names = schema.get("required") if isinstance(schema, dict) else None
     required = names if isinstance(names, list) else []
-    for name, spec in _properties(schema).items():
+    for name, spec in properties(schema).items():
         spec = spec if isinstance(spec, dict) else {}
         kind = spec.get("type") or ("enum" if spec.get("enum") else "any")
         kind = "|".join(map(str, kind)) if isinstance(kind, list) else kind
@@ -172,7 +173,7 @@ def render_tool(tool: dict[str, Any]) -> str:
         lines.append(visible(f"  - {name}: {kind}{', ' + ', '.join(extra) if extra else ''}. {text}"))
     output = tool.get("outputSchema")
     if isinstance(output, dict):
-        fields = ", ".join(list(_properties(output))[:8])
+        fields = ", ".join(list(properties(output))[:8])
         lines.append(visible(f"  returns: {output.get('type', 'object')} ({fields})"))
     return "\n".join(lines)
 

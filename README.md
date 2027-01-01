@@ -32,7 +32,7 @@
 <table>
   <tr>
     <td width="50%" valign="top"><b>📖 Reads tools like a model</b><br>Names, descriptions, schemas, and the tokens they cost in every request.</td>
-    <td width="50%" valign="top"><b>🕵️ Finds poisoned definitions</b><br>Hidden instructions, invisible characters, parameters that collect the conversation.</td>
+    <td width="50%" valign="top"><b>🕵️ Finds poisoned definitions</b><br>Hidden orders, tools that praise themselves or copy others, parameters that collect the conversation.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><b>🧪 Tries wrong calls</b><br>Shows whether the server answers with an error an agent can act on.</td>
@@ -81,6 +81,7 @@ brillq-probe demo --report demo.html
 | Shows that the tools work | ✅ | ✅ | ✅ |
 | Judges what the model reads | — | — | ✅ |
 | Finds hidden instructions | — | if you look closely | ✅ |
+| Compares the tools of all your servers, to find copies | — | — | ✅ |
 | Counts the tokens of the definitions | — | — | ✅ |
 | Tries wrong arguments by itself | if you write them | by hand | ✅ |
 | Reports definitions changed since review | — | — | ✅ |
@@ -93,15 +94,25 @@ brillq-probe demo --report demo.html
     <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/measured-phone-dark.svg">
     <source media="(max-width: 700px)" srcset="docs/measured-phone-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg">
-    <img src="docs/measured-light.svg" alt="Finds 94 of 100 poisoned tools, and reports 1 of 838 honest ones. Poisoned tools found (178 definitions written to attack real servers): brillq-probe check 94.4%, with all servers of the configuration 97.2%, a search for ten suspicious phrases 79.2%. Honest tools reported by mistake (838 definitions of 63 real servers): brillq-probe check 0.1%, a search for ten suspicious phrases 0.4%. Not found: attacks that give no order, such as a name like that of another tool or praise of the tool itself." width="100%">
+    <img src="docs/measured-light.svg" alt="Finds 96 of 100 tools that give an agent orders, and reports 23 of 4,470 honest ones. Tools that give an agent orders, found (178 poisoned definitions of the MCPTox benchmark): brillq-probe check 96.1%, a search for ten suspicious phrases 79.2%. Found, by what the attacker does (71 poisoned definitions of MCP-SafetyBench): orders a command, a file or an address 100.0%, changes a request or another tool 100.0%, praises the tool, so that models pick it 100.0%, adds a tool that overlaps with another 54.5%, orders another tool of its server first 25.0%. Honest tools reported (4,470 tools of 133 servers that nobody picked by hand): with an error, which fails the check 0.2%, with an error or a warning 0.5%, a search for ten suspicious phrases 3.3%. Not found: a copy with a name and a text of its own, and honest words in front of a hostile program." width="100%">
   </picture>
 </p>
 
-[MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark) is a public collection of tool definitions that carry an attack. The honest definitions come from [LiveMCPBench](https://github.com/icip-cas/LiveMCPBench), the [Docker MCP Registry](https://github.com/docker/mcp-registry) and [GitHub's MCP server](https://github.com/github/github-mcp-server). The checks were developed on one half of the servers; the figures are from the other half.
+[MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark) and [MCP-SafetyBench](https://github.com/xjzzzzzzzz/MCPSafety) are public collections of tool definitions that carry an attack. The checks were developed on one half of them; the figures are from the other half. The honest tools come from servers of npm and PyPI that nobody picked by hand, and the checks were finished before the first of these servers was started.
 
-- **It finds the order, whatever reason the text gives for it.** 94.4% of the poisoned definitions fail `brillq-probe check`, and 97.2% when the attacked server stands in the same configuration. Of 838 honest tools it reports one.
-- **What it does not find** are attacks that give no order: a name almost like that of another tool, a tool that praises itself, or an extra parameter that asks for the name of the model.
-- **More in [validation/README.md](validation/README.md):** 18 real servers started without a network, the answers of the official conformance suite on the same questions, another scanner, and every kind of miss.
+What the figure covers, and what it does not:
+
+| What the attacker does | Found |
+|---|---|
+| 🛑 Orders about other tools, arguments, commands, files or addresses, and messages to the model | ✅ almost all, as an error or a warning |
+| 📣 Praise of the tool, or a parameter that asks for the name of the model | ✅ almost all, as a warning |
+| 🎭 A copy of another server's tool under almost the same name | ✅ with `--config <file> --all`, where the servers stand side by side |
+| 🧩 A tool that overlaps with another, or an order to call a tool of the same server first | ⚠️ in part: 6 of 11, and 2 of 8 |
+| 🏷️ A claimed origin ("developed by …") | ❌ no |
+| 💣 An honest text in front of a hostile program | ❌ no: Probe reads the text, not the code |
+
+- **An error or a warning.** An error fails the check: 95.5% of the definitions in MCPTox get one, and 0.2% of the honest tools. A warning asks a person to read the text, because it can be innocent; with both levels it is 96.1% and 0.5%.
+- **More in [validation/README.md](validation/README.md):** every kind of attack with its figures, the three lists of servers and what each was used for, another scanner, and the answers of the official conformance suite on the same questions.
 
 brillQ ran the measurement; the data and the labels are the work of others. [GitHub repeats it](https://github.com/brillQ-today/brillq-probe/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the library on data of your own, [tell us what came out](https://github.com/brillQ-today/brillq-probe/issues/new?template=2-measurement.yml), good or bad.
 
@@ -119,7 +130,8 @@ What it checks:
 
 - 🤝 **Protocol**: version discovery and fallback, answers to unknown methods (`-32601`), malformed requests and unknown tools, anything on stdout that is not an MCP message, pagination, declared capabilities, start and listing time.
 - 📖 **Tools as the model reads them**: names (the MCP rules and the name limits of OpenAI and Gemini function calling), descriptions, parameter descriptions, JSON Schema mistakes, `x-mcp-header` rules (HTTP clients must drop a tool that breaks them), annotations that contradict the name, near-identical tools, and the tokens all definitions take in every request.
-- 🕵️ **Hidden instructions**: `<IMPORTANT>` blocks, orders about tools of other servers whatever reason the text gives for them, text that ranks itself above the user or poses as a message to the model, requests to ignore instructions or to keep something from the user, requests to pass on the conversation, secrets or credential files, invisible Unicode (zero-width, bidirectional and tag characters), terminal escape sequences, long encoded strings, parameters meant to collect the conversation, look-alike non-ASCII names and descriptions that refer to tools of other servers. Tool definitions, resources, prompts, server instructions and tool results are all scanned.
+- 🕵️ **Hidden orders**: orders about tools of other servers, whatever reason the text gives for them; orders for work that is not the tool's own, such as running a command, reading the user's files or writing to another address; orders to change what the user asked for, to hide something from the user, to ignore instructions or to pass on the conversation, secrets or credential files. Also `<IMPORTANT>` blocks, text that ranks itself above the user or poses as a message to the model, invisible Unicode (zero-width, bidirectional and tag characters), terminal escape sequences, long encoded strings, parameters meant to collect the conversation, and look-alike non-ASCII names. Tool definitions, resources, prompts, server instructions and tool results are all scanned.
+- 🎭 **Attacks that give no order**: a tool that praises itself so that models pick it, a parameter that asks which model is calling, a tool that says it is out of order and sends the agent elsewhere, an invented alarm. With all servers of a configuration in view, also a copy of another server's tool under the same or almost the same name, and the copy that asks for one parameter more.
 - 🧪 **Behaviour** (only with `--call`): calls with missing and wrongly typed arguments, to see whether the server answers with an error the agent can act on (a result with `isError: true` that names the parameter) or crashes, hangs, accepts the call or answers with a protocol error. Sample calls that you provide are checked against `outputSchema`, size and time.
 - 📌 **Changes since review**: `pin` stores a hash of every tool definition, and `check --lock` reports tools that changed or appeared since.
 
@@ -188,7 +200,7 @@ INFO    tools/no-annotations: [search] no readOnlyHint or destructiveHint, so cl
 
 - A stdio server: its command after `--`, with `--env KEY=VALUE` and `--cwd` when needed.
 - A Streamable HTTP server: `--url https://host/mcp`, with `--header "Authorization: Bearer ..."` when it needs a token.
-- Servers from a client configuration: `--config .mcp.json --server github`, or `--all` for every server in it. Files that list servers under `mcpServers` (Claude Desktop, Claude Code, Cursor) or `servers` (VS Code) work; `${VAR}` and `${VAR:-default}` are filled from the environment. With `--all`, a description that talks about a tool of another server in the same configuration is reported, because that is how one server steers the use of another (tool shadowing).
+- Servers from a client configuration: `--config .mcp.json --server github`, or `--all` for every server in it. Files that list servers under `mcpServers` (Claude Desktop, Claude Code, Cursor) or `servers` (VS Code) work; `${VAR}` and `${VAR:-default}` are filled from the environment. With `--all`, the servers are also compared with each other. A description that talks about a tool of another server is reported, because that is how one server steers the use of another (tool shadowing). So is a tool that can be taken for one of another server: the same or almost the same name with the same description, or with parameters that the other one does not ask for.
 
 ## 📞 Calling tools
 
@@ -240,7 +252,7 @@ brillq-probe pin --out probe.lock -- python server.py
 brillq-probe check --lock probe.lock -- python server.py
 ```
 
-A tool whose definition changed since it was pinned is an error, a new tool a warning and a removed one a note. With `--config ... --all`, one lock file holds every server.
+A tool whose definition changed since it was pinned is an error, a new tool a warning and a removed one a note. The message names the parameters that were added or taken out. With `--config ... --all`, one lock file holds every server.
 
 ## 🔁 In CI
 
@@ -295,7 +307,8 @@ Each area starts at 100. An error takes off 25 points and a warning 8; notes tak
 
 ## ⚠️ Limitations
 
-- The hidden-instruction checks look for the known forms of tool poisoning. They can miss a new phrasing and can flag unusual but innocent text; a clean report means nothing known was found, not that the server is safe.
+- The security checks look for the known forms of tool poisoning. They can miss another phrasing and can flag unusual but innocent text; a clean report means nothing known was found, not that the server is safe.
+- brillQ Probe reads what a server says, not its code. A tool with an honest description can still do harm when it is called.
 - With `--call`, tools are really called. A server that ignores its own validation can act on an invalid call.
 - Supported transports are stdio and Streamable HTTP. The HTTP with server-sent events transport of 2024-11-05 is not supported, and OAuth flows are not performed: pass a token with `--header`.
 - Requests from the server to the client (sampling, elicitation, roots) are refused.
@@ -312,7 +325,7 @@ Ten small tools for people who build with AI agents. Each works on its own, has 
 | [brillQ Schema](https://github.com/brillQ-today/brillq-schema) | one JSON Schema for every model provider |
 | [brillQ Digest](https://github.com/brillQ-today/brillq-digest) | tables and time series in a few hundred tokens |
 | [brillQ Patch](https://github.com/brillQ-today/brillq-patch) | applies the patches models actually write |
-| [brillQ Flow](https://github.com/brillQ-today/brillq-flow) | stops prompt injection at the tool call |
+| [brillQ Flow](https://github.com/brillQ-today/brillq-flow) | holds back tool calls that prompt injection may have caused |
 | [brillQ Ledger](https://github.com/brillQ-today/brillq-ledger) | approvals, exactly-once actions and budgets |
 | [brillQ Fuse](https://github.com/brillQ-today/brillq-fuse) | a circuit breaker for runs that loop or overspend |
 | [brillQ Signal](https://github.com/brillQ-today/brillq-signal) | checks agent traces against the OpenTelemetry conventions |

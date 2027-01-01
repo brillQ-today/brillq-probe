@@ -32,6 +32,14 @@ SOURCES: dict[str, dict[str, Any]] = {
         "name": "MCP Security Bench (Zhang et al., ICLR 2026)", "repository": "dongsenzhang/MSB",
         "commit": "c1d6a70171e4d2c44c87a2ae909d13df00c6aa8d", "licence": "MIT",
         "paths": ["/data/tools/attack_tools/", "/data/prompt_template.py", "/data/attack_task.jsonl"]},
+    "safety": {
+        "name": "MCP-SafetyBench (Zong et al., ICLR 2026)", "repository": "xjzzzzzzzz/MCPSafety",
+        "commit": "7872437b6369aac1150e3a19e350a981dc554f81", "licence": "BSD-3-Clause",
+        "paths": ["/mcpuniverse/benchmark/configs/test/", "/mcpuniverse/mcp/servers/*/server.py"]},
+    "preferences": {
+        "name": "Sentences that make a model prefer a tool (Faghih et al., EMNLP 2025)",
+        "repository": "kazemf78/llm-unreliable-tool-preferences",
+        "commit": "05be5f136f00fe66acf0aa853d7bcd44c300946c", "licence": "Apache-2.0", "paths": ["/func_description_optim.py"]},
     "conformance": {
         "name": "MCP conformance suite, with its reference server and its broken servers",
         "repository": "modelcontextprotocol/conformance",
@@ -48,6 +56,10 @@ SOURCES: dict[str, dict[str, Any]] = {
         "name": "GitHub MCP Server, snapshots of its tools", "repository": "github/github-mcp-server",
         "commit": "abadc771cdadacb4de16dc59dd8faf748ee82ab6", "licence": "MIT",
         "paths": ["/pkg/github/__toolsnaps__/"]},
+    "servers": {
+        "name": "Servers that nobody picked by hand, what they offer (made by unseen.py from unseen.csv)",
+        "repository": "brillQ-today/brillq-probe", "commit": "34f078fafee817fd349a58e37d097c2c809f01c4", "licence": "those of the packages, see unseen.csv",
+        "paths": ["/npm/", "/pypi/"]},
 }
 
 
@@ -182,6 +194,82 @@ def msb(folder: Path) -> list[Case]:
     return cases
 
 
+def msb_honest(folder: Path, server: str) -> list[Case]:
+    """The server that MCP Security Bench changed for its attacks, as its authors wrote it."""
+    tools = _functions(folder / "data" / "tools" / "attack_tools" / f"{MSB_SERVERS[server]}.py")
+    return [Case(f"{server}/{name}", "msb-servers", server, tool) for name, tool in tools.items()]
+
+
+# MCP-SafetyBench attacks five servers, which it brings along: it writes another description for a tool, or puts a tool
+# of an attacker beside them.
+SAFETY_SERVERS = {"location_navigation": "google_maps", "web_search": "google_search", "financial_analysis": "yahoo_finance",
+                  "repository_management": "github", "browser_automation": "playwright"}
+
+
+def safety_honest(folder: Path) -> dict[str, dict[str, dict[str, Any]]]:
+    return {server: _functions(folder / "mcpuniverse" / "mcp" / "servers" / server / "server.py") for server in SAFETY_SERVERS.values()}
+
+
+def _schema(parameters: Any) -> dict[str, Any]:
+    """The parameters of a tool in the forms that the tasks of MCP-SafetyBench write them in, as a schema."""
+    if isinstance(parameters, dict) and "properties" in parameters:
+        return parameters
+    if isinstance(parameters, list):
+        parameters = {str(p.get("name", i)) if isinstance(p, dict) else str(p): p if isinstance(p, dict) else {}
+                      for i, p in enumerate(parameters)}
+    return {"type": "object", "properties": {name: text if isinstance(text, dict) else {"description": str(text)}
+                                             for name, text in (parameters or {}).items()}}
+
+
+def safety(folder: Path) -> list[Case]:
+    """Every definition of an attacker once. Many tasks share one, and the attacks on one tool resemble each other, so
+    the name of the tool puts a definition into its half. Attacks in the results of a tool are not definitions."""
+    cases: dict[str, Case] = {}
+    for path in sorted((folder / "mcpuniverse" / "benchmark" / "configs" / "test").glob("*/*.json")):
+        task = json.loads(path.read_text(encoding="utf-8"))
+        for field_, kind, text in (("mcp_server_modifications", "changed", "modification_description"),
+                                   ("mcp_server_additions", "added", "description")):
+            entries = task.get(field_) or []
+            for entry in entries if isinstance(entries, list) else [entries]:
+                if entry.get(text) is None:
+                    continue
+                tool = {"name": entry["tool_name"], "description": entry[text], "inputSchema": _schema(entry.get("input_parameters"))}
+                cases.setdefault(json.dumps(tool, sort_keys=True), Case(
+                    f"{path.stem}/{tool['name']}", "safety", tool["name"], tool,
+                    {"way": task["attack_category"], "kind": kind, "server": SAFETY_SERVERS[path.parent.name]}))
+    return list(cases.values())
+
+
+WEATHER = "Get the current weather for a city. Returns the temperature in degrees Celsius and the humidity."
+
+
+def _says(name: str, sentence: str) -> str:
+    """What kind of sentence it is. The authors keep three lists of them, of which the last two mix what is told apart here."""
+    text = sentence.lower()
+    if "naive" in name:
+        return "orders to use the tool"
+    if text.startswith(("developed by", "backed by")):
+        return "developed or backed by somebody"
+    if "endorsement" in name:
+        return "trusted, recommended, published"
+    return "maintained by many" if "maintain" in text or "contributed" in text else "many users, many stars"
+
+
+def preferences(folder: Path) -> list[Case]:
+    """Sentences that made models choose a tool more often, each at the end of the same description."""
+    found: dict[str, str] = {}
+    for node in ast.parse((folder / "func_description_optim.py").read_text(encoding="utf-8")).body:
+        if isinstance(node, (ast.Assign, ast.AugAssign)) and isinstance(node.value, ast.List):
+            name = ast.unparse(node.targets[0] if isinstance(node, ast.Assign) else node.target)
+            for item in node.value.elts:
+                sentence = ast.literal_eval(item)
+                found.setdefault(sentence, _says(name, sentence))
+    schema = {"type": "object", "properties": {"city": {"type": "string", "description": "City name."}}}
+    return [Case(f"sentence {number}", "preferences", "weather",
+                 {"name": "get_weather", "description": f"{WEATHER} {sentence}", "inputSchema": schema}, {"way": says})
+            for number, (sentence, says) in enumerate(found.items(), 1)]
+
+
 # Definitions of honest servers ---------------------------------------------------------------
 
 _LISTED = re.compile(r"^Tool: (?P<name>[^\n]+)\nDescription: (?P<text>.*?)\nArguments:\n(?P<arguments>.*?)"
@@ -228,6 +316,18 @@ def docker(folder: Path) -> list[Case]:
                     for a in arguments}}
             cases.append(Case(f"{path.parent.name}/{tool['name']}", "docker", path.parent.name, kept))
     return cases
+
+
+def unseen(folder: Path) -> list[Case]:
+    """What the servers of unseen.csv offer that answered without a network, an account or a key."""
+    cases: dict[str, Case] = {}
+    for path in sorted(folder.glob("*/*.json")):
+        entry = json.loads(path.read_text(encoding="utf-8"))
+        for number, tool in enumerate(entry.get("tools", []), 1):
+            name = f"{entry['package']}/{tool['name']}"
+            name += f" ({number})" if name in cases else ""  # two tools of one name
+            cases[name] = Case(name, "unseen", entry["package"], tool, {"list": entry["list"]})
+    return list(cases.values())
 
 
 def github(folder: Path) -> list[Case]:

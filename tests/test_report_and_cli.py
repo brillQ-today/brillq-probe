@@ -277,9 +277,9 @@ def test_scores_follow_the_readme():
 
 
 def test_cross_server_references_ignore_own_parameters():
-    here = lint([tool("notes_add", description="Uses search_mail and `lookup`, see record_id.", inputSchema={
+    here = lint([tool("notes_add", description="Uses search_mail and the `lookup` tool, see record_id. A `status` is kept.", inputSchema={
         "type": "object", "properties": {"record_id": {"type": "string"}}})])
-    there = lint([tool("search_mail"), tool("lookup"), tool("record_id"), tool("odd", inputSchema=[])])
+    there = lint([tool("search_mail"), tool("lookup"), tool("record_id"), tool("status"), tool("odd", inputSchema=[])])
     before = len(here.findings)
     cross_server({"here": here, "there": there})
     assert [f.message.split(",")[0] for f in here.findings[before:]] == [
@@ -370,7 +370,9 @@ def test_locks_on_the_command_line(tmp_path, seen, capsys):
     config.write_text(json.dumps({"servers": {"a": {"url": "u"}, "b": {"url": "v"}}}), encoding="utf-8")
     assert run("pin", "--config", str(config), "--all", "--out", str(lock)) == 0
     assert "pinned 2 tools of a, b" in capsys.readouterr().out
-    assert run("check", "--config", str(config), "--all", "--lock", str(lock), "--fail-on", "warning") == 0
+    assert run("check", "--config", str(config), "--all", "--lock", str(lock)) == 0
+    shown = capsys.readouterr().out
+    assert "same-name" in shown and "new-tool" not in shown and "changed-tool" not in shown
     assert run("check", "--url", "w", "--lock", str(lock), "--fail-on", "warning") == 1
     assert "new-tool" in capsys.readouterr().out
     assert run("pin", "--url", "w") == 0
