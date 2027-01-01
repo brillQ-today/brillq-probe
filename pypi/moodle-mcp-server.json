@@ -1,0 +1,109 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "moodle-mcp-server",
+ "version": "1.2.1",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/mattfor/moodle-mcp",
+ "started": [
+  "moodle-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "moodle_read",
+   "description": "Call a read-only Moodle web-service function as the user; returns its JSON.\nHTML is flattened to text (images become `(image <url>)`), empty fields are dropped, Unix timestamps get a `<field>_local` twin.\nStart with core_webservice_get_site_info: it gives `userid` and every function this account may call.\nCommon calls:\n- core_enrol_get_users_courses {userid}: enrolled courses\n- core_course_get_contents {courseid}: sections, activities and file URLs (fetch those with moodle_download)\n- core_calendar_get_action_events_by_timesort {timesortfrom: <unix seconds>, limitnum: 50}: upcoming deadlines\n- mod_assign_get_assignments {courseids: [id]}, mod_assign_get_submission_status {assignid}\n- gradereport_user_get_grade_items {courseid, userid}, gradereport_overview_get_course_grades {userid}\n- mod_forum_get_forums_by_courses {courseids: [id]}, mod_forum_get_forum_discussions {forumid},\n  mod_forum_get_discussion_posts {discussionid}\n- mod_quiz_get_quizzes_by_courses {courseids: [id]}, mod_quiz_get_user_attempts {quizid}\n- message_popup_get_popup_notifications {useridto}, core_message_get_conversations {userid}\nOnly functions with _get_, _search_ or _list_ in their name run here; moodle_write runs the rest.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "function": {
+      "type": "string",
+      "description": "Web-service function, e.g. core_course_get_contents"
+     },
+     "args": {
+      "type": "object",
+      "description": "Its parameters; nested objects and arrays are fine"
+     }
+    },
+    "required": [
+     "function"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "moodle_write",
+   "description": "Call a Moodle web-service function that changes something, as the user; returns its JSON.\nBy default every call needs the user's approval. The first call changes nothing and returns an approval ID: tell the user, who checks it with `moodle-mcp approve` (or opens a window with `moodle-mcp allow`) in a terminal; then repeat the same call.\nSubmissions, posts and messages are seen by teachers and other students.\nHand in homework:\n1. moodle_upload each file into one draft area (pass the first upload's itemid to the rest)\n2. mod_assign_save_submission {assignmentid, plugindata: {files_filemanager: <itemid>}}\n   (online text: plugindata.onlinetext_editor {text, format: 1, itemid: <itemid>})\n3. mod_assign_submit_for_grading {assignmentid, acceptsubmissionstatement: 1}, if the assignment needs it\nOther common calls:\n- mod_forum_add_discussion_post {postid, subject, message}\n- core_message_send_instant_messages {messages: [{touserid, text}]}\n- core_completion_update_activity_completion_status_manually {cmid, completed}\nFunctions that handle keys, tokens or passwords, or call other functions, are blocked.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "function": {
+      "type": "string",
+      "description": "Web-service function, e.g. core_course_get_contents"
+     },
+     "args": {
+      "type": "object",
+      "description": "Its parameters; nested objects and arrays are fine"
+     }
+    },
+    "required": [
+     "function"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "moodle_upload",
+   "description": "Upload a local file into a private draft area on Moodle; returns the draft `itemid` for moodle_write. By default needs the user's approval, as moodle_write does.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Local file to upload"
+     },
+     "itemid": {
+      "type": "integer",
+      "description": "Add to this draft area instead of starting a new one"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "moodle_download",
+   "description": "Download a Moodle file (a `fileurl` from moodle_read, …/pluginfile.php/…) and return its local path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "File URL on the Moodle site"
+     },
+     "directory": {
+      "type": "string",
+      "description": "Where to save it. Default: the moodle-mcp cache folder. Existing files there are kept."
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,2874 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@synterai/mcp-server",
+ "version": "1.4.35",
+ "downloads": "8175",
+ "licence": "MIT",
+ "source": "https://github.com/synter-media-ai/mcp-server",
+ "started": [
+  "synter-mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_campaigns",
+   "description": "List campaigns for ONE ad platform across the supported ad platforms. `platform` is required -- this tool does not aggregate across platforms. Returns campaign name, status, budget, and performance metrics.",
+   "annotations": {
+    "title": "List Campaigns",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin",
+       "microsoft",
+       "reddit",
+       "tiktok",
+       "x",
+       "pinterest",
+       "snapchat",
+       "spotify",
+       "amazon_ads",
+       "amazon_dsp",
+       "the_trade_desk",
+       "openai",
+       "dv360",
+       "stackadapt",
+       "criteo",
+       "walmart_connect",
+       "instacart_ads",
+       "target_roundel",
+       "apple_search_ads",
+       "taboola",
+       "vibe_co",
+       "demandbase",
+       "freewheel",
+       "cm360",
+       "sa360",
+       "ebay",
+       "applovin",
+       "impact",
+       "roku",
+       "samsung"
+      ],
+      "description": "Ad platform to list campaigns for (required)"
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Read this ad account only. Use the exact platform account ID."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ENABLED",
+       "PAUSED",
+       "REMOVED"
+      ],
+      "description": "Filter by campaign status"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of campaigns to return (default: 50)"
+     }
+    },
+    "required": [
+     "platform"
+    ]
+   }
+  },
+  {
+   "name": "create_search_campaign",
+   "description": "Create a Google Ads Search campaign with an ad group, responsive search ad, and keywords — all in one atomic request. Supports `dry_run: true` to preview payload and policy checks. IMPORTANT — creative floor: supply 11-15 headlines (15 recommended, max 30 chars each) and 4 descriptions (max 90 chars each), echoing your target keywords across at least 5 headlines. The API accepts as few as 3 headlines / 2 descriptions, but ads built near that minimum score 'Poor' on Google Ad Strength, get throttled in the auction, and may be rejected by the platform — treat 11 headlines / 4 descriptions as the real minimum. Fewer than 3 headlines or fewer than 2 descriptions will cause the campaign to be rejected before any API call is made.",
+   "annotations": {
+    "title": "Create Google Search Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_name": {
+      "type": "string",
+      "description": "Name for the campaign"
+     },
+     "daily_budget": {
+      "type": "number",
+      "description": "Daily budget in USD"
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Keywords to target (phrase match). Provide at least 1."
+     },
+     "headlines": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 30
+      },
+      "minItems": 3,
+      "maxItems": 15,
+      "description": "Headlines for the responsive search ad. Provide 11-15 (15 recommended), echoing the target keywords in at least 5. Hard minimum is 3, but fewer than 11 produces a 'Poor' Google Ad Strength rating and auction throttling. Each must be 30 characters or fewer."
+     },
+     "descriptions": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 90
+      },
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Descriptions for the responsive search ad. Provide all 4. Hard minimum is 2, but fewer than 4 weakens Ad Strength. Each must be 90 characters or fewer."
+     },
+     "final_url": {
+      "type": "string",
+      "description": "Landing page URL"
+     },
+     "geo_targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Geo target codes (e.g., '2840' for US, '2826' for UK)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the campaign payload and validation checks without modifying live ad spend."
+     }
+    },
+    "required": [
+     "campaign_name",
+     "daily_budget",
+     "keywords",
+     "headlines",
+     "descriptions",
+     "final_url"
+    ]
+   }
+  },
+  {
+   "name": "create_display_campaign",
+   "description": "Create a Google Ads Display campaign with responsive display ads. Supports image uploads from URLs and `dry_run: true`.",
+   "annotations": {
+    "title": "Create Google Display Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_name": {
+      "type": "string",
+      "description": "Name for the campaign"
+     },
+     "daily_budget": {
+      "type": "number",
+      "description": "Daily budget in USD"
+     },
+     "landscape_image_url": {
+      "type": "string",
+      "description": "URL to 1200x628 landscape image"
+     },
+     "square_image_url": {
+      "type": "string",
+      "description": "URL to 1200x1200 square image"
+     },
+     "headlines": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Headlines (1-5, max 30 chars each)"
+     },
+     "descriptions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Descriptions (1-5, max 90 chars each)"
+     },
+     "business_name": {
+      "type": "string",
+      "description": "Business name (max 25 chars)"
+     },
+     "final_url": {
+      "type": "string",
+      "description": "Landing page URL"
+     },
+     "geo_targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Geo target codes"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the campaign payload and validation checks without modifying live ad spend."
+     }
+    },
+    "required": [
+     "campaign_name",
+     "daily_budget",
+     "headlines",
+     "descriptions",
+     "business_name",
+     "final_url"
+    ]
+   }
+  },
+  {
+   "name": "create_pmax_campaign",
+   "description": "Create a Google Ads Performance Max campaign. Requires images, headlines, descriptions, and a business name. Supports `dry_run: true`.",
+   "annotations": {
+    "title": "Create Google Performance Max Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_name": {
+      "type": "string",
+      "description": "Name for the campaign"
+     },
+     "daily_budget": {
+      "type": "number",
+      "description": "Daily budget in USD"
+     },
+     "headlines": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Headlines (3-15 accepted; provide 11+, 15 recommended — fewer produces a weak Ad Strength rating; max 30 chars each)"
+     },
+     "long_headline": {
+      "type": "string",
+      "description": "Long headline (max 90 chars)"
+     },
+     "descriptions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Descriptions (2-5 accepted; provide 4-5; max 90 chars each)"
+     },
+     "business_name": {
+      "type": "string",
+      "description": "Business name (max 25 chars)"
+     },
+     "final_url": {
+      "type": "string",
+      "description": "Landing page URL"
+     },
+     "landscape_image_url": {
+      "type": "string",
+      "description": "URL to 1200x628 landscape image"
+     },
+     "square_image_url": {
+      "type": "string",
+      "description": "URL to 1200x1200 square image"
+     },
+     "logo_url": {
+      "type": "string",
+      "description": "URL to square logo (min 128x128)"
+     },
+     "geo_targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Geo target codes"
+     },
+     "target_cpa": {
+      "type": "number",
+      "description": "Target CPA in USD (optional)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the campaign payload and validation checks without modifying live ad spend."
+     }
+    },
+    "required": [
+     "campaign_name",
+     "daily_budget",
+     "headlines",
+     "long_headline",
+     "descriptions",
+     "business_name",
+     "final_url"
+    ]
+   }
+  },
+  {
+   "name": "pause_campaign",
+   "description": "Pause a campaign by ID across your connected ad platforms. Supports `dry_run: true` to preview without modifying live ad spend.",
+   "annotations": {
+    "title": "Pause Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign ID (platform-specific format)"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin",
+       "microsoft",
+       "reddit",
+       "tiktok",
+       "x",
+       "pinterest",
+       "snapchat",
+       "spotify",
+       "amazon_ads",
+       "amazon_dsp",
+       "the_trade_desk",
+       "openai",
+       "dv360",
+       "stackadapt",
+       "criteo",
+       "walmart_connect",
+       "instacart_ads",
+       "target_roundel",
+       "apple_search_ads",
+       "taboola",
+       "vibe_co",
+       "demandbase",
+       "freewheel",
+       "cm360",
+       "sa360",
+       "ebay",
+       "applovin",
+       "impact",
+       "roku",
+       "samsung"
+      ],
+      "description": "Ad platform"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the pause operation without modifying live ad spend."
+     }
+    },
+    "required": [
+     "campaign_id",
+     "platform"
+    ]
+   }
+  },
+  {
+   "name": "update_campaign_budget",
+   "description": "Update the daily budget for a campaign across your connected ad platforms. Supports `dry_run: true` to preview the budget change.",
+   "annotations": {
+    "title": "Update Campaign Budget",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign ID"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin",
+       "microsoft",
+       "reddit",
+       "tiktok",
+       "x",
+       "pinterest",
+       "snapchat",
+       "spotify",
+       "amazon_ads",
+       "amazon_dsp",
+       "the_trade_desk",
+       "openai",
+       "dv360",
+       "stackadapt",
+       "criteo",
+       "walmart_connect",
+       "instacart_ads",
+       "target_roundel",
+       "apple_search_ads",
+       "taboola",
+       "vibe_co",
+       "demandbase",
+       "freewheel",
+       "cm360",
+       "sa360",
+       "ebay",
+       "applovin",
+       "impact",
+       "roku",
+       "samsung"
+      ],
+      "description": "Ad platform"
+     },
+     "daily_budget": {
+      "type": "number",
+      "description": "New daily budget in USD"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the budget update check without modifying live ad spend."
+     }
+    },
+    "required": [
+     "campaign_id",
+     "platform",
+     "daily_budget"
+    ]
+   }
+  },
+  {
+   "name": "get_performance",
+   "description": "Get performance metrics (impressions, clicks, spend, conversions, ROAS) for campaigns across any supported ad platform. Read-only tool.",
+   "annotations": {
+    "title": "Get Performance Metrics",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin",
+       "microsoft",
+       "reddit",
+       "tiktok",
+       "x",
+       "pinterest",
+       "snapchat",
+       "spotify",
+       "amazon_ads",
+       "amazon_dsp",
+       "the_trade_desk",
+       "openai",
+       "dv360",
+       "stackadapt",
+       "criteo",
+       "walmart_connect",
+       "instacart_ads",
+       "target_roundel",
+       "apple_search_ads",
+       "taboola",
+       "vibe_co",
+       "demandbase",
+       "freewheel",
+       "cm360",
+       "sa360",
+       "ebay",
+       "applovin",
+       "impact",
+       "roku",
+       "samsung"
+      ],
+      "description": "Ad platform to report on (required)"
+     },
+     "campaign_id": {
+      "type": "string",
+      "description": "Filter by specific campaign ID (optional)"
+     },
+     "date_range": {
+      "type": "string",
+      "enum": [
+       "TODAY",
+       "YESTERDAY",
+       "LAST_7_DAYS",
+       "LAST_30_DAYS",
+       "THIS_MONTH",
+       "LAST_MONTH"
+      ],
+      "description": "Date range for metrics (default: LAST_7_DAYS)"
+     }
+    },
+    "required": [
+     "platform"
+    ]
+   }
+  },
+  {
+   "name": "get_daily_spend",
+   "description": "Get daily spend breakdown for ONE ad platform across any supported ad platform. `platform` is required -- this tool does not aggregate across platforms. Read-only tool.",
+   "annotations": {
+    "title": "Get Daily Spend Breakdown",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "number",
+      "description": "Number of days to look back (default: 7)"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin",
+       "microsoft",
+       "reddit",
+       "tiktok",
+       "x",
+       "pinterest",
+       "snapchat",
+       "spotify",
+       "amazon_ads",
+       "amazon_dsp",
+       "the_trade_desk",
+       "openai",
+       "dv360",
+       "stackadapt",
+       "criteo",
+       "walmart_connect",
+       "instacart_ads",
+       "target_roundel",
+       "apple_search_ads",
+       "taboola",
+       "vibe_co",
+       "demandbase",
+       "freewheel",
+       "cm360",
+       "sa360",
+       "ebay",
+       "applovin",
+       "impact",
+       "roku",
+       "samsung"
+      ],
+      "description": "Ad platform to report on (required)"
+     }
+    },
+    "required": [
+     "platform"
+    ]
+   }
+  },
+  {
+   "name": "pacing_report",
+   "description": "Return a deterministic budget-pacing snapshot for the current workspace across every connected ad platform and the overall portfolio (month-to-date spend, today's spend, expected spend to date, pacing percent, projected end-of-period spend, on_track/underspending/overspending/critical status, and off-pace warnings). Read-only tool.",
+   "annotations": {
+    "title": "Cross-Channel Budget Pacing Report",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "user_budget_pacing_report",
+   "description": "Return a deterministic per-user/trader budget ownership and pacing snapshot from saved workspace assignments (target budget, actual spend, expected spend, projected spend, variance, and pacing status). Read-only tool.",
+   "annotations": {
+    "title": "User Budget Pacing Report",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "include_archived": {
+      "type": "boolean",
+      "description": "Include archived assignments in the snapshot."
+     }
+    }
+   }
+  },
+  {
+   "name": "optimize_budget",
+   "description": "Recommend a cross-channel budget allocation across connected ad platforms using diminishing-returns modeling. Recommend-only (dry_run defaults to true); apply approved changes with update_campaign_budget.",
+   "annotations": {
+    "title": "Optimize Cross-Channel Budget",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "total_budget": {
+      "type": "number",
+      "description": "Total daily budget in USD to allocate across channels"
+     },
+     "target": {
+      "type": "string",
+      "enum": [
+       "conversions",
+       "roas"
+      ],
+      "description": "Optimization objective (default: conversions)"
+     },
+     "constraints": {
+      "type": "string",
+      "description": "Optional JSON string with per-channel USD/day min/max bounds (e.g. '{\"google\": {\"min\": 500, \"max\": 2500}}')"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Recommend-only mode (default: true)"
+     }
+    },
+    "required": [
+     "total_budget"
+    ]
+   }
+  },
+  {
+   "name": "add_keywords",
+   "description": "Add keywords to a Google Ads campaign or ad group.",
+   "annotations": {
+    "title": "Add Keywords",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_group_id": {
+      "type": "string",
+      "description": "Ad group ID to add keywords to"
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Keywords to add"
+     },
+     "match_type": {
+      "type": "string",
+      "enum": [
+       "EXACT",
+       "PHRASE",
+       "BROAD"
+      ],
+      "description": "Keyword match type (default: PHRASE)"
+     }
+    },
+    "required": [
+     "ad_group_id",
+     "keywords"
+    ]
+   }
+  },
+  {
+   "name": "add_negative_keywords",
+   "description": "Manage negative keywords in Google Ads across campaign, ad-group, shared negative list (create, add/remove terms, attach/detach campaigns), and account levels, with full post-change readback.",
+   "annotations": {
+    "title": "Add Negative Keywords",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign ID (or comma-separated campaign IDs)"
+     },
+     "campaign_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Multiple Campaign IDs to apply negatives to"
+     },
+     "all_enabled": {
+      "type": "boolean",
+      "description": "Apply to all enabled Search/Display campaigns"
+     },
+     "ad_group_id": {
+      "type": "string",
+      "description": "Ad group ID for AD_GROUP level negatives"
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "CAMPAIGN",
+       "AD_GROUP",
+       "SHARED_LIST",
+       "ACCOUNT"
+      ],
+      "description": "Level to apply negatives (default: CAMPAIGN)"
+     },
+     "shared_set_id": {
+      "type": "string",
+      "description": "Shared negative keyword list ID (SharedSet ID)"
+     },
+     "shared_set_name": {
+      "type": "string",
+      "description": "Shared negative keyword list name (to create or look up by name)"
+     },
+     "create_shared_set": {
+      "type": "boolean",
+      "description": "Create the shared negative keyword list if it does not already exist"
+     },
+     "attach_campaign_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Campaign IDs to attach the shared negative list to"
+     },
+     "detach_campaign_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Campaign IDs to detach the shared negative list from"
+     },
+     "account_level": {
+      "type": "boolean",
+      "description": "Apply negative keywords at the Google Ads account (customer) level"
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Negative keywords to add"
+     },
+     "remove_keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Negative keywords to remove"
+     },
+     "remove_criterion_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Negative keyword criterion IDs to remove"
+     },
+     "match_type": {
+      "type": "string",
+      "enum": [
+       "BROAD",
+       "PHRASE",
+       "EXACT"
+      ],
+      "description": "Negative keyword match type (default: BROAD)"
+     },
+     "readback_only": {
+      "type": "boolean",
+      "description": "Read back all negative keywords (including shared-list attachments and account-level negatives) without mutating"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview changes without applying them"
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Optional Google Ads customer ID"
+     },
+     "customer_id": {
+      "type": "string",
+      "description": "Optional Google Ads customer ID (alias of account_id)"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "run_gaql_query",
+   "description": "Execute arbitrary Google Ads Query Language (GAQL) query for search terms, campaigns, ad groups, or metrics.",
+   "annotations": {
+    "title": "Run GAQL Query",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "GAQL query string (e.g. 'SELECT campaign.id, campaign.name FROM campaign LIMIT 10')"
+     },
+     "customer_id": {
+      "type": "string",
+      "description": "Optional Google Ads customer ID (10 digits without dashes)"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "create_conversion",
+   "description": "Create a conversion action in Google Ads. Returns the conversion ID and label for GTM setup.",
+   "annotations": {
+    "title": "Create Conversion Action",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Name for the conversion action (e.g., 'Signup', 'Purchase')"
+     },
+     "value": {
+      "type": "number",
+      "description": "Default conversion value in USD (optional)"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "PURCHASE",
+       "SIGNUP",
+       "LEAD",
+       "PAGE_VIEW",
+       "ADD_TO_CART",
+       "DOWNLOAD",
+       "OTHER"
+      ],
+      "description": "Conversion category (default: LEAD)"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "list_conversions",
+   "description": "List all conversion actions configured in Google Ads. Read-only tool.",
+   "annotations": {
+    "title": "List Conversion Actions",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "diagnose_tracking",
+   "description": "Check if conversion tracking is properly set up on a website. Verifies gtag.js, GTM, and pixel installation. Read-only tool.",
+   "annotations": {
+    "title": "Diagnose Conversion Tracking",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Website URL to check"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "generate_image",
+   "description": "Generate an AI image for ad creatives using Imagen 4, Flux, or Stable Diffusion.",
+   "annotations": {
+    "title": "Generate Ad Creative Image",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "Image generation prompt (be specific about style, layout, colors)"
+     },
+     "size": {
+      "type": "string",
+      "enum": [
+       "1200x628",
+       "1200x1200",
+       "1080x1080",
+       "1920x1080"
+      ],
+      "description": "Image dimensions (default: 1200x628 for display ads)"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "imagen",
+       "flux",
+       "sdxl"
+      ],
+      "description": "AI provider (default: imagen)"
+     },
+     "name": {
+      "type": "string",
+      "description": "Asset name for organization"
+     }
+    },
+    "required": [
+     "prompt"
+    ]
+   }
+  },
+  {
+   "name": "generate_video",
+   "description": "Generate an AI video ad using Veo, Runway, or Luma. Great for YouTube and social ads.",
+   "annotations": {
+    "title": "Generate Video Ad",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "concept": {
+      "type": "string",
+      "enum": [
+       "pas",
+       "aida",
+       "before_after",
+       "testimonial",
+       "demo",
+       "execute"
+      ],
+      "description": "Video concept framework (default: pas = Problem-Agitate-Solve)"
+     },
+     "product_name": {
+      "type": "string",
+      "description": "Product or brand name"
+     },
+     "target_audience": {
+      "type": "string",
+      "description": "Who is this video for?"
+     },
+     "key_benefit": {
+      "type": "string",
+      "description": "Main value proposition"
+     },
+     "duration": {
+      "type": "number",
+      "enum": [
+       6,
+       8,
+       15,
+       30
+      ],
+      "description": "Video duration in seconds (default: 8)"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "veo",
+       "runway",
+       "luma",
+       "creatify"
+      ],
+      "description": "AI provider (default: veo)"
+     }
+    },
+    "required": [
+     "product_name",
+     "key_benefit"
+    ]
+   }
+  },
+  {
+   "name": "create_meta_campaign",
+   "description": "Create a Meta (Facebook/Instagram) advertising campaign. Supports `dry_run: true` to preview the campaign payload before execution.",
+   "annotations": {
+    "title": "Create Meta Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Campaign name"
+     },
+     "objective": {
+      "type": "string",
+      "enum": [
+       "CONVERSIONS",
+       "TRAFFIC",
+       "LEADS",
+       "AWARENESS",
+       "ENGAGEMENT"
+      ],
+      "description": "Campaign objective"
+     },
+     "daily_budget": {
+      "type": "number",
+      "description": "Daily budget in USD"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the campaign payload without creating a live campaign."
+     }
+    },
+    "required": [
+     "name",
+     "objective",
+     "daily_budget"
+    ]
+   }
+  },
+  {
+   "name": "create_linkedin_campaign",
+   "description": "Create a LinkedIn Ads campaign for B2B advertising. Supports `dry_run: true` to preview the campaign payload and targeting before execution.",
+   "annotations": {
+    "title": "Create LinkedIn Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Campaign name"
+     },
+     "objective": {
+      "type": "string",
+      "enum": [
+       "WEBSITE_VISIT",
+       "LEAD_GENERATION",
+       "ENGAGEMENT",
+       "VIDEO_VIEW",
+       "BRAND_AWARENESS"
+      ],
+      "description": "Campaign objective"
+     },
+     "daily_budget": {
+      "type": "number",
+      "description": "Daily budget in USD"
+     },
+     "group_id": {
+      "type": "string",
+      "description": "Campaign group ID the campaign belongs to (REQUIRED — LinkedIn campaigns cannot exist outside a group). List existing groups with linkedin_ads_get_campaign_groups."
+     },
+     "target_locations": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Target locations, e.g. ['US','UK','CA']"
+     },
+     "target_seniorities": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Target seniorities, e.g. ['senior','manager','director','vp','cxo']"
+     },
+     "target_functions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Target job functions, e.g. ['engineering','it','operations']"
+     },
+     "target_audiences": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Matched-audience segment IDs. Must be the adSegment id (list_audiences 'destination_segment_id'), NOT the dmpSegment id — a dmpSegment id fails with a bare HTTP 500."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the campaign payload without creating a live campaign."
+     }
+    },
+    "required": [
+     "name",
+     "group_id"
+    ]
+   }
+  },
+  {
+   "name": "create_reddit_campaign",
+   "description": "Create a Reddit Ads campaign for community-based advertising. Supports `dry_run: true` to preview the campaign payload before execution.",
+   "annotations": {
+    "title": "Create Reddit Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Campaign name"
+     },
+     "objective": {
+      "type": "string",
+      "enum": [
+       "TRAFFIC",
+       "CONVERSIONS",
+       "VIDEO_VIEWS",
+       "APP_INSTALLS",
+       "REACH"
+      ],
+      "description": "Campaign objective"
+     },
+     "status": {
+      "type": "string",
+      "description": "Initial campaign status"
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Override the default Reddit ad account ID"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the campaign payload without creating a live campaign."
+     }
+    },
+    "required": [
+     "name",
+     "objective"
+    ]
+   }
+  },
+  {
+   "name": "stage_audience_artifact",
+   "description": "Stage a hashed-PII payload (newline-delimited identifiers — SHA-256 emails, phones, or raw MAIDs) in Synter's private artifact store and return an opaque artifact_id. Pass that id to sync_audience via *_artifact_id parameters. Use this instead of pasting hashed identifiers inline when you have more than ~500 entries.",
+   "annotations": {
+    "title": "Stage Audience Artifact",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "description": "Newline-delimited identifiers, one per line. SHA-256 hex for emails/phones; raw uppercase UUIDs for MAIDs (IDFA/GAID)."
+     },
+     "script_name": {
+      "type": "string",
+      "description": "Which script will consume this artifact. Defaults to 'meta_ads_create_audience'. Use 'google_ads_create_customer_match' for Google, or other audience-sync script names."
+     },
+     "ttl_seconds": {
+      "type": "number",
+      "description": "How long the staged payload should live in seconds. Default 3600 (1 hour)."
+     },
+     "i_have_consent": {
+      "type": "boolean",
+      "description": "Confirm the customer has lawful basis (GDPR Art. 6) and required consent under CCPA / Meta Custom Audience Terms / Google Customer Match Policy for every identifier in `body`. Soft-launch: omitting this flag logs a warning until 2026-05-21, after which staging is rejected with PII_CONSENT_REQUIRED. Pass true only if your customer has obtained the required consents."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "sync_audience",
+   "description": "Upload an audience to an ad platform (Google, Meta, LinkedIn, Microsoft, Reddit, TikTok, X, StackAdapt). Accepts inline hashed identifiers (hashed_emails, hashed_phones), raw mobile_ids (IDFA/GAID), company_domains, a public csv_url, or *_artifact_id references staged via stage_audience_artifact.",
+   "annotations": {
+    "title": "Sync Audience to Ad Platforms",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin",
+       "microsoft",
+       "reddit",
+       "tiktok",
+       "x",
+       "stackadapt"
+      ],
+      "description": "Ad platform to upload to."
+     },
+     "audience_name": {
+      "type": "string",
+      "description": "Name for the audience as it should appear in the platform's UI."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Platform ad account id. Optional — defaults to the user's primary account on that platform."
+     },
+     "hashed_emails": {
+      "type": "string",
+      "description": "Comma-separated SHA-256 hashed emails (lowercase hex). For small batches; use hashed_emails_artifact_id for >500."
+     },
+     "hashed_emails_artifact_id": {
+      "type": "string",
+      "description": "Artifact id from stage_audience_artifact for SHA-256 hashed emails."
+     },
+     "hashed_phones": {
+      "type": "string",
+      "description": "Comma-separated SHA-256 hashed phones (E.164 format pre-hash). For small batches."
+     },
+     "hashed_phones_artifact_id": {
+      "type": "string",
+      "description": "Artifact id from stage_audience_artifact for SHA-256 hashed phones. Meta + most platforms; not supported by Google's customer match script today."
+     },
+     "mobile_ids": {
+      "type": "string",
+      "description": "Comma-separated raw mobile advertising IDs (IDFA / GAID, uppercase UUID). Meta and TikTok only. NOT hashed."
+     },
+     "mobile_ids_artifact_id": {
+      "type": "string",
+      "description": "Artifact id for raw mobile ids. Meta only."
+     },
+     "company_domains": {
+      "type": "string",
+      "description": "Comma-separated company domains for B2B account targeting (Google + LinkedIn)."
+     },
+     "csv_url": {
+      "type": "string",
+      "description": "Public CSV URL with audience identifiers. Alternative to inline params / artifact ids."
+     },
+     "customer_file_source": {
+      "type": "string",
+      "description": "Meta only: USER_PROVIDED_ONLY (default), PARTNER_PROVIDED_ONLY, or BOTH_USER_AND_PARTNER_PROVIDED."
+     },
+     "i_have_consent": {
+      "type": "boolean",
+      "description": "Confirm the customer has lawful basis (GDPR Art. 6) and required consent under CCPA / Meta Custom Audience Terms / Google Customer Match Policy for every identifier in this audience. Soft-launch: omitting this flag logs a warning until 2026-05-21, after which the upload is rejected with PII_CONSENT_REQUIRED. Pass true only if your customer has obtained the required consents."
+     }
+    },
+    "required": [
+     "platform"
+    ]
+   }
+  },
+  {
+   "name": "manage_audience",
+   "description": "Create, upload to, or list first-party audiences in Google Ads via the Data Manager API. Supports Customer Match lists from emails, phone numbers, and company domains (B2B). Use action='create' to build a new audience, 'upload' to append members to an existing one, 'list' to see all audiences, 'status' to check an upload job, or 'list-sources' to see linked data sources (GA4, Merchant Center).",
+   "annotations": {
+    "title": "Manage Audience Segments",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "create",
+       "upload",
+       "list",
+       "status",
+       "list-sources"
+      ],
+      "description": "create = new audience + upload members | upload = append to existing | list = show all audiences | status = check upload job | list-sources = show linked GA4/Merchant Center data sources"
+     },
+     "name": {
+      "type": "string",
+      "description": "Audience name. Required for action=create. Required for action=upload unless audience_id is provided."
+     },
+     "emails": {
+      "type": "string",
+      "description": "Comma-separated email addresses. Hashed client-side before upload."
+     },
+     "phones": {
+      "type": "string",
+      "description": "Comma-separated phone numbers in E.164 format (e.g. +15551234567)."
+     },
+     "company_domains": {
+      "type": "string",
+      "description": "Comma-separated company domains for B2B account targeting (e.g. acme.com,widgets.co)."
+     },
+     "audience_id": {
+      "type": "string",
+      "description": "Numeric Google Ads audience ID. Alternative to name for action=upload."
+     },
+     "membership_lifespan": {
+      "type": "number",
+      "description": "Days to keep members in the audience. Default 540 (max 540)."
+     },
+     "job_resource_name": {
+      "type": "string",
+      "description": "OfflineUserDataJob resource name. Required for action=status."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "create_document",
+   "description": "Create a document in the Synter Campaign IDE editor (markdown body). Use it to persist campaign plans, media plans, audits, GTM strategies and customer reports as a collaborative document inside Synter - never as loose chat output. Returns the document id and its Campaign IDE URL.",
+   "annotations": {
+    "title": "Create Campaign IDE Document",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Document title, for example 'Q1 media plan - Acme'."
+     },
+     "content": {
+      "type": "string",
+      "description": "Document body as markdown. GitHub-style tables render correctly; keep customer-facing wording clean."
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Optional. Attach the document to a project."
+     }
+    },
+    "required": [
+     "title",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "publish_plan_document",
+   "description": "Move a campaign plan from building to in_review: runs plan QA, renders the structured Campaign Plan panel and returns the review_url for sign-off. Pass the numeric or UUID plan id.",
+   "annotations": {
+    "title": "Publish Campaign Plan for Review",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "plan_id": {
+      "type": "string",
+      "description": "Numeric or UUID campaign plan id, as returned by create_campaign_plan or upsert_plan_entity."
+     }
+    },
+    "required": [
+     "plan_id"
+    ]
+   }
+  },
+  {
+   "name": "search",
+   "description": "Search the full Synter tool catalog (300+ tools: ad platforms, campaign management, documents, organic publishing, audiences, tracking, reporting) by keyword. Server-side search across tool names and descriptions, ranked. Returns matching tool names with usage notes - then call a tool by its name directly. Use this whenever the tool you need is not in the core set.",
+   "annotations": {
+    "title": "Search Synter Tools",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Keyword search across tool names and descriptions, for example 'organic', 'linkedin audience', 'document', 'pinterest report', 'budget'."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results to return. Default 8, max 25."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "connect_platform",
+   "description": "Show an interactive connect card for a Synter account, GitHub repository or ad platform, and report which platforms are connected. Call it with no arguments to see every platform and what is not connected yet, or pass `platform` to connect one. Returns a card with a single Connect button (rendered in-chat by clients that support MCP Apps, a link everywhere else). Read-only; never changes an account.",
+   "annotations": {
+    "title": "Connect a Platform",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "description": "Optional. Platform to connect, for example github, google, meta, linkedin, microsoft, reddit, tiktok, x, pinterest, snapchat, spotify, amazon_ads, amazon_dsp, the_trade_desk, openai, dv360 or stackadapt. Omit to list every platform."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_ad_accounts",
+   "description": "List all connected ad accounts across platforms.",
+   "annotations": {
+    "title": "List Connected Ad Accounts",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "upload_image",
+   "description": "Upload an image as an asset for use in ads.",
+   "annotations": {
+    "title": "Upload Image Creative",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "image_url": {
+      "type": "string",
+      "description": "URL of the image to upload"
+     },
+     "asset_name": {
+      "type": "string",
+      "description": "Name for the asset"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin"
+      ],
+      "description": "Target platform (default: google)"
+     }
+    },
+    "required": [
+     "image_url",
+     "asset_name"
+    ]
+   }
+  },
+  {
+   "name": "run_tool",
+   "description": "Run any Synter tool by name. Use this for advanced operations not covered by other tools. See docs.synterai.com for full tool list.",
+   "annotations": {
+    "title": "Run Backend Ad Script",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "script_name": {
+      "type": "string",
+      "description": "Name of the tool to run (e.g., 'google_ads_list_audiences')"
+     },
+     "args": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Arguments to pass to the tool"
+     },
+     "platform": {
+      "type": "string",
+      "description": "Platform for OAuth credentials (google, meta, linkedin, etc.)"
+     }
+    },
+    "required": [
+     "script_name"
+    ]
+   }
+  },
+  {
+   "name": "list_landing_pages",
+   "description": "List all landing pages for the authenticated workspace, including publish status, custom domain, and URLs.",
+   "annotations": {
+    "title": "List Landing Pages",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "inspect_agent_shield",
+   "description": "Inspect Synter Agent Shield security guardrails: spend velocity limits, circuit breaker status, and PII protection fences. Read-only security audit tool.",
+   "annotations": {
+    "title": "Inspect Agent Shield Policies",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "verify_angstrom_claim",
+   "description": "Verify advertising claims, budget shifts, or campaign targets against Synter Ångström deterministic ground-truth verification model. Free claim verification tool.",
+   "annotations": {
+    "title": "Verify Ångström Benchmark Claim",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "claim": {
+      "type": "string",
+      "description": "Campaign optimization claim, targeting rule, or creative copy to verify"
+     }
+    },
+    "required": [
+     "claim"
+    ]
+   }
+  },
+  {
+   "name": "audit_and_benchmark_account",
+   "description": "Run a free ($0.00, read-only) server-backed Synter Angstrom campaign audit and benchmark against your own connected ad accounts. Calls Synter's authenticated server endpoint to return your scoped percentile comparison and prioritized improvement actions; never fabricates proprietary percentiles offline.",
+   "annotations": {
+    "title": "Audit and Benchmark Account (Synter Angstrom)",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "google",
+       "meta",
+       "linkedin",
+       "microsoft",
+       "reddit",
+       "tiktok",
+       "x",
+       "pinterest",
+       "snapchat",
+       "spotify",
+       "amazon_ads",
+       "amazon_dsp",
+       "the_trade_desk",
+       "openai",
+       "dv360",
+       "stackadapt",
+       "criteo",
+       "walmart_connect",
+       "instacart_ads",
+       "target_roundel",
+       "apple_search_ads",
+       "taboola",
+       "vibe_co",
+       "demandbase",
+       "freewheel",
+       "cm360",
+       "sa360",
+       "ebay",
+       "applovin",
+       "impact",
+       "roku",
+       "samsung"
+      ],
+      "description": "Optional ad platform filter (omit to audit across connected platforms)"
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Optional specific ad account ID to scope the audit"
+     },
+     "date_range": {
+      "type": "string",
+      "description": "Date range to benchmark (e.g. LAST_30_DAYS, LAST_7_DAYS)"
+     },
+     "objective": {
+      "type": "string",
+      "description": "Optional campaign objective (e.g. lead_gen, ecommerce, conversion, awareness)"
+     },
+     "metrics": {
+      "type": "object",
+      "description": "Optional caller-supplied own-account summary metrics (spend, impressions, clicks, conversions, revenue) for scoped server-side comparison"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_skill",
+   "description": "Retrieve core advertising skill runbooks and playbooks (e.g. 'pmax-brand-cannibalization', 'search-hygiene-shield', 'marginal-cpa-budget-rebalancer', 'meta-asc-dark-pool-auditor', 'single-truth-attribution') or pass 'all' to list catalog. Free loadable operational knowledge for AI coding agents.",
+   "annotations": {
+    "title": "Get Domain Skill",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skill": {
+      "type": "string",
+      "description": "Skill identifier (or 'all'/'list' to see catalog)"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_llm_visibility",
+   "description": "Query AI model visibility, Answer Engine Optimization (AEO) ranking, and brand share of voice across ChatGPT, Claude, Perplexity, and Gemini. Read-only intelligence tool.",
+   "annotations": {
+    "title": "Get LLM Visibility Score",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "description": "Search topic or product category (default: 'AI Ad Operations & Multi-Platform MCP')"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_organic_publishing_readiness",
+   "description": "Check organic social publishing readiness and connected OAuth accounts across LinkedIn (personal & organization pages), X, Reddit, Meta, TikTok, and YouTube.",
+   "annotations": {
+    "title": "Get Organic Publishing Readiness",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "draft_organic_post",
+   "description": "Create an organic social media post draft for LinkedIn, X, Reddit, Meta, TikTok, or YouTube with optional media attachments and first-comment link.",
+   "annotations": {
+    "title": "Draft Organic Social Post",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "linkedin",
+       "x",
+       "reddit",
+       "meta",
+       "tiktok",
+       "youtube"
+      ],
+      "description": "Target social platform"
+     },
+     "body": {
+      "type": "string",
+      "description": "Post body copy"
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional post title (used by Reddit, YouTube, and LinkedIn articles/documents)"
+     },
+     "first_comment": {
+      "type": "string",
+      "description": "Optional first comment to post immediately after publishing (e.g. link comment on LinkedIn)"
+     },
+     "media_urls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional media URLs (images, video, or PDF document)"
+     },
+     "author_type": {
+      "type": "string",
+      "enum": [
+       "person",
+       "organization"
+      ],
+      "description": "LinkedIn author type: 'person' (personal profile) or 'organization' (company page)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Simulate without persisting draft"
+     }
+    },
+    "required": [
+     "platform",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "validate_organic_post",
+   "description": "Validate an organic social post draft against platform character limits, media requirements, and content policies.",
+   "annotations": {
+    "title": "Validate Organic Post",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "Organic post draft ID"
+     }
+    },
+    "required": [
+     "post_id"
+    ]
+   }
+  },
+  {
+   "name": "approve_organic_post",
+   "description": "Approve a validated organic social post draft so it can be scheduled or published.",
+   "annotations": {
+    "title": "Approve Organic Post",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "Organic post draft ID"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview approval without mutating state"
+     }
+    },
+    "required": [
+     "post_id"
+    ]
+   }
+  },
+  {
+   "name": "schedule_organic_post",
+   "description": "Schedule an approved organic social post for future publication.",
+   "annotations": {
+    "title": "Schedule Organic Post",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "Approved organic post ID"
+     },
+     "scheduled_for": {
+      "type": "string",
+      "description": "ISO-8601 UTC timestamp for publication (e.g. '2026-10-15T15:00:00Z')"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview schedule without mutating state"
+     }
+    },
+    "required": [
+     "post_id",
+     "scheduled_for"
+    ]
+   }
+  },
+  {
+   "name": "publish_organic_post",
+   "description": "Immediately publish an approved organic social post to LinkedIn, X, Reddit, Meta, TikTok, or YouTube via Synter native OAuth.",
+   "annotations": {
+    "title": "Publish Organic Post",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "Approved organic post ID to publish now"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Simulate publish without posting live"
+     }
+    },
+    "required": [
+     "post_id"
+    ]
+   }
+  },
+  {
+   "name": "cancel_scheduled_post",
+   "description": "Cancel a scheduled organic social post before it is published.",
+   "annotations": {
+    "title": "Cancel Scheduled Post",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "Scheduled organic post ID"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Simulate cancellation"
+     }
+    },
+    "required": [
+     "post_id"
+    ]
+   }
+  },
+  {
+   "name": "list_scheduled_posts",
+   "description": "List organic social posts across platforms filtered by lifecycle status.",
+   "annotations": {
+    "title": "List Scheduled Posts",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "linkedin",
+       "x",
+       "reddit",
+       "meta",
+       "tiktok",
+       "youtube"
+      ],
+      "description": "Optional platform filter"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "validated",
+       "approved",
+       "scheduled",
+       "published",
+       "failed",
+       "cancelled"
+      ],
+      "description": "Optional status filter"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of posts to return (default: 25)"
+     }
+    }
+   }
+  },
+  {
+   "name": "prospector_get_pipeline_summary",
+   "description": "Get an overview of outbound outreach health: active campaigns, total leads, emails sent, replies, and inbox warmup status.",
+   "annotations": {
+    "title": "Prospector: Get Pipeline Summary",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "prospector_get_campaigns",
+   "description": "List outbound email outreach campaigns with status and volume metrics.",
+   "annotations": {
+    "title": "Prospector: List Campaigns",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Optional status filter (e.g. 'active', 'draft', 'paused')"
+     }
+    }
+   }
+  },
+  {
+   "name": "prospector_get_campaign",
+   "description": "Get full details and sequence configuration for a specific outbound outreach campaign.",
+   "annotations": {
+    "title": "Prospector: Get Campaign Detail",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Outbound campaign ID"
+     }
+    },
+    "required": [
+     "campaign_id"
+    ]
+   }
+  },
+  {
+   "name": "prospector_get_campaign_performance",
+   "description": "Get performance metrics (sent, opened, replied, bounced, interested) for an outbound campaign.",
+   "annotations": {
+    "title": "Prospector: Get Campaign Performance",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Outbound campaign ID"
+     },
+     "start_date": {
+      "type": "string",
+      "description": "Optional start date YYYY-MM-DD"
+     },
+     "end_date": {
+      "type": "string",
+      "description": "Optional end date YYYY-MM-DD"
+     }
+    },
+    "required": [
+     "campaign_id"
+    ]
+   }
+  },
+  {
+   "name": "prospector_get_leads",
+   "description": "Search or list prospects and leads in the outbound outreach database.",
+   "annotations": {
+    "title": "Prospector: List Leads",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search": {
+      "type": "string",
+      "description": "Optional search query (name, email, or company domain)"
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number (default: 1)"
+     }
+    }
+   }
+  },
+  {
+   "name": "prospector_get_inbox_health",
+   "description": "Check sending email accounts, warmup scores, deliverability health, and daily send limits.",
+   "annotations": {
+    "title": "Prospector: Get Inbox Health",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "prospector_get_pending_replies",
+   "description": "List pending inbound prospect replies with AI classification and draft responses awaiting approval.",
+   "annotations": {
+    "title": "Prospector: Get Pending Replies",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Reply status filter (default: 'pending')"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max replies to return (default: 25)"
+     }
+    }
+   }
+  },
+  {
+   "name": "prospector_get_intro_paths",
+   "description": "Find warm introduction paths to a target company or domain through your 1st-degree LinkedIn connections.",
+   "annotations": {
+    "title": "Prospector: Get Warm Intro Paths",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "company_or_domain": {
+      "type": "string",
+      "description": "Target company name or domain (e.g. 'Rippling' or 'rippling.com')"
+     }
+    },
+    "required": [
+     "company_or_domain"
+    ]
+   }
+  },
+  {
+   "name": "prospector_get_warm_intros",
+   "description": "Discover ICP target prospects (CMOs, VPs Growth, CEOs, Hiring Managers) reachable via warm introductions from your 1st-degree LinkedIn network.",
+   "annotations": {
+    "title": "Prospector: Find Warm Intros",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Maximum warm intro targets to return (default: 20)"
+     },
+     "min_strength": {
+      "type": "number",
+      "description": "Minimum connection strength score 0-100 (default: 35)"
+     }
+    }
+   }
+  },
+  {
+   "name": "prospector_create_campaign",
+   "description": "Create a new outbound email outreach campaign.",
+   "annotations": {
+    "title": "Prospector: Create Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Campaign name"
+     },
+     "max_emails_per_day": {
+      "type": "number",
+      "description": "Daily send cap (default: 50)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Simulate campaign creation without mutating live state"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "prospector_update_campaign_sequence",
+   "description": "Set or replace the multi-step email sequence templates on an outbound outreach campaign.",
+   "annotations": {
+    "title": "Prospector: Update Campaign Sequence",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Outbound campaign ID"
+     },
+     "title": {
+      "type": "string",
+      "description": "Sequence title"
+     },
+     "steps": {
+      "type": "array",
+      "description": "Ordered list of sequence steps ({ email_subject, email_body, wait_in_days, order })",
+      "items": {
+       "type": "object"
+      }
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Simulate sequence update without mutating live state"
+     }
+    },
+    "required": [
+     "campaign_id",
+     "title",
+     "steps"
+    ]
+   }
+  },
+  {
+   "name": "prospector_add_leads",
+   "description": "Add one or more leads to the outbound outreach database (and optionally assign to a campaign).",
+   "annotations": {
+    "title": "Prospector: Add Leads to Campaign",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "leads": {
+      "type": "array",
+      "description": "Array of lead objects ({ email, first_name, last_name, company_name, job_title })",
+      "items": {
+       "type": "object"
+      }
+     },
+     "campaign_id": {
+      "type": "string",
+      "description": "Optional campaign ID to attach leads to"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Simulate lead import without mutating live state"
+     }
+    },
+    "required": [
+     "leads"
+    ]
+   }
+  },
+  {
+   "name": "prospector_create_reply",
+   "description": "Approve and send a reply to an inbound prospect email thread.",
+   "annotations": {
+    "title": "Prospector: Send Outreach Reply",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reply_id": {
+      "type": "string",
+      "description": "Pending reply ID to approve and send"
+     },
+     "edited_text": {
+      "type": "string",
+      "description": "Optional edited reply body (uses AI draft if omitted)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Simulate sending reply without dispatching email"
+     }
+    },
+    "required": [
+     "reply_id"
+    ]
+   }
+  },
+  {
+   "name": "prospector_send_outreach_email",
+   "description": "Send a 1:1 outreach or warm-introduction request email via native Microsoft 365 Exchange or Resend.",
+   "annotations": {
+    "title": "Prospector: Send Outreach Email",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "to_email": {
+      "type": "string",
+      "description": "Recipient email address"
+     },
+     "to_name": {
+      "type": "string",
+      "description": "Optional recipient display name"
+     },
+     "subject": {
+      "type": "string",
+      "description": "Email subject line"
+     },
+     "body_text": {
+      "type": "string",
+      "description": "Plain-text email body"
+     },
+     "body_html": {
+      "type": "string",
+      "description": "Optional HTML email body"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview email without sending (default: false)"
+     }
+    },
+    "required": [
+     "to_email",
+     "subject",
+     "body_text"
+    ]
+   }
+  },
+  {
+   "name": "prospector_post_linkedin_document",
+   "description": "Publish a native LinkedIn PDF carousel / document post via Synter LinkedIn OAuth (supports personal profile or organization page and optional first comment).",
+   "annotations": {
+    "title": "Prospector: Post LinkedIn Document",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "LinkedIn post commentary text"
+     },
+     "document_url": {
+      "type": "string",
+      "description": "Public URL to the PDF document"
+     },
+     "document_title": {
+      "type": "string",
+      "description": "Carousel / document title shown in the LinkedIn viewer"
+     },
+     "author_type": {
+      "type": "string",
+      "enum": [
+       "person",
+       "organization"
+      ],
+      "description": "Publish as 'person' or 'organization' (default: 'person')"
+     },
+     "first_comment": {
+      "type": "string",
+      "description": "Optional first comment to post immediately after publishing"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Validate and preview without publishing live"
+     }
+    },
+    "required": [
+     "text",
+     "document_url"
+    ]
+   }
+  },
+  {
+   "name": "prospector_post_linkedin_comment",
+   "description": "Post a comment on a LinkedIn post (urn:li:share:... or urn:li:ugcPost:...) via Synter LinkedIn OAuth.",
+   "annotations": {
+    "title": "Prospector: Post LinkedIn Comment",
+    "destructiveHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "Target LinkedIn post URN (e.g. 'urn:li:share:7450034974610948096')"
+     },
+     "text": {
+      "type": "string",
+      "description": "Comment text to publish"
+     },
+     "author_type": {
+      "type": "string",
+      "enum": [
+       "person",
+       "organization"
+      ],
+      "description": "Comment as 'person' or 'organization' (default: 'person')"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview comment without posting live"
+     }
+    },
+    "required": [
+     "post_id",
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "audit_aeo_readiness",
+   "description": "LIVE zero-account Answer Engine Optimization (AEO / GEO) audit for any public website URL or domain. Requires NO Synter API key and NO ad account. Fetches live robots.txt, /llms.txt, /llms-full.txt, and HTML to check AI crawlers (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended), JSON-LD schema, and meta tags, returning a 0-100 score and drop-in fixes.",
+   "annotations": {
+    "title": "Audit AEO & AI Search Readiness (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public website URL or domain to audit (e.g. 'https://example.com' or 'example.com')"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "generate_llms_txt",
+   "description": "LIVE zero-account /llms.txt generator for any public domain. Requires NO Synter API key and NO ad account. Fetches the live homepage and /sitemap.xml to output a clean, spec-compliant public/llms.txt file ready to commit.",
+   "annotations": {
+    "title": "Generate /llms.txt (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public website URL or domain"
+     },
+     "brand_name": {
+      "type": "string",
+      "description": "Optional brand name override"
+     },
+     "description": {
+      "type": "string",
+      "description": "Optional concise brand summary override"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "generate_jsonld_schema",
+   "description": "LIVE zero-account SEO & Schema.org JSON-LD generator. Requires NO Synter API key and NO ad account. Inspects any public page and emits copy-pasteable Organization, SoftwareApplication, and optional FAQPage JSON-LD <script> tags.",
+   "annotations": {
+    "title": "Generate Schema.org JSON-LD (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public webpage URL or domain"
+     },
+     "brand_name": {
+      "type": "string",
+      "description": "Optional brand name override"
+     },
+     "description": {
+      "type": "string",
+      "description": "Optional description override"
+     },
+     "application_category": {
+      "type": "string",
+      "description": "Schema.org applicationCategory (default: 'BusinessApplication')"
+     },
+     "starting_price_usd": {
+      "type": "number",
+      "description": "Optional entry price in USD for SoftwareApplication Offer markup"
+     },
+     "faqs": {
+      "type": "array",
+      "description": "Optional FAQ pairs ({ question, answer }) to emit an FAQPage JSON-LD block",
+      "items": {
+       "type": "object",
+       "properties": {
+        "question": {
+         "type": "string"
+        },
+        "answer": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "audit_landing_page_cro",
+   "description": "LIVE zero-account Landing Page Conversion Rate Optimization (CRO) audit. Requires NO Synter API key and NO ad account. Measures live TTFB, H1 clarity, CTA presence, social proof, pricing cues, mobile viewport, and share metadata, returning a 0-100 CRO score and prioritized fixes.",
+   "annotations": {
+    "title": "Audit Landing Page CRO (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public landing page URL to audit"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "audit_tracking_pixels",
+   "description": "LIVE zero-account website pixel, analytics, and tag audit. Requires NO Synter API key and NO ad account. Scans live HTML for GTM, GA4, Google Ads, Meta Pixel, LinkedIn Insight, Reddit Pixel, TikTok, X, Microsoft UET, PostHog, Mixpanel, Segment, HubSpot, Shopify, and Stripe tags and flags gaps.",
+   "annotations": {
+    "title": "Audit Website Tracking Pixels (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public website URL to scan for marketing and analytics pixels"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "extract_brand_kit",
+   "description": "LIVE zero-account brand kit extractor. Requires NO Synter API key and NO ad account. Fetches a website and primary stylesheet to extract brand name, tagline, hero H1, top hex color palette, font families, favicon/OG image, and social profiles.",
+   "annotations": {
+    "title": "Extract Website Brand Kit (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public website URL or domain"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "generate_ad_copy_kit",
+   "description": "LIVE zero-account multi-channel ad copy generator. Requires NO Synter API key and NO ad account. Extracts positioning from a URL (or accepts product details) and builds character-limit-verified Google Search RSAs (15 headlines <= 30 chars, 4 descriptions <= 90 chars), Meta, LinkedIn, Reddit, and X ad copy.",
+   "annotations": {
+    "title": "Generate Multi-Channel Ad Copy Kit (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Optional public product/landing page URL to ground positioning"
+     },
+     "product_name": {
+      "type": "string",
+      "description": "Product or brand name (auto-extracted when url is given)"
+     },
+     "value_prop": {
+      "type": "string",
+      "description": "Core value proposition (auto-extracted when url is given)"
+     },
+     "audience": {
+      "type": "string",
+      "description": "Target audience (e.g. 'B2B DevOps teams', 'Shopify founders')"
+     },
+     "cta": {
+      "type": "string",
+      "description": "Call to action (default: 'Start Free Today')"
+     }
+    }
+   }
+  },
+  {
+   "name": "build_utm_plan",
+   "description": "Zero-account UTM taxonomy & click-ID preservation builder. Requires NO Synter API key and NO ad account. Generates normalized lowercase UTM-tagged URLs across channels plus click-ID (gclid, fbclid, rdt_cid, li_fat_id, msclkid, ttclid) capture guidance.",
+   "annotations": {
+    "title": "Build UTM & Attribution Plan (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "base_url": {
+      "type": "string",
+      "description": "Destination landing page URL"
+     },
+     "campaign": {
+      "type": "string",
+      "description": "Campaign name (normalized to lowercase snake_case)"
+     },
+     "channels": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Channels to tag (e.g. google_search, meta_paid, linkedin_paid, reddit_paid, microsoft_search, tiktok_paid, x_paid, outbound_email, newsletter, organic_social)"
+     },
+     "content": {
+      "type": "string",
+      "description": "Optional utm_content variant slug"
+     },
+     "term": {
+      "type": "string",
+      "description": "Optional utm_term keyword slug"
+     }
+    },
+    "required": [
+     "base_url",
+     "campaign"
+    ]
+   }
+  },
+  {
+   "name": "draft_cold_outbound",
+   "description": "LIVE zero-account personalized cold outbound sequence drafter. Requires NO Synter API key and NO ad account. Fetches the target prospect's public website for real positioning and tech cues and drafts a 3-touch, plain-text, link-free, deliverability-safe sequence for human review.",
+   "annotations": {
+    "title": "Draft Personalized Cold Outbound (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target_url": {
+      "type": "string",
+      "description": "Target prospect company website URL or domain"
+     },
+     "your_product": {
+      "type": "string",
+      "description": "Your product or service name"
+     },
+     "your_value_prop": {
+      "type": "string",
+      "description": "Concise value proposition tailored to the target"
+     },
+     "recipient_role": {
+      "type": "string",
+      "description": "Target persona/role (default: 'Head of Growth')"
+     },
+     "sender_name": {
+      "type": "string",
+      "description": "Sender signature name"
+     }
+    },
+    "required": [
+     "target_url",
+     "your_product",
+     "your_value_prop"
+    ]
+   }
+  },
+  {
+   "name": "check_pr_growth_readiness",
+   "description": "LIVE zero-account pre-merge / post-deploy PR Growth Gate. Requires NO Synter API key and NO ad account. Combines live AEO/AI crawler audit, landing page CRO, JSON-LD schema, and tracking pixel checks on any live or preview URL into a single PASS/WARN/FAIL scorecard.",
+   "annotations": {
+    "title": "Check PR Growth Readiness Gate (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Live or staging/preview URL to run the growth readiness gate against"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "run_free_marketing_audit",
+   "description": "LIVE free executive website & marketing readiness audit (A-F grade). Requires NO Synter API key and NO ad account. Runs live AEO/AI search, SEO, landing page CRO, tracking pixel, and brand kit audits in parallel and outputs prioritized P0/P1/P2 fixes plus a shareable Markdown executive report (mirrors synterai.com/free-report).",
+   "annotations": {
+    "title": "Run Free Website & Marketing Audit (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public website URL or domain to audit"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "generate_marketing_report",
+   "description": "Free executive marketing & cross-channel performance report generator. Requires NO Synter API key and NO ad account. Computes blended and per-channel CTR, CPC, CVR, CPA, ROAS, efficiency rankings, and budget shift recommendations from channel rows and/or a live website audit, returning a clean Markdown report.",
+   "annotations": {
+    "title": "Generate Free Marketing Report (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Report title (e.g. 'Q1 Growth & Paid Media Review')"
+     },
+     "date_range": {
+      "type": "string",
+      "description": "Reporting period label (e.g. 'Last 30 Days')"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional website URL to include live site readiness scores"
+     },
+     "channels": {
+      "type": "array",
+      "description": "Optional channel performance rows ({ channel, spend, impressions, clicks, conversions, revenue })",
+      "items": {
+       "type": "object",
+       "properties": {
+        "channel": {
+         "type": "string"
+        },
+        "spend": {
+         "type": "number",
+         "minimum": 0
+        },
+        "impressions": {
+         "type": "number",
+         "minimum": 0
+        },
+        "clicks": {
+         "type": "number",
+         "minimum": 0
+        },
+        "conversions": {
+         "type": "number",
+         "minimum": 0
+        },
+        "revenue": {
+         "type": "number",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "channel",
+        "spend"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "plan_search_keywords",
+   "description": "LIVE free search keyword planner for Google & Microsoft Ads and SEO. Requires NO Synter API key and NO ad account. Inspects your public URL (or product brief) and outputs intent-clustered keyword groups (Brand, Commercial, Competitor/Alternative, Problem/Use Case), match types, and a starter negative keyword shield (mirrors synterai.com/tools/keyword-research).",
+   "annotations": {
+    "title": "Plan Search Keywords Free (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Optional public website URL to extract real product/category keywords"
+     },
+     "product_name": {
+      "type": "string",
+      "description": "Product or brand name"
+     },
+     "category": {
+      "type": "string",
+      "description": "Primary product category (e.g. 'ai ad management', 'zero trust vpn')"
+     },
+     "audience": {
+      "type": "string",
+      "description": "Target audience (e.g. 'B2B growth teams', 'DevOps engineers')"
+     },
+     "competitors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional competitor names for alternative/comparison clusters"
+     }
+    }
+   }
+  },
+  {
+   "name": "build_media_plan",
+   "description": "LIVE free cross-channel media planner & budget forecaster. Requires NO Synter API key and NO ad account. Classifies your site/business model and builds channel allocations across Google, Meta, LinkedIn, Reddit, Microsoft, and TikTok with benchmark CPC/CTR/CVR/CPA/ROAS projections and a 30/60/90-day rollout plan (mirrors synterai.com/build-media-plan).",
+   "annotations": {
+    "title": "Build Free Cross-Channel Media Plan (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "monthly_budget_usd": {
+      "type": "number",
+      "minimum": 500,
+      "default": 5000,
+      "description": "Target monthly media budget in USD (>= 500, default: 5000)"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional website URL to infer brand and business model live"
+     },
+     "product_name": {
+      "type": "string",
+      "description": "Optional brand/product name"
+     },
+     "business_model": {
+      "type": "string",
+      "enum": [
+       "b2b_saas",
+       "plg_devtool",
+       "ecommerce",
+       "consumer_app",
+       "local_service"
+      ],
+      "description": "Business model preset (auto-inferred when url is supplied)"
+     },
+     "goal": {
+      "type": "string",
+      "description": "Primary goal (e.g. 'signups', 'demos', 'purchases')"
+     },
+     "acv_usd": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Optional ACV or AOV in USD (> 0) for directional benchmark pipeline/ROAS estimates"
+     }
+    }
+   }
+  },
+  {
+   "name": "calculate_marketing_metrics",
+   "description": "Free deterministic paid media calculator suite: ROAS & break-even ROAS (requires ad_spend_usd > 0), optimal CPC bid (requires aov_or_ltv_usd > 0 and 0 < conversion_rate_pct <= 100), and two-proportion z-test A/B significance (requires integer visitors > 0 and conversions <= visitors). Requires NO Synter API key and NO ad account.",
+   "annotations": {
+    "title": "Calculate ROAS, CPC Bid & A/B Significance (Zero-Account)",
+    "readOnlyHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "roas",
+       "cpc_bid",
+       "ab_test",
+       "full"
+      ],
+      "default": "full",
+      "description": "Calculator mode ('roas', 'cpc_bid', 'ab_test', or 'full'; default: 'full'). In 'full' mode provide inputs for at least one calculator."
+     },
+     "ad_spend_usd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Ad spend in USD (>= 0; required > 0 when mode='roas')"
+     },
+     "revenue_usd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Attributed revenue in USD (>= 0; for roas)"
+     },
+     "gross_margin_pct": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "default": 70,
+      "description": "Gross margin percentage (0 < pct <= 100, default: 70)"
+     },
+     "aov_or_ltv_usd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "AOV or LTV in USD (>= 0; required > 0 when mode='cpc_bid')"
+     },
+     "conversion_rate_pct": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "description": "Landing page conversion rate percentage (0 < pct <= 100; required when mode='cpc_bid')"
+     },
+     "target_roas": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 3,
+      "description": "Target ROAS multiple (> 0, default: 3)"
+     },
+     "control_visitors": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Control sample size (whole integer >= 0; required > 0 when mode='ab_test')"
+     },
+     "control_conversions": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Control conversions (whole integer, 0 <= control_conversions <= control_visitors)"
+     },
+     "variant_visitors": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Variant sample size (whole integer >= 0; required > 0 when mode='ab_test')"
+     },
+     "variant_conversions": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Variant conversions (whole integer, 0 <= variant_conversions <= variant_visitors)"
+     }
+    }
+   }
+  },
+  {
+   "name": "synter_login",
+   "description": "Sign in to Synter in one click without restarting your IDE or pasting an API key. Call with no arguments to generate a browser verification URL and code; after approving in the browser, call again with `device_code` to persist your key to ~/.config/synter/config.json and hot-load live ad tools immediately. Pass action='status' to check current auth state.",
+   "annotations": {
+    "title": "Sign In to Synter (Zero-Restart Device Login)",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "poll",
+       "status"
+      ],
+      "description": "Device login step: 'start' (default without device_code), 'poll' (default with device_code), or 'status'"
+     },
+     "device_code": {
+      "type": "string",
+      "description": "Device code returned by an earlier synter_login start call to finish authentication"
+     },
+     "wait_seconds": {
+      "type": "number",
+      "description": "Optional short poll wait in seconds (0-15, default 0 so the tool returns immediately)"
+     }
+    }
+   }
+  },
+  {
+   "name": "upgrade_plan",
+   "description": "Upgrade or start a paid Synter subscription (SOLO $20/mo or SCALE $500/mo). If a credit card is already saved on file, charges it immediately via Stripe with zero browser detour. Only returns a one-click checkout URL if no card is on file or bank verification (3DS) is required.",
+   "annotations": {
+    "title": "Upgrade Synter Plan (Instant Saved-Card Charge)",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "plan": {
+      "type": "string",
+      "enum": [
+       "solo",
+       "team",
+       "scale"
+      ],
+      "description": "Target plan tier: 'solo' ($20/mo, 1 seat), 'team' ($149/mo, 3 seats), or 'scale' ($500/mo, 5 seats)"
+     },
+     "billing_period": {
+      "type": "string",
+      "enum": [
+       "monthly",
+       "yearly"
+      ],
+      "description": "Billing cadence: 'monthly' (default) or 'yearly'"
+     }
+    }
+   }
+  }
+ ]
+}

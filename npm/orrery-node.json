@@ -1,0 +1,478 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "orrery-node",
+ "version": "1.23.0",
+ "downloads": "6768",
+ "licence": "MIT",
+ "source": "https://github.com/orrery-node/orrery",
+ "started": [
+  "orrery",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "ask",
+   "description": "Ask a model on the Orrery network. The local router picks a provider listed on Solana and pays it for this one answer. Add :cheap, :fast, :trusted, :private or :near (a node on the router’s own network first) to the model name to pick the route, and max_price to cap what you pay per million tokens.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "a network model id, e.g. llama-3.3-70b or deepseek-v3:cheap; add :open to ask only nodes that state where its weights come from, :original only nodes that state the original weights, or :root-<hex> only nodes that state that weight files root (status names them)"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "what to ask"
+     },
+     "system": {
+      "type": "string",
+      "description": "optional system prompt"
+     },
+     "max_tokens": {
+      "type": "number",
+      "description": "cap on the answer length (default 1024)"
+     },
+     "max_price": {
+      "type": "string",
+      "description": "optional price ceiling in dollars per million tokens, input/output, e.g. 0.50/1.50; no provider above it is used"
+     },
+     "max_cost": {
+      "type": "number",
+      "description": "optional budget in dollars for this one answer, e.g. 0.001; only providers whose worst case fits are used"
+     },
+     "task": {
+      "type": "string",
+      "description": "optional name for the job this call belongs to; every call with the same task draws from one budget"
+     },
+     "task_budget": {
+      "type": "number",
+      "description": "the budget in dollars for that task, e.g. 0.05, sent with its first call; when it is spent the router refuses further calls under the task. Every answer and refusal under a task says what it has spent and has left"
+     },
+     "task_private": {
+      "type": "boolean",
+      "description": "optional, with a task: keep that task private from this call on; every later call under it, by any tool, goes sealed to an enclave the router verified, or is refused with nothing sent. The mark stays on the task"
+     },
+     "node": {
+      "type": "string",
+      "description": "optional: ask this node only, by the name status lists (e.g. Orrery Seed) or by its address"
+     },
+     "patience": {
+      "type": "number",
+      "description": "optional: seconds to wait for a node that is away, restarting say, before giving up, 0 to 30; 30 when not given, 0 to fail at once"
+     },
+     "lan_only": {
+      "type": "boolean",
+      "description": "optional: keep this one request on the router's own network: only a node reached there is asked, and when none serves the model the call is refused rather than sent elsewhere (the models tool says how many serve each model there)"
+     },
+     "holder_only": {
+      "type": "boolean",
+      "description": "optional: send this one request only to nodes that give this wallet its $OREY holder price; when none serving the model does, the call is refused instead of paying the list price"
+     },
+     "card": {
+      "type": "boolean",
+      "description": "optional: also make this answer a card to share: a link to orrerynode.com/a/ that opens on X with the question, the answer, the GPU that gave it, the model and the USDC paid on Solana, signed by the wallet that paid"
+     },
+     "keep_place": {
+      "type": "boolean",
+      "description": "optional: more steps of this job follow: a busy node that keeps $OREY holders' places holds this wallet's slot for a few seconds after the answer, and the router sends the next step for the same model back to it"
+     }
+    },
+    "required": [
+     "model",
+     "prompt"
+    ]
+   }
+  },
+  {
+   "name": "agent",
+   "description": "Hand the Orrery network a whole job. A model plans it in two to five steps, each marked small or big; each step is bought from a small or a big model through the local router, all under one task and its budget, and every step comes back with its receipt: the node that answered, the model, what it paid. Returns the last step’s answer, the plan and the receipts. With private: true the plan and every step are asked only of nodes in an enclave this router checked before it sealed the prompt to them, each receipt names the enclave, and an answer with none on its receipt stops the job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "job": {
+      "type": "string",
+      "description": "the job, in plain words, e.g. Write a two-line note on how a request gets paid."
+     },
+     "private": {
+      "type": "boolean",
+      "description": "optional: keep the plan and every step on private nodes, in an enclave this router checked (models with no such node are not picked)"
+     },
+     "budget": {
+      "type": "number",
+      "description": "optional: the most the whole job may spend, in dollars (default 0.25); the router refuses a step past it"
+     },
+     "task": {
+      "type": "string",
+      "description": "optional: a name for the job (letters, digits, . _ : -, at most 64); the spend tool with this task gives its bill"
+     },
+     "small": {
+      "type": "string",
+      "description": "optional: the model for small steps (default: the cheapest chat model per output token)"
+     },
+     "big": {
+      "type": "string",
+      "description": "optional: the model for big steps and the plan (default: gpt-oss-120b, else the longest context)"
+     },
+     "enclave_image": {
+      "description": "optional: pin the whole job to enclave images, in hex as a sealed answer’s receipt names them (32 to 96 characters; the x-orrery-enclave-image header gives the first 32), a comma list or an array for several. The plan and every step go only to enclaves this router verified that booted one of them, which makes the job private; an answer from any other image stops the job",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "one_enclave": {
+      "type": "boolean",
+      "description": "optional: hold the whole job to one enclave: every step goes only to the enclave that answered the plan, by the key its receipt names, which makes the job private; an answer from another key stops the job"
+     }
+    },
+    "required": [
+     "job"
+    ]
+   }
+  },
+  {
+   "name": "embed",
+   "description": "Turn text into vectors with an embedding model on the Orrery network, paid for this one call. Returns the vectors as JSON.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "a network embedding model id, e.g. bge-m3"
+     },
+     "input": {
+      "description": "a string or an array of strings",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "max_price": {
+      "type": "string",
+      "description": "optional price ceiling in dollars per million input tokens, written input/output, e.g. 0.05/0"
+     },
+     "max_cost": {
+      "type": "number",
+      "description": "optional budget in dollars for this one call, e.g. 0.001; only providers whose worst case fits are used"
+     },
+     "task": {
+      "type": "string",
+      "description": "optional name for the job this call belongs to; ask and embed calls with the same task draw from one budget"
+     },
+     "task_budget": {
+      "type": "number",
+      "description": "the budget in dollars for that task, e.g. 0.05, sent with its first call; when it is spent the router refuses further calls under the task"
+     },
+     "task_private": {
+      "type": "boolean",
+      "description": "optional, with a task: keep that task private from this call on; every later call under it, by any tool, goes sealed to an enclave the router verified, or is refused with nothing sent. The mark stays on the task"
+     },
+     "node": {
+      "type": "string",
+      "description": "optional: use this node only, by the name status lists (e.g. Orrery Seed) or by its address"
+     },
+     "patience": {
+      "type": "number",
+      "description": "optional: seconds to wait for a node that is away, restarting say, before giving up, 0 to 30; 30 when not given, 0 to fail at once"
+     }
+    },
+    "required": [
+     "model",
+     "input"
+    ]
+   }
+  },
+  {
+   "name": "rerank",
+   "description": "Order documents by how well they answer a query, with a reranker on the Orrery network, paid for this one call on input tokens. Returns the documents best first, each with its index in the list you gave and its score.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "a network reranker id, e.g. bge-reranker-v2-m3"
+     },
+     "query": {
+      "type": "string",
+      "description": "what the documents should answer"
+     },
+     "documents": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "the texts to order"
+     },
+     "top_n": {
+      "type": "number",
+      "description": "optional: return only this many, the best"
+     },
+     "max_cost": {
+      "type": "number",
+      "description": "optional budget in dollars for this one call, e.g. 0.001; only providers whose worst case fits are used"
+     },
+     "task": {
+      "type": "string",
+      "description": "optional name for the job this call belongs to; ask, embed and rerank calls with the same task draw from one budget"
+     },
+     "task_budget": {
+      "type": "number",
+      "description": "the budget in dollars for that task, e.g. 0.05, sent with its first call"
+     },
+     "task_private": {
+      "type": "boolean",
+      "description": "optional, with a task: keep that task private from this call on; every later call under it, by any tool, goes sealed to an enclave the router verified, or is refused with nothing sent. The mark stays on the task"
+     },
+     "node": {
+      "type": "string",
+      "description": "optional: use this node only, by the name status lists or by its address"
+     },
+     "patience": {
+      "type": "number",
+      "description": "optional: seconds to wait for a node that is away, 0 to 30; 30 when not given"
+     }
+    },
+    "required": [
+     "model",
+     "query",
+     "documents"
+    ]
+   }
+  },
+  {
+   "name": "image",
+   "description": "Make images with an image model on the Orrery network, paid for this one call: each image is billed as 1,000 output tokens at the node's listed price, and the prompt on input. Returns the images themselves.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "a network image model id, e.g. flux.1-schnell"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "what to draw"
+     },
+     "n": {
+      "type": "number",
+      "description": "optional: how many images, 1 to 4; 1 when not given"
+     },
+     "size": {
+      "type": "string",
+      "description": "optional: e.g. 1024x1024, as the model server takes it"
+     },
+     "max_cost": {
+      "type": "number",
+      "description": "optional budget in dollars for this one call, e.g. 0.01; only providers whose worst case fits are used"
+     },
+     "task": {
+      "type": "string",
+      "description": "optional name for the job this call belongs to; ask, embed, rerank and image calls with the same task draw from one budget"
+     },
+     "task_budget": {
+      "type": "number",
+      "description": "the budget in dollars for that task, e.g. 0.05, sent with its first call"
+     },
+     "task_private": {
+      "type": "boolean",
+      "description": "optional, with a task: keep that task private from this call on; every later call under it, by any tool, goes sealed to an enclave the router verified, or is refused with nothing sent. The mark stays on the task"
+     },
+     "node": {
+      "type": "string",
+      "description": "optional: use this node only, by the name status lists or by its address"
+     },
+     "patience": {
+      "type": "number",
+      "description": "optional: seconds to wait for a node that is away, 0 to 30; 30 when not given"
+     }
+    },
+    "required": [
+     "model",
+     "prompt"
+    ]
+   }
+  },
+  {
+   "name": "book",
+   "description": "For $OREY holders: book a GPU slot before a job starts. The router picks a node that serves the model at this wallet’s holder price and takes bookings, and signs a booking with its channel key; the node holds a slot for a few seconds, and the job’s first request (ask, or any request through the router) goes straight into it, ahead of anyone waiting. Nothing is paid for a booking.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "the model the job will ask, e.g. gpt-oss-120b"
+     }
+    },
+    "required": [
+     "model"
+    ]
+   }
+  },
+  {
+   "name": "quote",
+   "description": "What one request would cost at every provider that lists a model, from the prices pinned on Solana, cheapest first, with the cached-input rate where one is listed, and what this router itself saw of each node: how often it was up, what it answered and how fast it started. Nothing is sent or paid. Use it to pick a model or a node, or check a job fits a budget before asking.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "a network model id, e.g. gpt-oss-120b; with :open or :original, only the nodes that state where its weights come from, or the original weights"
+     },
+     "input_tokens": {
+      "type": "number",
+      "description": "tokens the model will read (default 2000)"
+     },
+     "output_tokens": {
+      "type": "number",
+      "description": "tokens it will write (default 500)"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "instead of input_tokens: the prompt, to estimate from"
+     },
+     "text": {
+      "type": "string",
+      "description": "for a speech model: the text to speak, counted one input token per 4 characters, the way a node bills it"
+     },
+     "images": {
+      "type": "number",
+      "description": "for an image model: how many images, 1 to 10 (default 1), each billed as 1,000 output tokens the way a node bills it"
+     },
+     "cached_share": {
+      "type": "number",
+      "description": "share of the input resent from a prompt cache, 0 to 1 (default 0.8)"
+     },
+     "lan_only": {
+      "type": "boolean",
+      "description": "optional: price only the nodes the router reaches on its own network, the ones a request with lan_only would ask"
+     },
+     "holder_only": {
+      "type": "boolean",
+      "description": "optional: price only the nodes that give this wallet its $OREY holder price, the ones a request with holder_only would ask, at that price beside the list price"
+     }
+    },
+    "required": [
+     "model"
+    ]
+   }
+  },
+  {
+   "name": "models",
+   "description": "List the models on the Orrery network with the cheapest price per million tokens, the cheapest cached-input price where one is listed, context length, how many providers serve each, how many of those run in an enclave this router verified (the only ones :private sends to), and how many the router reaches on its own network (--lan-listen). On a router started with --weights-models, also the names that hold a request to one set of weight files (<model>:root-<hex>), where two or more nodes state that files root. Prices come from listings pinned on Solana. With holder_perks: true, only the models where this wallet gets something for holding $OREY: its holder price at a node, a model a node keeps for holders, or a slot a node keeps for holders.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "holder_perks": {
+      "type": "boolean",
+      "description": "true: list only the models where this wallet gets something for holding $OREY, and say how many of the network’s they are"
+     }
+    }
+   }
+  },
+  {
+   "name": "status",
+   "description": "What the local router has spent today and what holding $OREY took off today’s answers, where its wallet stands on $OREY holder prices (its share of the supply, the best holder price it gets and where, and how much more gets the next bigger discount), which nodes started giving this wallet its $OREY holder price since it started, whether it asks busy nodes to keep its place between the steps of a job and which models its wallet gets a $OREY holder price on (nodes keep places for holders), which nodes on the map are open to $OREY holders first, until when, and whether its wallet gets in, the payment channels it has open, whether each node’s model server answers (the router skips one that is down), which nodes on its map claim a GPU enclave and which passed its own check of their hardware report (and the models a :private prompt can reach there), the last 24 hours of spend by model from its own log, every task with what it has spent and has left (and, for a job pinned to enclave images, which ones), and every agent with its limit for today (UTC) and what it has spent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "spend",
+   "description": "What this router paid, from its own log of answers, over a window (24h by default; 7d or 30d for a week or a month), grouped by model, provider, task, agent, kind or day, with the total, what holding the network token took off, and what part went to an enclave this router verified. For a job's own bill, give its task name: what that job cost and what holding $OREY took off it, alone. With holder: true, only what holding $OREY did for this router (a week unless since says otherwise), one line each, as orrery spend --holder prints it. With private: true, the answers of the jobs kept private alone, as orrery spend --private prints them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "since": {
+      "type": "string",
+      "description": "how far back: 24h (default), 7d, 30d, or any number of h or d"
+     },
+     "by": {
+      "type": "string",
+      "enum": [
+       "model",
+       "provider",
+       "task",
+       "agent",
+       "kind",
+       "network",
+       "weights",
+       "root",
+       "day"
+      ],
+      "description": "how to group it (default model); network splits what nodes on the router's own network answered from the rest; weights puts each build that answered (original or derived, as its node states it) on its own row; root puts the answers from each files root on its own row, named model:root-<8 hex> as an ask for those files"
+     },
+     "task": {
+      "type": "string",
+      "description": "one job alone, by the task name it was sent with (x-orrery-task): its own spend, and what holding $OREY took off it"
+     },
+     "holder": {
+      "type": "boolean",
+      "description": "true: only what holding $OREY did for this router in the window (7d unless since is given): the holder price, the answers ahead of the line, from slots and places kept for holders, and on holder lanes"
+     },
+     "private": {
+      "type": "boolean",
+      "description": "true: the bill of the jobs kept private alone (every answer of them sealed to an enclave this router verified, or refused), and how many of those jobs had answers in the window"
+     }
+    }
+   }
+  },
+  {
+   "name": "sealed",
+   "description": "The answers this router sealed to an enclave it verified before it encrypted the prompt, from its own log, newest first: for each, the time, the model, the node, the enclave, the image it booted and the verdict, as orrery sealed prints them. Give a task name for one job's sealed answers alone, the list a private job's bill points to. With csv: true, the same answers as the file orrery sealed --csv writes, to keep or hand on: at_utc,task,model,node,enclave,image,verdict, each image measurement whole, every row in the window.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "since": {
+      "type": "string",
+      "description": "how far back: 30d (default), or any number of h or d"
+     },
+     "task": {
+      "type": "string",
+      "description": "one job alone, by the task name it was sent with (x-orrery-task)"
+     },
+     "csv": {
+      "type": "boolean",
+      "description": "true: the CSV orrery sealed --csv writes, one row for each sealed answer, in place of the list"
+     }
+    }
+   }
+  },
+  {
+   "name": "peers",
+   "description": "The local router’s P2P side: how many peer routers it reads, each with who signed its notes on nodes, which peer introduced it, and the relay port it offers (usable as the router’s --proxy, so nodes see that router and not this computer), and the router’s own relay. Read from the local router; nothing is sent to a peer or a node. With check, it reads that one router instead, before it is added as a peer: whether its notes are signed (and by the key given after #), how fresh, whether it relays, how many routers it introduces, and the --peer line to add it with.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "check": {
+      "type": "string",
+      "description": "a router to read before adding it as a peer: http(s)://host:port, optionally #<key> to pin it"
+     },
+     "relays": {
+      "type": "boolean",
+      "description": "list the relays the peers offer as --proxy lines, least busy first, as orrery peers --relays does (full ones that still carry $OREY holders are offered when this router’s wallet rides the holder lanes)"
+     },
+     "json": {
+      "type": "boolean",
+      "description": "with relays: the same relays as JSON, as orrery peers --relays --json gives them (proxy, peer, open, readMs, signed, usable, full, holderLane, downFor, inUse)"
+     }
+    }
+   }
+  }
+ ]
+}

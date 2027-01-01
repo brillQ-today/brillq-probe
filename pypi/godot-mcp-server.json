@@ -1,0 +1,1976 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "godot-mcp-server",
+ "version": "1.0.2",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/sterion66/godot-mcp-server",
+ "started": [
+  "godot-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "godot_find_project",
+   "title": "Find Godot Project",
+   "description": "Find the Godot project root by searching for project.godot.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional starting path to search upward from (defaults to MCP workspace root).\nWalk-up is tried first; if that fails, the workspace is scanned for project.godot."
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Find Godot Project",
+    "readOnlyHint": true,
+    "description": "Locate the Godot project root directory"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_list_projects",
+   "title": "List Godot projects in workspace",
+   "description": "List every Godot project under the MCP sandbox directory.\n\nUse this when the MCP process cwd is not inside a project or you need to pick among several games.\n\nReturns:\n    workspace root and a list of {root, name} for each project.godot found",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "List Godot projects in workspace",
+    "readOnlyHint": true,
+    "description": "Enumerate project.godot roots under the MCP workspace (GODOT_MCP_ROOT / ~/godot-games)"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_workspace",
+   "title": "Get MCP workspace root",
+   "description": "Return the sandbox directory for this server.\n\nEvery project path, write, and Asset Library download must stay under this tree unless\nyou change GODOT_MCP_ROOT and restart the server.\n\nReturns:\n    Absolute workspace path and configuration hints",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get MCP workspace root",
+    "readOnlyHint": true,
+    "description": "Directory that contains all Godot projects and MCP file operations (GODOT_MCP_ROOT)"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_create_project",
+   "title": "Create Godot Project",
+   "description": "Create a Godot project under the MCP workspace: writes project.godot and a starter .tscn (what the\nProject Manager also creates on disk). When run_godot_import is true and GODOT_MCP_ALLOW_GODOT_EXEC=1,\nruns the Godot editor in headless import mode (--import) so the .godot/ cache folder exists and\nresources are processed—this is the engine's own initialization step; there is no separate\n\"create project\" binary in Godot.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "relative_path": {
+      "type": "string",
+      "description": "Folder under the workspace (e.g. my_game or demos/puzzle). Not absolute."
+     },
+     "display_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Project name in the project manager (default: last path segment)."
+     },
+     "main_scene": {
+      "default": "main.tscn",
+      "type": "string",
+      "description": "Main scene file name in the project root (default: main.tscn)."
+     },
+     "root_node_type": {
+      "default": "Node2D",
+      "type": "string",
+      "description": "Root node type for the starter scene (default: Node2D)."
+     },
+     "root_node_name": {
+      "default": "Main",
+      "type": "string",
+      "description": "Root node name in the starter scene (default: Main)."
+     },
+     "config_features": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional list for config/features (default: 4.4 + Forward Plus, or GODOT_ENGINE_FEATURE)."
+     },
+     "run_godot_import": {
+      "default": true,
+      "type": "boolean",
+      "description": "If True, attempt Godot --import after writing files (requires exec opt-in)."
+     },
+     "godot_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional path to the Godot executable for the import step."
+     }
+    },
+    "required": [
+     "relative_path"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Create Godot Project",
+    "description": "Create project.godot + starter scene, then optionally run Godot --import to build .godot/ (same as opening the project in the editor; requires GODOT_MCP_ALLOW_GODOT_EXEC=1)"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_project_info",
+   "title": "Get Project Info",
+   "description": "Get detailed information about the Godot project.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional path to project.godot file (defaults to finding it)"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get Project Info",
+    "readOnlyHint": true,
+    "description": "Get comprehensive information about the Godot project"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_list_scenes",
+   "title": "List Scene Files",
+   "description": "List all .tscn scene files in the Godot project.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional path to project root"
+     },
+     "relative": {
+      "default": true,
+      "type": "boolean",
+      "description": "Return paths relative to project root (default True)"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {},
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "List Scene Files",
+    "readOnlyHint": true,
+    "description": "List all scene files in the project"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_list_scripts",
+   "title": "List Script Files",
+   "description": "List all .gd script files in the Godot project.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional path to project root"
+     },
+     "relative": {
+      "default": true,
+      "type": "boolean",
+      "description": "Return paths relative to project root (default True)"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {},
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "List Script Files",
+    "readOnlyHint": true,
+    "description": "List all GDScript files in the project"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_list_resources",
+   "title": "List Resource Files",
+   "description": "List all .tres resource files in the Godot project.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional path to project root"
+     },
+     "relative": {
+      "default": true,
+      "type": "boolean",
+      "description": "Return paths relative to project root (default True)"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {},
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "List Resource Files",
+    "readOnlyHint": true,
+    "description": "List all resource files in the project"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_find_assets",
+   "title": "Find Assets",
+   "description": "Find assets by extension.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "extensions": {
+      "items": {},
+      "type": "array",
+      "description": "List of extensions to search (e.g., [\".png\", \".glb\"])"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional path to project root"
+     },
+     "relative": {
+      "default": true,
+      "type": "boolean",
+      "description": "Return paths relative to project root"
+     }
+    },
+    "required": [
+     "extensions"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {},
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Find Assets",
+    "readOnlyHint": true,
+    "description": "Find assets by extension pattern"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_read_scene",
+   "title": "Read Scene File",
+   "description": "Read and parse a scene file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "scene_path": {
+      "type": "string",
+      "description": "Path to the .tscn file"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root (defaults to discovery from cwd)"
+     }
+    },
+    "required": [
+     "scene_path"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Read Scene File",
+    "readOnlyHint": true,
+    "description": "Parse and read a .tscn scene file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_read_script",
+   "title": "Read GDScript",
+   "description": "Read and parse a GDScript file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "script_path": {
+      "type": "string",
+      "description": "Path to the .gd file"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root (defaults to discovery from cwd)"
+     }
+    },
+    "required": [
+     "script_path"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Read GDScript",
+    "readOnlyHint": true,
+    "description": "Parse and read a GDScript file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_create_script",
+   "title": "Create GDScript",
+   "description": "Create a new GDScript file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "class_name": {
+      "type": "string",
+      "description": "Name for the new class"
+     },
+     "extends": {
+      "default": "Node",
+      "type": "string",
+      "description": "Class to extend (default: Node)"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root path"
+     },
+     "include_ready": {
+      "default": true,
+      "type": "boolean",
+      "description": "Include _ready() function (default: True)"
+     },
+     "exports": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of exports (format: [{\"name\": \"var_name\", \"type\": \"int\"}])"
+     },
+     "signals": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of signals (format: [{\"name\": \"signal_name\", \"params\": \"value\"}])"
+     },
+     "functions": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of custom functions"
+     }
+    },
+    "required": [
+     "class_name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Create GDScript",
+    "description": "Create a new GDScript file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_create_scene",
+   "title": "Create Scene",
+   "description": "Create a new scene file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "root_type": {
+      "type": "string",
+      "description": "Root node type (e.g., Node, Node2D, Node3D)"
+     },
+     "root_name": {
+      "type": "string",
+      "description": "Name for the root node"
+     },
+     "child_nodes": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of child nodes"
+     },
+     "resources": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of sub-resources"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "required": [
+     "root_type",
+     "root_name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Create Scene",
+    "description": "Create a new .tscn scene file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_create_resource",
+   "title": "Create Resource",
+   "description": "Create a new resource file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "resource_type": {
+      "type": "string",
+      "description": "Type of resource (e.g., Resource, Theme, StyleBox)"
+     },
+     "properties": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "List of properties"
+     },
+     "resource_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional name for the file"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "required": [
+     "resource_type"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Create Resource",
+    "description": "Create a new .tres resource file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_edit_file",
+   "title": "Edit Godot File",
+   "description": "Edit a Godot file by replacing content.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file"
+     },
+     "old_content": {
+      "type": "string",
+      "description": "Content to find"
+     },
+     "new_content": {
+      "type": "string",
+      "description": "Replacement content"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "required": [
+     "file_path",
+     "old_content",
+     "new_content"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Edit Godot File",
+    "description": "Edit an existing Godot file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_write_file",
+   "title": "Write Godot File",
+   "description": "Write content to a file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file"
+     },
+     "content": {
+      "type": "string",
+      "description": "Content to write"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "required": [
+     "file_path",
+     "content"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Write Godot File",
+    "description": "Write content to a file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_search_content",
+   "title": "Search File Contents",
+   "description": "Search for content in Godot files.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string",
+      "description": "Regex pattern to search for"
+     },
+     "file_types": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "File types to search (e.g., [\".gd\", \".tscn\"])"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {},
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Search File Contents",
+    "description": "Search for content in script and scene files"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_find_unused_files",
+   "title": "Find Unused Files",
+   "description": "Find files that may not be referenced in scenes or scripts.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Find Unused Files",
+    "readOnlyHint": true,
+    "description": "Find assets not referenced in any scene or script"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_node_info",
+   "title": "Get Node Type Info",
+   "description": "Get information about a Godot node type.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "node_type": {
+      "type": "string",
+      "description": "Node type name (e.g., Node2D, CharacterBody2D)"
+     }
+    },
+    "required": [
+     "node_type"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get Node Type Info",
+    "readOnlyHint": true,
+    "description": "Get information about a node type"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_generate_uid",
+   "title": "Generate UID",
+   "description": "Generate a unique ID for Godot resources.\n\nReturns:\n    A unique ID string",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Generate UID",
+    "readOnlyHint": true,
+    "description": "Generate a Godot-compatible unique ID"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_project_settings",
+   "title": "Get Project Settings",
+   "description": "Get project settings from project.godot (read-only).\n\neditor_plugins_enabled lists res:// paths from [editor_plugins]; the user toggles plugins in the\nGodot editor — MCP does not write that section.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional path to project.godot"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get Project Settings",
+    "readOnlyHint": true,
+    "description": "Get project settings from project.godot"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_list_autoload",
+   "title": "List Autoload Scripts",
+   "description": "List autoload singletons.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "List Autoload Scripts",
+    "readOnlyHint": true,
+    "description": "List all autoload (singleton) scripts"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_list_editor_plugins",
+   "title": "List Editor Plugins",
+   "description": "List addon folders with plugin.cfg and which editor plugins are enabled in project.godot.\n\nUse this (and godot_get_project_settings → editor_plugins_enabled) after the user enables plugins\nin the editor to verify before continuing. MCP installs addons (e.g. godot_download_asset) but does\nnot modify [editor_plugins], to avoid fighting the open editor and external-reload dialogs.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "List Editor Plugins",
+    "readOnlyHint": true,
+    "description": "Read-only: addons under addons/*/plugin.cfg vs [editor_plugins] in project.godot. Enabling plugins is done in the Godot editor (Project Settings → Plugins), not by MCP."
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_validate_scene",
+   "title": "Validate Scene",
+   "description": "Validate a scene file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "scene_path": {
+      "type": "string",
+      "description": "Path to the scene file"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root (defaults to discovery from cwd)"
+     }
+    },
+    "required": [
+     "scene_path"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Validate Scene",
+    "readOnlyHint": true,
+    "description": "Validate a scene file structure"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_validate_script",
+   "title": "Validate Script",
+   "description": "Validate a GDScript file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "script_path": {
+      "type": "string",
+      "description": "Path to the script"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root (defaults to discovery from cwd)"
+     }
+    },
+    "required": [
+     "script_path"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Validate Script",
+    "readOnlyHint": true,
+    "description": "Check GDScript for basic syntax (brace balance, common errors)"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_file_info",
+   "title": "Get File Info",
+   "description": "Get information about a file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root (defaults to discovery from cwd)"
+     }
+    },
+    "required": [
+     "file_path"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get File Info",
+    "readOnlyHint": true,
+    "description": "Get information about a file"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_find_by_pattern",
+   "title": "Find Files by Pattern",
+   "description": "Find files matching a pattern.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string",
+      "description": "Glob pattern (e.g., \"**/*.gd\")"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {},
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Find Files by Pattern",
+    "description": "Find files using glob pattern"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_create_code_template",
+   "title": "Create Code Template",
+   "description": "Create code from a template.\n\nTemplate types:\n- character_body_2d: CharacterBody2D script\n- character_body_3d: CharacterBody3D script\n- node: Basic node script\n- resource: Custom resource script\n- state_machine: State machine script",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "template_type": {
+      "type": "string",
+      "description": "Type of template"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name for the class"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional project root"
+     }
+    },
+    "required": [
+     "template_type",
+     "name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "title": "Create Code Template",
+    "description": "Create code from template"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_find_godot_executable",
+   "title": "Find Godot Executable",
+   "description": "Find the Godot executable on the system.\n\nResolution order when GODOT_EXECUTABLE is unset:\n  macOS: glob (where readable), Spotlight mdfind, find(1) under Applications, then directory scan,\n  then PATH.\n  Windows: where.exe for godot.exe / Godot.exe, then Downloads glob, then directory scan, then PATH.\n  Linux: Downloads / portable names, directory scan, then PATH.\n\nReturns:\n    Dictionary with executable path and version info",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Find Godot Executable",
+    "readOnlyHint": true,
+    "description": "Locate Godot executable in common locations"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_run_game",
+   "title": "Run Godot Game",
+   "description": "Run the Godot game.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "godot_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to Godot executable (auto-detected if not provided)"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to project (auto-detected if not provided)"
+     },
+     "headless": {
+      "default": true,
+      "type": "boolean",
+      "description": "Run without display (default True)"
+     },
+     "quit_after_seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Auto-quit after N seconds"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Run Godot Game",
+    "description": "Run the Godot game in headless mode (requires GODOT_MCP_ALLOW_GODOT_EXEC=1)"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_execute_script",
+   "title": "Execute GDScript",
+   "description": "Execute a GDScript in the Godot project context.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "script_content": {
+      "type": "string",
+      "description": "GDScript code to execute"
+     },
+     "godot_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to Godot executable"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to project"
+     }
+    },
+    "required": [
+     "script_content"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Execute GDScript",
+    "description": "Execute GDScript via Godot (requires GODOT_MCP_ALLOW_GODOT_EXEC=1; arbitrary code execution)"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_check_version",
+   "title": "Check Godot Version",
+   "description": "Check the Godot version.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "godot_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to Godot executable"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Check Godot Version",
+    "readOnlyHint": true,
+    "description": "Check installed Godot version"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_log",
+   "title": "Get Godot Log",
+   "description": "Get recent Godot log entries.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to project"
+     },
+     "lines": {
+      "default": 100,
+      "type": "integer",
+      "description": "Number of lines to read"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get Godot Log",
+    "readOnlyHint": true,
+    "description": "Read the Godot output log"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_watch_files",
+   "title": "List Watched Files",
+   "description": "List scene, script, and/or resource files in the project (for monitoring or refresh).\n\nThis server does not run a background file watcher; use the returned paths with your\neditor or call godot_refresh_project() after external changes.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to project"
+     },
+     "watch_scenes": {
+      "default": true,
+      "type": "boolean",
+      "description": "Include .tscn files"
+     },
+     "watch_scripts": {
+      "default": true,
+      "type": "boolean",
+      "description": "Include .gd files"
+     },
+     "watch_resources": {
+      "default": true,
+      "type": "boolean",
+      "description": "Include .tres files"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "List Watched Files",
+    "description": "List files that would be monitored in the project"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_refresh_project",
+   "title": "Refresh Project Cache",
+   "description": "Refresh project cache after file changes.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to project"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Refresh Project Cache",
+    "description": "Refresh cached project information"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_project_files",
+   "title": "Get All Project Files",
+   "description": "Get all files in the project.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Path to project"
+     },
+     "include_assets": {
+      "default": true,
+      "type": "boolean",
+      "description": "Include image/audio assets"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get All Project Files",
+    "readOnlyHint": true,
+    "description": "Get complete file listing for project"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_search_assetlib",
+   "title": "Search Godot Asset Library",
+   "description": "Search the official Godot Asset Library.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search term"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Category (1=2D, 2=Templates, 3=3D, 4=Plugins, 5=Scripts, 6=Shaders, 7=GUI, 9=Tools, 10=Demos)"
+     },
+     "godot_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional. Omit for all engine versions. Use \"4.0\", \"4.4\", etc. to narrow.\nPassing only \"3\" or \"4\" does not send a filter (avoids hiding 4.4-only assets when\nsearching for Godot 4)."
+     },
+     "sort": {
+      "default": "rating",
+      "type": "string",
+      "description": "Sort by (rating, name, updated, cost)"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer",
+      "description": "Result page number"
+     },
+     "asset_type": {
+      "default": "addon",
+      "type": "string",
+      "description": "Type (addon, project, any)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Search Godot Asset Library",
+    "readOnlyHint": true,
+    "description": "Search the official Godot Asset Library"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_get_asset_info",
+   "title": "Get Asset Details",
+   "description": "Get detailed information about an asset.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "description": "Asset ID from the library"
+     }
+    },
+    "required": [
+     "asset_id"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get Asset Details",
+    "readOnlyHint": true,
+    "description": "Get detailed info about an asset"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_download_asset",
+   "title": "Download Asset",
+   "description": "Download an asset from the Asset Library.\n\nZip archives are extracted under the project, then any nested .../addons/<plugin>/ (with\nplugin.cfg) is moved to project_root/addons/<plugin>/ so res://addons/<plugin>/ matches Godot.\nEditor plugins must be enabled by the user in Project Settings → Plugins (verify with\ngodot_list_editor_plugins).",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "description": "Asset ID to download"
+     },
+     "project_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Target project path"
+     },
+     "download_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Parent folder under the project for the initial extract (often \"addons\")"
+     }
+    },
+    "required": [
+     "asset_id"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Download Asset",
+    "description": "Download and extract an Asset Library zip; promotes nested addons. User enables editor plugins in Godot — use godot_list_editor_plugins to verify."
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "godot_browse_github",
+   "title": "Browse Godot GitHub",
+   "description": "Search for Godot-related repositories on GitHub.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search term"
+     },
+     "repo_type": {
+      "default": "godot",
+      "type": "string",
+      "description": "Type (godot, gdrextension, demo)"
+     },
+     "sort": {
+      "default": "stars",
+      "type": "string",
+      "description": "Sort by (stars, updated)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Browse Godot GitHub",
+    "readOnlyHint": true,
+    "description": "Search Godot engine repos on GitHub"
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  }
+ ]
+}

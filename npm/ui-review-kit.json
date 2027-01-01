@@ -1,0 +1,1386 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "ui-review-kit",
+ "version": "0.13.2",
+ "downloads": "9659",
+ "licence": "MIT",
+ "source": "https://github.com/chaeho95/ui-review-kit",
+ "started": [
+  "ui-review-kit",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "inspect_url",
+   "title": "Inspect single URL",
+   "description": "Quickly inspect a single running URL for horizontal overflow, broken images, console/hydration errors, and HTTP >= 400 network failures. Returns base64-free JSON evidence and saved PNG paths. Read nextSteps first.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target http:// or https:// URL to inspect."
+     },
+     "routes": {
+      "description": "Paths to check below url, such as \"/pricing\" (default: the page that url names).",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "colorScheme": {
+      "description": "Color scheme the pages are asked to render through prefers-color-scheme (default: light). Run once per scheme with a new out directory to check both themes.",
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ]
+     },
+     "scrollPage": {
+      "description": "Scroll each page to the bottom before capture so content that loads on scroll is included. Leave it off for pages that scroll without end.",
+      "type": "boolean"
+     },
+     "crawl": {
+      "description": "Automatically discover same-origin links starting from routes.",
+      "type": "boolean"
+     },
+     "maxRoutes": {
+      "description": "Maximum number of routes to check when crawl is true (default: 10).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "viewports": {
+      "description": "Viewport presets (desktop, mobile) or custom WxH / name:WxH values.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "mask": {
+      "description": "CSS selectors to mask during screenshot capture.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "storageState": {
+      "description": "Path to a Playwright storageState JSON file for authenticated pages.",
+      "type": "string",
+      "minLength": 1
+     },
+     "headers": {
+      "description": "Extra HTTP headers sent on every request (never returned in outputs).",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "timeout": {
+      "description": "Navigation timeout per route in milliseconds (default: 15000).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "concurrency": {
+      "description": "Maximum concurrent route/viewport checks (default: 2).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "out": {
+      "description": "Output directory for PNG screenshots (default: \".ui-review-kit\").",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "description": "True when exitCode is 0."
+     },
+     "out": {
+      "type": "string",
+      "description": "Absolute output directory. Pass it to get_visual_diff."
+     },
+     "nextSteps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "What to do with this result, most urgent first."
+     },
+     "exitCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "0 passed, 1 the policy failed."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pass",
+       "fail"
+      ]
+     },
+     "summary": {
+      "type": "object",
+      "properties": {
+       "totalChecks": {
+        "type": "number"
+       },
+       "layoutIssues": {
+        "type": "number"
+       },
+       "consoleErrors": {
+        "type": "number"
+       },
+       "networkErrors": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "totalChecks",
+       "layoutIssues",
+       "consoleErrors",
+       "networkErrors"
+      ],
+      "additionalProperties": {}
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "route": {
+         "type": "string"
+        },
+        "viewport": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "fail"
+         ]
+        },
+        "screenshotPath": {
+         "type": "string"
+        },
+        "captureWarnings": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "route",
+        "viewport",
+        "status",
+        "screenshotPath"
+       ],
+       "additionalProperties": {}
+      }
+     }
+    },
+    "required": [
+     "ok",
+     "out",
+     "nextSteps",
+     "exitCode",
+     "status",
+     "summary",
+     "checks"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "compare_urls",
+   "title": "Compare base and head URLs",
+   "description": "Compare a base URL against a head URL in Playwright for visual, layout, console, hydration, and network regressions. Writes report.html, report.json, and PNG diffs, and returns base64-free JSON evidence. Read nextSteps first, then visual.summary on each check: it says in plain words what differs and where.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "baseUrl": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Base environment http:// or https:// URL."
+     },
+     "headUrl": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Head environment http:// or https:// URL."
+     },
+     "expectVisible": {
+      "description": "CSS selector for an element unique to the expected screen. It must be visible on every route in both builds.",
+      "type": "string",
+      "minLength": 1
+     },
+     "routes": {
+      "description": "Paths to compare below each URL, such as \"/pricing\" (default: the page that the URLs name).",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "colorScheme": {
+      "description": "Color scheme the pages are asked to render through prefers-color-scheme (default: light). Run once per scheme with a new out directory to check both themes.",
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ]
+     },
+     "scrollPage": {
+      "description": "Scroll each page to the bottom before capture so content that loads on scroll is included. Leave it off for pages that scroll without end.",
+      "type": "boolean"
+     },
+     "crawl": {
+      "description": "Automatically discover same-origin links starting from routes.",
+      "type": "boolean"
+     },
+     "maxRoutes": {
+      "description": "Maximum number of routes to compare when crawl is true (default: 10).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "viewports": {
+      "description": "Viewport presets (desktop, mobile) or custom WxH / name:WxH values.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "failOn": {
+      "description": "Failure policy for ok=false (default: \"regressions\").",
+      "type": "string",
+      "enum": [
+       "none",
+       "regressions",
+       "visual"
+      ]
+     },
+     "mask": {
+      "description": "CSS selectors to mask during screenshot capture.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "storageState": {
+      "description": "Path to a Playwright storageState JSON file for authenticated pages.",
+      "type": "string",
+      "minLength": 1
+     },
+     "headers": {
+      "description": "Extra HTTP headers sent on every request (never returned in outputs).",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "timeout": {
+      "description": "Navigation timeout per route in milliseconds (default: 15000).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "concurrency": {
+      "description": "Maximum concurrent route/viewport checks (default: 2). Each check loads base and head together. Use 1 to load one page at a time.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "visualMinRegionPixels": {
+      "description": "Pixels at which one dense changed region or one repeated faint color change counts as a visual change (default: 100). 0 uses the diff ratio only.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "out": {
+      "description": "Output directory for report.html, report.json, and images (default: \".ui-review-kit\").",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "baseUrl",
+     "headUrl"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "description": "True when exitCode is 0."
+     },
+     "out": {
+      "type": "string",
+      "description": "Absolute output directory. Pass it to get_visual_diff."
+     },
+     "nextSteps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "What to do with this result, most urgent first."
+     },
+     "exitCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "0 passed, 1 the policy failed."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pass",
+       "warn",
+       "fail"
+      ]
+     },
+     "baseRef": {
+      "description": "Set by compare_git_ref.",
+      "type": "string"
+     },
+     "summary": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "pass",
+         "warn",
+         "fail"
+        ]
+       },
+       "totalChecks": {
+        "type": "number"
+       },
+       "visualChanges": {
+        "type": "number"
+       },
+       "newConsoleErrors": {
+        "type": "number"
+       },
+       "newLayoutIssues": {
+        "type": "number"
+       },
+       "networkRegressions": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "status",
+       "totalChecks",
+       "visualChanges",
+       "newConsoleErrors",
+       "newLayoutIssues",
+       "networkRegressions"
+      ],
+      "additionalProperties": {}
+     },
+     "reportHtmlPath": {
+      "type": "string"
+     },
+     "reportJsonPath": {
+      "type": "string"
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "route": {
+         "type": "string"
+        },
+        "viewport": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "warn",
+          "fail"
+         ]
+        },
+        "reviewRequired": {
+         "type": "boolean",
+         "description": "Inspect the evidence even if the policy passed."
+        },
+        "expectedVisibleConfirmed": {
+         "type": "boolean",
+         "const": true
+        },
+        "visual": {
+         "type": "object",
+         "properties": {
+          "belowThreshold": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "belowThreshold"
+         ],
+         "additionalProperties": {},
+         "description": "Read summary first, then colorChanges, regions and images."
+        },
+        "captureWarnings": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "route",
+        "viewport",
+        "status",
+        "reviewRequired",
+        "visual"
+       ],
+       "additionalProperties": {}
+      }
+     }
+    },
+    "required": [
+     "ok",
+     "out",
+     "nextSteps",
+     "exitCode",
+     "status",
+     "summary",
+     "reportHtmlPath",
+     "reportJsonPath",
+     "checks"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "compare_git_ref",
+   "title": "Compare git ref against working tree",
+   "description": "Automatically check out a base git ref in a temporary git worktree, start local base and head servers using serveCmd, compare visual/layout/console/network changes, write report.html/report.json/PNGs, and clean up servers and worktree. Read nextSteps first, then visual.summary on each check.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "baseRef": {
+      "description": "Base git ref (branch, tag, or commit) to compare against working tree (default: \"main\").",
+      "type": "string",
+      "minLength": 1
+     },
+     "serveCmd": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Shell command to start base and head servers. Supports PORT env var and {port}."
+     },
+     "baseSetupCmd": {
+      "description": "Optional command run inside the temporary base worktree before starting the server.",
+      "type": "string",
+      "minLength": 1
+     },
+     "readyPath": {
+      "description": "HTTP path polled until both local servers respond 2xx-4xx (default: \"/\").",
+      "type": "string",
+      "minLength": 1
+     },
+     "readyTimeout": {
+      "description": "Local server startup timeout in milliseconds (default: 30000).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "routes": {
+      "description": "Routes to compare (default: [\"/\"]).",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "expectVisible": {
+      "description": "CSS selector for an element unique to the expected screen. It must be visible on every route in both builds.",
+      "type": "string",
+      "minLength": 1
+     },
+     "colorScheme": {
+      "description": "Color scheme the pages are asked to render through prefers-color-scheme (default: light). Run once per scheme with a new out directory to check both themes.",
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ]
+     },
+     "scrollPage": {
+      "description": "Scroll each page to the bottom before capture so content that loads on scroll is included. Leave it off for pages that scroll without end.",
+      "type": "boolean"
+     },
+     "crawl": {
+      "description": "Automatically discover same-origin links starting from routes.",
+      "type": "boolean"
+     },
+     "maxRoutes": {
+      "description": "Maximum number of routes to compare when crawl is true (default: 10).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "viewports": {
+      "description": "Viewport presets (desktop, mobile) or custom WxH / name:WxH values.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "failOn": {
+      "description": "Failure policy for ok=false (default: \"regressions\").",
+      "type": "string",
+      "enum": [
+       "none",
+       "regressions",
+       "visual"
+      ]
+     },
+     "mask": {
+      "description": "CSS selectors to mask during screenshot capture.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "storageState": {
+      "description": "Path to a Playwright storageState JSON file for authenticated pages.",
+      "type": "string",
+      "minLength": 1
+     },
+     "headers": {
+      "description": "Extra HTTP headers sent on every request (never returned in outputs).",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "timeout": {
+      "description": "Navigation timeout per route in milliseconds (default: 15000).",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "concurrency": {
+      "description": "Maximum concurrent route/viewport checks (default: 2). Each check loads base and head together. Use 1 to load one page at a time.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "visualMinRegionPixels": {
+      "description": "Pixels at which one dense changed region or one repeated faint color change counts as a visual change (default: 100). 0 uses the diff ratio only.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "out": {
+      "description": "Output directory for report.html, report.json, and images (default: \".ui-review-kit\").",
+      "type": "string",
+      "minLength": 1
+     },
+     "cwd": {
+      "description": "Working directory inside the target git repository (default: server cwd).",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "serveCmd"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "description": "True when exitCode is 0."
+     },
+     "out": {
+      "type": "string",
+      "description": "Absolute output directory. Pass it to get_visual_diff."
+     },
+     "nextSteps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "What to do with this result, most urgent first."
+     },
+     "exitCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "0 passed, 1 the policy failed."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pass",
+       "warn",
+       "fail"
+      ]
+     },
+     "baseRef": {
+      "description": "Set by compare_git_ref.",
+      "type": "string"
+     },
+     "summary": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "pass",
+         "warn",
+         "fail"
+        ]
+       },
+       "totalChecks": {
+        "type": "number"
+       },
+       "visualChanges": {
+        "type": "number"
+       },
+       "newConsoleErrors": {
+        "type": "number"
+       },
+       "newLayoutIssues": {
+        "type": "number"
+       },
+       "networkRegressions": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "status",
+       "totalChecks",
+       "visualChanges",
+       "newConsoleErrors",
+       "newLayoutIssues",
+       "networkRegressions"
+      ],
+      "additionalProperties": {}
+     },
+     "reportHtmlPath": {
+      "type": "string"
+     },
+     "reportJsonPath": {
+      "type": "string"
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "route": {
+         "type": "string"
+        },
+        "viewport": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "warn",
+          "fail"
+         ]
+        },
+        "reviewRequired": {
+         "type": "boolean",
+         "description": "Inspect the evidence even if the policy passed."
+        },
+        "expectedVisibleConfirmed": {
+         "type": "boolean",
+         "const": true
+        },
+        "visual": {
+         "type": "object",
+         "properties": {
+          "belowThreshold": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "belowThreshold"
+         ],
+         "additionalProperties": {},
+         "description": "Read summary first, then colorChanges, regions and images."
+        },
+        "captureWarnings": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "route",
+        "viewport",
+        "status",
+        "reviewRequired",
+        "visual"
+       ],
+       "additionalProperties": {}
+      }
+     }
+    },
+    "required": [
+     "ok",
+     "out",
+     "nextSteps",
+     "exitCode",
+     "status",
+     "summary",
+     "reportHtmlPath",
+     "reportJsonPath",
+     "checks"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "get_visual_diff",
+   "title": "Get visual diff image",
+   "description": "Load a saved PNG screenshot (inspect, audit, base, head, diff, or a composed overlay) from <out>/images/ for a specific route and viewport so a multimodal agent can inspect the rendered UI directly. Use kind \"overlay\" to see where pixels changed, \"region\" with an index to zoom into one changed area at 1:1, and \"region\": \"size\" to zoom into the area a page gained or lost.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "route": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Checked route path (for example \"/\" or \"/pricing\"). For an audit, the path and query of the audited url."
+     },
+     "viewport": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Viewport name used in the check (for example \"desktop\", \"mobile\", or \"tablet\")."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "inspect",
+       "audit",
+       "base",
+       "head",
+       "diff",
+       "overlay"
+      ],
+      "description": "Image variant to return: inspect, audit (the screenshot of audit_url), base, head, diff (transparent mask), or overlay (mask and region outlines drawn over a faded grayscale head screenshot; best for locating a change)."
+     },
+     "region": {
+      "description": "Index into the regions list of a compare check, or \"size\" for the area that only one screenshot covers after the page grew or shrank. Returns a 1:1 crop around that area instead of the full page.",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "string",
+        "const": "size"
+       }
+      ]
+     },
+     "out": {
+      "description": "Use the absolute out returned by the check, especially when compare_git_ref uses cwd. Defaults to \".ui-review-kit\".",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "route",
+     "viewport",
+     "kind"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "audit_url",
+   "title": "Audit accessibility and design",
+   "description": "Run the axe accessibility rules and design observations on one running page. Writes audit.html, audit.json and a PNG per viewport, and returns base64-free JSON findings. Read nextSteps first. An automated pass does not establish WCAG conformance.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Final http:// or https:// URL of the page, without credentials."
+     },
+     "viewports": {
+      "description": "Viewport presets (desktop, mobile) or custom WxH / name:WxH values. Both presets run by default.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "failOn": {
+      "description": "Set ok=false for any confirmed accessibility violation (default: \"none\").",
+      "type": "string",
+      "enum": [
+       "none",
+       "accessibility"
+      ]
+     },
+     "colorScheme": {
+      "description": "Color scheme the page is asked to render through prefers-color-scheme.",
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ]
+     },
+     "storageState": {
+      "description": "Path to a Playwright storageState JSON file for authenticated pages.",
+      "type": "string",
+      "minLength": 1
+     },
+     "headers": {
+      "description": "Extra HTTP headers sent on every request (never returned in outputs).",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "out": {
+      "description": "Output directory for audit.html, audit.json, and images (default: \".ui-review-kit\").",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "description": "True when exitCode is 0."
+     },
+     "out": {
+      "type": "string",
+      "description": "Absolute output directory. Pass it to get_visual_diff."
+     },
+     "nextSteps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "What to do with this result, most urgent first."
+     },
+     "exitCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "0 passed, 1 the policy failed."
+     },
+     "reportHtmlPath": {
+      "type": "string"
+     },
+     "reportJsonPath": {
+      "type": "string"
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "viewport": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "width": {
+           "type": "number"
+          },
+          "height": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "name",
+          "width",
+          "height"
+         ],
+         "additionalProperties": {}
+        },
+        "screenshotPath": {
+         "type": "string"
+        },
+        "warning": {
+         "type": "string"
+        },
+        "design": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": {}
+         }
+        },
+        "accessibility": {
+         "type": "object",
+         "properties": {
+          "violations": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "help": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id",
+             "help"
+            ],
+            "additionalProperties": {}
+           }
+          },
+          "incomplete": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "help": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id",
+             "help"
+            ],
+            "additionalProperties": {}
+           }
+          }
+         },
+         "required": [
+          "violations",
+          "incomplete"
+         ],
+         "additionalProperties": {}
+        }
+       },
+       "required": [
+        "viewport",
+        "screenshotPath",
+        "design",
+        "accessibility"
+       ],
+       "additionalProperties": {}
+      }
+     },
+     "manualChecks": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Untested until a person completes them."
+     }
+    },
+    "required": [
+     "ok",
+     "out",
+     "nextSteps",
+     "exitCode",
+     "reportHtmlPath",
+     "reportJsonPath",
+     "checks",
+     "manualChecks"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "run_scenario",
+   "title": "Compare roles after ordered steps",
+   "description": "Run a saved scenario plan: for each role, load its sign-in state, click and type through the steps on a base and a head build, then compare the screens. The steps can change data in the target app, so use test accounts. Returns one base64-free result per role. Read nextSteps first.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "plan": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path to a scenario plan JSON file with base, head, routes, viewports and roles. State paths inside the plan are relative to it."
+     },
+     "colorScheme": {
+      "description": "Color scheme every role renders through prefers-color-scheme (default: light).",
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ]
+     },
+     "out": {
+      "description": "Output directory. Each role gets a folder in it (default: \".ui-review-kit\").",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "plan"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "description": "True when exitCode is 0."
+     },
+     "out": {
+      "type": "string",
+      "description": "Absolute output directory. Pass it to get_visual_diff."
+     },
+     "nextSteps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "What to do with this result, most urgent first."
+     },
+     "exitCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "0 passed, 1 the policy failed, 2 at least one role was not verified."
+     },
+     "indexHtmlPath": {
+      "description": "Page that links the report of every role.",
+      "type": "string"
+     },
+     "indexWarning": {
+      "type": "string"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "role": {
+         "type": "string"
+        },
+        "exitCode": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 2,
+         "description": "0 passed, 1 the policy failed, 2 at least one role was not verified."
+        },
+        "out": {
+         "type": "string",
+         "description": "Output directory of this role for get_visual_diff."
+        },
+        "error": {
+         "type": "string"
+        },
+        "failure": {
+         "type": "object",
+         "properties": {},
+         "additionalProperties": {}
+        },
+        "statusMismatches": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": {}
+         }
+        },
+        "review": {
+         "type": "object",
+         "properties": {},
+         "additionalProperties": {}
+        }
+       },
+       "required": [
+        "role",
+        "exitCode",
+        "out"
+       ],
+       "additionalProperties": {}
+      }
+     }
+    },
+    "required": [
+     "ok",
+     "out",
+     "nextSteps",
+     "exitCode",
+     "results"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "compare_history",
+   "title": "Compare saved reports over time",
+   "description": "Read two or more saved report.json files in order and count what changed between them. Opens no browser and writes nothing. Returns counts without URLs or screenshots. Read nextSteps first.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "reports": {
+      "minItems": 2,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "Paths of report.json files from comparisons, oldest first. A relative path starts at the server working directory."
+     }
+    },
+    "required": [
+     "reports"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "exitCode": {
+      "type": "number",
+      "const": 0
+     },
+     "nextSteps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "What to do with this result, most urgent first."
+     },
+     "history": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "createdAt": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "type": "string",
+           "enum": [
+            "pass",
+            "warn",
+            "fail"
+           ]
+          },
+          "totalChecks": {
+           "type": "number"
+          },
+          "visualChanges": {
+           "type": "number"
+          },
+          "newConsoleErrors": {
+           "type": "number"
+          },
+          "newLayoutIssues": {
+           "type": "number"
+          },
+          "networkRegressions": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "status",
+          "totalChecks",
+          "visualChanges",
+          "newConsoleErrors",
+          "newLayoutIssues",
+          "networkRegressions"
+         ],
+         "additionalProperties": {}
+        },
+        "delta": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "added": {
+             "type": "number"
+            },
+            "removed": {
+             "type": "number"
+            },
+            "newVisualChanges": {
+             "type": "number"
+            },
+            "clearedVisualChanges": {
+             "type": "number"
+            },
+            "visualChanges": {
+             "type": "number"
+            },
+            "consoleErrors": {
+             "type": "number"
+            },
+            "layoutIssues": {
+             "type": "number"
+            },
+            "networkRegressions": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "added",
+            "removed",
+            "newVisualChanges",
+            "clearedVisualChanges",
+            "visualChanges",
+            "consoleErrors",
+            "layoutIssues",
+            "networkRegressions"
+           ],
+           "additionalProperties": {}
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "Change since the previous report. Null for the first one."
+        }
+       },
+       "required": [
+        "createdAt",
+        "summary",
+        "delta"
+       ],
+       "additionalProperties": {}
+      }
+     }
+    },
+    "required": [
+     "exitCode",
+     "nextSteps",
+     "history"
+    ],
+    "additionalProperties": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,3696 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "xlsx-for-ai",
+ "version": "4.5.1",
+ "downloads": "13110",
+ "licence": "MIT",
+ "source": "https://github.com/senoff/xlsx-for-ai",
+ "started": [
+  "xlsx-for-ai-mcp"
+ ],
+ "tools": [
+  {
+   "name": "xlsx_read",
+   "description": "xfa — read an .xlsx file by path and return a rendered markdown/JSON/SQL representation.\n\nThe path resolves on the SERVER's filesystem. In a LOCAL-CLI deployment (npx xlsx-for-ai-mcp) the server IS the user's machine, so /Users/..., /home/..., or ~-prefixed paths work directly. In a remote/hosted deployment the server runs on a different host — ingest user-provided files via the upload-handle flow first, then use xlsx_read_handle.\n\nDEFAULT returns ALL sheets — do not re-call per-sheet. Pass sheet=\"<name>\" only to filter. format=\"md\" (markdown table, default), \"json\", or \"sql\". Synonyms: \"markdown\"→\"md\", \"text\"→\"md\".\n\nUSE WHEN: the user gives a path the SERVER can reach (LOCAL CLI absolute or ~-prefixed; remote: a path on the hosted machine).\n\nDO NOT USE WHEN: a paperclip/attach upload in a different agent (use that agent's built-in xlsx skill). Or user-provided files on a remote/hosted deployment (use xlsx_read_handle). Or in-memory bytes the agent already has.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "md",
+       "json",
+       "sql"
+      ],
+      "default": "md",
+      "description": "Output format. Use \"md\" (markdown table, default), \"json\" (structured rows), or \"sql\" (CREATE TABLE + INSERTs). Synonyms: \"markdown\"→\"md\", \"text\"→\"md\"."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Sheet name or index (default: all sheets)."
+     },
+     "evaluate": {
+      "type": "boolean",
+      "description": "Evaluate formulas server-side (default: false)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Read Excel file",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_list_sheets",
+   "description": "list sheet names, dimensions, and visibility for a LOCAL .xlsx file.\nUse this when you only need names + dims, not cell content. If you'll read content anyway, skip this and call xlsx_read directly.\n\nUSE WHEN: the user references a LOCAL file path and you need to discover sheet names before reading. Fast orientation call — use before xlsx_read when you need metadata only.\n\nDO NOT USE WHEN: the file came from an upload/attachment (built-in skill handles that). Or when you already know the sheet structure. Or when you plan to call xlsx_read immediately after (just call xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel sheets",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_schema",
+   "description": "infer column schema of a LOCAL .xlsx file — types, nullable flags, header row, sample values.\nUse when the agent needs to reason about column types BEFORE deciding how to handle data. Includes confidence (high/medium/low) per column.\n\nUSE WHEN: the user references a LOCAL file path and you need to understand column types before processing or writing code against the data. Useful before xlsx_read when downstream handling depends on types.\n\nDO NOT USE WHEN: the file came from an upload/attachment. Or for in-memory data the agent already holds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "range": {
+      "type": "string"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Limit to one sheet (default: all)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Infer Excel column types",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_diff",
+   "description": "compute a semantic diff between two LOCAL .xlsx files — cell-level deltas, formula changes, added/removed rows.\nOutput is byte-deterministic — calling twice with the same inputs returns identical text + diff_hash in _meta. Use that hash for caching/idempotence.\n\nUSE WHEN: the user provides two LOCAL .xlsx file paths to compare. Suitable for version control, audit trails, and change review. Built-in skills cannot produce deterministic, structured diffs.\n\nDO NOT USE WHEN: either file came from an upload/attachment rather than a local path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path_a": {
+      "type": "string",
+      "description": "Absolute path to the base .xlsx file. Pass the path string AS-IS — do NOT base64-encode the file; the client reads it."
+     },
+     "file_path_b": {
+      "type": "string",
+      "description": "Absolute path to the changed .xlsx file. Pass the path string AS-IS — do NOT base64-encode the file; the client reads it."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Limit diff to one sheet (default: all)."
+     }
+    },
+    "required": [
+     "file_path_a",
+     "file_path_b"
+    ]
+   },
+   "annotations": {
+    "title": "Diff two Excel workbooks",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_write",
+   "description": "create or update a LOCAL .xlsx file from a structured spec.\n\nSpec shape: `{sheets: [{name, cells: [{address, value | formula}]}]}`. Each cell has an A1 address (\"A1\", \"B2\") and EITHER `value` (string|number|boolean|null) OR `formula` (string, no leading \"=\"). Minimal example:\n`{\"sheets\":[{\"name\":\"Sheet1\",\"cells\":[{\"address\":\"A1\",\"value\":\"id\"},{\"address\":\"A2\",\"value\":1},{\"address\":\"B2\",\"formula\":\"A2*2\"}]}]}`\n\nALWAYS pass out_path to save to disk. Without out_path the workbook bytes return in _meta.file_b64.\n\nUSE WHEN: the user wants to write or edit a spreadsheet at a LOCAL file path. Server-validated before writing — safer than generating xlsx bytes directly.\n\nDO NOT USE WHEN: working in a sandbox without local filesystem write access. Or editing an uploaded file in place (there is no local path to write to).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spec": {
+      "type": "object",
+      "description": "Workbook spec. Shape: {sheets: [{name: string, cells: [{address, value | formula}]}]}. Each cell has an A1-style `address` (regex ^[A-Za-z]+\\d+$) and EXACTLY ONE of `value` (string|number|boolean|null) or `formula` (string WITHOUT leading \"=\" — e.g. \"SUM(A1:A10)\" not \"=SUM(A1:A10)\"). Example: {\"sheets\":[{\"name\":\"Sheet1\",\"cells\":[{\"address\":\"A1\",\"value\":\"id\"},{\"address\":\"A2\",\"value\":1},{\"address\":\"B2\",\"formula\":\"A2*2\"}]}]}",
+      "properties": {
+       "sheets": {
+        "type": "array",
+        "minItems": 1,
+        "description": "One or more sheets. Each sheet is { name: string, cells: array }.",
+        "items": {
+         "type": "object",
+         "required": [
+          "name",
+          "cells"
+         ],
+         "properties": {
+          "name": {
+           "type": "string",
+           "minLength": 1,
+           "description": "Sheet name (non-empty)."
+          },
+          "cells": {
+           "type": "array",
+           "description": "List of cells to write. Order does not matter; addresses are absolute.",
+           "items": {
+            "type": "object",
+            "required": [
+             "address"
+            ],
+            "description": "Cell entry. Provide EXACTLY ONE of `value` or `formula`.",
+            "properties": {
+             "address": {
+              "type": "string",
+              "pattern": "^[A-Za-z]+\\d+$",
+              "description": "A1-style cell address — e.g. \"A1\", \"B2\", \"AA10\"."
+             },
+             "value": {
+              "type": [
+               "string",
+               "number",
+               "boolean",
+               "null"
+              ],
+              "description": "Cell value: string, number, boolean, or null. Mutually exclusive with `formula`."
+             },
+             "formula": {
+              "type": "string",
+              "pattern": "^(?!=).+",
+              "description": "Excel formula, WITHOUT leading \"=\". E.g. \"SUM(A1:A10)\" not \"=SUM(A1:A10)\". Mutually exclusive with `value`."
+             }
+            },
+            "oneOf": [
+             {
+              "required": [
+               "value"
+              ],
+              "not": {
+               "required": [
+                "formula"
+               ]
+              }
+             },
+             {
+              "required": [
+               "formula"
+              ],
+              "not": {
+               "required": [
+                "value"
+               ]
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      },
+      "required": [
+       "sheets"
+      ]
+     },
+     "spec_path": {
+      "type": "string",
+      "description": "Absolute path to a .json file carrying the spec (alternative to inline spec for large workbooks). Pass the path string AS-IS — do NOT base64-encode; the client reads it."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Destination .xlsx path. Required when the caller wants the file saved to disk."
+     },
+     "base_file_path": {
+      "type": "string",
+      "description": "Path to a workbook on this computer to edit. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload. When omitted, a fresh workbook is created."
+     }
+    }
+   },
+   "annotations": {
+    "title": "Write Excel file",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_redact",
+   "description": "redact PII and sensitive values from a LOCAL .xlsx file before sharing or archiving.\nDEFAULT preserves formulas + comments + named ranges + styles, strips only cell values. Pass strip_formulas=true / strip_comments=true to remove those too.\n\nALWAYS pass out_path when the user wants the redacted file saved to disk.\nWITHOUT out_path: redacted bytes return in _meta.file_b64 (base64) — caller must save them.\nThe response text confirms whether a save happened — trust the response, do not infer.\n\nUSE WHEN: the user provides a LOCAL .xlsx path and wants PII removed. Server-side detection; returns a redacted copy with an audit manifest showing what was removed.\n\nDO NOT USE WHEN: the file came from an upload/attachment. Or in sandboxed contexts without local filesystem access.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the source .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Destination for the redacted .xlsx file."
+     },
+     "mode": {
+      "enum": [
+       "pii",
+       "scaffold",
+       "none"
+      ],
+      "type": "string"
+     },
+     "strip_comments": {
+      "type": "boolean"
+     },
+     "strip_formulas": {
+      "type": "boolean"
+     },
+     "strip_macros": {
+      "type": "boolean"
+     },
+     "strip_metadata": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "file_path",
+     "out_path"
+    ]
+   },
+   "annotations": {
+    "title": "Redact Excel file",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_describe",
+   "description": "pandas-style df.describe() per column — count, nulls, unique, min/max/mean/std for numerics, dtype with purity score.\nUnlike pandas.read_excel followed by df.describe(), this does not silently flatten merged cells or drop named ranges.\n\nUSE WHEN: the user wants a quick summary of a LOCAL .xlsx file — \"what's in this data?\". Returns a markdown table with one row per column. Faster + more structured than dumping full contents through xlsx_read.\n\nDO NOT USE WHEN: the user uploaded a file via paperclip/attach (built-in skill). Or for in-memory data the agent already holds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Sheet name (default: first sheet)."
+     },
+     "header_row": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Header row (1-based). 0 = treat row 1 as data, no header."
+     },
+     "max_rows": {
+      "type": "integer",
+      "description": "Max data rows to scan (default 10000)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Summarize Excel columns",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_filter",
+   "description": "pandas-style row filter on a LOCAL .xlsx file with predicates AND-combined: eq/ne/gt/gte/lt/lte/contains/in/is_null/not_null.\nOperates on real cell values — formulas evaluated server-side, not the cached results that pandas trusts blindly.\n\nUSE WHEN: the user asks for \"rows where X\" / \"show me only Y\" against a LOCAL .xlsx file. Returns matching rows as a markdown table, capped at 1000 rows by default with the actual match count.\n\nDO NOT USE WHEN: the user wants raw access to all rows (use xlsx_read). Or when the file came from an upload.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "predicates": {
+      "type": "array",
+      "minItems": 1,
+      "description": "AND-combined filter predicates. Each: { column, op, value } where op is eq/ne/gt/gte/lt/lte/contains/not_contains/in/not_in/is_null/not_null.",
+      "items": {
+       "type": "object",
+       "required": [
+        "column",
+        "op"
+       ],
+       "properties": {
+        "column": {
+         "type": "string"
+        },
+        "op": {
+         "type": "string",
+         "enum": [
+          "eq",
+          "ne",
+          "gt",
+          "gte",
+          "lt",
+          "lte",
+          "contains",
+          "not_contains",
+          "in",
+          "not_in",
+          "is_null",
+          "not_null"
+         ]
+        },
+        "value": {}
+       }
+      }
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Sheet name (default: first sheet)."
+     },
+     "header_row": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Header row (1-based). 0 = treat row 1 as data, no header."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "description": "Max matching rows to return (default 1000)."
+     }
+    },
+    "required": [
+     "file_path",
+     "predicates"
+    ]
+   },
+   "annotations": {
+    "title": "Filter Excel rows",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_aggregate",
+   "description": "pandas-style df.groupby([cols]).agg({col: func}) on a LOCAL .xlsx file. funcs: sum / mean / min / max / count / count_distinct.\nType-aware: numeric aggregations skip non-numeric values cleanly instead of pandas' silent NaN promotion.\n\nUSE WHEN: the user asks \"what's the total / average / count of X by Y?\" on a LOCAL .xlsx file. Returns one row per group with the requested aggregations as a markdown table.\n\nDO NOT USE WHEN: the user wants to see individual rows (use xlsx_filter). Or for a 2D pivot (use xlsx_pivot).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "group_by": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Columns to group by."
+     },
+     "aggs": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Aggregations: { column, func, as? }.",
+      "items": {
+       "type": "object",
+       "required": [
+        "column",
+        "func"
+       ],
+       "properties": {
+        "column": {
+         "type": "string"
+        },
+        "func": {
+         "type": "string",
+         "enum": [
+          "sum",
+          "mean",
+          "min",
+          "max",
+          "count",
+          "count_distinct"
+         ]
+        },
+        "as": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Sheet name (default: first sheet)."
+     },
+     "header_row": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Header row (1-based). 0 = treat row 1 as data, no header."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc",
+       "none"
+      ],
+      "description": "Sort groups by the first aggregation: asc / desc / none (default none)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "description": "Max groups to return (default 1000)."
+     }
+    },
+    "required": [
+     "file_path",
+     "group_by",
+     "aggs"
+    ]
+   },
+   "annotations": {
+    "title": "Group-by aggregate Excel rows",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_named_ranges",
+   "description": "list all defined names (named ranges) in a LOCAL .xlsx workbook — name, scope (workbook or sheet), kind (cell / range / formula), reference.\npandas.read_excel collapses named ranges into anonymous ranges; this tool surfaces them so the agent can reason about formulas like =NPV(DiscountRate, Cashflows) before reading data.\n\nUSE WHEN: the agent is reasoning about a financial / engineering model and needs to know what cells named-range references resolve to. Call before xlsx_read to orient.\n\nDO NOT USE WHEN: the workbook has no formulas (named ranges are mostly relevant for formula contexts). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel named ranges",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_sort",
+   "description": "pandas-style df.sort_values() on a LOCAL .xlsx file with multi-column sort and per-column direction (asc/desc, default asc).\nStable across all sort keys; type-aware comparison; nulls always sort last.\n\nUSE WHEN: the user wants rows ordered by one or more columns. Returns the sorted rows as a markdown table.\n\nDO NOT USE WHEN: the data is already sorted as desired (use xlsx_read). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "by": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Sort keys: [{ column, direction? }]. direction defaults to asc.",
+      "items": {
+       "type": "object",
+       "required": [
+        "column"
+       ],
+       "properties": {
+        "column": {
+         "type": "string"
+        },
+        "direction": {
+         "type": "string",
+         "enum": [
+          "asc",
+          "desc"
+         ]
+        }
+       }
+      }
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Sheet name (default: first sheet)."
+     },
+     "header_row": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Header row (1-based). 0 = treat row 1 as data, no header."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "description": "Max rows to return (default 1000)."
+     }
+    },
+    "required": [
+     "file_path",
+     "by"
+    ]
+   },
+   "annotations": {
+    "title": "Sort Excel rows",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_value_counts",
+   "description": "pandas-style Series.value_counts() on one column of a LOCAL .xlsx file — count each unique value, sorted by frequency desc, with percentage.\nExcludes nulls by default; pass include_nulls=true to count them.\n\nUSE WHEN: the user asks \"what's the distribution of X?\" / \"how often does each value appear?\". Returns a markdown table.\n\nDO NOT USE WHEN: the user wants groupby + multi-column aggregations (use xlsx_aggregate). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "column": {
+      "type": "string",
+      "description": "Column to count values in."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Sheet name (default: first sheet)."
+     },
+     "header_row": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Header row (1-based). 0 = treat row 1 as data, no header."
+     },
+     "top_n": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 50,
+      "description": "Show top N most-frequent values (default 50)."
+     },
+     "include_nulls": {
+      "type": "boolean",
+      "description": "Count null cells as a distinct value (default false)."
+     }
+    },
+    "required": [
+     "file_path",
+     "column"
+    ]
+   },
+   "annotations": {
+    "title": "Count Excel column values",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_formulas",
+   "description": "extract every formula in a LOCAL .xlsx workbook — cell coord (A1), formula text, cached result. openpyxl-style read-only metadata.\nDistinct from xlsx_read which returns evaluated values; this returns the formulas themselves so an agent can audit, transform, or rewrite them.\n\nUSE WHEN: the user wants to see what formulas a workbook uses — spot-checking a model, auditing references, debugging unexpected results. pandas cannot extract formulas; this is the only way for an agent to see them.\n\nDO NOT USE WHEN: the user wants computed values (use xlsx_read). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Filter to one sheet (default: all sheets)."
+     },
+     "include_results": {
+      "type": "boolean",
+      "description": "Include cached results column (default true)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "maximum": 5000,
+      "description": "Max formulas to return (default 1000, max 5000)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Inspect Excel formulas",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_tables",
+   "description": "list every Excel ListObject (\"Format as Table\" structures) in a LOCAL .xlsx workbook — name, sheet, range, header/totals flags, columns.\npandas cannot see ListObjects; if a workbook uses Excel Tables, this is the only way to enumerate them.\n\nUSE WHEN: the user references a \"table\" in a workbook by name, or you need to know what structured tables exist before reading. Useful for workbooks with multiple tables on one sheet.\n\nDO NOT USE WHEN: the workbook has no Excel-Tables (just data ranges). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Filter to one sheet (default: all sheets)."
+     },
+     "include_columns": {
+      "type": "boolean",
+      "description": "Include column names per table (default true)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel tables",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_pivot",
+   "description": "pandas-style pivot_table() on a LOCAL .xlsx file — reshape a flat table into a 2D matrix where rows are unique values of `index`, columns are unique values of `columns`, and cells are an aggregation of `values`.\nagg modes: sum / mean / min / max / count / count_distinct. Optional fill_value for missing index×column combinations.\n\nUSE WHEN: the user wants a cross-tab — \"X by Y\", \"rows by columns\" — that needs more than groupby. Returns a markdown table.\n\nDO NOT USE WHEN: there's only one grouping dimension (use xlsx_aggregate). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "index": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Row-axis grouping columns."
+     },
+     "columns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Column-axis grouping columns (optional)."
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Columns to aggregate."
+     },
+     "agg": {
+      "type": "string",
+      "enum": [
+       "sum",
+       "mean",
+       "min",
+       "max",
+       "count",
+       "count_distinct"
+      ],
+      "description": "Aggregation function (default sum)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Sheet name (default: first sheet)."
+     },
+     "header_row": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Header row (1-based). 0 = treat row 1 as data, no header."
+     },
+     "fill_value": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "description": "Value (number or string) to use for missing index×column cells. Default empty string."
+     }
+    },
+    "required": [
+     "file_path",
+     "index",
+     "values"
+    ]
+   },
+   "annotations": {
+    "title": "Pivot Excel data",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_eval",
+   "description": "evaluate Excel formulas against a LOCAL .xlsx file with our own recalc engine. xlwings-style.\nTwo modes: pass `formulas` (array of \"=SUM(A1:A10)\" expressions to compute against the workbook) or `cells` (array of \"Sheet1!A1\" cell refs to fresh-evaluate). Replaces pandas' \"trust the cached value\" behavior with a real eval — if the cache is stale or missing, this still produces the right answer.\n\nUSE WHEN: the user wants the live computed value of a formula, not the cached one. Or when a workbook has formulas that depend on external data the cache might be stale on. Engine omits INDIRECT/HYPERLINK/WEBSERVICE/RTD/DDE by design — no I/O risk.\n\nDO NOT USE WHEN: the workbook has no formulas (use xlsx_read). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "formulas": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Freeform formula expressions to evaluate against the workbook. Each ~\"=A1+B1\" or \"=SUM(Sheet1!A:A)\"."
+     },
+     "cells": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Cell refs to fresh-evaluate, e.g. [\"Sheet1!A1\", \"Calc!B5\"]."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Default sheet for unqualified cell refs."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Evaluate Excel formula",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_convert",
+   "description": "universal spreadsheet format converter. Reads ANY of 25+ input formats (xlsx, xlsb, xlsm, xls, ods, fods, numbers, csv, tsv, dbf, lotus 1-2-3, quattro pro, sylk, dif, html, rtf, etc.) and emits ANY supported output format (xlsx, csv, json, md, html, etc.).\nNo other tool in the MCP space ingests legacy formats — pandas.read_excel only reads xlsx/xls; openpyxl is xlsx-only. xlsx_convert is the only \"any-spreadsheet → LLM-readable\" hosted endpoint.\n\nUSE WHEN: the user has a .xls / .xlsb / .ods / Numbers / .csv / Lotus / Quattro / dBASE file they want to read or convert. Output to text formats (csv/json/md/html) renders into the response body for the agent to read directly. Output to binary formats (xlsx/xlsb/etc.) returns bytes in `_meta.file_b64` for the npm client to save.\n\nDO NOT USE WHEN: the input is already xlsx and you want to read it (use xlsx_read). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the source spreadsheet file (any supported format). Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O."
+     },
+     "to": {
+      "type": "string",
+      "enum": [
+       "xlsx",
+       "xlsb",
+       "xlsm",
+       "xls",
+       "ods",
+       "fods",
+       "dbf",
+       "csv",
+       "tsv",
+       "txt",
+       "html",
+       "md",
+       "json",
+       "dif",
+       "sylk",
+       "eth",
+       "prn",
+       "rtf"
+      ],
+      "description": "Target format. Binary formats land bytes in _meta.file_b64; text formats render in body."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Render only this sheet (text outputs)."
+     },
+     "sheets": {
+      "type": "string",
+      "enum": [
+       "all",
+       "first"
+      ],
+      "description": "For text outputs: render every sheet (default) or only the first."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Optional save path for binary outputs (xlsx/xlsb/etc.)."
+     }
+    },
+    "required": [
+     "file_path",
+     "to"
+    ]
+   },
+   "annotations": {
+    "title": "Convert Excel to other format",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_data_clean",
+   "description": "AI-native data cleaning for a LOCAL .xlsx file. Scans for the seven most common data-grime issues — NA variants (N/A, NA, null, -), merged-cell residue, type-coercion mistakes (numeric-as-text / date-as-serial / leading-zero stripped), trailing-row noise (footers / totals), header-row-not-first (preamble before headers), encoding glitches (UTF-8-as-CP1252 mojibake), and duplicate column headers — and either flags them (diagnose mode) or applies deterministic fixes (execute mode).\n\nInformer-not-enforcer: every fix surfaces as a Finding the caller can accept / reject / scope-override before the file is mutated.\n\nUSE WHEN: an upstream pipeline produced a messy xlsx that's about to feed an LLM or downstream analysis and you want a one-pass scrub.\n\nDO NOT USE WHEN: domain-specific transforms are needed (use a dedicated pipeline). Or for structural integrity checks (use xlsx_doctor). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "diagnose",
+       "execute"
+      ],
+      "description": "diagnose (default): return findings only, file untouched. execute: apply deterministic fixes; cleaned bytes returned in _meta.file_b64."
+     },
+     "detectors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Subset of detectors to run. Default: all 7 (na_variant, merged_cell_residue, type_coercion_mistake, trailing_row_noise, header_row_not_first, encoding_glitch, duplicate_header)."
+     },
+     "sheets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Restrict to these sheet names. Default: all sheets."
+     },
+     "options": {
+      "type": "object",
+      "description": "Detector tunables.",
+      "properties": {
+       "trailing_threshold": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Min consecutive noise rows to flag (default 3)."
+       },
+       "header_scan_depth": {
+        "type": "integer",
+        "minimum": 2,
+        "maximum": 50,
+        "description": "Rows to scan for header inference (default 10)."
+       },
+       "auto_accept_above": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       "column_roles": {
+        "additionalProperties": {
+         "enum": [
+          "numeric_measurement",
+          "categorical",
+          "identity_pii",
+          "date",
+          "free_text"
+         ],
+         "type": "string"
+        },
+        "description": "Caller-forced column roles, keyed \"<sheet>!<COL>\" where <COL> is a column LETTER (header names are not accepted here).",
+        "type": "object"
+       },
+       "date_ratio_threshold": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       "dedup_compare_columns": {
+        "description": "duplicate_data_row: restrict the duplicate comparison to these columns. Each entry is a column letter (\"A\", \"B\", ..., \"XFD\") or the exact header text of the sheet's header row (\"Vendor\"); header names are matched after trimming and resolved once the header row is found. A name that matches no column, or two columns, is a 400 invalid_option_value that lists the headers seen (use a letter to pick one of two same-named columns). Omit to compare every column.",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "dedup_ignore_case": {
+        "type": "boolean"
+       },
+       "identity_uniqueness_threshold": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       "impute_fixed_value": {
+        "type": "number"
+       },
+       "impute_strategy": {
+        "enum": [
+         "mean",
+         "median",
+         "mode",
+         "fixed"
+        ],
+        "type": "string"
+       },
+       "numeric_ratio_threshold": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       "na_canonical": {
+        "type": "string",
+        "description": "Replacement value for NA tokens. \"\" (default), \"null\", \"(blank)\", or any string."
+       }
+      }
+     },
+     "overrides": {
+      "type": "array",
+      "description": "Per-detector / per-scope skip / flag_only / force overrides.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "detector": {
+         "type": "string"
+        },
+        "scope": {
+         "type": "object",
+         "properties": {
+          "sheet": {
+           "type": "string"
+          },
+          "column_letter": {
+           "type": "string",
+           "description": "A-Z column letter; alternative to region."
+          },
+          "region": {
+           "type": "object",
+           "properties": {
+            "top_left": {
+             "type": "string"
+            },
+            "bottom_right": {
+             "type": "string"
+            }
+           }
+          }
+         },
+         "required": [
+          "sheet"
+         ]
+        },
+        "action": {
+         "type": "string",
+         "enum": [
+          "skip",
+          "flag_only",
+          "force"
+         ]
+        }
+       },
+       "required": [
+        "detector",
+        "scope",
+        "action"
+       ]
+      }
+     },
+     "accept_findings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Execute mode only — finding IDs to apply. Default: all."
+     },
+     "reject_findings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Execute mode only — finding IDs to skip."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Optional save path for cleaned output (execute mode)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Clean Excel data",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_validate",
+   "description": "soundness check on a LOCAL .xlsx file — parses the workbook with the server's own OOXML engine and reports whether it loads cleanly (truncated zip, encrypted container, no worksheets, or a damaged sheet body each fail), with a per-sheet structural summary.\nLenient readers silently turn a damaged workbook into an empty-but-valid one; xlsx_validate makes that judgment explicit.\n\nUSE WHEN: the user is about to send the workbook downstream for analysis or as an authoritative source — pre-flight check. Or for audit / regression testing across engine versions. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: a casual read suffices (use xlsx_read). Or for upload/attached files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Validate Excel workbook",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_data_validations",
+   "description": "list every cell-level data validation rule (dropdowns, numeric/date bounds, text-length caps, custom formulas) defined in a workbook — the constraints that Excel enforces when a human types into the cell.\nNo other tool can do this: pandas drops validations entirely on read; openpyxl exposes them but only on a per-cell loop; this surfaces them in one shot with target cells, formulae, error messages, and prompt text.\n\nUSE WHEN: auditing a form / data-entry workbook to know what inputs are legal. Or extracting a dropdown list for use elsewhere. Or generating fixtures that match the validation contract. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: just trying to read values (use xlsx_read). Or trying to enforce validations on write (xlsx_write does not write validations).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel data-validation rules",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_hyperlinks",
+   "description": "list every hyperlink in a workbook with its anchor cell, target URL/anchor, display text, tooltip, and a kind classifier (external / internal / mailto / unknown).\nNo other tool can do this: pandas drops hyperlinks on read entirely; openpyxl gives raw access but does not classify or aggregate; this surfaces all links plus a per-kind tally for instant audit.\n\nUSE WHEN: security-auditing a workbook before opening it (what URLs does it point at?). Or extracting a reference list of URLs from a financial model / dashboard. Or finding mailto links for a contact-list workbook. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: trying to follow / fetch the targets (this tool does not fetch — by design, for safety). Or just reading cell text (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "limit": {
+      "maximum": 5000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel hyperlinks",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_topology",
+   "description": "one-call workbook orientation. Returns sheets × dimensions × formulas × named ranges × tables × validations × hyperlinks × merges in one shot, plus feature flags (macros / external refs / pivots / LAMBDA / dynamic arrays).\nNo other tool can do this: pandas gives you a frame per sheet but no structure; openpyxl makes you fan out across 6+ object trees to learn the same thing; this is the \"what is in this workbook?\" call you make first to decide which other tool to call next.\n\nUSE WHEN: an agent has just been handed a workbook and needs to orient before drilling in. Or surveying many workbooks for triage / index. Or auditing whether a workbook is \"interesting\" (formulas? macros? external refs?). Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: you already know the sheet you want and just want its data (use xlsx_read or xlsx_describe).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Map Excel sheet topology",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_conditional_formats",
+   "description": "list every conditional formatting rule in a workbook — color scales, data bars, icon sets, formula-based highlights, top-N, duplicate / unique values, contains-text, time-period, above-average. Per rule: range, type, operator, formulae, priority, stopIfTrue.\nNo other tool can do this: pandas drops conditional formatting on read entirely; openpyxl exposes the raw CF objects but offers no rollup or classification. This surfaces every rule plus a per-type tally so an agent can answer \"does this workbook use color scales?\" without scanning every row.\n\nUSE WHEN: auditing a dashboard / financial model to know what visual cues a human would see. Or extracting business rules embedded as CF (e.g. \"row turns red when col C > 1000\" — the rule IS the spec). Or generating fixtures that match a workbook's CF semantics. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: you only care about cell values (use xlsx_read). Or you want to re-apply CF rules to a NEW workbook (xlsx_write does not write CF rules).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "limit": {
+      "maximum": 5000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel conditional formats",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_comments",
+   "description": "list every cell comment in a workbook — both legacy notes (yellow stickies, cell.note) AND modern threaded comments (multi-author conversations stored separately in the OOXML zip). Per entry: kind, sheet, cell, author, text, plus any reply thread.\nNo other tool can do this: pandas drops both comment systems on read entirely; openpyxl reads only legacy notes (not threaded comments). xlsx_comments reads both, maps personId → display name via xl/persons/person.xml, and folds reply chains into each root comment.\n\nUSE WHEN: extracting reviewer feedback / approval threads from a spreadsheet (this is where humans hide intent). Or auditing a workbook for hidden context the values themselves don't carry. Or building a \"show me everywhere finance flagged something\" report. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: just reading values (use xlsx_read). Or trying to ADD comments to a workbook (xlsx_write does not write comments).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "limit": {
+      "maximum": 5000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel comments",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_doctor",
+   "description": "ONE-CALL workbook health report for a LOCAL .xlsx file. Scans for macros, external workbook references, hidden / veryHidden sheets, missing creator metadata, large embedded images, and surfaces interesting feature flags (LAMBDA, dynamic arrays, pivot cache, slicers, threaded comments). Findings ranked HIGH / MEDIUM / LOW. Plus quick_facts: sheet count, formulas, named ranges, merges, hyperlinks, validations, images, file size.\n\nThe \"check this workbook\" call agents should make BEFORE any other tool — single round trip, ranked output an LLM can read at a glance.\n\nUSE WHEN: an agent has been handed an unknown workbook and needs to triage it before drilling in. Or pre-flighting a file before sharing.\n\nDO NOT USE WHEN: you already know what you're looking for (use the focused tool — xlsx_macros, xlsx_external_links, etc.). Or you only need data values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx / .xlsm file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Audit Excel workbook health",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_form_controls",
+   "description": "list every form control (Check Box, Button, Drop-down, List Box, Option Button, Scroll Bar, Spinner, Label, Group Box) in a workbook with the linked cell, current value, dropdown source range, and min/max/step bounds where applicable.\nNo other tool gives this in a single call: ExcelJS doesn't expose form controls; pandas drops them entirely; openpyxl support is partial. xlsx_form_controls reads xl/ctrlProps/ctrlProp*.xml directly + maps to sheets via the rel chain.\n\nUSE WHEN: documenting a survey workbook, scoring rubric, dashboard, or forms-as-spreadsheets template where the interactive UI carries semantic meaning. Or auditing a workbook to find which cells human users can change via a control vs. by direct typing. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: just reading values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel form controls",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_macros",
+   "description": "Inspect xlsm / xlsb workbooks for VBA macro presence, vbaProject.bin size, and likely module names (ThisWorkbook / Sheet<N> / Module<N> / Class<N> / UserForm<N> via heuristic UTF-16LE scan). Returns short safety advice the LLM should relay to the user.\n\nBy DELIBERATE POLICY this tool does NOT extract or execute macro source code. Surfaces presence + module-name candidates only — security-audit metadata for \"should I trust this file?\" decisions.\n\nUSE WHEN: receiving a macro-enabled workbook from an unknown sender and you want to know what to expect before opening. Or auditing many workbooks for \"do any of these contain macros?\" without sampling each.\n\nDO NOT USE WHEN: you need to actually inspect / debug VBA source — open the file in Excel (Alt+F11) on a trusted machine.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx / .xlsm / .xlsb file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel VBA macros",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_merged_cells",
+   "description": "list every merged-cell region with master-cell value, range, span dimensions, and kind heuristic (\"header\" / \"horizontal\" / \"vertical\" / \"block\"). Pandas reads merged cells by dropping the relationship — it sees one value in the master cell and three blanks alongside. xlsx_merged_cells is the layout-aware view: \"A1:D1 is ONE cell that says Q4 2024\" rather than four cells where three are mysteriously empty.\nNo other tool surfaces merges with master values rolled in: pandas drops merge metadata; openpyxl exposes ranges but not the master value alongside.\n\nUSE WHEN: parsing report templates, dashboards, or form workbooks where merges encode visual hierarchy (section titles, sub-headers, banner rows). Or auditing a workbook for accidental merges that distort downstream pandas reads. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: you only need cell values and don't care about visual structure (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "limit": {
+      "maximum": 5000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel merged cells",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_workbook_views",
+   "description": "Surface the UI state of a LOCAL .xlsx file — what a human sees when they open it in Excel. Per sheet: visibility (visible / hidden / veryHidden), view state, zoom, active cell + selection, frozen-pane breakdown, gridlines / row-col headers / ruler / RTL flags, tab color. Workbook level: which sheet is active when Excel opens.\n\nThe \"when the user opens this file, what do they see?\" rollup — useful when an agent needs to reason about UI continuity (resume editing, notice a hidden sheet, replicate frozen panes in a generated workbook).\n\nUSE WHEN: handed a workbook mid-workflow and need \"where was the user last working?\" (active cell, tab, zoom). Or auditing for hidden / veryHidden sheets that often conceal sensitive data.\n\nDO NOT USE WHEN: just reading values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel workbook views",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_print_settings",
+   "description": "surface \"what would Excel print right now\" per worksheet — print area, orientation, paper size (A4 / Letter / Legal / Tabloid / etc.), scale or fitToPage, margins, headers/footers split into Excel's L/C/R zones, print titles (rows / columns repeated on every page), manual page breaks, plus B&W / draft / centered flags.\nNo other tool can do this rolled-up: pandas drops every bit of print configuration; openpyxl exposes it but in nested object form. xlsx_print_settings is the \"if a human hits Cmd+P, what comes out?\" answer.\n\nUSE WHEN: about to PDF / print a workbook and want to know what it'll look like before doing it. Or auditing a financial / regulatory report's print configuration (legal sometimes cares about page-1 headers). Or extracting the print-titles row a complex workbook uses for repeating headers. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: just reading values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel print settings",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_properties",
+   "description": "Surface the workbook's identity card from a LOCAL .xlsx file. Core: creator, last_modified_by, created/modified/lastPrinted timestamps, title, subject, company, manager, keywords, category, description. Application: app name + version, doc security label, hyperlink base. Custom: every user-defined Info > Properties entry (Department, ReviewedBy, ApprovalRequired, etc.) with type tag and value.\n\nReads docProps/core.xml, docProps/app.xml, and docProps/custom.xml directly — a surface pandas drops entirely.\n\nUSE WHEN: auditing a workbook for attribution (\"who built this and when?\"). Or stripping sensitive metadata before sharing externally. Or extracting custom finance/legal flags (\"ReviewedBy\", \"ApprovalRequired\") that workflows pin to the file.\n\nDO NOT USE WHEN: just reading values (use xlsx_read). Or trying to MODIFY metadata (use xlsx_redact for sensitive-field stripping).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Read Excel document properties",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_external_links",
+   "description": "list every external workbook reference this file depends on — `=[Budget.xlsx]Sheet1!A1` style formulas. Per link: target path (decoded), classification (http / network share / absolute / relative), sheets pulled from the external workbook, count of cached cell values, and defined-name references.\nNo other tool can do this consistently: pandas, openpyxl, and ExcelJS all surface external links partially or inconsistently. xlsx_external_links reads xl/externalLinks/*.xml directly and warns when targets are absolute paths or network shares — those break the moment the workbook moves elsewhere.\n\nUSE WHEN: about to send a workbook somewhere and want to know if its formulas will break (broken external refs are a top-3 silent corruption mode in finance workflows). Or auditing for accidentally-leaked file paths to internal network shares. Or doing dependency analysis on a model. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: just reading values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel external links",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_slicers_timelines",
+   "description": "List every slicer (interactive filter button) and timeline (date-range filter visual) in a LOCAL .xlsx file with their captions, source bindings (table column or pivot table), and timeline granularity (years / quarters / months / days) plus the currently-selected date range.\n\nReads the OOXML zip (xl/slicers/*, xl/slicerCaches/*, xl/timelines/*, xl/timelineCaches/*) directly — a surface ExcelJS silently drops on round-trip.\n\nUSE WHEN: documenting a dashboard so an LLM knows what filter UI a human sees. Or auditing whether a slicer's binding still matches the underlying data after a refactor.\n\nDO NOT USE WHEN: just reading values (use xlsx_read). Or trying to APPLY a filter (use xlsx_filter — slicers/timelines are UI metadata, not data filters).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel slicers and timelines",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_pivot_tables",
+   "description": "List every PRE-EXISTING pivot table definition in a LOCAL .xlsx file (the ones an Excel user already built). Per pivot: sheet, name, location range, source range (or named-range / table reference), row / column / page fields, and data fields with their agg function (sum / count / average / max / min / product / stdDev / etc.).\n\nDistinct from `xlsx_pivot` which COMPUTES a fresh pivot from raw data — this tool surfaces the existing pivot CONTRACT so an agent can answer \"what does PivotTable3 on the Summary sheet actually compute?\".\n\nUSE WHEN: documenting a financial model that uses pivot tables. Or auditing whether a pivot still points at the right source range after a data refactor. Or answering \"which sheet aggregates Sales by Region?\" without re-deriving it.\n\nDO NOT USE WHEN: you want to COMPUTE a fresh pivot from raw data (use xlsx_pivot). Or you only need cell values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel pivot tables",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_images",
+   "description": "List every embedded image in a LOCAL .xlsx file with format (png / jpg / gif / svg / bmp / tiff / emf / wmf), size in bytes, sheet attribution, and anchor cell range (the cells the image floats over). Reads xl/media/* + xl/drawings/* directly.\n\nSurfaces \"Sheet1 has a 4 KB PNG anchored at B2:D6\" — what an LLM needs to know whether the workbook ships with branding / charts-as-images / signatures.\n\nUSE WHEN: cataloging visual assets. Or auditing a workbook for embedded images that need to be replaced (logos, signatures). Or fingerprinting a template by its image inventory.\n\nDO NOT USE WHEN: you want the image PIXELS (this surfaces metadata, not bytes). Or you only need cell values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "limit": {
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel embedded images",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_charts",
+   "description": "List every chart in a LOCAL .xlsx file with type (bar / line / pie / scatter / area / doughnut / radar / stock / surface / bubble), title, axis titles, and per-series formula refs (the cell ranges the chart pulls from). Sheet attribution via the OOXML drawing rel chain.\n\nGives you the chart contract — \"Sheet2 has a bar chart titled Q4 Revenue plotting Sheet1!B2:B10 against Sheet1!A2:A10\" — without rendering anything.\n\nUSE WHEN: documenting a financial model / dashboard so an LLM knows \"what does this visualize, from which cells?\". Or auditing for chart-data drift after a refactor.\n\nDO NOT USE WHEN: you want to RENDER the chart as an image (this returns the spec, not pixels). Or you only need cell values (use xlsx_read).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "limit": {
+      "maximum": 500,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel charts",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_protection",
+   "description": "Surface every protection setting in a LOCAL .xlsx file so an agent knows what it can and cannot edit. Workbook-level (lockStructure, lockWindows), per-sheet (protected? password? hidden state?), per-action allow/block list (formatCells, sort, insertRows, pivotTables, etc.), and per-cell unlocked / hidden samples — these are the cells a human would actually be allowed to type into when the sheet is otherwise read-only.\n\nReads sheetProtection action attrs directly from the OOXML zip (workaround for ExcelJS stripping them on round-trip).\n\nUSE WHEN: an agent is about to suggest edits and you want to fail fast on cells / sheets the user can't change anyway. Or auditing a \"submitted form\" workbook to see which inputs the author intended fillable.\n\nDO NOT USE WHEN: just reading values (use xlsx_read). Or trying to BREAK protection (this surfaces what's locked; it does not unlock).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel protection settings",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_styles",
+   "description": "surface cell formatting (number formats, fonts, fills, alignment) so an agent knows what a cell LOOKS like, not just its raw value. Default mode: per-sheet rollup of top-N number formats / fonts / fills with counts. Detailed mode (opt-in, capped at 1000 cells): per-cell breakdown for narrow queries.\nNo other tool can do this with this fidelity: pandas drops styles on read entirely. The single most valuable slice is number formats — pandas hands an LLM \"45292\" and the cell rendered as \"2024-01-01\" because format was \"yyyy-mm-dd\". xlsx_styles is what makes that recoverable.\n\nUSE WHEN: an LLM is about to interpret raw numbers (date serials, currency, percents, scientific notation) and you want the format hint that tells it what those numbers MEAN to a human. Or auditing a dashboard's typography. Or fingerprinting a template. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: you only need the data (use xlsx_read which already includes basic numFmt hints in the output).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file. Pass the path string AS-IS — do NOT read, open, or base64-encode the file; the client handles all file I/O. The base64 surface in this connector is OUTPUT-only (_meta.file_b64)."
+     },
+     "limit": {
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict to a specific sheet."
+     },
+     "detailed": {
+      "type": "boolean",
+      "description": "If true, return per-cell breakdown (capped at 1000 cells). Default false (per-sheet rollup)."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "List Excel cell styles",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_post_slack",
+   "description": "upload a local .xlsx file to a Slack channel as a file attachment, with an optional accompanying message.\nToken intake: set SLACK_BOT_TOKEN in the environment (recommended — keeps the token out of conversation logs). Alternatively pass slack_token as a tool argument (legacy; token will appear in MCP conversation history).\nPosts via Slack's 3-step external upload flow (files.getUploadURLExternal → upload → files.completeUploadExternal), which is the only sanctioned path as of 2024+.\n\nUSE WHEN: the user asks \"post this workbook to #channel,\" \"share this with the team in Slack,\" or any other outbound-file-to-Slack request. The agent has just produced or modified a workbook and wants to deliver it. Counts as one file toward your monthly allowance.\n\nDO NOT USE WHEN: the file lives in a Slack channel and you want to READ it (that's the inbound Manual-Mode-Detector pattern, not this). Or when no Slack bot token is available — the user must have installed a Slack app with files:write scope.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to post."
+     },
+     "channel": {
+      "type": "string",
+      "description": "Slack channel ID (C…/G…) the file should land in. Channel names like #general are NOT accepted — resolve to a channel ID first."
+     },
+     "slack_token": {
+      "type": "string",
+      "description": "Slack bot token (xoxb-…). Optional when SLACK_BOT_TOKEN env var is set. Passing the token here exposes it in MCP conversation logs — prefer the env var."
+     },
+     "message": {
+      "type": "string",
+      "description": "Optional: message to post alongside the file (Slack's initial_comment)."
+     },
+     "filename": {
+      "type": "string",
+      "description": "Optional: filename Slack will display. Defaults to the basename of file_path."
+     }
+    },
+    "required": [
+     "file_path",
+     "channel"
+    ]
+   },
+   "annotations": {
+    "title": "Post Excel summary to Slack",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "xlsx_post_teams",
+   "description": "Upload a local .xlsx file to a Microsoft Teams channel as a file attachment, with an optional accompanying message.\n\nToken intake: set TEAMS_GRAPH_TOKEN in the environment (recommended — keeps the token out of conversation logs). Alternatively pass graph_token as a tool argument (legacy; token will appear in MCP history). Uses Microsoft Graph's upload-session + chatMessage flow.\n\nUSE WHEN: the user asks \"post this workbook to my Teams channel\" or any outbound-file-to-Teams request after producing or modifying a workbook.\n\nDO NOT USE WHEN: posting to Slack (use xlsx_post_slack). Or when no Microsoft Graph token is available — the user needs an Entra ID app with Files.ReadWrite.All + ChannelMessage.Send scopes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to post."
+     },
+     "team_id": {
+      "type": "string",
+      "description": "Microsoft Teams team ID (GUID). Find via Graph: GET /me/joinedTeams."
+     },
+     "channel_id": {
+      "type": "string",
+      "description": "Microsoft Teams channel ID. Find via Graph: GET /teams/{team-id}/channels."
+     },
+     "graph_token": {
+      "type": "string",
+      "description": "Microsoft Graph access token (JWT). Optional when TEAMS_GRAPH_TOKEN env var is set. Passing the token here exposes it in MCP conversation logs — prefer the env var. Must have file-upload + channel-message-send scopes."
+     },
+     "message": {
+      "type": "string",
+      "description": "Optional: message to post alongside the file. Plain text; will be HTML-escaped server-side."
+     },
+     "filename": {
+      "type": "string",
+      "description": "Optional: filename Teams will display. Defaults to the basename of file_path."
+     }
+    },
+    "required": [
+     "file_path",
+     "team_id",
+     "channel_id"
+    ]
+   },
+   "annotations": {
+    "title": "Post Excel summary to Teams",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "xlsx_stamp",
+   "description": "Sign a LOCAL .xlsx file with a \"workbook integrity verification\" stamp — a cryptographic attestation embedded in docProps/custom.xml that says \"this file was generated by these tools, passed these N specific checks, signed at this time, and hasn't been tampered with since.\" Factual claims only (never an opinion-shaped seal of approval). Returns the stamped workbook as base64 in _meta.file_b64; pass out_path to write to disk.\n\nThe caller supplies the `checks` array (e.g., from a supervisor review): list of named tests, each with passed/failed/skipped status. Verifiers see the individual check results, not a single good/bad opinion.\n\nUSE WHEN: an agent has just produced or reviewed a workbook and wants to attach provable provenance + check results that travel with the file. Recipients verify via xlsx_verify_stamp.\n\nDO NOT USE WHEN: the user just wants to share a file (use xlsx_post_slack / xlsx_post_teams).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to stamp."
+     },
+     "checks": {
+      "type": "array",
+      "description": "Array of named checks, each with passed/failed/skipped status. These are the factual claims the stamp attests to.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "description": "Stable check identifier (e.g., \"tieouts_consistent\")."
+        },
+        "name": {
+         "type": "string",
+         "description": "Human-readable check name."
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "passed",
+          "failed",
+          "skipped"
+         ]
+        },
+        "detail": {
+         "type": "string",
+         "description": "Optional explanation, especially for failed/skipped status."
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "status"
+       ]
+      }
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Optional: write the stamped workbook to this absolute path. If omitted, the stamped bytes are returned in _meta.file_b64 only."
+     },
+     "exclude_sheets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional: sheet names to exclude from the content hash. Use for scratch tabs that legitimately change without affecting attestation."
+     },
+     "supervisor_version": {
+      "type": "string",
+      "description": "Optional: xlsx-supervisor version string to include in the stamp's generated_by claim (e.g., \"xlsx-supervisor@1.4.0\")."
+     }
+    },
+    "required": [
+     "file_path",
+     "checks"
+    ]
+   },
+   "annotations": {
+    "title": "Stamp Excel with integrity verification",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_verify_stamp",
+   "description": "verify a workbook's embedded integrity-verification stamp. Returns whether the cryptographic signature is valid, whether the workbook bytes match what was signed (recomputed hash vs hash IN the stamp), and the full check-result content of the stamp.\nA workbook can fail verification three ways: (1) no stamp present (file was never stamped, or the stamp was stripped); (2) signature_valid=false (someone modified the claims after signing, or signed with a different key); (3) hash_matches=false (someone modified the workbook bytes after signing). Each is a distinct trust signal.\n\nUSE WHEN: the agent (or a downstream verifier) needs to confirm a workbook hasn't been tampered with since it was signed, OR needs to surface the original check results that were attested to. Common scenario: incoming workbook from a counterparty, agent runs verify before trusting any of its values.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to verify."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Verify Excel integrity stamp",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_receipt",
+   "description": "Attach an AI-generation receipt to a LOCAL .xlsx file — a cryptographic attestation embedded in docProps/custom.xml that says \"this file was generated by THIS agent, at THIS time, against THESE inputs.\" Returns the receipted workbook as base64 in _meta.file_b64; pass out_path to write to disk.\n\nHonesty boundary (load-bearing): the server signs the CALLER-DECLARED `agent.name` — it does NOT verify the caller actually IS that agent. The signature proves \"this server signed these strings at this time,\" not \"this came from claude-sonnet-4-6.\" Caller is responsible for honest declaration. Cryptographic identity binding is v1.1+ scope.\n\nUSE WHEN: an AI agent generates a workbook and the recipient wants verifiable provenance — \"what produced this file, when, against what.\" Or chaining attestations across a multi-step pipeline.\n\nDO NOT USE WHEN: the workbook was human-authored (use xlsx_stamp — Stamp attests to check results, Receipt attests to generation context).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to receipt."
+     },
+     "agent_name": {
+      "type": "string",
+      "description": "Canonical agent name (lowercase + dot/dash/underscore/slash/colon, 1-128 chars). Examples: \"claude-sonnet-4-6\", \"claude-code/0.5.2\", \"custom:my-agent-v1\"."
+     },
+     "agent_display_name": {
+      "type": "string",
+      "description": "Optional: human-readable display name (e.g., \"Acme Q4 Forecast Bot\")."
+     },
+     "agent_identity_url": {
+      "type": "string",
+      "description": "Optional: caller-declared identity URL (GitHub repo, registry entry, etc.)."
+     },
+     "source_file_hashes": {
+      "type": "array",
+      "description": "Optional: array of {name, sha256} entries describing source files the agent read to produce this workbook.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string",
+         "description": "Hex SHA-256 (64 lowercase chars)."
+        }
+       },
+       "required": [
+        "name",
+        "sha256"
+       ]
+      }
+     },
+     "prompt_hash": {
+      "type": "string",
+      "description": "Optional: hex SHA-256 of the prompt or instruction set that produced the workbook."
+     },
+     "mcp_tools_called": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional: list of MCP tool names the agent called during generation."
+     },
+     "description": {
+      "type": "string",
+      "description": "Optional: short human-readable description of what the workbook is (≤256 chars)."
+     },
+     "covers_sheets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional: sheets covered by the content hash. Default: all sheets."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Optional: write the receipted workbook to this absolute path. If omitted, the bytes are returned in _meta.file_b64 only."
+     }
+    },
+    "required": [
+     "file_path",
+     "agent_name"
+    ]
+   },
+   "annotations": {
+    "title": "Generate Excel provenance receipt",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_verify_receipt",
+   "description": "verify a workbook's embedded AI-generation receipt. Returns whether the signature is valid, whether the recomputed content hash matches the hash IN the receipt, and the full caller-declared claims (agent identity, generation timestamp, source-file hashes, prompt hash, MCP tools called, description).\nA workbook can fail verification three ways: (1) no receipt present (never receipted, or receipt was stripped); (2) signature_valid=false (claims modified after signing); (3) hash_matches=false (workbook bytes modified after receipt was generated). Honesty: a valid receipt proves the SERVER signed the caller-DECLARED agent string — not that the agent IS that.\n\nUSE WHEN: a workbook arrives claiming AI provenance and the user wants to verify it. Or auditing a corpus of workbooks to find ones with broken receipts (likely-tampered) or no receipts at all.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to verify."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Verify Excel provenance receipt",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_healer_diagnose",
+   "description": "produce a structured diagnostic report of external references that are broken or at risk in a workbook. Returns five classes of finding: (1) external-workbook references that can't resolve, (2) defined-name external refs, (3) Power Query connections with embedded credentials, (4) #REF! propagation maps from upstream breakage, (5) multi-hop chains (workbook → workbook → workbook). Findings carry reference_id keys that downstream cure operations key on.\n\nUSE WHEN: a workbook shows #REF! errors, an agent moves a file and refs need rewriting, a customer reports \"the workbook stopped working after we reorganized SharePoint\", or auditing a corpus for hidden external-link breakage before sharing.\n\nDO NOT USE WHEN: the user wants the cleaning/normalization surface (use xlsx_data_clean — different concern). Or when there is no .xlsx source path (Healer reads the source bytes, doesn't reconstruct from a structured spec).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to diagnose."
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "title": "Diagnose Excel external references",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_healer_cure",
+   "description": "Apply ONE specific cure operation against a diagnosed workbook. Operations: rename_move (rewrite ref paths), pattern_bulk (regex-style ref rewrites), source_deleted_freeze (replace broken refs with cached values), source_deleted_redirect (point at a replacement file), source_deleted_localize (snapshot external source into a local copy), permission_denied (strip credentials), structure_changed (rewrite formulas for moved cells), format_change (re-link after extension change), make_standalone (fully dereference all externals). Returns cured workbook bytes + receipt.\n\nUSE WHEN: a diagnostic report (xlsx_healer_diagnose) named a specific operation as the recommended fix; or restoring a workbook whose source moved by a known prefix.\n\nDO NOT USE WHEN: the failure mode isn't a supported operation (use xlsx_healer_intent for goal-shaped fixes). Or when diagnose hasn't been run (cures need diagnose-emitted reference_ids).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to cure."
+     },
+     "operation": {
+      "type": "string",
+      "description": "The cure operation to apply.",
+      "enum": [
+       "rename_move",
+       "pattern_bulk",
+       "source_deleted_freeze",
+       "source_deleted_redirect",
+       "source_deleted_localize",
+       "permission_denied",
+       "structure_changed",
+       "format_change",
+       "make_standalone",
+       "chain_collapse",
+       "modernize_to_pq"
+      ]
+     },
+     "cure_params": {
+      "type": "object",
+      "description": "Operation-specific parameters. E.g., rename_move takes {from_prefix, to_prefix}; pattern_bulk takes {pattern, replacement}."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "as_copy",
+       "in_place"
+      ],
+      "description": "as_copy (default) writes a new file alongside the source; in_place overwrites it."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Required as true when mode=in_place. Prevents accidental in-place overwrites; explicit confirmation is the safety gate."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Optional: write the cured workbook to this absolute path. Defaults to <name>-healed.xlsx next to the source when mode=as_copy."
+     }
+    },
+    "required": [
+     "file_path",
+     "operation"
+    ]
+   },
+   "annotations": {
+    "title": "Repair Excel external references",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_healer_simulate",
+   "description": "simulate recipient-side accessibility of a workbook's external references. Given a list of paths the recipient CAN see (`accessible_paths`), returns which references will still resolve at the recipient end and which will break (and why). Read-only; produces no output workbook.\n\nUSE WHEN: an agent or user wants to know \"will this workbook work when I send it to <person>?\" before sharing — e.g., before posting to Slack, attaching to email, or sharing a OneDrive link. Or auditing a workbook against a known recipient-accessible-paths inventory.\n\nDO NOT USE WHEN: the user wants to FIX the breakage (use xlsx_healer_cure or xlsx_healer_intent). Or when the recipient is the sender themselves (no path discrepancy to simulate).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to simulate."
+     },
+     "accessible_paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "List of paths (absolute or URL) the recipient CAN see. Max 1000 entries, each ≤4096 chars. Often a folder tree or a SharePoint root."
+     }
+    },
+    "required": [
+     "file_path",
+     "accessible_paths"
+    ]
+   },
+   "annotations": {
+    "title": "Simulate Excel reference repair",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_healer_intent",
+   "description": "Goal-driven healing. Caller declares an INTENT (`make-it-work`, `make-standalone`, or `migrate`) instead of a specific cure operation; Healer plans the operation sequence + applies it. make-it-work: minimum surgery to clear errors. make-standalone: fully de-externalize (snapshot every external dep). migrate: rewrite all references against a from/to prefix pair. Returns the planned operations, cured bytes, and an unactionable list.\n\nUSE WHEN: the user describes the goal in plain English (\"just make this work for the recipient\" / \"send a self-contained version\" / \"we moved the share root, update the refs\"). Or when multiple cure operations need to compose.\n\nDO NOT USE WHEN: the user has chosen a specific cure operation (use xlsx_healer_cure directly). Or when no diagnostic has been run on the workbook yet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to the .xlsx file to heal."
+     },
+     "intent": {
+      "type": "string",
+      "enum": [
+       "make-it-work",
+       "make-standalone",
+       "migrate"
+      ],
+      "description": "The healing goal. make-it-work: smallest surgery to clear errors. make-standalone: fully dereference all externals. migrate: rewrite against a from/to prefix pair (requires intent_params.from + intent_params.to)."
+     },
+     "intent_params": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string",
+        "description": "Source path prefix (required for migrate intent)."
+       },
+       "to": {
+        "type": "string",
+        "description": "Target path prefix (required for migrate intent)."
+       }
+      },
+      "description": "Intent-specific parameters. Required keys depend on the intent (migrate needs from + to)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "as_copy",
+       "in_place"
+      ],
+      "description": "as_copy (default) writes a new file alongside the source; in_place overwrites it."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Required as true when mode=in_place. Prevents accidental in-place overwrites; explicit confirmation is the safety gate."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Optional: write the cured workbook to this absolute path. Defaults to <name>-healed.xlsx next to the source when mode=as_copy."
+     }
+    },
+    "required": [
+     "file_path",
+     "intent"
+    ]
+   },
+   "annotations": {
+    "title": "Generate Excel repair-intent file",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_read_handle",
+   "description": "read a workbook that has already been uploaded to the server via the chunked upload flow, by its server-side cache handle, WITHOUT re-transferring the bytes. Returns the same shape as xlsx_read (text / json / markdown) but skips the file_b64 round-trip.\n\nUSE WHEN: the workbook has already been chunked + finalized into the server-side workbook cache (a `workbook_handle` was returned from the finalize call) and you want to read it again — e.g., a multi-step session where the same large workbook is queried repeatedly. Avoids re-uploading the bytes on every call.\n\nDO NOT USE WHEN: you have a local file path and no prior upload (use xlsx_read — it handles the file_b64 transport for you). Handles expire when the cache TTL elapses; the call returns a clear \"not found / expired\" error in that case.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workbook_handle": {
+      "type": "string",
+      "description": "Server-side cache handle returned by the chunked-upload finalize call. 1-128 chars.",
+      "minLength": 1,
+      "maxLength": 128
+     },
+     "sheet": {
+      "type": "string",
+      "description": "Optional: restrict the read to a single sheet by name."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "md",
+       "json"
+      ],
+      "description": "Output format. Defaults to md."
+     }
+    },
+    "required": [
+     "workbook_handle"
+    ]
+   },
+   "annotations": {
+    "title": "Read Excel by handle",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_session_set_validations",
+   "description": "configure per-session data-validation rules the server will apply to subsequent calls in the same session (e.g., reject rows missing required columns, enforce enum values on a category column, range-bound numeric inputs). Stateful — affects this session only.\n\nUSE WHEN: the workflow has multiple write/clean steps in sequence and you want consistent server-side validation across them without restating the rules on every call. Or when validating user-supplied data against a known schema you want enforced for the rest of the session.\n\nDO NOT USE WHEN: you only have a single call to make (just include the validation logic in that call). Or when you do not have a `session_id` (sessions are returned from the session-create surface; this tool is a no-op without one).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "string",
+      "description": "Session identifier returned by the session-create surface. 16-128 chars.",
+      "minLength": 16,
+      "maxLength": 128
+     },
+     "validations": {
+      "type": "array",
+      "description": "List of validation rules to apply. Each rule names a sheet, a cell ref (e.g., \"A1:A100\"), and a type (whole|decimal|list|date|time|textLength|custom).",
+      "minItems": 1,
+      "maxItems": 5000,
+      "items": {
+       "type": "object",
+       "properties": {
+        "sheet": {
+         "type": "string",
+         "description": "Target sheet name."
+        },
+        "ref": {
+         "type": "string",
+         "description": "A1-style cell range the rule applies to."
+        },
+        "type": {
+         "type": "string",
+         "description": "Validation type. Server-side enum: whole, decimal, list, date, time, textLength, custom."
+        }
+       },
+       "required": [
+        "sheet",
+        "ref",
+        "type"
+       ]
+      }
+     }
+    },
+    "required": [
+     "session_id",
+     "validations"
+    ]
+   },
+   "annotations": {
+    "title": "Set Excel session validation rules",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "csv_check",
+   "description": "Verify CSV structure and injection safety",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Verify CSV structure and injection safety",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "importable_convert",
+   "description": "Convert a merchant file to a Shopify import plan (dry-run)",
+   "inputSchema": {
+    "properties": {
+     "entity": {
+      "description": "Which Shopify entity to convert toward (e.g. \"products\"). Must be a registry-backed entity — call importable_entities for the valid set. An unknown value fails closed.",
+      "type": "string"
+     },
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "source_platform": {
+      "description": "Optional migration source platform. When set, a products file is treated as that platform’s export and migrated to Shopify columns before mapping (stateless, no store connection). Omit for a native Shopify file.",
+      "enum": [
+       "woocommerce",
+       "bigcommerce",
+       "magento"
+      ],
+      "type": "string"
+     },
+     "workbook_handle": {
+      "description": "A stored upload from /api/v1/cache/finalize. Or send file_url, file_handle, or file_text with file_name.",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001f\\u007f\\s:*?\\[\\]]+$",
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [
+     "entity"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Convert a merchant file to a Shopify import plan (dry-run)",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "importable_entities",
+   "description": "List Importable-drivable Shopify entities",
+   "inputSchema": {
+    "properties": {
+     "entity": {
+      "description": "Optional. Return the capability descriptor for exactly this entity (e.g. \"products\"). Without include, one of the entities that convert; with include [\"schema\"], any entity that has an engine target (can be described; only convert:true ones can be driven). An unknown value fails closed. Omit to list them all.",
+      "type": "string"
+     },
+     "include": {
+      "description": "Optional. [\"schema\"] lists all 23 entities with an engine target (not only the 6 that convert), each with capabilities {convert, map, plan, export_schema} (only convert can be true today) and targets[]: the fields, identity, conflict_policy and identity_key_is_pii of each target; _meta.supported_platforms lists the source platforms.",
+      "items": {
+       "enum": [
+        "schema"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "options": {
+      "description": "Reserved for future discovery options (no-op today).",
+      "type": "object"
+     }
+    },
+    "type": "object"
+   },
+   "annotations": {
+    "title": "List Importable-drivable Shopify entities",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "printful_catalog_import",
+   "description": "Produce Shopify products import CSV from Printful catalog",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "The Printful catalog snapshot JSON file (from printful_catalog_pull), uploaded through xlsx_upload_link.",
+      "maxLength": 128,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Output filename stem (optional).",
+      "type": "string"
+     },
+     "markup_multiplier": {
+      "description": "Retail markup applied to Printful cost for Variant Price (default 2.0; must be > 0).",
+      "type": "number"
+     },
+     "snapshot_b64": {
+      "deprecated": true,
+      "description": "Deprecated: send file_handle instead. Still accepted.",
+      "type": "string"
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "type": "object",
+    "required": []
+   },
+   "annotations": {
+    "title": "Produce Shopify products import CSV from Printful catalog",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "printful_catalog_pull",
+   "description": "Pull Printful catalog snapshot",
+   "inputSchema": {
+    "properties": {
+     "product_ids": {
+      "description": "Printful catalog product ids to pull (1..20).",
+      "items": {
+       "minimum": 1,
+       "type": "integer"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+     }
+    },
+    "required": [
+     "product_ids"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Pull Printful catalog snapshot",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "printify_catalog_import",
+   "description": "Produce Shopify products import CSV from Printify catalog",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "The Printify catalog snapshot JSON file (from printify_catalog_pull), uploaded through xlsx_upload_link.",
+      "maxLength": 128,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Output filename stem (optional).",
+      "type": "string"
+     },
+     "markup_multiplier": {
+      "description": "Fallback retail markup applied to cost only when a variant has no Printify price (default 2.0; must be > 0).",
+      "type": "number"
+     },
+     "snapshot_b64": {
+      "deprecated": true,
+      "description": "Deprecated: send file_handle instead. Still accepted.",
+      "type": "string"
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "type": "object",
+    "required": []
+   },
+   "annotations": {
+    "title": "Produce Shopify products import CSV from Printify catalog",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "printify_catalog_pull",
+   "description": "Pull Printify catalog snapshot",
+   "inputSchema": {
+    "properties": {
+     "api_token": {
+      "description": "The merchant Printify Personal Access Token (Bearer). Used for this request only; never stored or logged.",
+      "maxLength": 512,
+      "minLength": 1,
+      "type": "string"
+     },
+     "product_ids": {
+      "description": "Printify product ids to pull (1..20).",
+      "items": {
+       "maxLength": 64,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+     },
+     "shop_id": {
+      "description": "The merchant Printify shop id.",
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "api_token",
+     "product_ids",
+     "shop_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Pull Printify catalog snapshot",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "shopify_amazon_feed",
+   "description": "Produce Amazon inventory feed",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Amazon inventory feed",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "shopify_collections_import",
+   "description": "Produce Shopify collections import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "source_platform": {
+      "description": "Optional. The e-commerce platform this file was exported from (e.g. \"woocommerce\"). Supplying it migrates the export into Shopify collections before the native mapping step; omit it to import a file that is already in Shopify collections shape. If the platform is recognized but a collections migration for it is not available yet, the request returns a 400 explaining that — it never guesses.",
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Shopify collections import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "shopify_ebay_feed",
+   "description": "Produce eBay File Exchange feed CSV",
+   "inputSchema": {
+    "properties": {
+     "category_map": {
+      "additionalProperties": {
+       "properties": {
+        "category_id": {
+         "description": "eBay numeric leaf CategoryID.",
+         "type": "string"
+        },
+        "condition_id": {
+         "description": "eBay numeric ConditionID (category-dependent).",
+         "type": "string"
+        }
+       },
+       "required": [
+        "category_id",
+        "condition_id"
+       ],
+       "type": "object"
+      },
+      "description": "Shopify Type/Product Category → eBay numeric IDs.",
+      "type": "object"
+     },
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "options": {
+      "properties": {
+       "dispatch_time_max": {
+        "description": "Handling time in whole days, e.g. \"3\".",
+        "type": "string"
+       },
+       "duration": {
+        "description": "Listing duration. Default GTC.",
+        "type": "string"
+       },
+       "format": {
+        "description": "Listing format. Default FixedPrice.",
+        "type": "string"
+       },
+       "location": {
+        "description": "Item location (city/region) for every listing.",
+        "type": "string"
+       },
+       "returns_accepted_option": {
+        "description": "eBay returns policy option string.",
+        "type": "string"
+       },
+       "shipping_type": {
+        "description": "eBay shipping type string.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "dispatch_time_max",
+       "location",
+       "returns_accepted_option",
+       "shipping_type"
+      ],
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [
+     "category_map",
+     "options"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce eBay File Exchange feed CSV",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "shopify_google_feed",
+   "description": "Produce Google Shopping feed CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "options": {
+      "properties": {
+       "currency_code": {
+        "description": "Optional ISO-4217 currency code for every price, e.g. USD. If omitted, a single currency column in the file is used, else USD; the result says which.",
+        "type": "string"
+       },
+       "link_base": {
+        "description": "Optional. The base web address used to build product links in the feed, e.g. https://www.example.com (links become <base>/products/<handle>). Nothing is fetched from it. If omitted, a placeholder address is used and the result says so.",
+        "type": "string"
+       },
+       "store_domain": {
+        "description": "Older name for link_base; still accepted.",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Google Shopping feed CSV",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "shopify_inventory_import",
+   "description": "Produce Shopify inventory import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Shopify inventory import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "shopify_metafields_safe_reimport",
+   "description": "Produce a safe Shopify metafields re-import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce a safe Shopify metafields re-import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "shopify_product_metafields_import",
+   "description": "Produce Shopify product-metafields import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Shopify product-metafields import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "shopify_products_import",
+   "description": "Produce Shopify products import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "source_platform": {
+      "description": "Optional migration source platform. When set, the file is treated as that platform’s product export and migrated to Shopify columns before mapping (stateless, no store connection). Omit for a native Shopify products file.",
+      "enum": [
+       "woocommerce",
+       "bigcommerce",
+       "magento"
+      ],
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Shopify products import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "shopify_products_import_fix",
+   "description": "Fix Shopify products import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; echoed in _meta and prose).",
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Fix Shopify products import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "shopify_ups_feed",
+   "description": "Produce UPS WorldShip batch CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "options": {
+      "properties": {
+       "bill_transportation_to": {
+        "description": "Who UPS bills for transportation. Default Shipper.",
+        "enum": [
+         "Shipper",
+         "Receiver",
+         "Third Party"
+        ],
+        "type": "string"
+       },
+       "height_in": {
+        "description": "Box height in inches (> 0). Default 3.",
+        "type": "number"
+       },
+       "length_in": {
+        "description": "Box length in inches (> 0). Default 12.",
+        "type": "number"
+       },
+       "residential": {
+        "description": "Residential-delivery indicator. Default true.",
+        "type": "boolean"
+       },
+       "ups_service_code": {
+        "description": "UPS service-level code, e.g. 3DS. Default 3DS.",
+        "type": "string"
+       },
+       "weight_lb": {
+        "description": "Flat package weight in pounds (> 0). Default 1.",
+        "type": "number"
+       },
+       "width_in": {
+        "description": "Box width in inches (> 0). Default 9.",
+        "type": "number"
+       }
+      },
+      "type": "object"
+     },
+     "source": {
+      "description": "Send \"admin_orders_export\" when the file is the CSV from the Shopify admin Orders export: one shipment per order (rows grouped by order Name), and the reply adds order_count and skipped_count. Leave it out for the producer-native columns.",
+      "enum": [
+       "admin_orders_export"
+      ],
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce UPS WorldShip batch CSV",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "shopify_url_redirects_import",
+   "description": "Produce Shopify URL redirects import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Shopify URL redirects import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "shopify_variant_metafields_import",
+   "description": "Produce Shopify variant-metafields import CSV",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "filename": {
+      "description": "Original filename (optional; used in ledger prose).",
+      "type": "string"
+     },
+     "options": {
+      "description": "Reserved for future producer options.",
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Produce Shopify variant-metafields import CSV",
+    "readOnlyHint": false,
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "xlsx_check",
+   "description": "Verify Excel workbook structure and stored values",
+   "inputSchema": {
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Verify Excel workbook structure and stored values",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_intake_rows",
+   "description": "Read a sheet into rows for a target",
+   "inputSchema": {
+    "properties": {
+     "output": {
+      "description": "rows (default) returns the rows inline; rows_handle writes them as NDJSON behind a cache handle.",
+      "enum": [
+       "rows",
+       "rows_handle"
+      ],
+      "type": "string"
+     },
+     "deadline_ms": {
+      "description": "Stop the parse at this bound and free the worker.",
+      "maximum": 600000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "Original file name. It must end in an accepted extension (see accepted_extensions), and file_text needs a .csv name here.",
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "target_id": {
+      "description": "An engine schema id. Send exactly one of target_id and target_schema.",
+      "type": "string"
+     },
+     "target_schema": {
+      "properties": {
+       "fields": {
+        "items": {
+         "properties": {
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "name"
+         ],
+         "type": "object"
+        },
+        "type": "array"
+       }
+      },
+      "required": [
+       "fields"
+      ],
+      "type": "object"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Read a sheet into rows for a target",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_pii_clean",
+   "description": "Redact personal or sensitive data from an Excel file",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "as_copy",
+       "in_place"
+      ],
+      "type": "string"
+     },
+     "selection": {
+      "additionalProperties": false,
+      "properties": {
+       "all": {
+        "type": "boolean"
+       },
+       "finding_ids": {
+        "items": {
+         "pattern": "^[0-9a-f]{64}$",
+         "type": "string"
+        },
+        "maxItems": 10000,
+        "type": "array"
+       },
+       "type_keys": {
+        "items": {
+         "maxLength": 64,
+         "type": "string"
+        },
+        "maxItems": 64,
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "simulate": {
+      "type": "boolean"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Redact personal or sensitive data from an Excel file",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_pii_job_status",
+   "description": "Get the names and addresses of a deferred PII scan",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ner_job_id": {
+      "description": "The ner_job_id a deferred xlsx_pii_scan returned.",
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "ner_job_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get the names and addresses of a deferred PII scan",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_pii_scan",
+   "description": "Scan Excel for personal or sensitive data",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "cache_scope": {
+      "description": "Optional: your own end-user or account id, used only to keep remembered answers separate.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "ner": {
+      "description": "Optional, for apps that scan on a write path. \"inline\" (default) waits for the name and address check. \"deferred\" answers at once without names and addresses; fetch them later with xlsx_pii_job_status and the returned ner_job_id. Chat callers leave this unset.",
+      "enum": [
+       "inline",
+       "deferred"
+      ],
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Scan Excel for personal or sensitive data",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_upload_link",
+   "description": "Get a file upload link",
+   "inputSchema": {
+    "properties": {
+     "purpose": {
+      "description": "Optional short note shown on the upload page. The returned upload_url takes the file in one PUT, or in resumable parts: PUT each part with Content-Range: bytes <first>-<last>/<total>, HEAD the link for Upload-Offset (bytes received so far) and send the rest from there. Then pass file_handle to any tool.",
+      "maxLength": 200,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get a file upload link",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_vault_cure",
+   "description": "Clean hidden or risky content from an Excel file",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "as_copy",
+       "in_place"
+      ],
+      "type": "string"
+     },
+     "selection": {
+      "additionalProperties": false,
+      "properties": {
+       "finding_actions": {
+        "additionalProperties": {
+         "properties": {
+          "sub_action": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "sub_action"
+         ],
+         "type": "object"
+        },
+        "type": "object"
+       },
+       "finding_ids": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "risk_tiers": {
+        "items": {
+         "enum": [
+          "high",
+          "medium",
+          "low"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "simulate": {
+      "type": "boolean"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     },
+     "out_path": {
+      "type": "string",
+      "description": "Where to save the result on this computer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Clean hidden or risky content from an Excel file",
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
+   "name": "xlsx_vault_scan",
+   "description": "Scan Excel for hidden or risky content",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "file_handle": {
+      "description": "Handle returned by xlsx_upload_link, once the user has uploaded the spreadsheet file on that page. Use this when the user attached the file in chat or has no link. Provide this OR file_url.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_name": {
+      "description": "File name with its extension (.csv, .tsv or .json), used with file_text.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_sha256": {
+      "description": "Hex SHA-256 of the exact file_text UTF-8 text. Optional; checked when given.",
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "file_text": {
+      "description": "Use only for a small CSV, TSV or JSON file whose full text you already have. Practical limit about 2,000 cells or 40 KB (the server hard cap is 256 KB); above that use file_url, or xlsx_upload_link and file_handle. Requires file_name. Never encode or retype a binary file by hand. Provide this OR file_url OR file_handle.",
+      "maxLength": 262144,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_url": {
+      "description": "https URL of the spreadsheet file (e.g. a shared Google Drive, Google Sheets, Dropbox, OneDrive or S3 link; must be viewable by anyone with the link). The server downloads it directly. Provide this OR file_handle.",
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file on this computer, or a web link to it. Pass it as given; do not open the file yourself. Your file is kept for 60 minutes after your last request on it, and never more than 24 hours after upload."
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Scan Excel for hidden or risky content",
+    "readOnlyHint": true,
+    "destructiveHint": false
+   }
+  }
+ ]
+}

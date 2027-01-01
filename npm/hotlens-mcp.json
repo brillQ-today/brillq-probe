@@ -1,0 +1,251 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "hotlens-mcp",
+ "version": "0.11.1",
+ "downloads": "7643",
+ "licence": "MIT",
+ "source": "https://github.com/liuyewang/hotlens-mcp",
+ "started": [
+  "hotlens-mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_hot_topics",
+   "description": "Read the latest available rankings across 34 Chinese boards in nine verticals. Free with no account or API key. Choose a category such as \"finance\", \"tech\" or \"shopping\", a platform such as \"weibo\", or a board from list_boards. Cite each item’s URL, rank and fetched_at. Check warnings and stale flags. Top-level fetched_at is the oldest contributing timestamp and responded_at is the MCP response time. With lang=\"en\", platform, category and board queries can include English text when a local brief matches.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "news",
+       "tech",
+       "ent",
+       "community",
+       "shopping",
+       "finance",
+       "government",
+       "newspaper",
+       "general"
+      ],
+      "description": "A vertical, instead of a platform: \"news\", \"tech\", \"ent\", \"community\", \"shopping\", \"finance\", \"government\", \"newspaper\", \"general\" (mixed boards such as WeChat Official Accounts). government is the National Bureau of Statistics; newspaper returns page headlines from the current edition (front page, editorial) — not a ranking, no heat score. Merges up to three boards by default. Raise `boards` to widen it. Use this when the user asks \"what is hot in Chinese tech/finance/e-commerce\" rather than naming a site. A board tagged with several verticals is returned under each of them, so `tech` includes the tech stories from WeChat Official Accounts even though that board is primarily mixed."
+     },
+     "boards": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "How many boards to merge when using `category`. Default 3. The vertical is published as one snapshot, so raising this costs nothing extra -- 8 gives a broad read of the vertical without drowning the context window."
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "weibo",
+       "zhihu",
+       "douyin",
+       "baidu",
+       "bilibili",
+       "juejin",
+       "hackernews"
+      ],
+      "description": "Restrict to one platform. Omit to get all enabled platforms at once. Weibo is the loudest public-opinion signal; Douyin is what people are watching; Baidu is news search; Bilibili is video; Juejin is developer articles; Hacker News is the English-language tech baseline. Zhihu comes through the free tier too -- no account or API key is needed for any of them."
+     },
+     "board": {
+      "type": "string",
+      "description": "A specific board from list_boards, by hashid, exact English label or unique domain, e.g. \"ARe1QZ2e7n\" for Pinduoduo or \"xueqiu.com\" for Xueqiu. Read a stored snapshot from the curated catalogue. Each board can have a different capture time."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20,
+      "description": "How many items per platform or board, 1-50. Default 20."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "zh",
+       "en"
+      ],
+      "default": "zh",
+      "description": "Use \"en\" for English text when the local brief has the same platform, title, URL, rank and source capture time. Ambiguous matches retain only the original title. No model calls are made."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_boards",
+   "description": "List the 34 Chinese boards this server can read, across nine verticals (news, tech, ent, community, shopping, finance, government, newspaper, general), each with the hashid needed to pull it. Free: no account, no API key, no per-user quota. Use it when the user wants a specific site or niche rather than the national hot list, then pass the hashid to list_hot_topics as `board`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "news",
+       "tech",
+       "ent",
+       "community",
+       "shopping",
+       "finance",
+       "government",
+       "newspaper",
+       "general"
+      ],
+      "description": "Restrict to one of the nine curated verticals: news, tech, ent, community, shopping, finance, government, newspaper, general."
+     },
+     "query": {
+      "type": "string",
+      "description": "Filter by English label, site name, hashid, or domain, e.g. \"拼多多\", \"pinduoduo\" or \"xueqiu\"."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 40,
+      "description": "How many boards to return, 1-200. Default 40."
+     },
+     "refresh": {
+      "type": "boolean",
+      "default": false,
+      "description": "Force a re-download of the catalogue. Cached for 7 days otherwise."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_history",
+   "description": "Browse local history or use source=\"public_brief\" for free English headlines, original Chinese titles, ranks and source links from HotLens. No account or model key needed. Omit the date for the latest public edition or to list local dates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "local",
+       "public_brief"
+      ],
+      "default": "local",
+      "description": "Local reads stay offline. Public mode requests the latest or dated brief from api.hotlens.ai and always includes both languages."
+     },
+     "story_url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "With source=\"public_brief\", pass a HotLens story link or single-story JSON URL to read only that citation."
+     },
+     "date": {
+      "type": "string",
+      "description": "An archived date as YYYY-MM-DD, e.g. \"2026-12-01\". Omit for the latest public edition or a list of local dates."
+     },
+     "platform": {
+      "type": "string",
+      "description": "Filter by platform ID, e.g. \"weibo\". Local original-language history also accepts a domain or exact board hashid."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 30,
+      "description": "How many items to return, 1-200. Default 30."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "zh",
+       "en"
+      ],
+      "default": "zh",
+      "description": "Local only. \"en\" reads a previously generated local brief. Public briefs are bilingual."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "explain_topic",
+   "description": "Translate one Chinese trending title into English and explain the context behind it: who is involved, why it matters, and which entities it mentions. Call this whenever a raw Chinese headline is not self-explanatory to a non-Chinese reader. This is the core tool of this server.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The raw trending title, exactly as returned by list_hot_topics."
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "weibo",
+       "zhihu",
+       "douyin",
+       "baidu",
+       "bilibili",
+       "juejin",
+       "hackernews"
+      ],
+      "description": "Which platform the title came from. Helps the model calibrate tone."
+     },
+     "heat": {
+      "type": "string",
+      "description": "Optional heat/score string from list_hot_topics, copied verbatim."
+     },
+     "summary": {
+      "type": "string",
+      "description": "Optional summary field from list_hot_topics, copied verbatim. When present it sharply improves accuracy, because it is the platform's own description of the entry."
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "cross_platform_view",
+   "description": "Compare keyword matches in original board titles. Returns the highest-ranked match and scan depth per platform. Check each source before treating matches as the same event.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Use wording from the original title. English terms are not translated. Two-letter Latin terms match whole abbreviations."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 30,
+      "description": "How deep to scan on each platform. Default 30."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

@@ -1,0 +1,1820 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "uniprot-mcp-server",
+ "version": "1.4.0",
+ "downloads": "",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/smaniches/uniprot-mcp",
+ "started": [
+  "uniprot-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "uniprot_get_entry",
+   "description": "Fetch a UniProt protein entry by accession (e.g. P04637 for p53, P38398 for BRCA1).\nReturns function, gene, organism, disease associations, cross-references.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_entryArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_entryOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_search",
+   "description": "The general-purpose entry point for finding UniProtKB proteins by any\ncombination of gene, organism, keyword, or free text. Use this first when\nyou don't already have an accession; use ``uniprot_get_entry`` once you\ndo. Examples: '(gene:TP53) AND (organism_id:9606)', 'kinase AND reviewed:true'.\n``reviewed_only`` and ``organism`` are convenience shortcuts equivalent to\nadding the corresponding clause to ``query`` yourself.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "UniProt query-language expression, e.g. '(gene:TP53) AND (organism_id:9606)'. Field syntax follows https://www.uniprot.org/help/query-fields.",
+      "title": "Query",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "reviewed_only": {
+      "default": false,
+      "description": "If true, restrict results to reviewed Swiss-Prot entries only.",
+      "title": "Reviewed Only",
+      "type": "boolean"
+     },
+     "organism": {
+      "default": "",
+      "description": "Optional organism filter: a taxonomy ID ('9606') or a scientific name ('Homo sapiens'). Applied as an additional AND clause on top of ``query``; leave empty to search all organisms.",
+      "title": "Organism",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_searchArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_searchOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_sequence",
+   "description": "Fetch the canonical protein sequence in FASTA format. Use this when\nyou need the raw residue string itself (e.g. for local sequence\nanalysis); for pre-computed chemistry derived from this same sequence\n(molecular weight, pI, hydrophobicity) call ``uniprot_compute_properties``\ninstead, which fetches the FASTA internally so you don't have to parse\nit yourself. Always returns markdown/plain-text FASTA — there is no\n``response_format`` parameter because FASTA is already the interchange\nformat.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_sequenceArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_sequenceOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_features",
+   "description": "Return the full, unfiltered feature array for an entry: domains,\nbinding sites, PTMs, signal peptides, and every other annotated region,\noptionally narrowed by ``feature_types``. For a residue-specific view\n('what's at position 175?') use ``uniprot_features_at_position``\ninstead; for the curated subsets (active/binding sites, processing,\nPTMs alone) the dedicated ``uniprot_get_active_sites`` /\n``uniprot_get_processing_features`` / ``uniprot_get_ptms`` tools apply\nthe same filter server-side.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "feature_types": {
+      "default": "",
+      "description": "Optional comma-separated allow-list of UniProt feature type names, e.g. 'Domain,Active site,Binding site,Modified residue'. Leave empty to return every feature on the entry.",
+      "title": "Feature Types",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_featuresArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_featuresOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_go_terms",
+   "description": "Get GO annotations grouped by aspect.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "aspect": {
+      "default": "",
+      "description": "Optional Gene Ontology aspect filter: 'F' (molecular function), 'P' (biological process), 'C' (cellular component), or empty for all three.",
+      "title": "Aspect",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_go_termsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_go_termsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_cross_refs",
+   "description": "List every external-database cross-reference UniProt has curated for\nan entry (PDB, Pfam, Ensembl, Reactome, KEGG, STRING, and dozens more),\noptionally narrowed to one ``database``. For the common single-database\ncases there are dedicated, richer tools that resolve structured details\nbeyond a bare ID: ``uniprot_resolve_pdb`` (structures with\nmethod/resolution), ``uniprot_resolve_alphafold``, ``uniprot_resolve_interpro``,\nand ``uniprot_resolve_chembl``. Use this tool for any other database or\nto see the full cross-reference set at once.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "database": {
+      "default": "",
+      "description": "Optional exact database name to filter to, e.g. 'PDB', 'Pfam', 'Ensembl', 'Reactome', 'KEGG', 'STRING'. Leave empty to return cross-references to every linked database.",
+      "title": "Database",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_cross_refsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_cross_refsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_variants",
+   "description": "List every literature-described natural variant UniProt has curated\nfor an entry, including disease-associated mutations. Use this to see\nthe full variant catalogue for a protein; to check one specific\nHGVS-shorthand change (e.g. 'R175H') use ``uniprot_lookup_variant``\ninstead, which does the position/residue matching for you. UniProt's\nnatural-variant annotations only cover literature-described variants —\nfor population-scale clinical significance data use\n``uniprot_resolve_clinvar``.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_variantsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_variantsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_id_mapping",
+   "description": "Map identifiers between UniProt and external databases (or between\ntwo external databases) via UniProt's ID mapping service. Submits an\nasync job and polls it to completion server-side, so the call may take\na few seconds for large batches.",
+   "inputSchema": {
+    "properties": {
+     "ids": {
+      "description": "Comma-separated identifiers to map, up to 100 per call.",
+      "title": "Ids",
+      "type": "string"
+     },
+     "from_db": {
+      "description": "Source database code, e.g. 'UniProtKB_AC-ID', 'PDB', 'Ensembl', 'GeneID' (Entrez), or 'Gene_Name'.",
+      "title": "From Db",
+      "type": "string"
+     },
+     "to_db": {
+      "description": "Target database code, same code set as ``from_db``.",
+      "title": "To Db",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ids",
+     "from_db",
+     "to_db"
+    ],
+    "title": "uniprot_id_mappingArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_id_mappingOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_batch_entries",
+   "description": "Fetch multiple entries in a single call. Use this instead of repeated\n``uniprot_get_entry`` calls when you already have a list of accessions —\none network round-trip instead of N, with invalid accessions reported\nrather than aborting the batch.",
+   "inputSchema": {
+    "properties": {
+     "accessions": {
+      "description": "Comma-separated UniProt accessions, e.g. 'P04637,P38398'. Invalid accessions are skipped rather than failing the whole call; only the first 100 valid accessions are fetched.",
+      "title": "Accessions",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accessions"
+    ],
+    "title": "uniprot_batch_entriesArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_batch_entriesOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_taxonomy_search",
+   "description": "Resolve an organism name to its NCBI taxonomy ID(s) — the numeric ID\nother UniProt tools expect (e.g. the ``organism`` parameter of\n``uniprot_search``, or ``organism_id:`` in a query string). Returns\neach match's taxonomy ID, scientific name, common name, and rank\n(species / genus / etc.); a name can resolve to multiple IDs when\nit's ambiguous (e.g. a genus with several species), so inspect the\nrank and full scientific name before picking one. Use this before\nfiltering any other search by organism if you only know the name,\nnot the numeric ID.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "Organism name or partial name to search for, e.g. 'Homo sapiens' or 'coli'. Matches against scientific and common names.",
+      "title": "Query",
+      "type": "string"
+     },
+     "size": {
+      "default": 5,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_taxonomy_searchArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_taxonomy_searchOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_keyword",
+   "description": "Fetch a UniProt keyword by ID (e.g. KW-0007 for Acetylation, KW-0539 for Nucleus).\nReturns name, definition, category, synonyms, GO cross-refs, and parent/child hierarchy.",
+   "inputSchema": {
+    "properties": {
+     "keyword_id": {
+      "description": "UniProt keyword ID, e.g. 'KW-0007' (Acetylation). Always starts with 'KW-'.",
+      "title": "Keyword Id",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "keyword_id"
+    ],
+    "title": "uniprot_get_keywordArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_keywordOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_search_keywords",
+   "description": "Search UniProt's controlled keyword vocabulary (the ``KW-####`` terms)\nby name or definition. Use this to discover a keyword ID from a concept;\nonce you have the ``KW-####`` ID, call ``uniprot_get_keyword`` for its full\nrecord (definition, category, hierarchy, GO cross-references). Returns up\nto ``size`` matches, or an empty list if nothing matches.\nExamples: 'acetylation', 'nucleus', 'kinase activity'.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "Free-text to match against UniProt keyword names, synonyms, and definitions, e.g. 'acetylation', 'nucleus', 'kinase activity'. Plain words, not a UniProtKB field query.",
+      "title": "Query",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_search_keywordsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_search_keywordsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_subcellular_location",
+   "description": "Fetch a UniProt subcellular-location term by ID (e.g. SL-0039 Cell membrane, SL-0086 Cytoplasm, SL-0191 Nucleus).\nReturns name, definition, category, GO cross-refs, and the is-a / part-of hierarchy.",
+   "inputSchema": {
+    "properties": {
+     "location_id": {
+      "description": "UniProt subcellular-location ID, e.g. 'SL-0039' (Cell membrane). Always starts with 'SL-'.",
+      "title": "Location Id",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "location_id"
+    ],
+    "title": "uniprot_get_subcellular_locationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_subcellular_locationOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_search_subcellular_locations",
+   "description": "Search UniProt's controlled subcellular-location vocabulary (the\n``SL-####`` terms) by name or definition. Use this to discover a location\nID from a concept; once you have the ``SL-####`` ID, call\n``uniprot_get_subcellular_location`` for its full record (definition,\ncategory, hierarchy, GO cross-references). Returns up to ``size`` matches,\nor an empty list if nothing matches.\nExamples: 'membrane', 'mitochondrion', 'cytoplasm'.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "Free-text to match against UniProt subcellular-location names, synonyms, and definitions, e.g. 'membrane', 'mitochondrion', 'cytoplasm'. Plain words, not a UniProtKB field query.",
+      "title": "Query",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_search_subcellular_locationsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_search_subcellular_locationsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_uniref",
+   "description": "Fetch a UniRef cluster by ID. Examples:\nUniRef100_P04637 (100 % identity, only exact-match members),\nUniRef90_P04637 (90 % identity), UniRef50_P04637 (50 %, broadest grouping).\nReturns representative member, member list, common taxon, last-updated date.",
+   "inputSchema": {
+    "properties": {
+     "uniref_id": {
+      "description": "UniRef cluster ID, e.g. 'UniRef90_P04637'. Prefix is 'UniRef50_'/'UniRef90_'/'UniRef100_' followed by the representative member's accession.",
+      "title": "Uniref Id",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uniref_id"
+    ],
+    "title": "uniprot_get_unirefArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_unirefOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_search_uniref",
+   "description": "Search for UniRef clusters by content (not by a known cluster ID —\nfor that, use ``uniprot_get_uniref`` directly). Example: query='kinase'\nidentity_tier='90' returns the 90% clusters matching 'kinase'. Use a\nlooser tier (50) to find broad homology groups, a tighter tier (100)\nto find near-identical sequence sets.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "UniProt query-language expression, e.g. '(gene:TP53) AND (organism_id:9606)'. Field syntax follows https://www.uniprot.org/help/query-fields.",
+      "title": "Query",
+      "type": "string"
+     },
+     "identity_tier": {
+      "default": "",
+      "description": "Cluster identity threshold: '50' (loosest grouping), '90', '100' (tightest, only exact-match members), or empty for all tiers. Higher values return more, smaller, tighter clusters.",
+      "title": "Identity Tier",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_search_unirefArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_search_unirefOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_resolve_orthology",
+   "description": "Group every orthology cross-reference in a UniProt entry by source\ndatabase (KEGG / OMA / OrthoDB / eggNOG / HOGENOM / PhylomeDB /\nInParanoid / TreeFam / GeneTree / PAN-GO / PANTHER / OrthoInspector).\nDifferent databases use different inference methods; surfacing them\nside-by-side lets the agent reason about consensus when comparing\northologs across species. Pure-Python — no extra HTTP call beyond\nthe entry fetch.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_resolve_orthologyArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_resolve_orthologyOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_target_dossier",
+   "description": "One-call comprehensive characterisation of a UniProt entry,\nstructured for drug-discovery / clinical workflows. Composes nine\nviews over the same entry plus one FASTA fetch (so two upstream\nnetwork calls, not nine):\n\n  Identity  ·  Function  ·  Sequence chemistry  ·  Structural\n  evidence (PDB count + best-resolution + AlphaFold model id +\n  InterPro count)  ·  Drug-target context (ChEMBL ids, DrugBank\n  count)  ·  Disease associations (with MIM IDs)  ·  Variants\n  count  ·  Functional annotations (top GO MF, subcellular, ECO\n  diversity)  ·  Cross-references summary\n\nSequence chemistry is computed on the full canonical sequence,\nunprocessed (signal peptide and propeptides included); the section\nsays so and names the pK values behind the pI and net charge.\n\nFor per-residue pLDDT confidence call ``uniprot_get_alphafold_confidence``\nseparately. For full disease detail call\n``uniprot_get_disease_associations``. The dossier is the entry-\nlevel summary that decides which deeper tools are worth calling.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_target_dossierArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_target_dossierOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_replay_from_cache",
+   "description": "Read a previously-cached UniProt response without hitting the\nupstream. The local provenance cache is opt-in via the\n``UNIPROT_MCP_CACHE_DIR`` environment variable; when unset, this\ntool always reports cache-disabled.\n\nUseful for: reproducing a year-old answer from a sealed cache\nsnapshot; working offline / behind air-gaps; reducing UniProt's\nload when running benchmarks twice.\n\nReturns the cached body text wrapped in the recorded Provenance.\nThe annotation ``openWorldHint=False`` reflects that this tool\nconsults the local file system only — no upstream call.",
+   "inputSchema": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "uniprot_replay_from_cacheArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_replay_from_cacheOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "uniprot_resolve_clinvar",
+   "description": "Look up ClinVar records for the gene encoded by a UniProt entry.\nFirst fetches the human UniProt entry to extract its gene symbol,\nthen queries NCBI eutils ClinVar by gene (and optional protein-change\nfilter, e.g. ``R175H``). Returns submitted human variant records\nwith their classifications, review status, conditions, molecular\nconsequences, and protein changes where present.\n\nClinVar is a human variation archive. Gene symbols are not species-\nspecific identifiers, so nonhuman or taxonomically unverified entries\nmust not inherit human ClinVar classifications. ClinVar coverage is\nsubmission-dependent; a missing record does not establish benignity.\n\nCalls https://eutils.ncbi.nlm.nih.gov — declared in PRIVACY.md.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "change": {
+      "default": "",
+      "description": "Optional HGVS-shorthand protein change to filter to, e.g. 'R175H'. Leave empty to return all ClinVar records for the gene.",
+      "title": "Change",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of ClinVar records to return; capped at 50.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_resolve_clinvarArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_resolve_clinvarOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_alphafold_confidence",
+   "description": "Fetch model-level AlphaFold DB confidence metadata for an accession.\n\nReturns mean pLDDT and the four-band distribution of local model\nconfidence, not individual residue scores. Checks the exact UniProt\naccession so an isoform's prediction cannot be substituted for the\ncanonical protein. For multiple same-accession models or fragments,\nJSON output includes additionalModelSummaries with separate ranges.\nGlobal pLDDT does not prove experimental accuracy or validate\nconfidence at a particular residue or between domains. Call\n``uniprot_resolve_alphafold`` for the UniProt cross-reference.\n\nThis tool calls https://alphafold.ebi.ac.uk — declared in PRIVACY.md\nas a third party. Provenance carries source = AlphaFoldDB.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_alphafold_confidenceArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_alphafold_confidenceOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_publications",
+   "description": "List the publications UniProt cites on an entry, with PubMed IDs,\nDOIs, titles, authors, journal, year, and the 'reference position'\nannotation (the experimental work each citation supports — e.g.\n'CRYSTALLIZATION', 'PHOSPHORYLATION AT SER-15', 'INVOLVEMENT IN\nLI-FRAUMENI SYNDROME'). Pure composition over the entry's\n``references`` block — no extra HTTP call beyond the entry fetch.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_publicationsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_publicationsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_compute_properties",
+   "description": "Derived sequence chemistry for a UniProt entry: molecular weight,\ntheoretical pI, GRAVY hydrophobicity, aromaticity, net charge at pH 7,\nextinction coefficient at 280 nm, amino-acid composition. Pure-Python —\nno additional external API call beyond the FASTA fetch.\n\nComputed on the full canonical sequence, unprocessed: a signal peptide,\npropeptide, transit peptide or initiator methionine is included, so for\na secreted or otherwise processed protein the values describe the\nprecursor, not the mature chain (``uniprot_get_processing_features``\nlists the boundaries).\n\nMethods: average residue masses; pI and net charge from the Bjellqvist\npK set with residue-specific N-terminal values, the pK set ExPASy\nProtParam documents for its pI; Kyte-Doolittle hydropathy; Pace 1995\nε₂₈₀ formula with all cysteines reduced. The output names the pK values\napplied. pI and charge are estimates from sequence alone.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_compute_propertiesArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_compute_propertiesOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_features_at_position",
+   "description": "List every UniProt feature that overlaps a residue position\n(1-indexed). Answers the question 'what's at residue 175 of TP53?'\nby intersecting the entry's features with the given position. Useful\nfor variant-effect interpretation — surfaces every domain, binding\nsite, modification, mutagenesis annotation, and natural variant at a\nsingle residue in one call.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "position": {
+      "description": "1-indexed residue position within the protein sequence.",
+      "title": "Position",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession",
+     "position"
+    ],
+    "title": "uniprot_features_at_positionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_features_at_positionOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_active_sites",
+   "description": "Return the active sites, binding sites, metal-binding residues,\nand DNA-binding regions annotated on a UniProt entry. Filtered view\nover the entry's feature array — this is the residue-level chemistry\nof the protein, the input to enzyme drug-design and antibiotic\ntarget-validation workflows.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_active_sitesArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_active_sitesOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_processing_features",
+   "description": "Return the maturation and processing features (signal peptide,\npropeptide, transit peptide, initiator methionine, chain, peptide).\nThese describe how the translated polypeptide is cleaved and\ntargeted into its mature form — essential for therapeutic-protein\nengineering and pathogen-secretion-system analysis. A pre-filtered\nview over ``uniprot_get_features``; for post-translational chemical\nmodifications instead of cleavage/targeting, use ``uniprot_get_ptms``.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_processing_featuresArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_processing_featuresOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_ptms",
+   "description": "Return the post-translational modification features (modified\nresidues, glycosylation sites, lipidation sites, disulfide bonds,\ncross-links). PTMs are functionally critical: they switch enzymes\non, target proteins for degradation, anchor them to membranes, and\nfold them via disulfides. A pre-filtered view over\n``uniprot_get_features``; for cleavage/targeting features instead of\nchemical modifications, use ``uniprot_get_processing_features``. The\nempty case carries an honest pointer to mass-spec databases\n(PhosphoSitePlus, GlyConnect) for additional evidence.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_ptmsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_ptmsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_lookup_variant",
+   "description": "Look up an HGVS-shorthand amino-acid change (e.g. ``R175H``,\n``V600E``, ``R248*``) in the UniProt entry's natural-variant\nannotations. Returns the matching variant feature(s) including the\nUniProt-curated description (often a disease association).\n\nThe stated reference residue and position are checked against the\nentry's canonical sequence, and the result reports which case applies\n(``reference_check.status`` in JSON): ``reference_confirmed``,\n``reference_mismatch`` (the sequence has a different residue at that\nposition), ``position_out_of_range`` (beyond the end of the sequence)\nor ``not_checked`` (the entry carried no sequence). Only a confirmed\nreference with no match means UniProt has no annotation for the\nchange. Such a null result does NOT mean a variant is benign — UniProt\nonly annotates literature-described variants; ClinVar / dbSNP carry\npopulation-level data.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "change": {
+      "description": "HGVS-shorthand amino-acid change, e.g. 'R175H', 'V600E', 'R248*' (stop). Format: <original residue><1-indexed position><alt residue or '*'>. Positions are numbered on the UniProt canonical sequence.",
+      "title": "Change",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession",
+     "change"
+    ],
+    "title": "uniprot_lookup_variantArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_lookup_variantOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_disease_associations",
+   "description": "Structured disease associations for a UniProt entry. Returns the\ndiseases recorded in DISEASE-type comments with name, acronym,\nUniProt disease ID, OMIM cross-reference, description, and the\nannotation note. Critical for clinical interpretation — distinguishes\na UniProt-curated disease association (literature-anchored) from a\nraw cross-reference. Empty result does not imply disease-irrelevant;\nsee Open Targets / OMIM / DisGeNET for population-level evidence.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_disease_associationsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_disease_associationsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_uniparc",
+   "description": "Fetch a UniParc sequence-archive record by its known UPI. Returns\nsequence, MD5/CRC64 checksums, cross-reference counts, linked\nUniProtKB accessions, and the common-taxa list. UniParc is the\nnon-redundant sequence archive — every protein sequence ever submitted\nto a major public database has exactly one UniParc record, making this\nthe tool to use when a UniProtKB accession doesn't exist for a\nsequence you have. Don't have a UPI yet? Use ``uniprot_search_uniparc``\nto find one first.",
+   "inputSchema": {
+    "properties": {
+     "upi": {
+      "description": "UniParc identifier, e.g. 'UPI000002ED67'. Always starts with 'UPI'.",
+      "title": "Upi",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "upi"
+    ],
+    "title": "uniprot_get_uniparcArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_uniparcOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_search_uniparc",
+   "description": "Search the UniParc non-redundant sequence archive by taxonomy,\nsource database, or other UniParc query fields — the entry point when\nyou don't already have a UPI. Examples: 'taxonomy_id:9606' for human\nsequences, 'database:Ensembl' for Ensembl-derived entries. Once you\nhave a UPI from the results, use ``uniprot_get_uniparc`` for the full\nrecord.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "UniProt query-language expression, e.g. '(gene:TP53) AND (organism_id:9606)'. Field syntax follows https://www.uniprot.org/help/query-fields.",
+      "title": "Query",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_search_uniparcArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_search_uniparcOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_proteome",
+   "description": "Fetch a UniProt proteome by UP ID (e.g. UP000005640 = human reference).\nReturns organism, taxonomy lineage, protein count, gene count, BUSCO\ncompleteness score, annotation score, and component breakdown\n(chromosomes / contigs).",
+   "inputSchema": {
+    "properties": {
+     "proteome_id": {
+      "description": "UniProt proteome ID, e.g. 'UP000005640' (human reference). Always starts with 'UP'.",
+      "title": "Proteome Id",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "proteome_id"
+    ],
+    "title": "uniprot_get_proteomeArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_proteomeOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_search_proteomes",
+   "description": "Search UniProt proteomes (whole-organism protein sets) by organism or\nproteome field. Use this to find a proteome's ``UP#########`` ID; once you\nhave it, call ``uniprot_get_proteome`` for the full record (protein / gene\ncounts, BUSCO completeness, component breakdown). Returns up to ``size``\nmatches, or an empty list if nothing matches. Examples: 'organism_id:9606'\nfor human, 'proteome_type:1' for reference proteomes only,\n'taxonomy_name:bacteria' for all bacterial proteomes.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "Proteome query using UniProt proteome fields, e.g. 'organism_id:9606' (human), 'proteome_type:1' (reference proteomes only), or 'taxonomy_name:bacteria'. Plain text also matches organism names.",
+      "title": "Query",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_search_proteomesArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_search_proteomesOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_citation",
+   "description": "Fetch a UniProt citation record by ID (typically a PubMed ID, e.g. 9840937).\nReturns title, authors, journal, year, volume, pages, and cross-references.",
+   "inputSchema": {
+    "properties": {
+     "citation_id": {
+      "description": "Citation ID, typically a numeric PubMed ID, e.g. '9840937'.",
+      "title": "Citation Id",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "citation_id"
+    ],
+    "title": "uniprot_get_citationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_citationOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_search_citations",
+   "description": "Search the UniProt citations index (the literature UniProt references)\nby title, author, or year. Use this to find a citation's ID (typically a\nPubMed ID); once you have it, call ``uniprot_get_citation`` for the full\nrecord. For the publications attached to one specific protein entry, use\n``uniprot_get_publications`` instead. Returns up to ``size`` matches, or an\nempty list if nothing matches. Examples: 'p53 AND author:Vogelstein',\n'BRCA1 AND year:[2020 TO 2024]'.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "Citation query using UniProt citation fields, e.g. 'p53 AND author:Vogelstein' or 'BRCA1 AND year:[2020 TO 2024]'. Supports free text plus 'author:', 'title:', and 'year:' ranges.",
+      "title": "Query",
+      "type": "string"
+     },
+     "size": {
+      "default": 10,
+      "description": "Maximum number of results to return; capped at 500 server-side.",
+      "title": "Size",
+      "type": "integer"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "uniprot_search_citationsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_search_citationsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_resolve_pdb",
+   "description": "List every PDB structure cross-referenced from a UniProt entry, with\nmethod, resolution, and chain coverage. Faster than parsing the raw\ncross-references blob — returns a structured list typed for downstream\nanalysis.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_resolve_pdbArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_resolve_pdbOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_resolve_alphafold",
+   "description": "Resolve the AlphaFoldDB cross-reference for a UniProt entry — typically\none canonical model per accession. Includes a direct EBI viewer link.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_resolve_alphafoldArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_resolve_alphafoldOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_resolve_interpro",
+   "description": "List InterPro signatures (domain / family classifications) for a\nUniProt entry, with names extracted from the entry's cross-reference\nproperties.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_resolve_interproArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_resolve_interproOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_resolve_chembl",
+   "description": "Resolve ChEMBL drug-target cross-references for a UniProt entry.\nReturns the ChEMBL target IDs with EBI viewer links — empty if the\nprotein has no documented bioactivity data in ChEMBL.",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_resolve_chemblArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_resolve_chemblOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_get_evidence_summary",
+   "description": "Summarise and grade the ECO (Evidence and Conclusion Ontology) codes\nattached to a UniProt entry's annotations. Counts how many features and\ncomments cite each evidence code, then classifies every occurrence as\nexperimental (wet-lab, ECO:0000269), manual (curator-reviewed inference),\nor automatic (un-reviewed pipeline call). A project-defined 0-100\nindex describes the annotation evidence mix, NOT annotation correctness,\nbiological certainty, or a calibrated probability (unlike AlphaFold\npLDDT). The legacy JSON key ``evidence_confidence`` includes\n``calibrated=False`` and the raw ``evidence_counts`` remain available.\n",
+   "inputSchema": {
+    "properties": {
+     "accession": {
+      "description": "UniProt accession, e.g. 'P04637' (human TP53) or 'P38398' (human BRCA1). Both reviewed (Swiss-Prot) and unreviewed (TrEMBL) accessions are accepted; case-sensitive.",
+      "title": "Accession",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "description": "'markdown' (default) for a human-readable report with a provenance footer, or 'json' for a machine-parseable structured payload with the same data. Any other value is rejected.",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession"
+    ],
+    "title": "uniprot_get_evidence_summaryArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_get_evidence_summaryOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "uniprot_provenance_verify",
+   "description": "Re-fetch a previously recorded UniProt URL and verify it still\nreturns the same release identifier and the same canonical response\nbody (SHA-256). Pass the values from a prior response's provenance\nfooter (`url`, `release`, `response_sha256`, `accept_header`); empty\noptional fields skip the corresponding check. Only both matches earn\n`verified`; absent checks return `incomplete_evidence` if nothing drifted.\nReachability, mismatch and per-check fields remain available.\n\n``accept_header`` must match the Accept header used for the original\nrequest (default ``application/json``; use ``text/plain;format=fasta``\nfor FASTA-originated provenance). Replaying the wrong header causes a\nguaranteed hash mismatch because the upstream serves different content\ndepending on content negotiation.\n\nVerification applies to individual UniProt REST responses only.\nIt does not independently validate derived biological conclusions,\ncomposite dossiers, or cross-origin ClinVar and AlphaFold DB responses.\nCheck the recorded source and digest for each upstream input separately.",
+   "inputSchema": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "release": {
+      "default": "",
+      "title": "Release",
+      "type": "string"
+     },
+     "response_sha256": {
+      "default": "",
+      "title": "Response Sha256",
+      "type": "string"
+     },
+     "accept_header": {
+      "default": "application/json",
+      "title": "Accept Header",
+      "type": "string"
+     },
+     "response_format": {
+      "default": "markdown",
+      "title": "Response Format",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "uniprot_provenance_verifyArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "uniprot_provenance_verifyOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

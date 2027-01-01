@@ -1,0 +1,4962 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@codepawlhq/crucible",
+ "version": "0.32.1",
+ "downloads": "11452",
+ "licence": "MIT",
+ "source": "https://github.com/codepawl/crucible",
+ "started": [
+  "crucible-mcp"
+ ],
+ "tools": [
+  {
+   "name": "scene_capabilities",
+   "title": "Scene capabilities",
+   "description": "Index of supported recipe features and runtime budgets; pass topic for detail.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "topic": {
+      "description": "Topic, name.branch, or list of up to 8; omit for index.",
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       },
+       {
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Scene capabilities",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "phase": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "scene_create",
+   "title": "Create scene",
+   "description": "Create a scene or estimate its resource needs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "recipe": {
+      "type": "object",
+      "properties": {
+       "format": {
+        "type": "string",
+        "const": "crucible.scene"
+       },
+       "schemaVersion": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 1
+         },
+         {
+          "type": "number",
+          "const": 2
+         }
+        ]
+       },
+       "geometries": {
+        "maxItems": 256,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "box",
+            "cylinder",
+            "sphere",
+            "torus",
+            "lathe",
+            "extrude",
+            "tube",
+            "curve",
+            "sdf",
+            "text",
+            "cloud",
+            "terrain",
+            "floorPlan",
+            "grid",
+            "plane",
+            "cone",
+            "icoSphere",
+            "circle",
+            "line",
+            "capsule",
+            "sweep",
+            "csg",
+            "array",
+            "mesh"
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "type"
+         ],
+         "additionalProperties": {},
+         "description": "Geometry {id, type, ...}; topics geometries & sceneV2."
+        }
+       },
+       "materials": {
+        "description": "Omit for none.",
+        "maxItems": 256,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "color": {
+           "description": "Linear RGB base color, each component 0 to 1.",
+           "$ref": "#/$defs/Color"
+          },
+          "metallic": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "roughness": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "emission": {
+           "description": "Emission multiplier. Backend checks Float32 radiance products.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "opacity": {
+           "description": "Surface opacity. Any value below one draws the material blended (glass, windows, visors).",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": {},
+         "description": "Material. Also: tag, alphaMode, doubleSided, emissiveColor, map, pattern, subsurface, wear, surfaceCover, retro, waterPreset, clearcoat, transmission, ior, sheen, specular, anisotropy, iridescence, toon (topic materialFields)."
+        }
+       },
+       "nodes": {
+        "maxItems": 4096,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "armature": {
+           "description": "Generated; read-only.",
+           "$ref": "#/$defs/Identifier"
+          },
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "geometry": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "material": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "instances": {
+           "type": "object",
+           "properties": {},
+           "additionalProperties": {},
+           "description": "Instance at points (scene_create); topic instancing."
+          },
+          "relations": {
+           "$ref": "#/$defs/Relations"
+          },
+          "ports": {},
+          "geo": {
+           "description": "v2 inline meter geo; topic sceneV2.",
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          },
+          "place": {
+           "description": "v2 constraints; topic constraints."
+          },
+          "anchors": {},
+          "lint_ignore": {},
+          "asset": {
+           "$ref": "#/$defs/PlacedAsset"
+          },
+          "vegetation": {
+           "$ref": "#/$defs/PlacedVegetation"
+          },
+          "clutter": {},
+          "grass": {},
+          "skin": {
+           "type": "object",
+           "properties": {
+            "armature": {
+             "description": "ID of an entry in recipe armatures.",
+             "$ref": "#/$defs/Identifier"
+            }
+           },
+           "required": [
+            "armature"
+           ],
+           "additionalProperties": {},
+           "description": "Bind mesh to armature: {armature, maxInfluences, maxDistance, preserveVolume}."
+          },
+          "decal": {
+           "type": "boolean"
+          },
+          "billboard": {
+           "description": "Camera-facing plane; topic billboard.",
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          },
+          "faceImages": {
+           "description": "topic faceImages.",
+           "anyOf": [
+            {
+             "maxItems": 6,
+             "type": "array",
+             "items": {
+              "type": "object",
+              "propertyNames": {
+               "type": "string"
+              },
+              "additionalProperties": {}
+             }
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "depthLayer": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 4
+          },
+          "visible": {
+           "description": "Hide node/children; topic renderFlags.",
+           "type": "boolean"
+          },
+          "castShadow": {
+           "type": "boolean"
+          },
+          "receiveShadow": {
+           "type": "boolean"
+          },
+          "holdout": {
+           "type": "boolean"
+          },
+          "shadowCatcher": {
+           "type": "boolean"
+          },
+          "shadowOnly": {
+           "type": "boolean"
+          },
+          "rayVisibility": {},
+          "blend": {
+           "description": "Seam blend radius (m).",
+           "type": "object",
+           "properties": {
+            "radius": {
+             "type": "number",
+             "minimum": 0.005,
+             "maximum": 2
+            }
+           },
+           "required": [
+            "radius"
+           ],
+           "additionalProperties": false
+          },
+          "label": {
+           "type": "string",
+           "maxLength": 256
+          },
+          "properties": {
+           "anyOf": [
+            {
+             "type": "object",
+             "propertyNames": {
+              "type": "string"
+             },
+             "additionalProperties": {}
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "collections": {
+           "maxItems": 4,
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "parent": {
+           "description": "Parent ID or null for root.",
+           "anyOf": [
+            {
+             "$ref": "#/$defs/Identifier"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "translation": {
+           "description": "Local XYZ (m, Y up).",
+           "$ref": "#/$defs/Vector3"
+          },
+          "rotation": {
+           "description": "Euler deg [rx,ry,rz] or XYZW quat.",
+           "anyOf": [
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "items": false,
+             "minItems": 3,
+             "maxItems": 3
+            },
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "items": false,
+             "minItems": 4,
+             "maxItems": 4
+            }
+           ]
+          },
+          "scale": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            }
+           ],
+           "items": false,
+           "minItems": 3,
+           "maxItems": 3
+          },
+          "pivot": {
+           "$ref": "#/$defs/Vector3"
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "armatures": {
+        "maxItems": 16,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": {},
+         "description": "Skeleton {id, parent, preset, fit, bones}; topic armatures."
+        }
+       },
+       "camera": {
+        "type": "object",
+        "properties": {
+         "eye": {
+          "$ref": "#/$defs/Vector3"
+         },
+         "target": {
+          "$ref": "#/$defs/Vector3"
+         },
+         "up": {
+          "$ref": "#/$defs/Vector3"
+         },
+         "fov": {
+          "description": "Vertical FOV in deg; omit with focalLength.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+         },
+         "near": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         },
+         "far": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         },
+         "projection": {
+          "type": "string",
+          "enum": [
+           "perspective",
+           "orthographic"
+          ]
+         },
+         "orthoScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         },
+         "focalLength": {
+          "description": "Lens (mm) instead of fov.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+         },
+         "sensorWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+         },
+         "shift": {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+           },
+           {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+           }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+         },
+         "fStop": {
+          "type": "number",
+          "minimum": 0.7,
+          "maximum": 64
+         },
+         "focusDistance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         }
+        },
+        "additionalProperties": false
+       },
+       "environment": {
+        "type": "object",
+        "properties": {
+         "setup": {
+          "description": "Named lighting; resets key, fill and ambient fields. Default daylight.",
+          "type": "string",
+          "enum": [
+           "daylight",
+           "overcast",
+           "sunset",
+           "studio"
+          ]
+         },
+         "world": {
+          "description": "Draw the sky and apply surface fog.",
+          "type": "boolean"
+         },
+         "ground": {
+          "description": "false: no automatic floor.",
+          "type": "boolean"
+         },
+         "lightDirection": {
+          "description": "Direction toward the key light; shadows follow.",
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "environmentIntensity": {
+          "description": "Scales the setup environment light and its reflections.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         }
+        },
+        "additionalProperties": {},
+        "description": "Lighting, sky, HDRI, fog, look, viewTransform, local lights, wind, water/rain; scene_capabilities environment."
+       },
+       "effects": {
+        "type": "object",
+        "properties": {
+         "exposure": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 16
+         }
+        },
+        "additionalProperties": {},
+        "description": "Post effects: exposure, saturation, contrast, AO, bloom, DoF, motionBlur, colorBalance (topic effects)."
+       },
+       "shadow": {
+        "type": "object",
+        "properties": {
+         "target": {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "extent": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100000
+         },
+         "distance": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000000
+         },
+         "near": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "far": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "hard": {
+          "type": "boolean"
+         }
+        },
+        "additionalProperties": false,
+        "description": "Directional sun shadow coverage."
+       },
+       "motion": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "duration": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 30
+           },
+           "loop": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "duration"
+          ],
+          "additionalProperties": {},
+          "description": "Clip: duration, loop, tracks, ik, constraints, drivers (topic motion)."
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "physics": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "duration": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10
+           }
+          },
+          "required": [
+           "duration"
+          ],
+          "additionalProperties": {},
+          "description": "Offline Rapier bodies/joints: duration, gravity, bodies, joints (topic physics)."
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "timeline": {
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {},
+          "description": "Shots in order, up to 60 s; fields in scene_capabilities filmTimeline."
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "particles": {
+        "description": "Particle emitters and hair; topic particles.",
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "bake": {
+        "description": "Baked lightmaps; topic bake.",
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "postPasses": {
+        "description": "GLSL post passes; topic postPasses.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "postPassesAntialias": {
+        "type": "string",
+        "enum": [
+         "fxaa",
+         "off"
+        ]
+       },
+       "pixelGrid": {
+        "description": "{width,height,pad} pixel-art pass.",
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "output": {
+        "description": "{width,height,fps,units} job defaults.",
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "collections": {
+        "description": "Node groups; topic collections.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "format",
+       "schemaVersion",
+       "nodes"
+      ],
+      "additionalProperties": false,
+      "description": "Bounded scene recipe."
+     },
+     "estimateOnly": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "recipe"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S",
+      "description": "Resource or node ID."
+     },
+     "Color": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "Relations": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      },
+      "description": "Node relations (scene_capabilities relations); [] clears."
+     },
+     "PlacedAsset": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Catalog GLB at group node; topic placedAssets."
+     },
+     "PlacedVegetation": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Trees at group node; topic vegetation."
+     },
+     "Vector3": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+     }
+    }
+   },
+   "annotations": {
+    "title": "Create scene",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_asset_catalog",
+   "title": "Asset catalog",
+   "description": "List GLB, BVH, image, HDRI, and look IDs in --assets and packs; topic packs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "pack": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "recipe": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "material": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Asset catalog",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_create_asset",
+   "title": "Create scene from asset",
+   "description": "Create a scene from a catalog GLB and editable asset recipe; returns sessionId.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "recipe": {
+      "type": "object",
+      "properties": {
+       "format": {
+        "type": "string",
+        "const": "crucible.asset"
+       },
+       "schemaVersion": {
+        "type": "number",
+        "const": 1
+       },
+       "assetId": {
+        "description": "SHA-256 asset ID from scene_asset_catalog, or assetName.",
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+       },
+       "assetName": {
+        "type": "string",
+        "maxLength": 256
+       },
+       "camera": {
+        "type": "object",
+        "properties": {
+         "eye": {
+          "$ref": "#/$defs/Vector3"
+         },
+         "target": {
+          "$ref": "#/$defs/Vector3"
+         },
+         "up": {
+          "$ref": "#/$defs/Vector3"
+         },
+         "fov": {
+          "description": "Vertical FOV in deg; omit with focalLength.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+         },
+         "near": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         },
+         "far": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         },
+         "projection": {
+          "type": "string",
+          "enum": [
+           "perspective",
+           "orthographic"
+          ]
+         },
+         "orthoScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         },
+         "focalLength": {
+          "description": "Lens (mm) instead of fov.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+         },
+         "sensorWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+         },
+         "shift": {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+           },
+           {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+           }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+         },
+         "fStop": {
+          "type": "number",
+          "minimum": 0.7,
+          "maximum": 64
+         },
+         "focusDistance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.4028234663852886e+38
+         }
+        },
+        "additionalProperties": false
+       },
+       "environment": {
+        "type": "object",
+        "properties": {
+         "setup": {
+          "description": "Named lighting; resets key, fill and ambient fields. Default daylight.",
+          "type": "string",
+          "enum": [
+           "daylight",
+           "overcast",
+           "sunset",
+           "studio"
+          ]
+         },
+         "world": {
+          "description": "Draw the sky and apply surface fog.",
+          "type": "boolean"
+         },
+         "ground": {
+          "description": "false: no automatic floor.",
+          "type": "boolean"
+         },
+         "lightDirection": {
+          "description": "Direction toward the key light; shadows follow.",
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "environmentIntensity": {
+          "description": "Scales the setup environment light and its reflections.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         }
+        },
+        "additionalProperties": {},
+        "description": "Lighting, sky, HDRI, fog, look, viewTransform, local lights, wind, water/rain; scene_capabilities environment."
+       },
+       "effects": {
+        "type": "object",
+        "properties": {
+         "exposure": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 16
+         }
+        },
+        "additionalProperties": {},
+        "description": "Post effects: exposure, saturation, contrast, AO, bloom, DoF, motionBlur, colorBalance (topic effects)."
+       },
+       "shadow": {
+        "type": "object",
+        "properties": {
+         "target": {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           },
+           {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+           }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "extent": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100000
+         },
+         "distance": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000000
+         },
+         "near": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "far": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "hard": {
+          "type": "boolean"
+         }
+        },
+        "additionalProperties": false,
+        "description": "Directional sun shadow coverage."
+       },
+       "root": {
+        "type": "object",
+        "properties": {
+         "translation": {
+          "$ref": "#/$defs/Vector3"
+         },
+         "rotation": {
+          "$ref": "#/$defs/Quaternion"
+         },
+         "scale": {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3.4028234663852886e+38
+           },
+           {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3.4028234663852886e+38
+           },
+           {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3.4028234663852886e+38
+           }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+         }
+        },
+        "additionalProperties": false
+       },
+       "animation": {
+        "description": "Absolute clip/time sample. null selects the original decoded pose.",
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "clip": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+           },
+           "time": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3.4028234663852886e+38
+           }
+          },
+          "required": [
+           "clip",
+           "time"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "materialOverrides": {
+        "maxItems": 4096,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "color": {
+           "description": "Linear RGB base color, each component 0 to 1.",
+           "$ref": "#/$defs/Color"
+          },
+          "metallic": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "roughness": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "emission": {
+           "description": "Emission multiplier. Backend checks Float32 radiance products.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "opacity": {
+           "description": "Surface opacity. Any value below one draws the material blended (glass, windows, visors).",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": {},
+         "description": "Override of a source material. Also: tag, alphaMode, doubleSided, emissiveColor, map, pattern, subsurface, wear, surfaceCover, retro, waterPreset, clearcoat, transmission, ior, sheen, specular, anisotropy, iridescence, toon (topic materialFields)."
+        }
+       },
+       "nodeOverrides": {
+        "maxItems": 4096,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "translation": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "rotation": {
+           "$ref": "#/$defs/Quaternion"
+          },
+          "scale": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            }
+           ],
+           "items": false,
+           "minItems": 3,
+           "maxItems": 3
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "motion": {
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {},
+          "description": "Same shape as scene_create recipe.motion (duration, loop, tracks, ik, constraints, drivers), plus layers/from clip retargeting on imported assets, footLock, and morph tracks (scene_capabilities motion)."
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "format",
+       "schemaVersion"
+      ],
+      "additionalProperties": false
+     },
+     "checkMesh": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "recipe"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "Vector3": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "Quaternion": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4
+     },
+     "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S",
+      "description": "Resource or node ID."
+     },
+     "Color": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+     }
+    }
+   },
+   "annotations": {
+    "title": "Create scene from asset",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_inspect",
+   "title": "Inspect scene",
+   "description": "Read revision, counts, selected nodes, bounds/measure, physics report, and performance metrics.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "ids": {
+      "description": "Node IDs to inspect (omit for scene order).",
+      "maxItems": 4096,
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/Identifier"
+      }
+     },
+     "kind": {
+      "description": "Asset hierarchy/joints or meshes.",
+      "type": "string",
+      "enum": [
+       "meshes",
+       "hierarchy"
+      ]
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4096
+     },
+     "limit": {
+      "description": "Max nodes returned (64 default).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+     },
+     "includeBounds": {
+      "type": "boolean"
+     },
+     "measure": {
+      "description": "Distance/angle/size in m (topic measure).",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "profile": {
+      "description": "Timing, draw calls, triangles, bytes (topic profile).",
+      "type": "boolean"
+     },
+     "profileFrames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+     }
+    },
+    "additionalProperties": false,
+    "$defs": {
+     "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S",
+      "description": "Resource or node ID."
+     }
+    }
+   },
+   "annotations": {
+    "title": "Inspect scene",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "mesh_inspect",
+   "title": "Inspect meshes",
+   "description": "Inspect scene geometries or an --assets mesh file (counts, parts, tags, bounds, lint, uvOverlap).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "geometry": {
+      "$ref": "#/$defs/Identifier"
+     },
+     "geometries": {
+      "minItems": 1,
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/Identifier"
+      }
+     },
+     "file": {
+      "description": "Relative path in --assets.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "unit": {
+      "type": "string",
+      "enum": [
+       "m",
+       "cm",
+       "mm",
+       "in",
+       "ft"
+      ]
+     },
+     "up": {
+      "type": "string",
+      "enum": [
+       "y",
+       "z"
+      ]
+     },
+     "uvOverlap": {
+      "description": "Topic meshUv.",
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "$defs": {
+     "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S",
+      "description": "Resource or node ID."
+     }
+    }
+   },
+   "annotations": {
+    "title": "Inspect meshes",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mesh_convert",
+   "title": "Convert mesh file",
+   "description": "Convert an --assets mesh (obj/stl/ply/glb/gltf) to obj/stl/ply/glb in --jobs/exports.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "Relative path in --assets."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "obj",
+       "stl",
+       "ply",
+       "glb"
+      ]
+     },
+     "unit": {
+      "type": "string",
+      "enum": [
+       "m",
+       "cm",
+       "mm",
+       "in",
+       "ft"
+      ]
+     },
+     "up": {
+      "type": "string",
+      "enum": [
+       "y",
+       "z"
+      ]
+     },
+     "fromUnit": {
+      "type": "string",
+      "enum": [
+       "m",
+       "cm",
+       "mm",
+       "in",
+       "ft"
+      ]
+     },
+     "fromUp": {
+      "type": "string",
+      "enum": [
+       "y",
+       "z"
+      ]
+     },
+     "fileName": {
+      "description": "Output base name.",
+      "type": "string",
+      "maxLength": 64
+     }
+    },
+    "required": [
+     "file",
+     "format"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Convert mesh file",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mesh_edit",
+   "title": "Edit mesh",
+   "description": "Append or replace atomic edits on a mesh geometry or imported part (extrude, bevel, boolean, sculpt, UV, retopo).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Current scene revision."
+     },
+     "geometry": {
+      "description": "Mesh geometry ID or imported part ID.",
+      "$ref": "#/$defs/Identifier"
+     },
+     "edits": {
+      "minItems": 1,
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "op": {
+         "type": "string",
+         "enum": [
+          "extrude_face_region",
+          "extrude_individual",
+          "inset_region",
+          "inset_individual",
+          "delete",
+          "flip_normals",
+          "translate",
+          "transform_selection",
+          "merge_by_distance",
+          "loop_cut",
+          "fill_holes",
+          "make_face",
+          "dissolve_faces",
+          "dissolve_edges",
+          "dissolve_verts",
+          "dissolve_limited",
+          "bisect_plane",
+          "bridge_edge_loops",
+          "subdivide_edges",
+          "grid_fill",
+          "knife_project",
+          "connect_verts",
+          "mark_edge",
+          "slide",
+          "rip",
+          "spin",
+          "poke",
+          "dual",
+          "tris_to_quads",
+          "symmetrize",
+          "scale_elements",
+          "extrude_edges",
+          "split_edges",
+          "merge_verts",
+          "delete_loose",
+          "flatten",
+          "unsubdivide",
+          "circularize",
+          "to_sphere",
+          "shear",
+          "shrink_fatten",
+          "randomize",
+          "shade_flat",
+          "shade_smooth",
+          "duplicate_elements",
+          "repair",
+          "tag",
+          "material_slot",
+          "sculpt",
+          "flip_edge",
+          "extrude_verts",
+          "intersect",
+          "vertex_group",
+          "vertex_color",
+          "store_attribute",
+          "set_position",
+          "displace",
+          "mirror",
+          "array",
+          "solidify",
+          "boolean",
+          "shrinkwrap",
+          "bevel",
+          "uv_unwrap",
+          "uv_project",
+          "uv_pack",
+          "subdivide",
+          "decimate",
+          "remesh",
+          "retopo",
+          "weld",
+          "triangulate",
+          "edge_split",
+          "smooth",
+          "simple_deform",
+          "cast",
+          "screw",
+          "wireframe",
+          "skin",
+          "lattice",
+          "curve",
+          "hook",
+          "smooth_laplacian",
+          "warp",
+          "wave",
+          "weighted_normal",
+          "smooth_by_angle",
+          "recalc_normals",
+          "join",
+          "bounding_box",
+          "convex_hull",
+          "build",
+          "repeat",
+          "simulate",
+          "ocean",
+          "uv_warp",
+          "mask",
+          "points",
+          "to_curve",
+          "data_transfer",
+          "vertex_weight_edit",
+          "vertex_weight_mix",
+          "vertex_weight_proximity",
+          "normal_edit",
+          "corrective_smooth",
+          "surface_deform",
+          "laplacian_deform",
+          "mesh_deform",
+          "multires",
+          "relax",
+          "space_loops"
+         ]
+        }
+       },
+       "required": [
+        "op"
+       ],
+       "additionalProperties": {},
+       "description": "Mesh edit { op, ...fields }; topics meshEdit or meshEdit.<op>."
+      }
+     },
+     "replace": {
+      "description": "Replace edit log instead of appending.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "expectedRevision",
+     "geometry",
+     "edits"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S",
+      "description": "Resource or node ID."
+     }
+    }
+   },
+   "annotations": {
+    "title": "Edit mesh",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mesh_stack",
+   "title": "Set mesh modifiers",
+   "description": "Set non-destructive modifier stack on a mesh geometry (topic meshModifiers); apply bakes first n into edits.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Current scene revision."
+     },
+     "geometry": {
+      "description": "Mesh geometry ID.",
+      "$ref": "#/$defs/Identifier"
+     },
+     "stack": {
+      "description": "New stack; omit to keep current.",
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "op": {
+         "type": "string",
+         "enum": [
+          "set_position",
+          "displace",
+          "mirror",
+          "array",
+          "solidify",
+          "boolean",
+          "shrinkwrap",
+          "bevel",
+          "uv_unwrap",
+          "uv_project",
+          "uv_pack",
+          "subdivide",
+          "decimate",
+          "remesh",
+          "retopo",
+          "weld",
+          "triangulate",
+          "edge_split",
+          "smooth",
+          "simple_deform",
+          "cast",
+          "screw",
+          "wireframe",
+          "skin",
+          "lattice",
+          "curve",
+          "hook",
+          "smooth_laplacian",
+          "warp",
+          "wave",
+          "weighted_normal",
+          "smooth_by_angle",
+          "recalc_normals",
+          "join",
+          "bounding_box",
+          "convex_hull",
+          "build",
+          "repeat",
+          "simulate",
+          "ocean",
+          "uv_warp",
+          "mask",
+          "points",
+          "to_curve",
+          "data_transfer",
+          "vertex_weight_edit",
+          "vertex_weight_mix",
+          "vertex_weight_proximity",
+          "normal_edit",
+          "corrective_smooth",
+          "surface_deform",
+          "laplacian_deform",
+          "mesh_deform",
+          "multires",
+          "relax",
+          "space_loops"
+         ]
+        }
+       },
+       "required": [
+        "op"
+       ],
+       "additionalProperties": {},
+       "description": "Modifier stack { op, ...fields }; topic meshStack."
+      }
+     },
+     "apply": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16
+     }
+    },
+    "required": [
+     "expectedRevision",
+     "geometry"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S",
+      "description": "Resource or node ID."
+     }
+    }
+   },
+   "annotations": {
+    "title": "Set mesh modifiers",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_apply",
+   "title": "Apply scene edits",
+   "description": "Atomically edit nodes, look, camera, materials, or motion; returns new revision and changed IDs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Current scene revision."
+     },
+     "operations": {
+      "minItems": 1,
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-node"
+          },
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "geometry": {
+           "anyOf": [
+            {
+             "$ref": "#/$defs/Identifier"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "material": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "relations": {
+           "$ref": "#/$defs/Relations"
+          },
+          "ports": {},
+          "geo": {
+           "description": "v2 inline meter geo (null clears); scene_capabilities sceneV2.",
+           "anyOf": [
+            {
+             "type": "object",
+             "propertyNames": {
+              "type": "string"
+             },
+             "additionalProperties": {}
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "place": {
+           "description": "v2 constraints; topic constraints."
+          },
+          "anchors": {},
+          "lint_ignore": {},
+          "asset": {
+           "$ref": "#/$defs/PlacedAsset"
+          },
+          "vegetation": {
+           "$ref": "#/$defs/PlacedVegetation"
+          },
+          "clutter": {},
+          "grass": {},
+          "skin": {
+           "type": "object",
+           "properties": {
+            "armature": {
+             "description": "ID of an entry in recipe armatures.",
+             "$ref": "#/$defs/Identifier"
+            }
+           },
+           "required": [
+            "armature"
+           ],
+           "additionalProperties": {},
+           "description": "Bind mesh to armature: {armature, maxInfluences, maxDistance, preserveVolume}."
+          },
+          "decal": {
+           "type": "boolean"
+          },
+          "billboard": {
+           "description": "Camera-facing plane; topic billboard.",
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          },
+          "faceImages": {
+           "description": "topic faceImages.",
+           "anyOf": [
+            {
+             "maxItems": 6,
+             "type": "array",
+             "items": {
+              "type": "object",
+              "propertyNames": {
+               "type": "string"
+              },
+              "additionalProperties": {}
+             }
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "depthLayer": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 4
+          },
+          "visible": {
+           "description": "Hide node/children; topic renderFlags.",
+           "type": "boolean"
+          },
+          "castShadow": {
+           "type": "boolean"
+          },
+          "receiveShadow": {
+           "type": "boolean"
+          },
+          "holdout": {
+           "type": "boolean"
+          },
+          "shadowCatcher": {
+           "type": "boolean"
+          },
+          "shadowOnly": {
+           "type": "boolean"
+          },
+          "rayVisibility": {},
+          "blend": {
+           "description": "Seam blend radius (m).",
+           "type": "object",
+           "properties": {
+            "radius": {
+             "type": "number",
+             "minimum": 0.005,
+             "maximum": 2
+            }
+           },
+           "required": [
+            "radius"
+           ],
+           "additionalProperties": false
+          },
+          "label": {
+           "type": "string",
+           "maxLength": 256
+          },
+          "properties": {
+           "anyOf": [
+            {
+             "type": "object",
+             "propertyNames": {
+              "type": "string"
+             },
+             "additionalProperties": {}
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "collections": {
+           "maxItems": 4,
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "parent": {
+           "description": "Parent ID or null for root.",
+           "anyOf": [
+            {
+             "$ref": "#/$defs/Identifier"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "translation": {
+           "description": "Local XYZ (m, Y up).",
+           "$ref": "#/$defs/Vector3"
+          },
+          "rotation": {
+           "description": "Euler deg [rx,ry,rz] or XYZW quat.",
+           "anyOf": [
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "items": false,
+             "minItems": 3,
+             "maxItems": 3
+            },
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "items": false,
+             "minItems": 4,
+             "maxItems": 4
+            }
+           ]
+          },
+          "scale": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            }
+           ],
+           "items": false,
+           "minItems": 3,
+           "maxItems": 3
+          },
+          "pivot": {
+           "$ref": "#/$defs/Vector3"
+          }
+         },
+         "required": [
+          "type",
+          "id"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "add-node"
+          },
+          "node": {
+           "type": "object",
+           "properties": {
+            "armature": {
+             "description": "Generated; read-only.",
+             "$ref": "#/$defs/Identifier"
+            },
+            "id": {
+             "$ref": "#/$defs/Identifier"
+            },
+            "geometry": {
+             "$ref": "#/$defs/Identifier"
+            },
+            "material": {
+             "$ref": "#/$defs/Identifier"
+            },
+            "instances": {
+             "type": "object",
+             "properties": {},
+             "additionalProperties": {},
+             "description": "Instance at points (scene_create); topic instancing."
+            },
+            "relations": {
+             "$ref": "#/$defs/Relations"
+            },
+            "ports": {},
+            "geo": {
+             "description": "v2 inline meter geo; topic sceneV2.",
+             "type": "object",
+             "propertyNames": {
+              "type": "string"
+             },
+             "additionalProperties": {}
+            },
+            "place": {
+             "description": "v2 constraints; topic constraints."
+            },
+            "anchors": {},
+            "lint_ignore": {},
+            "asset": {
+             "$ref": "#/$defs/PlacedAsset"
+            },
+            "vegetation": {
+             "$ref": "#/$defs/PlacedVegetation"
+            },
+            "clutter": {},
+            "grass": {},
+            "skin": {
+             "type": "object",
+             "properties": {
+              "armature": {
+               "description": "ID of an entry in recipe armatures.",
+               "$ref": "#/$defs/Identifier"
+              }
+             },
+             "required": [
+              "armature"
+             ],
+             "additionalProperties": {},
+             "description": "Bind mesh to armature: {armature, maxInfluences, maxDistance, preserveVolume}."
+            },
+            "decal": {
+             "type": "boolean"
+            },
+            "billboard": {
+             "description": "Camera-facing plane; topic billboard.",
+             "type": "object",
+             "propertyNames": {
+              "type": "string"
+             },
+             "additionalProperties": {}
+            },
+            "faceImages": {
+             "description": "topic faceImages.",
+             "anyOf": [
+              {
+               "maxItems": 6,
+               "type": "array",
+               "items": {
+                "type": "object",
+                "propertyNames": {
+                 "type": "string"
+                },
+                "additionalProperties": {}
+               }
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "depthLayer": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 4
+            },
+            "visible": {
+             "description": "Hide node/children; topic renderFlags.",
+             "type": "boolean"
+            },
+            "castShadow": {
+             "type": "boolean"
+            },
+            "receiveShadow": {
+             "type": "boolean"
+            },
+            "holdout": {
+             "type": "boolean"
+            },
+            "shadowCatcher": {
+             "type": "boolean"
+            },
+            "shadowOnly": {
+             "type": "boolean"
+            },
+            "rayVisibility": {},
+            "blend": {
+             "description": "Seam blend radius (m).",
+             "type": "object",
+             "properties": {
+              "radius": {
+               "type": "number",
+               "minimum": 0.005,
+               "maximum": 2
+              }
+             },
+             "required": [
+              "radius"
+             ],
+             "additionalProperties": false
+            },
+            "label": {
+             "type": "string",
+             "maxLength": 256
+            },
+            "properties": {
+             "anyOf": [
+              {
+               "type": "object",
+               "propertyNames": {
+                "type": "string"
+               },
+               "additionalProperties": {}
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "collections": {
+             "maxItems": 4,
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            },
+            "parent": {
+             "description": "Parent ID or null for root.",
+             "anyOf": [
+              {
+               "$ref": "#/$defs/Identifier"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "translation": {
+             "description": "Local XYZ (m, Y up).",
+             "$ref": "#/$defs/Vector3"
+            },
+            "rotation": {
+             "description": "Euler deg [rx,ry,rz] or XYZW quat.",
+             "anyOf": [
+              {
+               "type": "array",
+               "prefixItems": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "number"
+                }
+               ],
+               "items": false,
+               "minItems": 3,
+               "maxItems": 3
+              },
+              {
+               "type": "array",
+               "prefixItems": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "number"
+                }
+               ],
+               "items": false,
+               "minItems": 4,
+               "maxItems": 4
+              }
+             ]
+            },
+            "scale": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 3.4028234663852886e+38
+              },
+              {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 3.4028234663852886e+38
+              },
+              {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 3.4028234663852886e+38
+              }
+             ],
+             "items": false,
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "pivot": {
+             "$ref": "#/$defs/Vector3"
+            }
+           },
+           "required": [
+            "id"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "required": [
+          "type",
+          "node"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-material"
+          },
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "color": {
+           "description": "Linear RGB base color, each component 0 to 1.",
+           "$ref": "#/$defs/Color"
+          },
+          "metallic": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "roughness": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "emission": {
+           "description": "Emission multiplier. Backend checks Float32 radiance products.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "opacity": {
+           "description": "Surface opacity. Any value below one draws the material blended (glass, windows, visors).",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "type",
+          "id"
+         ],
+         "additionalProperties": {},
+         "description": "Change a material. Also: tag, alphaMode, doubleSided, emissiveColor, map, pattern, subsurface, wear, surfaceCover, retro, waterPreset, clearcoat, transmission, ior, sheen, specular, anisotropy, iridescence, toon (topic materialFields)."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-camera"
+          },
+          "eye": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "target": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "up": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "fov": {
+           "description": "Vertical FOV in deg; omit with focalLength.",
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "exclusiveMaximum": 180
+          },
+          "near": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "far": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "projection": {
+           "type": "string",
+           "enum": [
+            "perspective",
+            "orthographic"
+           ]
+          },
+          "orthoScale": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "focalLength": {
+           "description": "Lens (mm) instead of fov.",
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 10000
+          },
+          "sensorWidth": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 1000
+          },
+          "shift": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number",
+             "minimum": -1,
+             "maximum": 1
+            },
+            {
+             "type": "number",
+             "minimum": -1,
+             "maximum": 1
+            }
+           ],
+           "items": false,
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "fStop": {
+           "anyOf": [
+            {
+             "type": "number",
+             "minimum": 0.7,
+             "maximum": 64
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "focusDistance": {
+           "anyOf": [
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "type"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-motion"
+          },
+          "motion": {
+           "anyOf": [
+            {
+             "type": "object",
+             "propertyNames": {
+              "type": "string"
+             },
+             "additionalProperties": {},
+             "description": "Same shape as scene_create recipe.motion (duration, loop, tracks, ik, constraints, drivers), plus layers/from clip retargeting on imported assets, footLock, and morph tracks (scene_capabilities motion)."
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "removeTracks": {
+           "description": "Instead of motion: selectors { kind, id, property } of tracks to drop.",
+           "minItems": 1,
+           "maxItems": 64,
+           "type": "array",
+           "items": {
+            "type": "object",
+            "propertyNames": {
+             "type": "string"
+            },
+            "additionalProperties": {
+             "type": "string"
+            }
+           }
+          }
+         },
+         "required": [
+          "type"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "enum": [
+            "bake-motion",
+            "separate-faces",
+            "join-meshes",
+            "assign-face-material",
+            "apply-transform",
+            "set-dimensions",
+            "set-origin",
+            "settle",
+            "set-armatures",
+            "set-physics",
+            "set-timeline",
+            "set-particles",
+            "set-bake",
+            "set-pixel-grid",
+            "set-output",
+            "set-collections",
+            "set-post-passes",
+            "set-shadow",
+            "operator",
+            "remove-material"
+           ]
+          }
+         },
+         "required": [
+          "type"
+         ],
+         "additionalProperties": {},
+         "description": "Fields sit beside type. Each one: scene_capabilities applyOperations.<type>."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-environment"
+          },
+          "environment": {
+           "type": "object",
+           "properties": {
+            "setup": {
+             "description": "Named lighting; resets key, fill and ambient fields. Default daylight.",
+             "type": "string",
+             "enum": [
+              "daylight",
+              "overcast",
+              "sunset",
+              "studio"
+             ]
+            },
+            "world": {
+             "description": "Draw the sky and apply surface fog.",
+             "type": "boolean"
+            },
+            "ground": {
+             "description": "false: no automatic floor.",
+             "type": "boolean"
+            },
+            "lightDirection": {
+             "description": "Direction toward the key light; shadows follow.",
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number",
+               "minimum": -1000000,
+               "maximum": 1000000
+              },
+              {
+               "type": "number",
+               "minimum": -1000000,
+               "maximum": 1000000
+              },
+              {
+               "type": "number",
+               "minimum": -1000000,
+               "maximum": 1000000
+              }
+             ],
+             "items": false,
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "environmentIntensity": {
+             "description": "Scales the setup environment light and its reflections.",
+             "type": "number",
+             "minimum": 0,
+             "maximum": 100
+            }
+           },
+           "additionalProperties": {},
+           "description": "Lighting, sky, HDRI, fog, look, viewTransform, local lights, wind, water/rain; scene_capabilities environment."
+          }
+         },
+         "required": [
+          "type",
+          "environment"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-effects"
+          },
+          "effects": {
+           "type": "object",
+           "properties": {
+            "exposure": {
+             "type": "number",
+             "minimum": 0.01,
+             "maximum": 16
+            }
+           },
+           "additionalProperties": {},
+           "description": "Post effects: exposure, saturation, contrast, AO, bloom, DoF, motionBlur, colorBalance (topic effects)."
+          }
+         },
+         "required": [
+          "type",
+          "effects"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-root"
+          },
+          "translation": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "rotation": {
+           "$ref": "#/$defs/Quaternion"
+          },
+          "scale": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            }
+           ],
+           "items": false,
+           "minItems": 3,
+           "maxItems": 3
+          }
+         },
+         "required": [
+          "type"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-asset-node"
+          },
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "translation": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "rotation": {
+           "$ref": "#/$defs/Quaternion"
+          },
+          "scale": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 3.4028234663852886e+38
+            }
+           ],
+           "items": false,
+           "minItems": 3,
+           "maxItems": 3
+          }
+         },
+         "required": [
+          "type",
+          "id"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "set-animation"
+          },
+          "clip": {
+           "anyOf": [
+            {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 9007199254740991
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "time": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 3.4028234663852886e+38
+          }
+         },
+         "required": [
+          "type"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "remove-node"
+          },
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          },
+          "recursive": {
+           "description": "Remove descendants too. Defaults to false; dangling children reject the batch.",
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "type",
+          "id"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "add-geometry"
+          },
+          "geometry": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "$ref": "#/$defs/Identifier"
+            },
+            "type": {
+             "type": "string",
+             "enum": [
+              "box",
+              "cylinder",
+              "sphere",
+              "torus",
+              "lathe",
+              "extrude",
+              "tube",
+              "curve",
+              "sdf",
+              "text",
+              "cloud",
+              "terrain",
+              "floorPlan",
+              "grid",
+              "plane",
+              "cone",
+              "icoSphere",
+              "circle",
+              "line",
+              "capsule",
+              "sweep",
+              "csg",
+              "array",
+              "mesh"
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "type"
+           ],
+           "additionalProperties": {},
+           "description": "Geometry {id, type, ...}; topics geometries & sceneV2."
+          }
+         },
+         "required": [
+          "type",
+          "geometry"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "remove-geometry"
+          },
+          "id": {
+           "$ref": "#/$defs/Identifier"
+          }
+         },
+         "required": [
+          "type",
+          "id"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "add-material"
+          },
+          "material": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "$ref": "#/$defs/Identifier"
+            },
+            "tag": {
+             "description": "Surface kind; liquid, foam, foliage, grass and water change how it renders: see scene_capabilities materialTags and water.",
+             "type": "string",
+             "enum": [
+              "surface",
+              "unlit",
+              "liquid",
+              "foam",
+              "foliage",
+              "grass",
+              "water"
+             ]
+            },
+            "color": {
+             "description": "Linear RGB base color, each component 0 to 1.",
+             "$ref": "#/$defs/Color"
+            },
+            "metallic": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1
+            },
+            "roughness": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1
+            },
+            "emission": {
+             "description": "Emission multiplier. Backend checks Float32 radiance products.",
+             "type": "number",
+             "minimum": 0,
+             "maximum": 3.4028234663852886e+38
+            },
+            "opacity": {
+             "description": "Surface opacity. Any value below one draws the material blended (glass, windows, visors).",
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1
+            }
+           },
+           "required": [
+            "id"
+           ],
+           "additionalProperties": {},
+           "description": "New material. Also: tag, alphaMode, doubleSided, emissiveColor, map, pattern, subsurface, wear, surfaceCover, retro, waterPreset, clearcoat, transmission, ior, sheen, specular, anisotropy, iridescence, toon (topic materialFields)."
+          }
+         },
+         "required": [
+          "type",
+          "material"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      "description": "Operations batch."
+     },
+     "branch": {
+      "description": "Fork: store the result as this branch (up to 8), leaving the scene unchanged.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+     }
+    },
+    "required": [
+     "expectedRevision",
+     "operations"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S",
+      "description": "Resource or node ID."
+     },
+     "Relations": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      },
+      "description": "Node relations (scene_capabilities relations); [] clears."
+     },
+     "PlacedAsset": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Catalog GLB at group node; topic placedAssets."
+     },
+     "PlacedVegetation": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Trees at group node; topic vegetation."
+     },
+     "Vector3": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "Color": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "Quaternion": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4
+     }
+    }
+   },
+   "annotations": {
+    "title": "Apply scene edits",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_look",
+   "title": "Look at scene",
+   "description": "PNG preview. See lookViews, nbv, overlays.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "motionTime": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 3600
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "width": {
+      "default": 768,
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 1024
+     },
+     "height": {
+      "default": 512,
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 1024
+     },
+     "labels": {
+      "type": "boolean"
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "beauty",
+       "albedo",
+       "normal",
+       "roughness",
+       "metallic",
+       "ao",
+       "lighting",
+       "wireframe",
+       "depth",
+       "objectId"
+      ]
+     },
+     "camera": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "auto"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "mode": {
+          "type": "string",
+          "enum": [
+           "nbv"
+          ]
+         },
+         "focus": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128,
+           "pattern": "\\S"
+          }
+         }
+        },
+        "required": [
+         "mode"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "overlays": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "maxItems": 4,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "grid",
+          "axes",
+          "penetration",
+          "floating"
+         ]
+        }
+       }
+      ]
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Look at scene",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_fit_look",
+   "title": "Fit the look to reference regions",
+   "description": "Fit look parameters to target OKLab colors on labelled regions and return scene_apply ops; topic fitLook.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "shots": {
+      "minItems": 1,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "maxLength": 48
+        },
+        "camera": {
+         "type": "object",
+         "properties": {
+          "eye": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "items": false,
+           "minItems": 3,
+           "maxItems": 3
+          },
+          "target": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "items": false,
+           "minItems": 3,
+           "maxItems": 3
+          },
+          "fov": {
+           "type": "number"
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "id"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "regions": {
+      "minItems": 1,
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 48
+        },
+        "shot": {
+         "type": "string",
+         "maxLength": 48
+        },
+        "rect": {
+         "type": "array",
+         "prefixItems": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "number"
+          },
+          {
+           "type": "number"
+          },
+          {
+           "type": "number"
+          }
+         ],
+         "items": false,
+         "minItems": 4,
+         "maxItems": 4
+        },
+        "exclude": {
+         "maxItems": 4,
+         "type": "array",
+         "items": {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           }
+          ],
+          "items": false,
+          "minItems": 4,
+          "maxItems": 4
+         }
+        },
+        "lab": {
+         "type": "array",
+         "prefixItems": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "number"
+          },
+          {
+           "type": "number"
+          }
+         ],
+         "items": false,
+         "minItems": 3,
+         "maxItems": 3
+        },
+        "holdout": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "label",
+        "shot",
+        "rect",
+        "lab"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "free": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "parameter": {
+         "type": "string",
+         "enum": [
+          "sunElevation",
+          "sunRotation",
+          "turbidity",
+          "aerialPerspective",
+          "ozone",
+          "groundAlbedo",
+          "environmentIntensity",
+          "keyIntensity",
+          "ambientIntensity",
+          "fogDensity",
+          "exposure",
+          "saturation",
+          "contrast",
+          "temperature"
+         ]
+        },
+        "min": {
+         "type": "number"
+        },
+        "max": {
+         "type": "number"
+        },
+        "start": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "parameter"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "maxIterations": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 512
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 512
+     }
+    },
+    "required": [
+     "shots",
+     "regions",
+     "free"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Fit the look to reference regions",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_ask_user",
+   "title": "Ask the user to mark the scene",
+   "description": "Open the scene in browser for user marks/notes (pins, lassos, color, view, transform) and wait for Send.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "reviewFile": {
+      "description": "Saved scene_export_web review text.",
+      "type": "string",
+      "maxLength": 16384
+     },
+     "prompt": {
+      "description": "Prompt shown to user.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "motionTime": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600
+     },
+     "maxMarks": {
+      "default": 16,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+     },
+     "timeoutSeconds": {
+      "default": 300,
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 900
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Ask the user to mark the scene",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_review",
+   "title": "Review camera samples",
+   "description": "Compare 1-4 shots in a PNG grid. Watch node IDs for touching edges.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Current scene revision."
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 480
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 480
+     },
+     "labels": {
+      "type": "boolean"
+     },
+     "watch": {
+      "minItems": 1,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      }
+     },
+     "overlays": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "maxItems": 4,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "grid",
+          "axes",
+          "penetration",
+          "floating"
+         ]
+        }
+       }
+      ]
+     },
+     "checks": {
+      "type": "string",
+      "const": "realism"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "shots": {
+      "minItems": 1,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 48
+        },
+        "branch": {
+         "description": "Render this scene_apply branch.",
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+        },
+        "camera": {
+         "type": "object",
+         "properties": {
+          "eye": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "target": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "up": {
+           "$ref": "#/$defs/Vector3"
+          },
+          "fov": {
+           "description": "Vertical FOV in deg; omit with focalLength.",
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "exclusiveMaximum": 180
+          },
+          "near": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "far": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 3.4028234663852886e+38
+          },
+          "projection": {
+           "type": "string",
+           "enum": [
+            "perspective",
+            "orthographic"
+           ]
+          },
+          "orthoScale": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 3.4028234663852886e+38
+          }
+         },
+         "additionalProperties": false
+        },
+        "nbv": {
+         "anyOf": [
+          {
+           "type": "boolean"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "focus": {
+             "maxItems": 16,
+             "type": "array",
+             "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+             }
+            }
+           },
+           "additionalProperties": false
+          }
+         ]
+        },
+        "animation": {
+         "type": "object",
+         "properties": {
+          "clip": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9007199254740991
+          },
+          "time": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 3600
+          }
+         },
+         "required": [
+          "clip",
+          "time"
+         ],
+         "additionalProperties": false
+        },
+        "motionTime": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 3600
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "rendererTime": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 3600
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "wedge": {
+      "type": "object",
+      "properties": {
+       "target": {
+        "type": "string",
+        "maxLength": 128
+       },
+       "parameter": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "values": {
+        "minItems": 2,
+        "maxItems": 8,
+        "type": "array",
+        "items": {}
+       }
+      },
+      "required": [
+       "target",
+       "parameter",
+       "values"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "expectedRevision"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "Vector3": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       },
+       {
+        "type": "number",
+        "minimum": -3.4028234663852886e+38,
+        "maximum": 3.4028234663852886e+38
+       }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+     }
+    }
+   },
+   "annotations": {
+    "title": "Review camera samples",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_checkpoint",
+   "title": "Save checkpoint",
+   "description": "Save a private scene checkpoint (up to 16 per scene).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Save checkpoint",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "checkpointId": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "checkpointId"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "scene_restore",
+   "title": "Restore checkpoint",
+   "description": "Atomically restore by checkpointId, revision, or branch (keeping one).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "checkpointId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "Checkpoint UUID."
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "branch": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+      "description": "Branch name, up to 24 characters."
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Current scene revision."
+     }
+    },
+    "required": [
+     "expectedRevision"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Restore checkpoint",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_release_checkpoint",
+   "title": "Release checkpoint",
+   "description": "Release one checkpoint slot.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "checkpointId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "Checkpoint UUID."
+     }
+    },
+    "required": [
+     "checkpointId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Release checkpoint",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "released": {
+      "type": "boolean"
+     },
+     "checkpointId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "released"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "scene_export_recipe",
+   "title": "Export recipe",
+   "description": "Export canonical JSON scene recipe.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Export recipe",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_export_glb",
+   "title": "Export GLB",
+   "description": "Export scene to --jobs (glb/obj/stl/ply; returns path, bytes, SHA-256); topic export.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "glb",
+       "obj",
+       "stl",
+       "ply"
+      ]
+     },
+     "compression": {
+      "type": "string",
+      "enum": [
+       "none",
+       "meshopt"
+      ]
+     },
+     "textureCompression": {
+      "type": "string",
+      "enum": [
+       "none",
+       "ktx2-download",
+       "ktx2-hero"
+      ]
+     },
+     "maxNormalTextureSize": {
+      "description": "KTX2 normals px (1024).",
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 4096
+     },
+     "unit": {
+      "type": "string",
+      "enum": [
+       "m",
+       "cm",
+       "mm",
+       "in",
+       "ft"
+      ]
+     },
+     "up": {
+      "type": "string",
+      "enum": [
+       "y",
+       "z"
+      ]
+     },
+     "nodes": {
+      "minItems": 1,
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      }
+     },
+     "variants": {
+      "description": "KHR_materials_variants (topic export).",
+      "minItems": 1,
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "clip": {
+      "description": "Asset clip index or name.",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+       },
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+       }
+      ]
+     },
+     "motionTime": {
+      "description": "Sample pose time.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600
+     },
+     "maxTextureSize": {
+      "description": "Max texture px (2048).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+     },
+     "fileName": {
+      "description": "Output base name.",
+      "type": "string",
+      "maxLength": 64
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Export GLB",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_export_web",
+   "title": "Export web scene",
+   "description": "Write static <crucible-scene> web bundle or review page in --jobs/exports.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "title": {
+      "description": "Page title.",
+      "type": "string",
+      "maxLength": 64
+     },
+     "review": {
+      "type": "boolean"
+     },
+     "pack": {
+      "type": "boolean"
+     },
+     "poster": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Export web scene",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_dispose",
+   "title": "Dispose scene",
+   "description": "Dispose scene and release renderer resources.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Dispose scene",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_render_submit",
+   "title": "Submit render job",
+   "description": "Submit async snapshot render job at current revision.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "sessionId": {
+      "description": "Omit for last used scene.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Current scene revision."
+     },
+     "settings": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "enum": [
+         "image",
+         "stills",
+         "video",
+         "icons"
+        ]
+       },
+       "width": {
+        "type": "integer",
+        "minimum": 64,
+        "maximum": 3840
+       },
+       "height": {
+        "type": "integer",
+        "minimum": 64,
+        "maximum": 3840
+       },
+       "items": {
+        "description": "icons: GLB names/asset IDs (topic jobs.icons).",
+        "minItems": 1,
+        "maxItems": 256,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 260
+        }
+       },
+       "size": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 64
+         },
+         {
+          "type": "number",
+          "const": 128
+         },
+         {
+          "type": "number",
+          "const": 256
+         },
+         {
+          "type": "number",
+          "const": 512
+         }
+        ]
+       },
+       "style": {
+        "description": "Icon style (clean default).",
+        "type": "string",
+        "enum": [
+         "clean",
+         "toon",
+         "sketch"
+        ]
+       },
+       "viewpoint": {
+        "description": "three-quarter or azimuth/elevation deg.",
+        "anyOf": [
+         {
+          "type": "string",
+          "const": "three-quarter"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "azimuth": {
+            "type": "number"
+           },
+           "elevation": {
+            "type": "number"
+           }
+          },
+          "additionalProperties": false
+         }
+        ]
+       },
+       "scale": {
+        "type": "string",
+        "enum": [
+         "fit",
+         "relative"
+        ]
+       },
+       "padding": {
+        "type": "number"
+       },
+       "angles": {
+        "type": "number"
+       },
+       "breakdown": {
+        "type": "boolean"
+       },
+       "seed": {
+        "type": "number"
+       },
+       "sketch": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {}
+       },
+       "fps": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 60
+       },
+       "duration": {
+        "type": "number",
+        "minimum": 0.1,
+        "maximum": 60
+       },
+       "animation": {
+        "type": "object",
+        "properties": {
+         "clip": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "start": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600
+         }
+        },
+        "required": [
+         "clip"
+        ],
+        "additionalProperties": false
+       },
+       "motion": {
+        "type": "object",
+        "properties": {
+         "start": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600
+         }
+        },
+        "additionalProperties": {}
+       },
+       "loop": {},
+       "rendererTime": {
+        "type": "object",
+        "properties": {
+         "start": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600
+         },
+         "rate": {
+          "type": "number",
+          "minimum": -16,
+          "maximum": 16
+         }
+        },
+        "additionalProperties": false
+       },
+       "quality": {
+        "description": "Glaze render quality; omit with budget.",
+        "type": "string",
+        "enum": [
+         "draft",
+         "realtime",
+         "realtime-high"
+        ]
+       },
+       "budget": {
+        "description": "Auto-fit scale and quality to limits.",
+        "type": "object",
+        "properties": {
+         "secondsPerFrame": {
+          "type": "number"
+         },
+         "framesPerSecond": {
+          "type": "number"
+         },
+         "memoryMiB": {
+          "type": "number"
+         }
+        },
+        "additionalProperties": false
+       },
+       "timeline": {
+        "description": "Play recipe timeline from start (no motion/animation).",
+        "type": "object",
+        "properties": {
+         "start": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+         }
+        },
+        "additionalProperties": false
+       },
+       "audio": {
+        "description": "Video audio file in --audio (.wav/.mp3/.ogg/.flac). voice ducks music; loudness LUFS.",
+        "type": "object",
+        "properties": {
+         "file": {
+          "type": "string",
+          "maxLength": 68
+         },
+         "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600
+         },
+         "track": {
+          "type": "string",
+          "enum": [
+           "aac",
+           "pcm"
+          ]
+         },
+         "voice": {
+          "type": "object",
+          "properties": {
+           "file": {
+            "type": "string",
+            "maxLength": 68
+           },
+           "offset": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600
+           }
+          },
+          "required": [
+           "file"
+          ],
+          "additionalProperties": false
+         },
+         "loudness": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": -9
+         }
+        },
+        "required": [
+         "file"
+        ],
+        "additionalProperties": false
+       },
+       "encoder": {
+        "description": "cpu (default) or nvenc.",
+        "type": "string",
+        "enum": [
+         "cpu",
+         "nvenc"
+        ]
+       },
+       "passes": {
+        "description": "Raw render pass PNGs (opaque geometry).",
+        "minItems": 1,
+        "maxItems": 22,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "albedo",
+          "normal",
+          "emission",
+          "depth",
+          "objectId",
+          "diffuse",
+          "glossy",
+          "shadow",
+          "ao",
+          "mist",
+          "position",
+          "velocity",
+          "uv",
+          "transmission",
+          "volume",
+          "environment",
+          "cryptomatte",
+          "aov",
+          "roughness",
+          "metallic",
+          "lighting",
+          "wireframe"
+         ]
+        }
+       },
+       "mattes": {
+        "description": "Per-object/material ID mattes (topic jobs).",
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "object": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "material": {
+           "type": "string",
+           "maxLength": 120
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "stillCount": {
+        "type": "integer",
+        "minimum": 2,
+        "maximum": 300
+       },
+       "transparent": {
+        "description": "Transparent background (image/stills).",
+        "type": "boolean"
+       },
+       "format": {
+        "description": "png (default), png16, exr, jpeg, webp, mp4 (default), webm, gif.",
+        "type": "string",
+        "enum": [
+         "png",
+         "png16",
+         "exr",
+         "jpeg",
+         "webp",
+         "mp4",
+         "webm",
+         "gif"
+        ]
+       },
+       "imageQuality": {
+        "description": "JPEG/WebP quality (90 default).",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+       },
+       "multilayer": {
+        "description": "Pack EXR passes into one multilayer file.",
+        "type": "boolean"
+       },
+       "region": {
+        "description": "Crop rectangle from top-left.",
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 9007199254740991
+         },
+         "height": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 9007199254740991
+         }
+        },
+        "required": [
+         "x",
+         "y",
+         "width",
+         "height"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "kind"
+      ],
+      "additionalProperties": false,
+      "description": "Render job: image, stills, or video (24 fps, 1 s default)."
+     }
+    },
+    "required": [
+     "expectedRevision",
+     "settings"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Submit render job",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_render_status",
+   "title": "Render job status",
+   "description": "Read render job state and frame progress.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "Render job UUID."
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Render job status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobId",
+     "state"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "scene_render_cancel",
+   "title": "Cancel render job",
+   "description": "Request cancellation of an active render job.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "Render job UUID."
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Cancel render job",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scene_render_result",
+   "title": "Render job result",
+   "description": "Read completed render artifact paths, hashes, metrics, and attached PNG frames up to 8 (images: false for paths only, or indexes).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "Render job UUID."
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "images": {
+      "description": "false for paths only, or frame indexes.",
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        }
+       }
+      ]
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Render job result",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     },
+     "artifacts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "filename": {
+         "type": "string"
+        },
+        "mimeType": {
+         "type": "string"
+        },
+        "bytes": {
+         "type": "number"
+        },
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "filename",
+        "mimeType",
+        "bytes",
+        "path"
+       ],
+       "additionalProperties": {}
+      }
+     }
+    },
+    "required": [
+     "jobId",
+     "artifacts"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "scene_render_release",
+   "title": "Release render job",
+   "description": "Delete files and record for a terminal render job.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "Render job UUID."
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Release render job",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

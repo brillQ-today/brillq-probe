@@ -1,0 +1,94 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "gemini-local-master-hub",
+ "version": "2.11.8",
+ "downloads": "11606",
+ "licence": "AGPL-3.0-only",
+ "source": "https://github.com/441777523/gemini-local-master-hub",
+ "started": [
+  "ask-gemini-mcp"
+ ],
+ "tools": [
+  {
+   "name": "gemini_bridge_status",
+   "description": "Check local Gemini Desktop (Windows Gemini.exe via UIA / macOS Gemini.app via AXUIElement) window readiness, receipt dir safety, and gemini-local-master-hub (:28790) health & writability.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "ask_gemini",
+   "description": "Offload a heavy task to local Gemini Desktop (connected to gemini-local-master-hub) in background without stealing focus, and wait for its compact file receipt to save Antigravity quota.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "Clear, self-contained task instruction for Gemini Desktop."
+     },
+     "workspace": {
+      "type": "string",
+      "description": "Optional local workspace path context."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "analysis_only",
+       "hub_readonly",
+       "hub_readwrite"
+      ],
+      "description": "Scope boundary for Gemini Hub tools (default 'hub_readonly')."
+     },
+     "newChat": {
+      "type": "boolean",
+      "description": "If true, start a fresh Gemini Desktop conversation before sending (default false)."
+     },
+     "taskId": {
+      "type": "string",
+      "description": "Optional custom task ID."
+     },
+     "timeoutSec": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 165,
+      "description": "Execution wait timeout in seconds after prompt injection (default 150, max 165 to stay under host 180s MCP limit; use get_gemini_task_result for longer jobs)."
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_gemini_task_result",
+   "description": "Fetch the receipt file of a previously dispatched ask_gemini task by taskId (optionally polling up to waitSec seconds).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "taskId": {
+      "type": "string",
+      "description": "Task ID returned by ask_gemini."
+     },
+     "workspace": {
+      "type": "string",
+      "description": "Optional workspace path passed when ask_gemini was called."
+     },
+     "waitSec": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120,
+      "description": "Optional polling wait in seconds if the receipt is still being written (default 0, max 120)."
+     }
+    },
+    "required": [
+     "taskId"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

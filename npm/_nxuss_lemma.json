@@ -1,0 +1,680 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@nxuss/lemma",
+ "version": "1.57.0",
+ "downloads": "8092",
+ "licence": "MIT",
+ "source": "https://github.com/nxusbets/lemma",
+ "started": [
+  "lemma-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "list_memories",
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "description": "Browse stored memories by project/domain/outcome, newest first — no query string, no BM25 ranking, no similarity floor. Use this for 'what do you have stored about X project' instead of forcing that into a search_memory phrasing, or to see the ids a prior brain_upkeep batch referred to. Returns short summaries (id, truncated query, hits, tokensSaved) — call get_memory for a full entry.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "description": "Only list memories from this project. Defaults to the current project; pass an empty string to list across all projects."
+     },
+     "domain": {
+      "type": "string",
+      "description": "Only list memories tagged with this domain."
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "confirmed",
+       "failed"
+      ],
+      "description": "Only list memories with this outcome."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max entries to return (1-200).",
+      "default": 25
+     },
+     "offset": {
+      "type": "number",
+      "description": "Skip this many entries (for paging past `limit`).",
+      "default": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "search_memory",
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "description": "Search the Brain before investigating something from scratch: past fixes, traps, failed approaches and decisions from earlier sessions. Returns a ranked shortlist (headline, excerpt, fresh/STALE) — pick the one that answers your question and get_memory it for the body. Never treat a STALE result as current.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "The natural language query"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results; omit for the top 3 (up to 10)"
+     },
+     "minSimilarity": {
+      "type": "number",
+      "description": "Optional floor (0-1) on the ranking score. Off by default: the score ranks well but does not separate relevant from unrelated.",
+      "default": 0
+     },
+     "domain": {
+      "type": "string",
+      "description": "Prefer memories tagged with this domain (e.g. 'auth', 'billing' — matches cognitive_map domains). Soft preference, not a filter: an untagged or cross-domain memory can still be the best match."
+     },
+     "semanticDiff": {
+      "type": "boolean",
+      "description": "Don't count a comment/whitespace-only change as stale (default). Pass false to treat any edit to the tracked code as a change.",
+      "default": true
+     },
+     "allProjects": {
+      "type": "boolean",
+      "description": "Also search memories from your other projects (labelled as such). Off by default: they may be confidential and rarely apply here.",
+      "default": false
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "get_memory",
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Read one memory back by id, body included — the deterministic counterpart to search_memory, which only returns a memory when the ranking happens to surface it. Use it on an id from a store_memory/search_memory/verify_memory result (a [team] id reads a teammate's memory in full, with its state proven against your checkout), or one carried over from an earlier session, and always before update_memory so you edit the text that is actually stored rather than a half-remembered version of it. A claim id resolves to the entry it belongs to.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The memory's id (or one of its claim ids)."
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Several ids read in one call (up to 50), each exactly as it would read alone. Use it instead of one call per id when you need many bodies, e.g. auditing a list."
+     },
+     "includeResponse": {
+      "type": "boolean",
+      "description": "Include the stored body. Set false for the header only — freshness, hits, tracked evidence — when the body is large and you just need to know what the id is.",
+      "default": true
+     },
+     "history": {
+      "type": "boolean",
+      "description": "Also list the texts earlier revisions held (newest first)."
+     }
+    }
+   }
+  },
+  {
+   "name": "store_memory",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "description": "Save a verified fix, decision or fact so it needn't be re-investigated: what code and git can't tell the next session (root cause, trap, failed approach, how-to), not a log of what shipped. Pass filePaths (or `symbols`) so it goes stale when that code changes; omitted, Lemma uses only files this session read or wrote through its tools. What you pass is tracked exactly — related changes are only suggested, never added. outcome='failed' records a dead end. To correct a memory use update_memory — a re-store here leaves both versions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Natural-language key"
+     },
+     "response": {
+      "type": "string",
+      "description": "Full content to memorize"
+     },
+     "provider": {
+      "type": "string",
+      "default": "generic"
+     },
+     "filePaths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Project-relative paths this depends on; the memory goes stale if one changes."
+     },
+     "symbols": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "filePath": {
+         "type": "string",
+         "description": "Project-relative path"
+        },
+        "symbolName": {
+         "type": "string",
+         "description": "Function/class/type/const name"
+        }
+       },
+       "required": [
+        "filePath",
+        "symbolName"
+       ]
+      },
+      "description": "Symbols (not whole files) this depends on; freshness uses the symbol's own source."
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "confirmed",
+       "failed"
+      ],
+      "description": "Default 'confirmed'; 'failed' records a ruled-out dead end."
+     },
+     "claims": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "text": {
+         "type": "string",
+         "description": "One independently verifiable sub-statement of `response`."
+        },
+        "filePaths": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Paths this claim depends on."
+        },
+        "symbols": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "filePath": {
+            "type": "string"
+           },
+           "symbolName": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "filePath",
+           "symbolName"
+          ]
+         },
+         "description": "Symbols this claim depends on."
+        }
+       },
+       "required": [
+        "text"
+       ]
+      },
+      "description": "Split `response` into sub-claims, each with its own evidence, so one going stale doesn't discard the rest. Skip for a single-fact response."
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Non-file state it depends on: {kind:'commit',sha} or {kind:mr|issue,provider:github|gitlab,id,state:open|merged|closed} (state it asserts now); verify_memory flags a change."
+     },
+     "domain": {
+      "type": "string",
+      "description": "Domain tag (e.g. 'auth') for domain-scoped search. Omitted with filePaths set: derived from the first file."
+     },
+     "derivedFrom": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Ids of memories this depends on; stale if they go stale."
+     },
+     "topicKey": {
+      "type": "string",
+      "description": "Stable topic key ('auth/session-ttl'): a later store with it revises this memory, not a new one."
+     }
+    },
+    "required": [
+     "query",
+     "response"
+    ]
+   }
+  },
+  {
+   "name": "update_memory",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "description": "Edit a memory in place, keeping id, hits, downvotes and derivedFrom (store_memory mints a new id). append extends it, patch fixes one passage, response rewrites it whole (get_memory first). Omitted fields are kept. Evidence is re-anchored like refresh_memory: call it only once the new content is true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Memory id."
+     },
+     "query": {
+      "type": "string",
+      "description": "Replacement key; omit to keep."
+     },
+     "response": {
+      "type": "string",
+      "description": "Complete replacement text, not a diff."
+     },
+     "append": {
+      "type": "string",
+      "description": "Added after the stored body. Alone."
+     },
+     "patch": {
+      "type": "object",
+      "properties": {
+       "find": {
+        "type": "string"
+       },
+       "replace": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "find",
+       "replace"
+      ],
+      "description": "Exact passage swap; find must occur once. Alone."
+     },
+     "filePaths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files the new content depends on, replacing the tracked set; omit to re-hash the current set."
+     },
+     "symbols": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "filePath": {
+         "type": "string"
+        },
+        "symbolName": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "filePath",
+        "symbolName"
+       ]
+      },
+      "description": "Symbols the new content depends on, replacing the tracked set."
+     },
+     "claims": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "text": {
+         "type": "string"
+        },
+        "filePaths": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "symbols": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "filePath": {
+            "type": "string"
+           },
+           "symbolName": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "filePath",
+           "symbolName"
+          ]
+         }
+        }
+       },
+       "required": [
+        "text"
+       ]
+      },
+      "description": "Replacement sub-claims (store_memory shape); replaces the set, omit to keep."
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "confirmed",
+       "failed"
+      ],
+      "description": "'confirmed' or 'failed' (dead end)."
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Replacement refs (store_memory shape); [] clears."
+     },
+     "domain": {
+      "type": "string",
+      "description": "Replacement domain; '' clears."
+     },
+     "derivedFrom": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Replacement upstream ids; [] clears."
+     },
+     "supersededBy": {
+      "type": "string",
+      "description": "Id of the memory replacing this one (hidden from search_memory); for contradictions. '' undoes."
+     },
+     "topicKey": {
+      "type": "string",
+      "description": "Topic key (store_memory shape); '' clears."
+     },
+     "judge": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "relation": {
+        "type": "string",
+        "enum": [
+         "related",
+         "compatible",
+         "scoped",
+         "conflicts_with",
+         "supersedes",
+         "not_conflict"
+        ]
+       },
+       "reason": {
+        "type": "string"
+       },
+       "confidence": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "id",
+       "relation"
+      ],
+      "description": "Verdict on a CONTESTED pair (this vs judge.id); settles the flag. Alone."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "downvote_memory",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "description": "Tell the Brain a specific memory from a prior search_memory result was wrong or misleading in practice — not just irrelevant to skip, but actually acted on and it didn't hold up. Lowers that memory's future ranking and moves it toward eviction sooner, without deleting it (it may still be right for a different query later). Use the `id` from the search_memory result you're downvoting.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The memory's id, from a prior search_memory result."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "forget_memory",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Delete one memory from the Brain by id. Use when a memory is flat wrong, was captured by mistake, or should never have been stored — not when it is merely a poor match for one query (that is downvote_memory, which keeps it around for a different question later). The memory moves to the trash (restorable with brain_trash action=restore) and a corpus snapshot is taken first, so a mistaken delete is recoverable two ways; the id stays deleted and will not come back from another session's copy. The deleted body is returned in the result for the record.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The memory's id, from a search_memory or store_memory result."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "read_workspace_file",
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Read a file inside the workspace. Compresses comments/whitespace and scrubs API keys. Every line carries its REAL line number in the original file (compression removes lines, it never renumbers them), so you can cite file:line and patch precisely without re-reading. The header lists which imports were compressed away. Use offset/limit to read a line range of a large file. A whole-file read that would exceed ~40k characters returns a line-numbered outline instead; read the part you need with offset/limit, or force:true for everything. If this exact view was already read this session and hasn't changed on disk, returns an UNCHANGED marker plus a symbol outline. If it changed only slightly, returns a CHANGED marker with a unified diff to apply to the copy you already hold. Either way, pass force:true to get the full file when it is no longer in your context.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filePath": {
+      "type": "string",
+      "description": "Path relative to the project root"
+     },
+     "compact": {
+      "type": "boolean",
+      "description": "Whether to compress comments and whitespace",
+      "default": true
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Bypass the unchanged-file short-circuit and always return full content",
+      "default": false
+     },
+     "lineNumbers": {
+      "type": "boolean",
+      "description": "Prefix each line with its real line number in the original file",
+      "default": true
+     },
+     "offset": {
+      "type": "number",
+      "description": "First line to read (1-indexed). Omit to start at the beginning."
+     },
+     "limit": {
+      "type": "number",
+      "description": "How many lines to read from offset. Omit to read to the end."
+     }
+    },
+    "required": [
+     "filePath"
+    ]
+   }
+  },
+  {
+   "name": "run_workspace_command",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "optional"
+   },
+   "description": "Execute a bash command in the workspace root, with the user's own permissions: the command allowlist and the secret masking are hygiene, not a sandbox (only mcp.sandbox.mode=docker is). Default timeout 120s — raise it with timeoutMs for a full test or build run (max 600s). Captures both stdout and stderr, and returns whatever was produced even if the command times out. Long test/build/lint output is distilled deterministically — for jest, vitest and tsc it returns the failing tests or diagnostics with their locations and reasons, dropping code frames and node_modules stack frames; anything else falls back to head/tail plus error-matching lines. The complete output is always stored first and the reply carries a handle: nothing is lost, use output_region to retrieve any part verbatim. Pass raw:true to skip distillation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string",
+      "description": "The bash command to run"
+     },
+     "raw": {
+      "type": "boolean",
+      "description": "Return the complete untouched output instead of the distilled view",
+      "default": false
+     },
+     "timeoutMs": {
+      "type": "number",
+      "description": "Milliseconds before the command is killed (default 120000, max 600000)",
+      "default": 120000
+     }
+    },
+    "required": [
+     "command"
+    ]
+   }
+  },
+  {
+   "name": "output_region",
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Retrieve any part of a command output previously stored by run_workspace_command, verbatim. This is what makes distillation lossless — use it when the distilled view isn't enough. Pass all:true for the whole output, section for one named block (a failing test title or a file path, as listed in the distilled view), or startLine/endLine for a range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handle": {
+      "type": "string",
+      "description": "The handle reported by run_workspace_command"
+     },
+     "section": {
+      "type": "string",
+      "description": "Name of a section to retrieve (failing test title or file path)"
+     },
+     "startLine": {
+      "type": "number",
+      "description": "First line to return (1-indexed, inclusive)"
+     },
+     "endLine": {
+      "type": "number",
+      "description": "Last line to return (1-indexed, inclusive)"
+     },
+     "all": {
+      "type": "boolean",
+      "description": "Return the complete stored output",
+      "default": false
+     }
+    },
+    "required": [
+     "handle"
+    ]
+   }
+  },
+  {
+   "name": "search_workspace",
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Perform a fast local text search (grep) across all files in the project workspace. Respects .gitignore, skips binaries and files over 500KB, groups results by file (capped per file), and stops at maxResults. For code files (.ts/.tsx/.js/.jsx), matches inside the same function/class/method are collapsed into one entry with its signature and line range instead of raw duplicate lines. Repeating an identical query while the workspace is unchanged returns the cached result instantly instead of re-scanning.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "The text to search for (literal unless regex is true)"
+     },
+     "regex": {
+      "type": "boolean",
+      "description": "Treat query as a case-insensitive JavaScript regular expression, e.g. 'foo|bar' or 'handle\\w+'. Default false: literal text.",
+      "default": false
+     },
+     "extension": {
+      "type": "string",
+      "description": "Optional file extension filter, comma-separated for multiple (e.g., 'ts,tsx')"
+     },
+     "maxResults": {
+      "type": "number",
+      "description": "Maximum total matches to return before truncating",
+      "default": 200
+     },
+     "dirPath": {
+      "type": "string",
+      "description": "Optional workspace-relative directory to search instead of the whole project (e.g., 'src/mcp'). Narrowing here is the cheapest way to cut a noisy result."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "lemma_toolbox",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "description": "Discover and invoke Lemma tools whose schemas are not loaded this session. Use action='list' (optionally with a query) to see what exists, 'schema' to read one tool's inputs, and 'call' to run it. Every Lemma capability is reachable here.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "schema",
+       "call"
+      ],
+      "description": "list | schema | call",
+      "default": "list"
+     },
+     "query": {
+      "type": "string",
+      "description": "Filter terms for action='list' (e.g. 'dead exports')"
+     },
+     "tool": {
+      "type": "string",
+      "description": "Tool name, for action='schema' or 'call'"
+     },
+     "args": {
+      "type": "object",
+      "description": "Arguments passed through to the tool, for action='call'"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  }
+ ]
+}

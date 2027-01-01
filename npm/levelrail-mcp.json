@@ -1,0 +1,556 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "levelrail-mcp",
+ "version": "2.1.6",
+ "downloads": "7320",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/glincker/levelrail",
+ "started": [
+  "levelrail-mcp"
+ ],
+ "tools": [
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false
+   },
+   "description": "Point an app at a new image tag. Async: wait=true returns the outcome and failure diagnosis. Protected environments need confirm and another human's approval.",
+   "inputSchema": {
+    "properties": {
+     "confirm": {
+      "description": "true to confirm a protected environment, else 409",
+      "type": "boolean"
+     },
+     "image": {
+      "description": "image reference to deploy, e.g. registry.example.com/org/app:tag",
+      "type": "string"
+     },
+     "max_wait_seconds": {
+      "description": "wait cap in seconds",
+      "type": "integer"
+     },
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     },
+     "wait": {
+      "description": "block for the outcome",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "image"
+    ],
+    "type": "object"
+   },
+   "name": "deploy_app"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Why an app's latest deploy failed or it crashloops: typed causes (WRONG_PORT, OOM_KILLED) with evidence and fixes. proposal: the one safe change and its undo. deploy_id: past attempt.",
+   "inputSchema": {
+    "properties": {
+     "deploy_id": {
+      "description": "diagnose this specific past deploy attempt instead of the app's newest one",
+      "type": "string"
+     },
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "diagnose_app_failure"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Remove toolsets' tools from this session's tool list.",
+   "inputSchema": {
+    "properties": {
+     "toolsets": {
+      "description": "toolset names from list_toolsets",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "toolsets"
+    ],
+    "type": "object"
+   },
+   "name": "disable_toolset"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Add toolsets' tools to this session's tool list.",
+   "inputSchema": {
+    "properties": {
+     "toolsets": {
+      "description": "toolset names from list_toolsets",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "toolsets"
+    ],
+    "type": "object"
+   },
+   "name": "enable_toolset"
+  },
+  {
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "One app's desired state: image, port, domains, env, resources, health checks, command override, volumes, bind mounts.",
+   "inputSchema": {
+    "properties": {
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "get_app"
+  },
+  {
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "An app's plain env vars and the names (never values) of its secrets and sensitive vars. Use before set_app_env or unset_app_env.",
+   "inputSchema": {
+    "properties": {
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "get_app_env"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "App's current conditions, process replicas and release status.",
+   "inputSchema": {
+    "properties": {
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "get_app_status"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Everything needing attention, critical first: failing apps, offline nodes, certificates, backups, pending items.",
+   "inputSchema": {
+    "properties": {
+     "history": {
+      "description": "also return warnings that opened and cleared, with how long each lasted",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "name": "get_attention"
+  },
+  {
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "List apps (name, image, port, domains, limits), 50 per page. Pass next_offset as offset for more.",
+   "inputSchema": {
+    "properties": {
+     "environment": {
+      "description": "only apps in this environment",
+      "type": "string"
+     },
+     "fields": {
+      "description": "keys to keep per item",
+      "type": "string"
+     },
+     "limit": {
+      "description": "page size, default 50, max 200",
+      "type": "integer"
+     },
+     "offset": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "name": "list_apps"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "An app's deploy and reconcile conditions, no history.",
+   "inputSchema": {
+    "properties": {
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "list_deploys"
+  },
+  {
+   "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+   },
+   "description": "List toolsets with tool count and token cost. Enable one with enable_toolset.",
+   "inputSchema": {
+    "type": "object"
+   },
+   "name": "list_toolsets"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Pre-deploy checks of an app's config with fixes. required_env verifies names.",
+   "inputSchema": {
+    "properties": {
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     },
+     "required_env": {
+      "description": "env var names that must be set for the app to start",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "preflight_app"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Search an app's logs by level, time window, deploy and text: capped newest matches plus counts. Prefer over get_app_logs.",
+   "inputSchema": {
+    "properties": {
+     "app": {
+      "description": "the app's name",
+      "type": "string"
+     },
+     "deploy_id": {
+      "description": "only lines from this deploy attempt's window (from list_deploy_attempts)",
+      "type": "string"
+     },
+     "level": {
+      "description": "minimum level: trace, debug, info, warn, error or fatal; unleveled lines are excluded",
+      "type": "string"
+     },
+     "max_lines": {
+      "description": "most recent lines to return, default 100; output is also capped in bytes",
+      "type": "integer"
+     },
+     "since": {
+      "description": "start of the window: a duration like 30m or an RFC3339 time; default 1h",
+      "type": "string"
+     },
+     "text": {
+      "description": "only lines containing this phrase",
+      "type": "string"
+     },
+     "until": {
+      "description": "end of the window: a duration ago or an RFC3339 time; default now",
+      "type": "string"
+     }
+    },
+    "required": [
+     "app"
+    ],
+    "type": "object"
+   },
+   "name": "query_logs"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Search apps, databases, nodes, domains, templates, deployments, settings and docs at once; only what the token may see.",
+   "inputSchema": {
+    "properties": {
+     "kind": {
+      "description": "limit to one kind: app, database, node, domain, template, deployment, setting, doc or action",
+      "type": "string"
+     },
+     "limit": {
+      "description": "hits to return, default 20, max 100",
+      "type": "integer"
+     },
+     "query": {
+      "description": "scopes app: env: tag: node: kind: then free text, e.g. 'env:prod api'",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "name": "search"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Replace an app's domain list. A domain owned by another app is refused and nothing changes.",
+   "inputSchema": {
+    "properties": {
+     "domains": {
+      "description": "complete domain list; replaces the current one",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "domains"
+    ],
+    "type": "object"
+   },
+   "name": "set_app_domains"
+  },
+  {
+   "_meta": {
+    "levelrail/sensitive": true
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Set one env var on an app. secret true encrypts it and makes it write-only. Applies on the next deploy_app or restart_app.",
+   "inputSchema": {
+    "properties": {
+     "expected_version": {
+      "description": "env_version read with get_app_env; if the env changed since, the call fails and changes nothing",
+      "type": "integer"
+     },
+     "force": {
+      "description": "secret only: overwrite even if the key is locked",
+      "type": "boolean"
+     },
+     "key": {
+      "description": "the environment variable name",
+      "type": "string"
+     },
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     },
+     "secret": {
+      "description": "store as a write-only encrypted secret, not a plain env var",
+      "type": "boolean"
+     },
+     "value": {
+      "description": "the value to store; never returned or logged",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "key",
+     "value"
+    ],
+    "type": "object"
+   },
+   "name": "set_app_env"
+  },
+  {
+   "_meta": {
+    "levelrail/sensitive": true
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Remove one env var (plain or secret) from an app. Desired state only: the container keeps it until deploy_app or restart_app.",
+   "inputSchema": {
+    "properties": {
+     "expected_version": {
+      "description": "env_version read with get_app_env; if the env changed since, the call fails and changes nothing",
+      "type": "integer"
+     },
+     "force": {
+      "description": "secret only: remove even if the key is locked",
+      "type": "boolean"
+     },
+     "key": {
+      "description": "the environment variable name to remove",
+      "type": "string"
+     },
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     },
+     "secret": {
+      "description": "remove a secret (and undeclare it) instead of a plain env var",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "key"
+    ],
+    "type": "object"
+   },
+   "name": "unset_app_env"
+  },
+  {
+   "_meta": {
+    "levelrail/untrusted-output": true
+   },
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Wait for a deploy to finish (healthy, failed, canceled, superseded or blocked, with failure). Blocks ~55s; in_progress means call again.",
+   "inputSchema": {
+    "properties": {
+     "deploy_id": {
+      "description": "deploy attempt id, or latest (default), resolved once",
+      "type": "string"
+     },
+     "max_wait_seconds": {
+      "description": "max block seconds, capped by the server limit (default 55)",
+      "type": "integer"
+     },
+     "name": {
+      "description": "the app's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "wait_for_deploy"
+  },
+  {
+   "annotations": {
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Show which identity this connection authenticates as: kind, name, abilities and expiry.",
+   "inputSchema": {
+    "type": "object"
+   },
+   "name": "whoami"
+  }
+ ]
+}

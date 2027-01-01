@@ -1,0 +1,2428 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@formio/mcp",
+ "version": "1.1.2",
+ "downloads": "10663",
+ "licence": "MIT",
+ "source": "https://github.com/formio/ai",
+ "started": [
+  "formio-mcp"
+ ],
+ "tools": [
+  {
+   "name": "server_status",
+   "description": "Report this server's name and version and how `cwd` resolves to a project, as project_get does. It makes no Form.io request and needs no credentials: call it first when other tools fail.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Report server status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "not-configured",
+       "base-url-unresolved"
+      ],
+      "description": "As project_get's `status`"
+     },
+     "cwd": {
+      "type": "string"
+     },
+     "cwdSource": {
+      "type": "string",
+      "enum": [
+       "argument",
+       "client-root",
+       "claude-project-dir",
+       "server"
+      ]
+     },
+     "projectUrl": {
+      "type": "string"
+     },
+     "baseUrl": {
+      "type": "string"
+     },
+     "projectUrlSource": {
+      "type": "string"
+     },
+     "baseUrlSource": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "restrictions": {
+      "type": "object",
+      "properties": {
+       "readOnly": {
+        "type": "boolean"
+       },
+       "disabledTools": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "unknownTools": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "readOnly",
+       "disabledTools",
+       "unknownTools"
+      ],
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "name",
+     "version",
+     "status",
+     "cwd",
+     "cwdSource",
+     "message",
+     "restrictions"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_create",
+   "description": "Create a form in the project `cwd` resolves to. Build the form JSON with the formio-schema skill first. On a deployment licensed for revisions, `revisions` defaults to \"original\". Not for a draft of an existing form (\"save a draft\", \"draft <change>\"): use form_update with `draft: true`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "form": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "path": {
+        "type": "string"
+       },
+       "components": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "form",
+         "resource"
+        ]
+       },
+       "display": {
+        "type": "string",
+        "enum": [
+         "form",
+         "wizard",
+         "pdf"
+        ]
+       },
+       "tags": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "revisions": {
+        "description": "Revision mode (default: \"original\"). \"\" turns history off and needs acceptNoHistory: true",
+        "type": "string",
+        "enum": [
+         "current",
+         "original",
+         ""
+        ]
+       }
+      },
+      "required": [
+       "title",
+       "name",
+       "path",
+       "components"
+      ],
+      "additionalProperties": {},
+      "description": "Form.io form JSON definition"
+     },
+     "note": {
+      "description": "Note describing the initial revision",
+      "type": "string"
+     },
+     "acceptNoHistory": {
+      "description": "Set true only after the user agrees to save without revision history. Without it, such a save (no revisions licence, or the form has revisions off) is refused with HISTORY_NOT_ACCEPTED and nothing is written.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "form"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Create a form",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "display": {
+      "type": "string"
+     },
+     "components": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {},
+       "additionalProperties": {}
+      }
+     },
+     "access": {},
+     "submissionAccess": {},
+     "revisions": {
+      "type": [
+       "string",
+       "boolean"
+      ]
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_get",
+   "description": "Fetch a form definition, by _id or path, from the project `cwd` resolves to. `draft: true` fetches its in-flight draft instead of the published form.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formIdOrPath": {
+      "type": "string",
+      "description": "Form ID (_id) or path (e.g. \"user/login\")"
+     },
+     "select": {
+      "description": "Comma-separated fields to return (omit for full form JSON)",
+      "type": "string"
+     },
+     "draft": {
+      "description": "When true, fetch the form's current draft (GET /<form>/draft)",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "formIdOrPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Get a form",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "display": {
+      "type": "string"
+     },
+     "components": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {},
+       "additionalProperties": {}
+      }
+     },
+     "access": {},
+     "submissionAccess": {},
+     "revisions": {
+      "type": [
+       "string",
+       "boolean"
+      ]
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_list",
+   "description": "List forms from the project `cwd` resolves to, one page at a time, optionally filtered by type and tags.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "type": {
+      "description": "Filter by form type",
+      "type": "string",
+      "enum": [
+       "form",
+       "resource"
+      ]
+     },
+     "tags": {
+      "description": "Return only forms carrying every one of these tags",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "limit": {
+      "default": 100,
+      "description": "Page size",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "skip": {
+      "default": 0,
+      "description": "Items to skip; page while `hasMore`",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "sort": {
+      "description": "Form.io sort, e.g. \"-modified\" for newest first",
+      "type": "string"
+     },
+     "select": {
+      "description": "Comma-separated fields to return (default: _id,title,name,path,type,tags)",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List forms",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "forms": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "_id": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "display": {
+         "type": "string"
+        },
+        "components": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": {}
+         }
+        },
+        "access": {},
+        "submissionAccess": {},
+        "revisions": {
+         "type": [
+          "string",
+          "boolean"
+         ]
+        }
+       },
+       "additionalProperties": {}
+      }
+     },
+     "total": {
+      "description": "Items Form.io holds for this query, across all pages; absent when Form.io does not report one",
+      "type": "number"
+     },
+     "hasMore": {
+      "type": "boolean",
+      "description": "True when items remain; fetch them with a larger `skip`"
+     }
+    },
+    "required": [
+     "forms",
+     "hasMore"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_revision_get",
+   "description": "Fetch one immutable form revision from the project `cwd` resolves to. Restore it with form_revert, passing its `_vid`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formIdOrPath": {
+      "type": "string",
+      "description": "Form ID (_id) or path alias (e.g. \"user/login\")"
+     },
+     "version": {
+      "type": "string",
+      "description": "Revision _vid (e.g. \"3\") or revision document _id"
+     }
+    },
+    "required": [
+     "formIdOrPath",
+     "version"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Get a form revision",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "display": {
+      "type": "string"
+     },
+     "components": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {},
+       "additionalProperties": {}
+      }
+     },
+     "access": {},
+     "submissionAccess": {},
+     "revisions": {
+      "type": [
+       "string",
+       "boolean"
+      ]
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_revision_list",
+   "description": "List a form's published revision summaries in the project `cwd` resolves to, newest first, one page at a time. Read one with form_revision_get, or restore one with form_revert, passing its `_vid`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formIdOrPath": {
+      "type": "string",
+      "description": "Form ID (_id) or path alias (e.g. \"user/login\")"
+     },
+     "limit": {
+      "default": 100,
+      "description": "Page size",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "skip": {
+      "default": 0,
+      "description": "Items to skip; page while `hasMore`",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "sort": {
+      "description": "Form.io sort, e.g. \"-modified\" for newest first (default: -_vid)",
+      "type": "string"
+     },
+     "select": {
+      "description": "Comma-separated fields to return (default: _id,_vid,_vnote,_vuser,created,modified)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "formIdOrPath"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List form revisions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "revisions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "_vid": {
+         "type": [
+          "string",
+          "number"
+         ]
+        },
+        "_id": {
+         "type": "string"
+        },
+        "_vnote": {
+         "type": "string"
+        },
+        "_vuser": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "created": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": {}
+      }
+     },
+     "total": {
+      "description": "Items Form.io holds for this query, across all pages; absent when Form.io does not report one",
+      "type": "number"
+     },
+     "hasMore": {
+      "type": "boolean",
+      "description": "True when items remain; fetch them with a larger `skip`"
+     }
+    },
+    "required": [
+     "revisions",
+     "hasMore"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_update",
+   "description": "Update a form in the project `cwd` resolves to: read it with form_get, apply the change using the formio-schema skill, and send the form. Sent fields overwrite, arrays and objects whole; top-level fields left out keep their value. Pass `draft: true` to save a draft instead of the live form; publish it with form_publish, and restore a prior revision with form_revert.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "form": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "path": {
+        "type": "string"
+       },
+       "components": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {}
+        }
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "form",
+         "resource"
+        ]
+       },
+       "display": {
+        "type": "string",
+        "enum": [
+         "form",
+         "wizard",
+         "pdf"
+        ]
+       },
+       "tags": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "revisions": {
+        "description": "Revision mode. Omit to leave the stored value unchanged; \"\" turns history off and needs acceptNoHistory: true.",
+        "type": "string",
+        "enum": [
+         "current",
+         "original",
+         ""
+        ]
+       }
+      },
+      "required": [
+       "components"
+      ],
+      "additionalProperties": {},
+      "description": "The updated form JSON"
+     },
+     "note": {
+      "type": "string",
+      "description": "What changed against the live form, with no preamble (\"Saved draft:\", \"Updated:\")"
+     },
+     "draft": {
+      "description": "When true, save a draft instead of the live form. Only the draft fields of `form` are saved (components, settings, tags, properties, controller, esign, display), over any existing draft; form_get's output can be passed as is, and a changed non-draft field (title, path, access, …) is refused.",
+      "type": "boolean"
+     },
+     "acceptNoHistory": {
+      "description": "Set true only after the user agrees to save without revision history. Without it, such a save (no revisions licence, or the form has revisions off) is refused with HISTORY_NOT_ACCEPTED and nothing is written.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "formId",
+     "form",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Update a form",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "display": {
+      "type": "string"
+     },
+     "components": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {},
+       "additionalProperties": {}
+      }
+     },
+     "access": {},
+     "submissionAccess": {},
+     "revisions": {
+      "type": [
+       "string",
+       "boolean"
+      ]
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_publish",
+   "description": "Publish a form's draft as its live version in the project `cwd` resolves to. Save the draft first with form_update and `draft: true`; a form with no draft fails with NO_DRAFT. Needs the revisions licence (Security Module).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "note": {
+      "type": "string",
+      "description": "Revision note describing what the draft changes against the live form (e.g. \"Add phone field\")"
+     }
+    },
+    "required": [
+     "formId",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Publish a form draft",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "display": {
+      "type": "string"
+     },
+     "components": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {},
+       "additionalProperties": {}
+      }
+     },
+     "access": {},
+     "submissionAccess": {},
+     "revisions": {
+      "type": [
+       "string",
+       "boolean"
+      ]
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "form_revert",
+   "description": "Revert a form in the project `cwd` resolves to back to a prior revision: its components, tags, properties and display replace the live form's. Find it with form_revision_list. Needs the revisions licence (Security Module).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "version": {
+      "type": "string",
+      "description": "The revision to restore: its _vid (e.g. \"3\") or its revision document _id"
+     },
+     "note": {
+      "type": "string",
+      "description": "Revision note; use \"Reverted to version {version}\" unless the user gives another"
+     }
+    },
+    "required": [
+     "formId",
+     "version",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Revert a form",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "display": {
+      "type": "string"
+     },
+     "components": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {},
+       "additionalProperties": {}
+      }
+     },
+     "access": {},
+     "submissionAccess": {},
+     "revisions": {
+      "type": [
+       "string",
+       "boolean"
+      ]
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "project_export",
+   "description": "Export the project `cwd` resolves to as a template (roles, resources, forms, actions). With `tag`, export the template that version tag stored instead — how a workspace's template.json is refreshed; Form.io does not store project-level access with a tag, so that comes from the project's current access.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "tag": {
+      "description": "A version tag from project_tag_list",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Export the project template",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "roles": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
+     },
+     "resources": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
+     },
+     "forms": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
+     },
+     "actions": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "project_get",
+   "description": "Report which Form.io project the working directory resolves to, which deployment hosts it, and which layer supplied each — the preflight before the first call that reads from or writes to a deployment. It uses the resolver every tool uses, so no shell command is needed. Branch on `status`: \"ok\" — proceed. \"not-configured\" — relay the message, ask the user for the one value it names, record it with project_set, and call this again. \"base-url-unresolved\" — the project IS recorded: ask for the Base URL alone, never the Project URL again. Reads only; project_set records a choice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Report the active project",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "not-configured",
+       "base-url-unresolved"
+      ],
+      "description": "\"ok\": proceed. \"not-configured\": ask the user for a Project URL and record it with project_set. \"base-url-unresolved\": ask for the Base URL alone and do what the report names. Anything but \"ok\" blocks."
+     },
+     "cwd": {
+      "type": "string"
+     },
+     "cwdSource": {
+      "type": "string",
+      "enum": [
+       "argument",
+       "client-root",
+       "claude-project-dir",
+       "server"
+      ]
+     },
+     "projectUrl": {
+      "type": "string"
+     },
+     "baseUrl": {
+      "type": "string"
+     },
+     "projectUrlSource": {
+      "type": "string"
+     },
+     "baseUrlSource": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "forced": {
+      "type": "boolean"
+     },
+     "shadowed": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "unpaired": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "remedy": {
+      "description": "The fix as a call: ask the user for `supply`, add it to `arguments`, call `tool`. Absent when status is \"ok\" or the fix is an edit to a committed formio.json",
+      "type": "object",
+      "properties": {
+       "tool": {
+        "type": "string"
+       },
+       "arguments": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "supply": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Arguments to ask the user for"
+       }
+      },
+      "required": [
+       "tool",
+       "arguments",
+       "supply"
+      ],
+      "additionalProperties": {}
+     },
+     "notes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "status",
+     "cwd",
+     "cwdSource",
+     "message",
+     "shadowed",
+     "unpaired",
+     "notes"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "project_import",
+   "description": "Import a template's roles, resources, forms and actions into the project `cwd` resolves to, for a first build: build it with the formio-resource-planner skill. Each form it names is replaced, its actions deleted and recreated, and its `access` replaces the project's; change an existing project with the form, role and action tools instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "templatePath": {
+      "description": "Absolute path of the template JSON file. Prefer it to `template` for a template on disk",
+      "type": "string"
+     },
+     "template": {
+      "description": "The template JSON object, when it is not in a file",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Import a project template",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ok",
+     "message"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "project_tag_list",
+   "description": "Report the version the project `cwd` resolves to is at (`current`) and its version tags, newest first. With `compare: true`, also report the roles, resources, forms and actions changed since `current` — changes made outside the agent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "compare": {
+      "description": "Compare the project with its current tag (two template transfers)",
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List project versions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "current": {
+      "type": "string"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "tag": {
+         "type": "string"
+        },
+        "description": {
+         "type": "string"
+        },
+        "created": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag"
+       ],
+       "additionalProperties": {}
+      }
+     },
+     "comparison": {
+      "type": "object",
+      "properties": {
+       "against": {
+        "type": "string"
+       },
+       "message": {
+        "type": "string"
+       },
+       "roles": {
+        "type": "object",
+        "properties": {
+         "added": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "removed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "changed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "added",
+         "removed",
+         "changed"
+        ],
+        "additionalProperties": {}
+       },
+       "resources": {
+        "type": "object",
+        "properties": {
+         "added": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "removed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "changed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "added",
+         "removed",
+         "changed"
+        ],
+        "additionalProperties": {}
+       },
+       "forms": {
+        "type": "object",
+        "properties": {
+         "added": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "removed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "changed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "added",
+         "removed",
+         "changed"
+        ],
+        "additionalProperties": {}
+       },
+       "actions": {
+        "type": "object",
+        "properties": {
+         "added": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "removed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "changed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "added",
+         "removed",
+         "changed"
+        ],
+        "additionalProperties": {}
+       }
+      },
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "tags"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "project_tag_create",
+   "description": "Version the project `cwd` resolves to: Form.io snapshots its current state under a semver `tag` with a `description`, and the project is then at that version. Ask the user before calling. Export the version with project_export `tag`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "tag": {
+      "type": "string",
+      "description": "The next semver version, e.g. 1.3.0 (at most 32 characters)"
+     },
+     "description": {
+      "type": "string",
+      "description": "What changed in this version (at most 256 characters)"
+     }
+    },
+    "required": [
+     "tag",
+     "description"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Create a project version",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "tag": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "created": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "tag"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "project_set",
+   "description": "Set the active Form.io project for a directory: records its Project URL in ~/.formio/projects.json, keyed by the directory `cwd` resolves to. Call it whenever the user asks to set, change, or switch the project; acknowledging in text persists nothing. No restart is needed. Resolution precedence: a committed formio.json, then this mapping, then FORMIO_PROJECT_URL in the environment, the weakest — so a mapping written here DOES override the environment. `ok` and `projectUrl` on the result report the pair that resolves. Pass projectUrl alone: the Base URL is derived — https://api.form.io for a form.io host, the parent path for a sub-directory project. Pass baseUrl only when the server reports it cannot be derived. A committed formio.json ({\"projectUrl\": \"...\"}, plus \"baseUrl\" only when it cannot be derived) is written by hand in the application's folder; this server reads it and never writes it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectUrl": {
+      "description": "Full Project URL, e.g. https://examples.form.io or https://forms.mysite.com/myproject; never https://api.form.io. Omit it only to add a baseUrl to THIS DIRECTORY'S OWN mapping: where a committed formio.json holds the project, add baseUrl to that file by hand; where FORMIO_PROJECT_URL does, pass both.",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Optional. Directory whose mapping to write; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "baseUrl": {
+      "description": "The deployment hosting the project; omit it unless the server reports it cannot be derived. May carry a sub-path; refused for a form.io host. Omitted, this directory's mapped value is kept unless the call re-points it to a different project.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Set the active project",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "description": "False: the record WAS written but the directory still needs attention; do what `message` names, and do not retry this call"
+     },
+     "message": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     },
+     "projectUrl": {
+      "type": "string"
+     },
+     "baseUrl": {
+      "type": "string"
+     },
+     "changed": {
+      "type": "boolean"
+     },
+     "forced": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok",
+     "message",
+     "cwd",
+     "projectUrl",
+     "changed"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "role_create",
+   "description": "Create a new role in the project `cwd` resolves to.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "role": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "default": {
+        "type": "boolean"
+       },
+       "admin": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "title"
+      ],
+      "additionalProperties": {},
+      "description": "The role to create"
+     }
+    },
+    "required": [
+     "role"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Create a role",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "admin": {
+      "type": "boolean"
+     },
+     "default": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "role_list",
+   "description": "List the roles defined in the project `cwd` resolves to, one page at a time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "limit": {
+      "default": 100,
+      "description": "Page size",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "skip": {
+      "default": 0,
+      "description": "Items to skip; page while `hasMore`",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "sort": {
+      "description": "Form.io sort, e.g. \"-modified\" for newest first",
+      "type": "string"
+     },
+     "select": {
+      "description": "Comma-separated fields to return",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List roles",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "roles": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "_id": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "admin": {
+         "type": "boolean"
+        },
+        "default": {
+         "type": "boolean"
+        }
+       },
+       "additionalProperties": {}
+      }
+     },
+     "total": {
+      "description": "Items Form.io holds for this query, across all pages; absent when Form.io does not report one",
+      "type": "number"
+     },
+     "hasMore": {
+      "type": "boolean",
+      "description": "True when items remain; fetch them with a larger `skip`"
+     }
+    },
+    "required": [
+     "roles",
+     "hasMore"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "role_update",
+   "description": "Update an existing role in the project `cwd` resolves to. Sent fields overwrite, arrays and objects whole; top-level fields left out keep their value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "roleId": {
+      "type": "string",
+      "description": "The _id of the role to update, a 24-character ObjectId"
+     },
+     "role": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "default": {
+        "type": "boolean"
+       },
+       "admin": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": {},
+      "description": "Role document with updated fields"
+     }
+    },
+    "required": [
+     "roleId",
+     "role"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Update a role",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "admin": {
+      "type": "boolean"
+     },
+     "default": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "action_type_list",
+   "description": "List the action types available for a form. Returns the whole catalog the server supports in one result.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     }
+    },
+    "required": [
+     "formId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List action types",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "actionTypes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": {}
+      }
+     },
+     "total": {
+      "description": "Items Form.io holds for this query, across all pages; absent when Form.io does not report one",
+      "type": "number"
+     },
+     "hasMore": {
+      "type": "boolean",
+      "description": "True when items remain; fetch them with a larger `skip`"
+     }
+    },
+    "required": [
+     "actionTypes",
+     "hasMore"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "action_type_get",
+   "description": "Get action type info and settings form schema. Call this before action_create to discover the required settings for the action type.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "actionName": {
+      "type": "string",
+      "description": "The action type name (e.g. \"email\", \"save\", \"login\")"
+     }
+    },
+    "required": [
+     "formId",
+     "actionName"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Get an action type",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "settingsForm": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
+     }
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "action_create",
+   "description": "Create a new action on a form. Call action_type_get first to discover the required settings schema for the action type.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "action": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "handler": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "method": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "settings": {
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "condition": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "conjunction": {
+            "type": "string",
+            "enum": [
+             "all",
+             "any",
+             ""
+            ]
+           },
+           "conditions": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "component": {
+               "type": "string"
+              },
+              "operator": {
+               "type": "string",
+               "enum": [
+                "isEqual",
+                "isNotEqual",
+                "isEmpty",
+                "isNotEmpty",
+                "greaterThan",
+                "greaterThanOrEqual",
+                "lessThan",
+                "lessThanOrEqual",
+                "startsWith",
+                "endsWith",
+                "includes",
+                "notIncludes",
+                "isDateEqual",
+                "isNotDateEqual",
+                "dateGreaterThan",
+                "dateGreaterThanOrEqual",
+                "dateLessThan",
+                "dateLessThanOrEqual"
+               ]
+              },
+              "value": {}
+             },
+             "additionalProperties": {}
+            }
+           },
+           "custom": {
+            "type": "string"
+           }
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "priority": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "name",
+       "title",
+       "handler",
+       "method"
+      ],
+      "additionalProperties": {},
+      "description": "Action definition"
+     }
+    },
+    "required": [
+     "formId",
+     "action"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Create a form action",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "form": {
+      "type": "string"
+     },
+     "handler": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "method": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "priority": {
+      "type": "number"
+     },
+     "condition": {},
+     "settings": {}
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "action_list",
+   "description": "List the actions configured on a form, one page at a time — the server-side handlers that run when a submission is saved, such as save-to-resource, email, login, and role assignment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "limit": {
+      "default": 100,
+      "description": "Page size",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "skip": {
+      "default": 0,
+      "description": "Items to skip; page while `hasMore`",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "sort": {
+      "description": "Form.io sort, e.g. \"-modified\" for newest first",
+      "type": "string"
+     },
+     "select": {
+      "description": "Comma-separated fields to return",
+      "type": "string"
+     }
+    },
+    "required": [
+     "formId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List form actions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "actions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "_id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "form": {
+         "type": "string"
+        },
+        "handler": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "method": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "priority": {
+         "type": "number"
+        },
+        "condition": {},
+        "settings": {}
+       },
+       "additionalProperties": {}
+      }
+     },
+     "total": {
+      "description": "Items Form.io holds for this query, across all pages; absent when Form.io does not report one",
+      "type": "number"
+     },
+     "hasMore": {
+      "type": "boolean",
+      "description": "True when items remain; fetch them with a larger `skip`"
+     }
+    },
+    "required": [
+     "actions",
+     "hasMore"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "action_get",
+   "description": "Get a single action by ID from a form, including its handler, method, condition, and type-specific settings. Call action_list first to find the action ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "actionId": {
+      "type": "string",
+      "description": "The action ID to retrieve"
+     }
+    },
+    "required": [
+     "formId",
+     "actionId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Get a form action",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "form": {
+      "type": "string"
+     },
+     "handler": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "method": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "priority": {
+      "type": "number"
+     },
+     "condition": {},
+     "settings": {}
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "action_update",
+   "description": "Update an existing action on a form; call action_get first if you do not already have it. Sent fields overwrite, arrays and objects whole; top-level fields left out keep their value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "actionId": {
+      "type": "string",
+      "description": "The action ID to update"
+     },
+     "action": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "handler": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "method": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "settings": {
+        "anyOf": [
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "condition": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "conjunction": {
+            "type": "string",
+            "enum": [
+             "all",
+             "any",
+             ""
+            ]
+           },
+           "conditions": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "component": {
+               "type": "string"
+              },
+              "operator": {
+               "type": "string",
+               "enum": [
+                "isEqual",
+                "isNotEqual",
+                "isEmpty",
+                "isNotEmpty",
+                "greaterThan",
+                "greaterThanOrEqual",
+                "lessThan",
+                "lessThanOrEqual",
+                "startsWith",
+                "endsWith",
+                "includes",
+                "notIncludes",
+                "isDateEqual",
+                "isNotDateEqual",
+                "dateGreaterThan",
+                "dateGreaterThanOrEqual",
+                "dateLessThan",
+                "dateLessThanOrEqual"
+               ]
+              },
+              "value": {}
+             },
+             "additionalProperties": {}
+            }
+           },
+           "custom": {
+            "type": "string"
+           }
+          },
+          "additionalProperties": {}
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "priority": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "name",
+       "title",
+       "handler",
+       "method"
+      ],
+      "additionalProperties": {},
+      "description": "Action definition"
+     }
+    },
+    "required": [
+     "formId",
+     "actionId",
+     "action"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Update a form action",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "form": {
+      "type": "string"
+     },
+     "handler": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "method": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "priority": {
+      "type": "number"
+     },
+     "condition": {},
+     "settings": {}
+    },
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "action_delete",
+   "description": "Delete an action from a form. The action stops running on submissions immediately and is not recoverable — call action_get first if the settings may be needed again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "description": "Optional. Directory whose project to use; defaults to the client's workspace root.",
+      "type": "string",
+      "minLength": 1
+     },
+     "formId": {
+      "type": "string",
+      "description": "The form's _id, a 24-character ObjectId (form_get returns it)"
+     },
+     "actionId": {
+      "type": "string",
+      "description": "The action ID to delete"
+     }
+    },
+    "required": [
+     "formId",
+     "actionId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Delete a form action",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ok",
+     "message"
+    ],
+    "additionalProperties": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,1754 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "levea-mcp-server",
+ "version": "0.8.22",
+ "downloads": "6894",
+ "licence": "MIT",
+ "source": "https://github.com/brajendrak00068/agentic-ai-video-production",
+ "started": [
+  "levea-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "search_tools",
+   "description": "Start here: search the directly callable editing actions, read/inspection tools and preset catalogs (caption templates, GPU VFX, transitions, color LUTs, title cards, fonts, blend modes). No arguments = a compact overview: the action categories, how to search, the fastest call pattern and the playbook's recipes by title (e.g. \"explainer\" for an educational video from a script). With a query, the matching actions come back with their parameter specs (required params end in \"*\") and the matching recipe. full: true = everything at once (large).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Keyword, e.g. \"karaoke\", \"whip_pan\", \"teal_orange\", \"chromakey\"."
+     },
+     "catalog": {
+      "type": "string",
+      "enum": [
+       "all",
+       "overview",
+       "actions",
+       "captions",
+       "vfx",
+       "transitions",
+       "color_presets",
+       "title_cards",
+       "fonts",
+       "blend_modes",
+       "properties",
+       "animatable"
+      ],
+      "description": "Use overview alone for the capability map, actions for paginated browsing. Default all."
+     },
+     "category": {
+      "type": "string",
+      "description": "Domain / category filter."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (preset catalogs default to 50)."
+     },
+     "include_schemas": {
+      "type": "boolean",
+      "description": "Force parameter specs on / off (default on for ≤ 25 matches)."
+     },
+     "offset": {
+      "type": "number",
+      "description": "nextOffset from a previous page."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "full"
+      ],
+      "description": "summary (default) or full action descriptions."
+     },
+     "full": {
+      "type": "boolean",
+      "description": "true: every action, read tool and the whole editorial playbook in one (large) answer, instead of the overview a call without arguments gets."
+     }
+    },
+    "required": []
+   },
+   "title": "Find editing tools and recipes",
+   "annotations": {
+    "title": "Find editing tools and recipes",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_action_schema",
+   "description": "Full input schema and constraints of canonical actions (e.g. COLOR_GRADE, TRIM_LAYER, GENERATE_CAPTIONS, EXPORT_VIDEO) or read tools (e.g. query_transcript, inspect_layer).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action or read tool name."
+     },
+     "actions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Several names at once (up to 40); large schemas are summarised (see `compacted`, schemaDetail.paramsOmitted)."
+     },
+     "params": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Only these parameters, in full (nested schemas, every enum value)."
+     },
+     "params_by_action": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "description": "Per-action parameter lists with actions: [...], e.g. { \"COLOR_GRADE\": [\"lut\"] }."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "full"
+      ],
+      "description": "summary (default, ≤ ~10k tokens) or the whole stored schema."
+     }
+    },
+    "required": []
+   },
+   "title": "Get canonical action schema",
+   "annotations": {
+    "title": "Get canonical action schema",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "source_map",
+   "description": "The whole of every source in a project (or one, with source) in one read: its length; the full transcript as sentence lines with source times, compressed evenly across a long source; and, per section, the signals that were measured: speech loudness (loudest lines marked ▲), pauses, speaker turns, shot changes and the emotion logged per shot. A signal that was not measured is named unavailable. With video_url / assets and no project_id it first creates a project from that media and returns its projectId. The same read as execute_action { action: \"source_map\" }.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Project to edit; reuse the id the first call returned."
+     },
+     "video_url": {
+      "type": "string",
+      "description": "Source video URL to seed a new project (first call only)."
+     },
+     "assets": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": true
+      },
+      "description": "Media assets to seed a new project (first call only)."
+     },
+     "new_project": {
+      "type": "boolean",
+      "description": "With video_url / assets and no project_id: always create a new project, even if this source is already being edited in one (otherwise refused with SEED_DUPLICATE_PROJECT)."
+     },
+     "variant": {
+      "type": "string",
+      "description": "Edit / read a variant (fork_variant id or label) of project_id instead of its main scene."
+     },
+     "source": {
+      "type": "string",
+      "description": "Source id from list_sources (default: every source)."
+     }
+    },
+    "required": []
+   },
+   "title": "Read source footage map",
+   "annotations": {
+    "title": "Read source footage map",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "timeline_view",
+   "description": "The whole edit as one short text block (EDL-style): every layer with id, type/role, timeline in–out, source range, mix, text and caption style, position, scale, look, effects, transitions and keyframed properties, grouped as VIDEO / CAPTIONS / TEXT / AUDIO, plus gaps on the picture track, track state and markers. Compact by default (a field most lines of a section share is said once); detail: \"full\" prints every field of every layer. The same read as execute_action { action: \"timeline_view\" }.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Project to read."
+     },
+     "variant": {
+      "type": "string",
+      "description": "Edit / read a variant (fork_variant id or label) of project_id instead of its main scene."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "compact",
+       "full"
+      ],
+      "description": "compact (default) or full (every field on every line)."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   },
+   "title": "View timeline",
+   "annotations": {
+    "title": "View timeline",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "execute_action",
+   "description": "Run one canonical editor action or read tool (timeline_view, list_layers, inspect_layer, query_transcript, list_sources, shot_timeline, measure_audio, measure_picture, …) on a project. Pass video_url or assets on the first call to seed a project. Params accept references (@last, @primary, @all:<kind>, @end-3 …). Params are checked first (INVALID_PARAMS with suggestions). Several edits: execute_batch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Canonical action (e.g. TRIM_LAYER, VERTICAL_REFRAME, COLOR_GRADE, GENERATE_CAPTIONS, EXPORT_VIDEO) or read tool name."
+     },
+     "action_params": {
+      "type": "object",
+      "description": "The action's parameters (search_tools / get_action_schema).",
+      "additionalProperties": true
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Project to edit; reuse the id the first call returned."
+     },
+     "video_url": {
+      "type": "string",
+      "description": "Source video URL to seed a new project (first call only)."
+     },
+     "assets": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": true
+      },
+      "description": "Media assets to seed a new project (first call only)."
+     },
+     "new_project": {
+      "type": "boolean",
+      "description": "With video_url / assets and no project_id: always create a new project, even if this source is already being edited in one (otherwise refused with SEED_DUPLICATE_PROJECT)."
+     },
+     "variant": {
+      "type": "string",
+      "description": "Edit / read a variant (fork_variant id or label) of project_id instead of its main scene."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "download_url": {
+         "type": "string"
+        },
+        "file_id": {
+         "type": "string"
+        },
+        "mime_type": {
+         "type": "string"
+        },
+        "file_name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "download_url",
+        "file_id"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Files the user attached in this chat (video, audio, image, PowerPoint .pptx, PDF), as download URLs your host provides (ChatGPT fills this in). Send EVERY attached file, before the first edit. They are copied into Levea; the first video seeds the project (unless video_url is set), other media become assets. A .pptx / PDF deck goes with an IMPORT_SLIDES step: leave its slides_url out, the attached deck fills it. No download URLs (e.g. Codex, files on disk)? Upload them all with asset_upload_url."
+     },
+     "scene": {
+      "type": "object",
+      "description": "Inline scene (advanced; the server keeps the project scene).",
+      "additionalProperties": true
+     },
+     "include_scene": {
+      "type": "boolean",
+      "description": "Return the full scene JSON (large)."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Your id for this logical call: a resend returns the first answer instead of applying twice."
+     },
+     "rerun": {
+      "type": "boolean",
+      "description": "Run an identical call again on purpose."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the call on a copy of the scene: nothing is committed or charged. Steps that would generate media are not run; generation_quote says how many AI generations they would use."
+     },
+     "approved_quote": {
+      "type": "string",
+      "description": "generation_quote.id of the dry run the user agreed to: the call runs only while its AI generation steps are the ones quoted, else GENERATION_QUOTE_CHANGED and nothing runs. Optional."
+     },
+     "allow_unknown_params": {
+      "type": "boolean",
+      "description": "Run despite params an action does not take (they are ignored and listed)."
+     },
+     "reconcile": {
+      "type": "boolean",
+      "description": "Default true: after a change, a structural finishing pass (safe-zone repair, timeline reconcile, layout de-stacking) runs; the response lists each run in finishingApplied and what it changed in structuralChanges. false: the pass does not run (finishingSkipped)."
+     },
+     "brief": {
+      "type": "string",
+      "description": "The user's prompt / creative brief, verbatim. The server keeps its requirements on the project and returns briefChecklist { satisfied, unmet, allSatisfied } on every reply; EXPORT_VIDEO waits until all are met (or allow_incomplete_brief: true). VERIFY_EDIT depth \"program\" judges the rendered program against it."
+     },
+     "brand_kit_id": {
+      "type": "string",
+      "description": "Brand kit to edit under (list_brand_kits / create_brand_kit); default: the project's own kit, \"none\": no kit. The kit fills only style params a step leaves unset (title / caption / text fonts, accent and highlight colours, the logo); a value you set always wins. The reply's brandKit lists what was applied and what was kept as you set it; VERIFY_EDIT reports off-kit fonts / colours (brand_consistency). An id that is not yours: BRAND_KIT_NOT_FOUND, nothing runs."
+     },
+     "preview_timestamps": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Timeline seconds (e.g. [1.5, 4]): GPU-rendered frames of the result at these times, returned in the same reply."
+     },
+     "preview_region": {
+      "type": "object",
+      "description": "Zoom region { x, y, width, height } in 0..1 frame coordinates for preview_timestamps.",
+      "additionalProperties": true
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Default true: after a call that commits a changed scene (not a read-only, failed, dry-run or exporting call), the server renders a few small frames of what changed and reports render_check { status: ok | broken | unavailable, frames, findings: [{ code, layerId?, time?, detail, fix }] }: a video that did not decode, a shader that did not build, a black frame, a changed layer nobody can see. It only reports; the edit is committed as sent. false skips it."
+     },
+     "style_package": {
+      "type": "string",
+      "description": "Bind a content-family style package across the call."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "title": "Edit video (one action)",
+   "annotations": {
+    "title": "Edit video (one action)",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "openai/fileParams": [
+     "files"
+    ]
+   }
+  },
+  {
+   "name": "execute_batch",
+   "description": "The primary edit tool for agents. Run an ordered list of canonical actions and/or read tools (≤ 25 steps) in one round trip. The whole batch is validated before anything runs (unknown actions, bad params → INVALID_PARAMS with suggestions; only delete_variant needs confirm_destructive: true) and is atomic unless allow_partial: the first failed step stops it and nothing is saved (BATCH_STEP_FAILED). One receipt per step. A structural finishing pass runs after the steps unless reconcile: false (finishingApplied). Without project_id the result is not saved (persisted: false). Results are unverified: check with render_preview before EXPORT_VIDEO. Pro workflow (source_map → PLAN_EDITORIAL_CUT → ASSEMBLE_PICTURE_EDIT → finishing → VERIFY_EDIT → EXPORT_VIDEO), history (UNDO, restore_version, checkpoint, fork_variant): search_tools editorialPlaybook.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "actions": {
+      "type": "array",
+      "description": "Ordered { action, params } steps.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "params": {
+         "type": "object",
+         "additionalProperties": true
+        }
+       },
+       "required": [
+        "action"
+       ]
+      }
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Project to edit; reuse the id the first call returned."
+     },
+     "video_url": {
+      "type": "string",
+      "description": "Source video URL to seed a new project (first call only)."
+     },
+     "assets": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": true
+      },
+      "description": "Media assets to seed a new project (first call only)."
+     },
+     "new_project": {
+      "type": "boolean",
+      "description": "With video_url / assets and no project_id: always create a new project, even if this source is already being edited in one (otherwise refused with SEED_DUPLICATE_PROJECT)."
+     },
+     "variant": {
+      "type": "string",
+      "description": "Edit / read a variant (fork_variant id or label) of project_id instead of its main scene."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "download_url": {
+         "type": "string"
+        },
+        "file_id": {
+         "type": "string"
+        },
+        "mime_type": {
+         "type": "string"
+        },
+        "file_name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "download_url",
+        "file_id"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Files the user attached in this chat (video, audio, image, PowerPoint .pptx, PDF), as download URLs your host provides (ChatGPT fills this in). Send EVERY attached file, before the first edit. They are copied into Levea; the first video seeds the project (unless video_url is set), other media become assets. A .pptx / PDF deck goes with an IMPORT_SLIDES step: leave its slides_url out, the attached deck fills it. No download URLs (e.g. Codex, files on disk)? Upload them all with asset_upload_url."
+     },
+     "scene": {
+      "type": "object",
+      "description": "Inline scene (advanced; the server keeps the project scene).",
+      "additionalProperties": true
+     },
+     "include_scene": {
+      "type": "boolean",
+      "description": "Return the full scene JSON (large)."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Your id for this logical call: a resend returns the first answer instead of applying twice."
+     },
+     "rerun": {
+      "type": "boolean",
+      "description": "Run an identical call again on purpose."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Preview the call on a copy of the scene: nothing is committed or charged. Steps that would generate media are not run; generation_quote says how many AI generations they would use."
+     },
+     "approved_quote": {
+      "type": "string",
+      "description": "generation_quote.id of the dry run the user agreed to: the call runs only while its AI generation steps are the ones quoted, else GENERATION_QUOTE_CHANGED and nothing runs. Optional."
+     },
+     "allow_unknown_params": {
+      "type": "boolean",
+      "description": "Run despite params an action does not take (they are ignored and listed)."
+     },
+     "reconcile": {
+      "type": "boolean",
+      "description": "Default true: after a change, a structural finishing pass (safe-zone repair, timeline reconcile, layout de-stacking) runs; the response lists each run in finishingApplied and what it changed in structuralChanges. false: the pass does not run (finishingSkipped)."
+     },
+     "brief": {
+      "type": "string",
+      "description": "The user's prompt / creative brief, verbatim. The server keeps its requirements on the project and returns briefChecklist { satisfied, unmet, allSatisfied } on every reply; EXPORT_VIDEO waits until all are met (or allow_incomplete_brief: true). VERIFY_EDIT depth \"program\" judges the rendered program against it."
+     },
+     "brand_kit_id": {
+      "type": "string",
+      "description": "Brand kit to edit under (list_brand_kits / create_brand_kit); default: the project's own kit, \"none\": no kit. The kit fills only style params a step leaves unset (title / caption / text fonts, accent and highlight colours, the logo); a value you set always wins. The reply's brandKit lists what was applied and what was kept as you set it; VERIFY_EDIT reports off-kit fonts / colours (brand_consistency). An id that is not yours: BRAND_KIT_NOT_FOUND, nothing runs."
+     },
+     "preview_timestamps": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Timeline seconds (e.g. [1.5, 4]): GPU-rendered frames of the result at these times, returned in the same reply."
+     },
+     "preview_region": {
+      "type": "object",
+      "description": "Zoom region { x, y, width, height } in 0..1 frame coordinates for preview_timestamps.",
+      "additionalProperties": true
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Default true: after a call that commits a changed scene (not a read-only, failed, dry-run or exporting call), the server renders a few small frames of what changed and reports render_check { status: ok | broken | unavailable, frames, findings: [{ code, layerId?, time?, detail, fix }] }: a video that did not decode, a shader that did not build, a black frame, a changed layer nobody can see. It only reports; the edit is committed as sent. false skips it."
+     },
+     "style_package": {
+      "type": "string",
+      "description": "Bind a content-family style package across the call."
+     },
+     "allow_partial": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string",
+        "enum": [
+         "until_failure"
+        ]
+       }
+      ],
+      "description": "false (default): the first failed step stops the batch and nothing is saved (failureCode BATCH_STEP_FAILED, failedStepIndex). true: every step runs and the ones that succeeded are saved; the response then has success: false, partial: true and failedSteps. \"until_failure\": the steps before the first failure are saved and the rest are not run."
+     },
+     "confirm_destructive": {
+      "type": "boolean",
+      "description": "Needed (true) only by delete_variant, whose history cannot be brought back. Deletes, clears and ripple edits run without it: every call is saved as a new version (UNDO / restore_version / revert_steps)."
+     }
+    },
+    "required": [
+     "actions"
+    ]
+   },
+   "title": "Edit video (step by step)",
+   "annotations": {
+    "title": "Edit video (step by step)",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "openai/fileParams": [
+     "files"
+    ]
+   }
+  },
+  {
+   "name": "render_preview",
+   "description": "Render GPU-composited JPEG frames of the live timeline at given timestamps (optional 0..1 region crop): every layer, caption, title, grade and effect. Returns MCP image blocks to inspect before EXPORT_VIDEO.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Project to render."
+     },
+     "variant": {
+      "type": "string",
+      "description": "Render a variant (fork_variant id or label) of project_id instead of its main scene."
+     },
+     "timestamps": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Timeline seconds, e.g. [1, 5, 12]."
+     },
+     "region": {
+      "type": "object",
+      "description": "Zoom region in 0..1 coordinates.",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "width": {
+        "type": "number"
+       },
+       "height": {
+        "type": "number"
+       }
+      }
+     },
+     "scene": {
+      "type": "object",
+      "description": "Inline scene (advanced).",
+      "additionalProperties": true
+     }
+    },
+    "required": []
+   },
+   "title": "Render GPU preview screenshots",
+   "annotations": {
+    "title": "Render GPU preview screenshots",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_skills",
+   "description": "Search Levea craft playbooks (SKILL.md: editing, color, captions, audio mixing, motion graphics, VFX, documentary, podcast, social shorts). Your own saved skills come first (source \"user\"); mine: true lists only yours.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Keyword, e.g. \"color\", \"podcast\", \"motion\"."
+     },
+     "mine": {
+      "type": "boolean",
+      "description": "Only your own saved skills."
+     },
+     "category": {
+      "type": "string",
+      "description": "Category filter."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max skills (default 20)."
+     }
+    },
+    "required": []
+   },
+   "title": "Search production craft skills",
+   "annotations": {
+    "title": "Search production craft skills",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "load_skill",
+   "description": "Load the full playbook (SKILL.md) and resource list of one or more skills from search_skills.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skill_id": {
+      "type": "string",
+      "description": "Skill id, e.g. \"color-grading-finishing\"."
+     },
+     "skill_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Several skill ids."
+     }
+    },
+    "required": []
+   },
+   "title": "Load production craft skill",
+   "annotations": {
+    "title": "Load production craft skill",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "read_skill_resource",
+   "description": "Read a bundled reference or template file (\"references/…\", \"templates/…\") of a skill.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skill_id": {
+      "type": "string",
+      "description": "Skill that owns the resource."
+     },
+     "resource": {
+      "type": "string",
+      "description": "Relative path inside the skill."
+     }
+    },
+    "required": [
+     "resource"
+    ]
+   },
+   "title": "Read skill reference resource",
+   "annotations": {
+    "title": "Read skill reference resource",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_skill",
+   "description": "Save (or update) your own SKILL.md playbook as \"user/<slug>\". search_skills lists it first and load_skill loads it. Frontmatter: name, description, tags, categories, actions, apply, brand_id, caption_template, style_reference_url. Saving under a slug you already use replaces that skill; its previous playbook is not kept. Pass skill_md, or with the local npx server a path. Limits: 50 skills, 48k-character playbook, 12 resources.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skill_md": {
+      "type": "string",
+      "description": "The whole SKILL.md (YAML frontmatter, then markdown)."
+     },
+     "path": {
+      "type": "string",
+      "description": "Local npx server only: a SKILL.md file or its folder (other text files upload as resources)."
+     },
+     "resources": {
+      "type": "object",
+      "description": "Bundled text files, { \"references/look.md\": \"…\" }.",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "skill_id": {
+      "type": "string",
+      "description": "Slug to save under (default: frontmatter name)."
+     },
+     "apply_by_default": {
+      "type": "boolean",
+      "description": "Save it with apply: always (overrides frontmatter)."
+     }
+    },
+    "required": []
+   },
+   "title": "Save your own skill",
+   "annotations": {
+    "title": "Save your own skill",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_skill",
+   "description": "Delete one of your saved skills (\"user/<slug>\").",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skill_id": {
+      "type": "string",
+      "description": "The skill to delete (\"user/<slug>\")."
+     }
+    },
+    "required": [
+     "skill_id"
+    ]
+   },
+   "title": "Delete your own skill",
+   "annotations": {
+    "title": "Delete your own skill",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_shader_effect",
+   "description": "Save a reusable ShaderFX effect: WGSL defining fn fx(c: FxCtx) -> vec4<f32> (straight rgba). Validated before saving; errors come back as [{ line, column, message }] in your source lines. Returns effect_id and the param table. FxCtx, helpers, manifest and v3 (textures, feedback, passes, data, particles) with examples: load_skill shaderfx-effects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Effect name."
+     },
+     "source": {
+      "type": "string",
+      "description": "WGSL with fn fx(c: FxCtx) -> vec4<f32> (no bindings, no @fragment). ≤ 24 KB (v3: 48 KB)."
+     },
+     "manifest": {
+      "type": "object",
+      "description": "{ kind: \"filter\"|\"transition\"|\"generator\", output: \"add\"|\"normal\"|\"replace\", params: [{ name, type: float|vec2|vec3|color|bool, min?, max?, default }] }; v3 adds passes / textures / feedback / geometry. Leave abi out.",
+      "additionalProperties": true
+     },
+     "description": {
+      "type": "string",
+      "description": "One-line description."
+     },
+     "textures": {
+      "type": "array",
+      "description": "[v3] Up to 4 named textures; read with tex_<name>(uv).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "[a-z][a-z0-9_]{0,23}"
+        },
+        "layer_id": {
+         "type": "string",
+         "description": "Layer rendered alone as the texture."
+        },
+        "asset_url": {
+         "type": "string",
+         "description": "Public png/jpg/webp ≤ 4096²."
+        },
+        "space": {
+         "type": "string",
+         "enum": [
+          "canvas",
+          "image"
+         ]
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     },
+     "feedback": {
+      "type": "object",
+      "description": "[v3] { enabled, warmup_sec?, clear? }: prev(uv) reads the previous output frame.",
+      "additionalProperties": true
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "[v3] Up to 16384 floats for data(i)."
+     },
+     "data_url": {
+      "type": "string",
+      "description": "[v3] URL of a JSON array or CSV, resolved to floats at apply time."
+     },
+     "geometry": {
+      "type": "object",
+      "description": "[v3] { mode: \"quads\"|\"points\", count }: instanced particles drawn by fn instance(i, c).",
+      "additionalProperties": true
+     },
+     "is_public": {
+      "type": "boolean",
+      "description": "Share publicly (default false)."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Replace your effect with the same name."
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Optional project context."
+     }
+    },
+    "required": [
+     "name",
+     "source",
+     "manifest"
+    ]
+   },
+   "title": "Create shader effect",
+   "annotations": {
+    "title": "Create shader effect",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_shader_effects",
+   "description": "List the ShaderFX effects in your library (id, name, kind, output, params). Pass an id to apply_shader_effect.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Name / description filter."
+     },
+     "include_public": {
+      "type": "boolean",
+      "description": "Also list public effects."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max effects to return."
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Optional project context."
+     }
+    },
+    "required": []
+   },
+   "title": "List shader effects",
+   "annotations": {
+    "title": "List shader effects",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "apply_shader_effect",
+   "description": "Put a ShaderFX effect on a project (committed at once): a saved effect_id, or inline source + manifest. \"filter\": target_layer_id (omit = everything below), window start_time / end_time. \"transition\": from_layer_id + to_layer_id, overlap duration_sec (default 0.8) on media handles. \"generator\": paints on its own. params by manifest name; param_keyframes animates them. Check with render_preview. Details: load_skill shaderfx-effects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Project whose committed scene is edited."
+     },
+     "effect_id": {
+      "type": "string",
+      "description": "Saved effect id."
+     },
+     "source": {
+      "type": "string",
+      "description": "Inline WGSL (with manifest), instead of effect_id."
+     },
+     "manifest": {
+      "type": "object",
+      "description": "Inline manifest (with source).",
+      "additionalProperties": true
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "filter",
+       "transition",
+       "generator"
+      ]
+     },
+     "target_layer_id": {
+      "type": "string",
+      "description": "[filter] Layer whose picture src() reads."
+     },
+     "from_layer_id": {
+      "type": "string",
+      "description": "[transition] Outgoing clip."
+     },
+     "to_layer_id": {
+      "type": "string",
+      "description": "[transition] Incoming clip."
+     },
+     "params": {
+      "type": "object",
+      "description": "Param values by manifest name, e.g. { \"strength\": 0.8 }.",
+      "additionalProperties": true
+     },
+     "textures": {
+      "type": "array",
+      "description": "[v3] Up to 4 named textures; read with tex_<name>(uv).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "[a-z][a-z0-9_]{0,23}"
+        },
+        "layer_id": {
+         "type": "string",
+         "description": "Layer rendered alone as the texture."
+        },
+        "asset_url": {
+         "type": "string",
+         "description": "Public png/jpg/webp ≤ 4096²."
+        },
+        "space": {
+         "type": "string",
+         "enum": [
+          "canvas",
+          "image"
+         ]
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     },
+     "feedback": {
+      "type": "object",
+      "description": "[v3] { enabled, warmup_sec?, clear? }: prev(uv) reads the previous output frame.",
+      "additionalProperties": true
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "[v3] Up to 16384 floats for data(i)."
+     },
+     "data_url": {
+      "type": "string",
+      "description": "[v3] URL of a JSON array or CSV, resolved to floats at apply time."
+     },
+     "geometry": {
+      "type": "object",
+      "description": "[v3] { mode: \"quads\"|\"points\", count }: instanced particles drawn by fn instance(i, c).",
+      "additionalProperties": true
+     },
+     "data_columns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "[v3] CSV data_url columns (names or 0-based indexes)."
+     },
+     "param_keyframes": {
+      "type": "object",
+      "description": "{ \"<param>\": [{ time, value, easing? }, …] } (≥ 2 keyframes each).",
+      "additionalProperties": true
+     },
+     "start_time": {
+      "type": "number",
+      "description": "[filter/generator] Timeline start (s)."
+     },
+     "end_time": {
+      "type": "number",
+      "description": "[filter/generator] Timeline end (s)."
+     },
+     "duration_sec": {
+      "type": "number",
+      "description": "[transition] Overlap length (default 0.8)."
+     },
+     "easing": {
+      "type": "string",
+      "description": "[transition] Easing of progress, e.g. ease_in_out."
+     },
+     "output": {
+      "type": "string",
+      "enum": [
+       "add",
+       "normal",
+       "replace"
+      ],
+      "description": "Override the manifest output mode."
+     },
+     "intensity": {
+      "type": "number",
+      "description": "c.intensity (default 1)."
+     },
+     "opacity": {
+      "type": "number",
+      "description": "Layer opacity 0..1."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   },
+   "title": "Apply shader effect",
+   "annotations": {
+    "title": "Apply shader effect",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_shader_effect",
+   "description": "Delete a saved ShaderFX effect. Layers already using it keep their own copy.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "effect_id": {
+      "type": "string",
+      "description": "Effect id to delete."
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Optional project context."
+     }
+    },
+    "required": [
+     "effect_id"
+    ]
+   },
+   "title": "Delete shader effect",
+   "annotations": {
+    "title": "Delete shader effect",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_job_status",
+   "description": "Poll an export / async job by job_id (the numeric jobId an export returns). Waits up to 45 s for it to finish (progress notifications while it renders; wait: false answers at once); a job still running then answers with its status and percent and a \"still running\" line: call again (it keeps running).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "description": "Job id to poll (numeric)."
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Default true: wait up to 45 s for it to finish; past that, the current status and a \"still running\" line (call again). false answers at once."
+     }
+    },
+    "required": [
+     "job_id"
+    ]
+   },
+   "title": "Check job status",
+   "annotations": {
+    "title": "Check job status",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_task_status",
+   "description": "Poll a direct call that answered status \"running\" or that finished (taskId \"dc_…\" = an edit reply's callId: waits up to ~50 s; once finished its result is that call's compact reply, detail: \"full\" returns its full reply — every step receipt — without running it again). Exports use check_job_status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "The \"dc_…\" taskId of a direct call that answered status \"running\"."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "compact",
+       "full"
+      ],
+      "description": "A direct call (\"dc_…\"): full returns its full reply (every step receipt, structuralChanges, step outputs, polish); default compact."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   },
+   "title": "Check task status",
+   "annotations": {
+    "title": "Check task status",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_caption_templates",
+   "description": "List primary caption templates by default. Request legacy only for an older design or saved for your own templates. Omit the template on GENERATE_CAPTIONS for automatic primary selection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection": {
+      "type": "string",
+      "enum": [
+       "primary",
+       "legacy",
+       "saved"
+      ],
+      "default": "primary"
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Project for saved templates."
+     }
+    },
+    "required": []
+   },
+   "title": "List caption templates",
+   "annotations": {
+    "title": "List caption templates",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "apply_caption_template",
+   "description": "Apply a caption template to a project directly.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "template_id": {
+      "type": "string",
+      "description": "Template slug / id from list_caption_templates."
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Project to apply to."
+     },
+     "scene": {
+      "type": "object",
+      "description": "Inline scene (alternative to project_id).",
+      "additionalProperties": true
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "add",
+       "recreate",
+       "style",
+       "translate",
+       "clear",
+       "remove_fillers"
+      ]
+     }
+    },
+    "required": [
+     "template_id"
+    ]
+   },
+   "title": "Apply caption template",
+   "annotations": {
+    "title": "Apply caption template",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_caption_template",
+   "description": "Save a caption template you can re-apply later. Saving under the name of a template you already have replaces it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Display name."
+     },
+     "style": {
+      "type": "object",
+      "description": "Style (font, color, position, animation, …).",
+      "additionalProperties": true
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional tags."
+     }
+    },
+    "required": [
+     "name",
+     "style"
+    ]
+   },
+   "title": "Save caption template",
+   "annotations": {
+    "title": "Save caption template",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_current_caption_template",
+   "description": "Save the caption styling currently on a project as a reusable template. Saving under the name of a template you already have replaces it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Project to snapshot from."
+     },
+     "name": {
+      "type": "string",
+      "description": "Template display name."
+     },
+     "scene": {
+      "type": "object",
+      "description": "Inline scene (alternative to project_id).",
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "title": "Save current captions as template",
+   "annotations": {
+    "title": "Save current captions as template",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_caption_template",
+   "description": "Delete one of your saved caption templates by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "template_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "template_id"
+    ]
+   },
+   "title": "Delete caption template",
+   "annotations": {
+    "title": "Delete caption template",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_brand_kits",
+   "description": "List your brand profiles (palette, fonts, logo, voice, gradeBias); get_brand_kit returns one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "title": "List brand kits",
+   "annotations": {
+    "title": "List brand kits",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_brand_kit",
+   "description": "Fetch one brand profile by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "brand_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "brand_id"
+    ]
+   },
+   "title": "Get brand kit",
+   "annotations": {
+    "title": "Get brand kit",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_brand_kit",
+   "description": "Create a brand profile: name, palette {primary,secondary,accent,neutral,extras[]}, fonts {primary,secondary}, gradeBias, forbiddenColors[], logoAssetUrl, voiceTone, enforcement (soft|hard).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "palette": {
+      "type": "object",
+      "additionalProperties": true
+     },
+     "fonts": {
+      "type": "object",
+      "additionalProperties": true
+     },
+     "gradeBias": {
+      "type": "string",
+      "enum": [
+       "warm",
+       "cool",
+       "neutral",
+       "vivid",
+       "muted"
+      ]
+     },
+     "forbiddenColors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "logoAssetUrl": {
+      "type": "string"
+     },
+     "voiceTone": {
+      "type": "string"
+     },
+     "enforcement": {
+      "type": "string",
+      "enum": [
+       "soft",
+       "hard"
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "title": "Create brand kit",
+   "annotations": {
+    "title": "Create brand kit",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_brand_kit",
+   "description": "Update a brand profile by id (same fields as create_brand_kit).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "brand_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "palette": {
+      "type": "object",
+      "additionalProperties": true
+     },
+     "fonts": {
+      "type": "object",
+      "additionalProperties": true
+     },
+     "gradeBias": {
+      "type": "string"
+     },
+     "forbiddenColors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "logoAssetUrl": {
+      "type": "string"
+     },
+     "voiceTone": {
+      "type": "string"
+     },
+     "enforcement": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "brand_id"
+    ]
+   },
+   "title": "Update brand kit",
+   "annotations": {
+    "title": "Update brand kit",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_brand_kit",
+   "description": "Delete a brand profile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "brand_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "brand_id"
+    ]
+   },
+   "title": "Delete brand kit",
+   "annotations": {
+    "title": "Delete brand kit",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_projects",
+   "description": "List your projects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "title": "List projects",
+   "annotations": {
+    "title": "List projects",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_project",
+   "description": "One project's record (name, revision, dates) with a short layer index. include_scene: true returns the full scene JSON (several MB); timeline_view is the compact view of the edit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string"
+     },
+     "include_scene": {
+      "type": "boolean",
+      "description": "Return the full scene JSON instead of the layer index."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   },
+   "title": "Get project",
+   "annotations": {
+    "title": "Get project",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_project",
+   "description": "Create a new project, optionally with a brandId.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "brandId": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "title": "Create project",
+   "annotations": {
+    "title": "Create project",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_project",
+   "description": "Delete a project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   },
+   "title": "Delete project",
+   "annotations": {
+    "title": "Delete project",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "asset_upload_url",
+   "description": "Signed upload URL for a file on the caller's own disk. When the user attached or named local files, upload EVERY one before the first edit. Several files: pass files: [{ fileName, fileSize }] (up to 100) for one entry per file in uploads[], in order; PUT about 5 at a time, then call { action: \"confirm\", fileUrls } and check that the count matches what the user gave before editing. One file: pass fileName and fileSize (bytes). Up to 5 GB it returns { uploadUrl, fileUrl }: PUT the bytes to uploadUrl, then pass fileUrl as video_url / in assets[]. Over 5 GB (any size up to 5 TiB) it returns a multipart plan { uploadType: \"s3_multipart\", uploadId, key, partSize, partCount, parts: [{ partNumber, url, offset, length }] }: PUT exactly bytes offset..offset+length-1 of the file to each part url (Content-Length = length) and keep each ETag response header; get more part URLs with { action: \"sign_parts\", uploadId, key, fileSize }; finish with { action: \"complete\", uploadId, key, fileSize, parts: [{ partNumber, etag }] }, then use fileUrl. Only when your host provides download URLs for attached files (ChatGPT), skip the upload and pass them in `files` on execute_batch / execute_action.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileName": {
+      "type": "string",
+      "description": "File name (e.g. clip.mp4). Required to start an upload, unless `files` is sent."
+     },
+     "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "Several files at once, instead of fileName. If your host cuts long results, send about 20 per call.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "fileName": {
+         "type": "string"
+        },
+        "fileSize": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Exact size in bytes."
+        },
+        "contentType": {
+         "type": "string"
+        },
+        "fileType": {
+         "type": "string",
+         "description": "video | image | audio."
+        }
+       },
+       "required": [
+        "fileName"
+       ]
+      }
+     },
+     "fileUrls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "confirm: the fileUrl of every file you uploaded."
+     },
+     "fileType": {
+      "type": "string",
+      "description": "video | image | audio (from the extension if omitted)."
+     },
+     "contentType": {
+      "type": "string",
+      "description": "MIME type, e.g. video/mp4."
+     },
+     "projectId": {
+      "type": "string",
+      "description": "Optional project to associate the asset with."
+     },
+     "fileSize": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The file's exact size in bytes. Over 5 GB the answer is a multipart plan; sign_parts and complete need it again."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "create",
+       "confirm",
+       "sign_parts",
+       "list_parts",
+       "complete",
+       "abort"
+      ],
+      "description": "Omit (or \"create\") to start an upload. confirm: which fileUrls arrived. The other steps continue a multipart upload, named by uploadId + key: sign_parts (more part URLs, at most 100 per call), list_parts (what storage holds, to resume), complete, abort."
+     },
+     "uploadId": {
+      "type": "string",
+      "description": "The multipart upload id the start returned."
+     },
+     "key": {
+      "type": "string",
+      "description": "The storage key the start returned."
+     },
+     "partNumbers": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maxItems": 100,
+      "description": "sign_parts: the parts to sign (at most 100). Without it the next parts storage does not hold yet are signed."
+     },
+     "parts": {
+      "type": "array",
+      "description": "complete: every part with the ETag response header its PUT returned.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "partNumber": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "etag": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "partNumber",
+        "etag"
+       ]
+      }
+     }
+    },
+    "required": []
+   },
+   "title": "Get asset upload URL",
+   "annotations": {
+    "title": "Get asset upload URL",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_assets",
+   "description": "List your uploaded assets, optionally by projectId / fileType. Older assets never stand in for files the user just attached or named: get those into Levea first (`files` or asset_upload_url), and use older ones instead only if the user agrees.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "string"
+     },
+     "fileType": {
+      "type": "string",
+      "description": "video | image | audio."
+     }
+    },
+    "required": []
+   },
+   "title": "List assets",
+   "annotations": {
+    "title": "List assets",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_asset",
+   "description": "Delete an asset by file name (the path asset_upload_url returned).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileName": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "fileName"
+    ]
+   },
+   "title": "Delete asset",
+   "annotations": {
+    "title": "Delete asset",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "transcribe_asset",
+   "description": "Transcribe an asset (cached). Default: language, duration, speakers, transcript_id and one page of timed sentence lines. detail \"words\": paged word timings; \"full\": the raw record (very large).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileName": {
+      "type": "string",
+      "description": "Asset path."
+     },
+     "language": {
+      "type": "string",
+      "description": "ASR language hint."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "lines",
+       "words",
+       "full"
+      ]
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "next_offset from the previous page."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Max lines / words per page (words: default 500, max 1000)."
+     }
+    },
+    "required": [
+     "fileName"
+    ]
+   },
+   "title": "Transcribe asset",
+   "annotations": {
+    "title": "Transcribe asset",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "editor_health",
+   "description": "Connectivity check against the Levea API (unauthenticated).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "title": "Check editor health",
+   "annotations": {
+    "title": "Check editor health",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

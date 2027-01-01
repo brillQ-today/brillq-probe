@@ -1,0 +1,518 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "sigma-mcp-server",
+ "version": "0.3.1",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/sigmahq/sigma-mcp-server",
+ "started": [
+  "sigma-mcp-server"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Search the SigmaHQ rule repository for rules similar to a detection idea.\n\nUse this before writing a new rule to find out whether SigmaHQ already\ncovers the behaviour, and to learn from similar rules.  Matching is by\nkeyword (case-insensitive, at least three characters each): title matches\nrank highest, then tags, then description, logsource, field names and\nfile path.  Passing a rule ID returns that rule first.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Space-separated keywords, e.g. ``\"psexec lateral movement\"``,\n``\"lsass memory dump\"`` or ``\"attack.t1003\"``."
+     },
+     "max_results": {
+      "default": 10,
+      "type": "integer",
+      "description": "Number of results to return (1–50)."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_rules",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Search Rules"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Return the full YAML of a rule from the SigmaHQ repository.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "description": "The rule's ``id`` (UUID) or its ``path`` as returned by\n``search_rules``."
+     }
+    },
+    "required": [
+     "rule_id"
+    ]
+   },
+   "name": "get_rule",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Rule"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Show how often each logsource and its fields are used in SigmaHQ rules.\n\nUse this to decide which logsources and fields a processing pipeline must\nsupport, or which field names rules for a logsource typically use.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "logsource_filter": {
+      "default": "",
+      "type": "string",
+      "description": "Case-insensitive substring of the logsource key,\ne.g. ``\"windows\"`` or ``\"process_creation\"``.  Empty for all."
+     },
+     "max_fields": {
+      "default": 10,
+      "type": "integer",
+      "description": "Number of most frequent fields to list per logsource."
+     }
+    }
+   },
+   "name": "get_logsource_statistics",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Logsource Statistics"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Download the latest SigmaHQ rules and rebuild the rule index.\n\nThe update runs in the background and this tool returns at once.  The\nprevious index stays usable until the new one is ready.  Call\n``get_index_status`` to follow the progress.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "update_sigma_repository",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Update Sigma Repository"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Report the state of the SigmaHQ rule index.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "get_index_status",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Index Status"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Validate a Sigma processing pipeline with pySigma.\n\nThis is the canonical way to check a pipeline; call it after every change\nand fix all errors before using the pipeline.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "pipeline_yaml": {
+      "type": "string",
+      "description": "Complete processing pipeline in YAML format (top-level\nkeys such as ``name``, ``priority``, ``vars``, ``transformations``,\n``postprocessing``, ``finalizers``)."
+     }
+    },
+    "required": [
+     "pipeline_yaml"
+    ]
+   },
+   "name": "validate_pipeline",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Validate Pipeline"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Show what processing pipelines do to a Sigma rule.\n\nUse this to check field mappings and other transformations against real\nrules without a SIEM backend.  Several pipelines are applied in the order\nof their ``priority`` (lowest first), as sigma-cli does.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "rule_yaml": {
+      "type": "string",
+      "description": "One or more Sigma rules in YAML (multiple documents and\ncorrelation rules are allowed)."
+     },
+     "pipeline_yamls": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "description": "The processing pipelines to apply, each a complete\nYAML document."
+     }
+    },
+    "required": [
+     "rule_yaml",
+     "pipeline_yamls"
+    ]
+   },
+   "name": "apply_pipeline",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Apply Pipeline"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Measure how well a processing pipeline covers the SigmaHQ rules.\n\nThe pipeline is run with pySigma on probe rules for every logsource in\nthe SigmaHQ rule index, and for every field that logsource's rules\ncommonly use.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "pipeline_yaml": {
+      "type": "string",
+      "description": "The processing pipeline in YAML format."
+     },
+     "logsource_filter": {
+      "default": "",
+      "type": "string",
+      "description": "Case-insensitive substring of logsource keys\n(``product/category/service``) to restrict the analysis to."
+     },
+     "max_logsources": {
+      "default": 30,
+      "type": "integer",
+      "description": "Number of logsources to list in detail, most used\nfirst (the summary always counts all)."
+     },
+     "field_threshold": {
+      "default": 0.05,
+      "type": "number",
+      "description": "Only fields used by at least this share of a\nlogsource's rules are checked (0–1, default 0.05)."
+     }
+    },
+    "required": [
+     "pipeline_yaml"
+    ]
+   },
+   "name": "analyze_pipeline_coverage",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Analyze Pipeline Coverage"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Validate Sigma rules using the configured pySigma validators.\n\nAccepts a single rule or several YAML documents separated by ``---``,\nincluding correlation rules together with the rules they reference.\nFresh validator instances are created for every call; within one call\nthey check all rules, so uniqueness checks work across them.\n\nThis is the canonical way to validate Sigma rules — do not use pytest,\nshell commands, or any external test runner for validation.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "rule_yaml": {
+      "type": "string",
+      "description": "Complete Sigma rule(s) in YAML format."
+     },
+     "validator_names": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Validators to use for this call only, instead of\nthe ones stored with ``configure_validators`` (``null`` = stored\nconfiguration, by default all validators)."
+     },
+     "exclusions": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Validators to skip for this call only, instead of the\nstored exclusions."
+     }
+    },
+    "required": [
+     "rule_yaml"
+    ]
+   },
+   "name": "validate_rule",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Validate Rule"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Configure which pySigma validators are used for rule validation.\n\nThe configuration is stored in the MCP session and persists for all\nsubsequent ``validate_rule`` calls within the same session.  Over HTTP,\nclients without a session (protocol 2026-07-28) cannot keep it between\ncalls; pass ``validator_names`` and ``exclusions`` to ``validate_rule``\ninstead.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "validator_names": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Explicit allow-list of validator identifiers to use.\nPass ``null`` / ``None`` to use *all* available validators (the\ndefault after a fresh session start)."
+     },
+     "exclusions": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Validator identifiers to exclude.  Applied after\n``validator_names`` filtering, so validators can be excluded even\nwhen ``validator_names`` is ``null``."
+     }
+    }
+   },
+   "name": "configure_validators",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Configure Validators"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Generate a unique UUID (version 4) for a Sigma rule ID.\n\nReturns a new universally unique identifier in standard format\n(e.g. ``12345678-1234-5678-1234-567812345678``).\n\nUse this tool when creating a new Sigma rule to ensure the rule has a\nvalid, unique ``id`` field.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "generate_uuid",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Generate Uuid"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Suggest Sigma logsources for an activity, with fields, event IDs and tips.\n\nCall this before drafting a rule to choose the logsource and field names.\nGeneric categories (e.g. ``process_creation``) are usually preferable to\na specific service and event ID.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "activity_description": {
+      "type": "string",
+      "description": "What should be detected, e.g. ``\"scheduled\ntask created via schtasks\"`` or ``\"4624 logon from new IP\"``."
+     },
+     "max_results": {
+      "default": 4,
+      "type": "integer",
+      "description": "Number of logsources to return (1–10)."
+     }
+    },
+    "required": [
+     "activity_description"
+    ]
+   },
+   "name": "get_logsource_info",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Logsource Info"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Suggest a file name for a Sigma rule following the SigmaHQ conventions.\n\nThe name is the logsource prefix SigmaHQ requires (for example\n``proc_creation_win_`` or ``win_security_``) followed by the title in\nlower case with underscores, at most 90 characters, ending in ``.yml``.\nFor several YAML documents the first title and the first logsource are\nused.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "rule_yaml": {
+      "type": "string",
+      "description": "The rule in YAML format."
+     }
+    },
+    "required": [
+     "rule_yaml"
+    ]
+   },
+   "name": "suggest_rule_filename",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Suggest Rule Filename"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "description": "List all available resources and resource templates.\n\nReturns JSON with resource metadata. Static resources have a\n'uri' field, while templates have a 'uri_template' field with\nplaceholders like {name}.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "list_resources",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "List Resources"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "description": "Read a resource by its URI.\n\nFor static resources, provide the exact URI. For templated\nresources, provide the URI with template parameters filled in.\n\nReturns the resource content as a string. Binary content is\nbase64-encoded.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "uri": {
+      "description": "The URI of the resource to read",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uri"
+    ]
+   },
+   "name": "read_resource",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Read Resource"
+  }
+ ]
+}

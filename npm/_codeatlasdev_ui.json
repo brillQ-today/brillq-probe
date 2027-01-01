@@ -1,0 +1,764 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@codeatlasdev/ui",
+ "version": "5.3.1",
+ "downloads": "6667",
+ "licence": "MIT",
+ "source": "https://github.com/codeatlasdev/ui",
+ "started": [
+  "ca-ui-mcp"
+ ],
+ "tools": [
+  {
+   "name": "get_recipe",
+   "description": "Complete copy-pasteable page for a screen type: app shell, list, record, form, wizard, board, inbox, settings, auth pages, dashboard, landing page, theming. Call it first when asked to build a screen, then change only data, copy and theme. `name` is a recipe id or a few plain words in English or Portuguese (\"record detail with edit\", \"tela de pedidos com filtros\"); when two fit as well it lists them to pick from. Without `name`, lists the recipes.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_components",
+   "description": "List every @codeatlasdev/ui component with its import path and a one-line description. Optional `query` filters by name or description, else by what it does (prop and snippet names, names from other kits), exports included.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_component",
+   "description": "Full API of one component: import path, props (type, default, bindable, docs), `snippets` (listed apart from `props`: what goes between the tags), `methods` (called through `bind:this`), `requires` (tokens a host without the library's stylesheet sets) and `styling` (stable ca-* parts, scoped variables, data attributes; see list_parts). A deprecated component carries a `deprecated` field with its replacement. Name is case-insensitive.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_export",
+   "description": "Signature, summary and usage example of a non-component export: function, store, constant or type (setLocale, toast, caErrorPlugin from /vite, createErrorHandler and nativeFeel from /kit, primeKeyboard from /actions, defineTheme, useForm...). Name is case-insensitive. Without `name`, lists every export with its import path.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_parts",
+   "description": "The official override surface of a component or a shipped style sheet: stable ca-* parts (classes you may target in app CSS), component-scoped CSS variables and data-* attributes, plus the internal parts that may change in any release. Use it before writing a `.ca-*` selector: a part not listed as stable is not safe across releases (open an issue and mark the workaround). `component` is case-insensitive and also takes a sheet (`prose`, `utilities`, `styles/text.css`); without it, lists every component and sheet with its counts.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "component": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_migration",
+   "description": "What an upgrade of @codeatlasdev/ui changes. `from` is the version the project is on and `to` the one it moves to (default: the newest), each a major (`4`) or a full version (`\"5.0.0\"`). Lists the breaking changes of the majors between them, as before -> after with why and whether `bunx @codeatlasdev/ui migrate --from <from> --to <to> --write` rewrites each (`yes`, `partial`, `no`), then the behaviour changes of the minors, each with what to do. Call it before upgrading, a minor included.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "from": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "string"
+       }
+      ]
+     }
+    },
+    "required": [
+     "from"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_equivalent",
+   "description": "What replaces a React UI component (shadcn/ui, Radix, Base UI or MUI) in @codeatlasdev/ui: the target components with their import path, the prop renames, and for a component the library lacks, the gap issue and the workaround. `name` is the shadcn component (`Dialog`), a Radix/Base UI package (`@radix-ui/react-dialog`) or an MUI name (`Autocomplete`), case-insensitive. Without `name`, lists every shadcn component. Use it before porting a component, then `get_component` for the props.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "search_tokens",
+   "description": "Search --ca-* design tokens (colors, spacing, radius, z-index, motion, viewport) by name, value, section or kind (color, length, font, font-family, number, shadow, filter, duration, easing, image). Returns name, kind, light value, dark value, and the contrast pair of a colour role. Only the public tokens a theme may set (defineTheme aliases, overrides, your CSS) unless internal is true: the rest are per-material and per-component locals the stylesheets compute.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "internal": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_surfaces",
+   "description": "List the surface styles, one knob of the theme (<html data-style>, colorScheme.setStyle, ThemeOptions.defaultStyle; the package default is solid, glass and frosted are opt-in): glass, frosted, solid, flat, outlined, neumorphic, clay, tonal, chrome. Each has its blur behaviour (full/reduced/none), the tokens it rewrites and the design recipes that default to it. Generated from the [data-style] selectors in materials.css. Optional query filters by id, description, token or recipe.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_guide",
+   "description": "Documentation page as markdown. `name` is a slug (inputs/button, getting-started/theming) or a title (Button, Theming). Without `name`, lists every guide.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "search_demos",
+   "description": "Find numbered demos (#NNN) of the gallery by words in motion names (a name or an alias, in any language), title, summary, tags or component names. Names rank first. Returns `#id title — group/page — summary — components`. Fetch the source with get_demo.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "group": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_demo",
+   "description": "Reference source of up to 8 numbered demos: license line, header (what it shows, spec, needs, components, live link) and the raw .svelte. Ids as `12`, `012`, `#012` or a docs URL ending `#<slug>`. Keep the first comment line when porting.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ids": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "ids"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "search_ui",
+   "description": "Search the gallery index: words (title, summary, aliases, components) plus facet filters. Several values of one facet are alternatives, different facets all apply. Facets: kind, subtype (`kind/subtype`), style, motion, interaction, layout, colorMode, density, tech, cost, component. Call list_facets for the values that exist. Returns `#id title — kind/subtype — summary`, best match first. Fetch the source with get_demo.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "default": "",
+      "type": "string"
+     },
+     "filters": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+       "type": "string",
+       "enum": [
+        "kind",
+        "subtype",
+        "style",
+        "motion",
+        "interaction",
+        "layout",
+        "colorMode",
+        "density",
+        "tech",
+        "cost",
+        "component"
+       ]
+      },
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_facets",
+   "description": "Every filter facet of the gallery index with its values and entry counts, for search_ui. Pass a query or filters to get the counts for that selection (a facet's own choice is ignored, so its siblings stay listed). A value with count 0 would match nothing.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "default": "",
+      "type": "string"
+     },
+     "filters": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+       "type": "string",
+       "enum": [
+        "kind",
+        "subtype",
+        "style",
+        "motion",
+        "interaction",
+        "layout",
+        "colorMode",
+        "density",
+        "tech",
+        "cost",
+        "component"
+       ]
+      },
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_related",
+   "description": "Entries related to a numbered demo: the ones its sidecar names first, then those sharing its subtype, styles and components. Ids as `12`, `012` or `#012`. Returns `#id title — kind/subtype — summary`.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 8,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_concepts",
+   "description": "List the concept pages (why interfaces are built a certain way): id, title, last-reviewed date and what each covers. Each claim in a concept carries a strength label (established, supported, preliminary, practice, heuristic), its scope and its sources. Read `evidence` first for the rules. Get one with get_concept.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_concept",
+   "description": "One concept page as markdown with its definition, evidence claims (strength label, sources, scope), the contract, library implementation, anti-patterns, checklist, a prompt for your AI, limits with the last-reviewed date, and references with what each does not support. `id` is from list_concepts (viewport, evidence).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "search_terms",
+   "description": "Search the design atlas: 269 terms for aesthetics, layouts, interaction patterns and design-system languages. Matches term, category, definition, traits and sectors (every word of the query must match). Returns one line per term with its status and the three 1-5 scales, which are heuristic editorial judgements, not study results. Use get_term for the full entry.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_term",
+   "description": "One design atlas term as markdown: definition, traits, when to use it and when not, UX risk and mitigation, evidence with what the sources do not support, the limits, the heuristic scales, our design-style recipes and a prompt for your AI. `id` is DS001 to DS269, a slug (swiss-style) or the term's name.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_reference",
+   "description": "One verified source behind the atlas and the concept pages (ids E01-E22, N, W, M, D): citation, kind, strength label, what it supports, what it does not support, the date it was opened and the wording read. Without `id`, lists every source.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_style",
+   "description": "A design style of the library as markdown: where it comes from, its traits (type, colour, shape, depth, motion), do and don't, accessibility pitfalls with their sources and strength labels, where it fits, the `designStyle(\"<id>\")` ThemeOptions recipe and a prompt. `name` is the style id or title (swiss, editorial, brutalism, sketchbook, glassmorphism, terminal; case-insensitive, forgives spaces and dashes). Without `name`, returns the digest of every style. A recipe is a proposal, not a measurement, and no claim says a style performs better.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_release",
+   "description": "A release of @codeatlasdev/ui as markdown: what changed and why, the headline numbers with the conditions each was measured under, the behaviour changes to check after upgrading, the upgrade command and every merged change grouped by area with its pull request and issue. `version` is `4.6.0` (a leading `v` is accepted). Without `version`, returns the digest of every release, newest first. Call it before upgrading, to know what moves. For breaking changes across majors use get_migration.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "version": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_issue_fix",
+   "description": "Which release fixed an issue of codeatlasdev/ui and what its notes say to use instead: the way to remove a `ca-ui-workaround(#<n>)` after an update. Answers from the installed notes, offline; asks the site only for a newer release.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "issue": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "issue"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_rules",
+   "description": "The interface rules of the library, from the one registry that also feeds the linters, the detectors and the audit: for each, what it checks, why, the fix (the component, prop or token), how well it is backed (standard, guideline, empirical, practice or heuristic, with the source ids) and what can decide it (a DOM detector, a static check, a lint rule, a person). `id` returns one rule (a finding's `rule`); `query` searches ids, titles, checks, reasons and fixes (`focus`, `padding`, `contrast`); with neither, lists every rule by topic. Use it when a finding names a rule and you need its reason, or before you write a screen to know what will be checked.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "check_svelte",
+   "description": "Static check of a Svelte file against the library, no browser, in milliseconds: a component or name imported from @codeatlasdev/ui that does not exist, a prop the component does not have (with the nearest real name), an import that reaches into the package's files, a deprecated component (with its replacement), app CSS on a `.ca-*` class that is not a stable part, plus the lint rules (literal colors and sizes, inline styles, `:global(.ca-*)`, visible text not read from messages). This is not a compile: type errors need `codeatlas-ui check --types <file>` in a terminal. Every finding has file:line:column, the rule id (get_rules explains it) and a fix that names the real API. Run it on every .svelte file you write or edit and fix only what it names; then check again. Pass `source` (the file's text; `file` names it for the report) or `path` (relative to the working directory). The rules of ui-guard.config.json in the working directory apply.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string"
+     },
+     "file": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "search_issues",
+   "description": "Open issues of codeatlasdev/ui that match `query` (a component, prop or symptom: `Combobox async`, `TreeView`): number, title, labels and link. Call it before report_issue and before writing a workaround: when the gap is already filed, comment on that issue and cite it in your `// ca-ui-workaround(#<n>)` marker. The only tool that needs the network; offline or rate-limited, it returns the GitHub search link instead.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "report_issue",
+   "description": "Draft a sanitized GitHub issue for codeatlasdev/ui when the library gets in your way (a bug, a missing component or prop, a migration gap, wrong docs). Write a documented workaround in the user's code first (`// ca-ui-workaround(#<n>): <why>`). Use neutral names only: never put project or company names, file paths, URLs, env, secrets, data or business logic in any field; give a minimal repro with generic names. Paths, URLs, emails, IPs, tokens, env assignments and foreign package scopes are redacted again here and listed in `redactions`. Returns the markdown body, a prefilled issue-form URL and a `gh issue create` command; it never posts. Show the user the body, then open the URL or run the command.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "bug",
+       "missing",
+       "migration-gap",
+       "docs"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     },
+     "component": {
+      "type": "string"
+     },
+     "expected": {
+      "type": "string",
+      "minLength": 1
+     },
+     "actual": {
+      "type": "string",
+      "minLength": 1
+     },
+     "repro": {
+      "type": "string"
+     },
+     "workaround": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "title",
+     "expected",
+     "actual"
+    ],
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "audit_screen",
+   "description": "Render a running page and judge it with the library's detectors: 320 px (reflow only), then 360, 390, 768, 1280 and 1920 px, light and dark, scrolled to the end. Returns, per defect, the rule id, what was measured, the fix and where it is (`file:line` in a dev build, else the selector), plus the paths of the top and end screenshots and of `report.json` (output over 6000 characters is cut between findings; the rest is in the file). A route that does not render (HTTP error, crash, timeout, blank) is reported as that and never critiqued. `url` is the dev server (`http://localhost:5173`); `routes` are paths on it (`/orders`; default: the url itself). Drives the project's Playwright when it has one, else an installed Chrome, Edge or Chromium (`chrome`, `CHROME_PATH`), or a running one (`cdp`); one route takes about 10 s. Call it after `check_svelte`, fix only what it names, call it again; at most 3 rounds.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "description": "The dev server. Leave it out in an Atlas project: the URL of the running service of the app is used.",
+      "type": "string"
+     },
+     "routes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "viewports": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 200,
+       "maximum": 4000
+      }
+     },
+     "schemes": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "light",
+        "dark"
+       ]
+      }
+     },
+     "browser": {
+      "description": "The engine (default chromium). `webkit` for an app that ships in WKWebView or Safari.",
+      "type": "string",
+      "enum": [
+       "chromium",
+       "webkit",
+       "both"
+      ]
+     },
+     "storageState": {
+      "description": "A Playwright storage state file (path in the project) every page starts with: a signed-in session.",
+      "type": "string"
+     },
+     "headers": {
+      "description": "Extra headers on every request to the audited origin, e.g. { \"X-Forwarded-For\": \"10.0.0.1\" } for a proxy.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "login": {
+      "description": "Not accepted here (it imports a module): `codeatlas-ui audit --login <file>`, or pass `storageState`.",
+      "type": "string"
+     },
+     "setup": {
+      "description": "Not accepted here (it imports a module): `codeatlas-ui audit --setup <file>`.",
+      "type": "string"
+     },
+     "cdp": {
+      "description": "Attach to a browser on this machine started with --remote-debugging-port, e.g. http://127.0.0.1:9222. The audit opens pages of its own.",
+      "type": "string"
+     },
+     "chrome": {
+      "description": "Not accepted here (it starts a program): `codeatlas-ui audit --chrome`, or CHROME_PATH.",
+      "type": "string"
+     },
+     "runtimeAllow": {
+      "description": "Runtime findings (uncaught error, console error or warning, failed request to the app) whose message contains one of these are not reported.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "detectors": {
+      "description": "Opt-in detectors to run as well: content no scroll reaches, a fixed bar painted over, focus after Escape, scroll jank.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "unreachable-content",
+        "painted-over",
+        "focus-return",
+        "scroll-jank",
+        "calm-colour",
+        "interaction-shift",
+        "motion",
+        "scheme-flash"
+       ]
+      }
+     },
+     "tap": {
+      "description": "Press a few buttons to check that focus stays on them (`focus-after-tap`). Off by default: it acts on the running app. Never presses one in a form or that deletes, and stops every request that writes; a native bridge or a WebSocket it cannot stop.",
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

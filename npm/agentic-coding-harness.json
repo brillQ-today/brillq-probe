@@ -1,0 +1,1120 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "agentic-coding-harness",
+ "version": "0.54.3",
+ "downloads": "10514",
+ "licence": "MIT",
+ "source": "https://github.com/sblattj/agentic-coding-harness",
+ "started": [
+  "ach",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "harness_run",
+   "description": "Run one harness agent (claude|opencode|kiro|codex|gemini|agy|prime|kiro-ide|copilot|cursor) with a prompt and optional model/cwd/budget/turn limits and sandbox policy (permissionMode/allowedTools/disallowedTools/mcpConfig; fields the agent cannot honor are dropped and listed in warnings); resolves with the full RunResult (sessionId, events, tokens, totalCost, costEstimate when totalCost is only an estimate, durationMs, exitStatus, warnings; below content-capture tier full, events and token extras are stripped, see docs/CAPTURE.md).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "opencode",
+       "kiro",
+       "codex",
+       "gemini",
+       "agy",
+       "prime",
+       "kiro-ide",
+       "copilot",
+       "cursor",
+       "null"
+      ],
+      "description": "Agent to run"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Prompt sent to the agent"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model override"
+     },
+     "effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max"
+      ],
+      "description": "Portable reasoning effort, mapped to the agent's native mechanism through one table (claude/agy/kiro --effort, codex -c model_reasoning_effort=, copilot --reasoning-effort, opencode --variant, cursor <model>[effort=]). Agents with no native control (gemini, prime, kiro-ide, null) still run, with a warning; the result and RunRecord carry effort {requested, applied, mechanism}. kiro.effort is the same value for kiro and must agree with it."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory for the agent subprocess"
+     },
+     "budgetUsd": {
+      "type": "number",
+      "description": "Abort the run once cumulative cost exceeds this USD amount"
+     },
+     "maxTurns": {
+      "type": "integer",
+      "description": "Abort the run after this many agent turns"
+     },
+     "wallMs": {
+      "type": "number",
+      "description": "Abort the run if it exceeds this wall-clock duration in milliseconds from launch"
+     },
+     "idleMs": {
+      "type": "number",
+      "description": "Abort the run if no agent events arrive for this many milliseconds"
+     },
+     "extraArgs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Extra CLI args appended verbatim"
+     },
+     "kiro": {
+      "type": "object",
+      "description": "Kiro-specific run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "transport": {
+        "type": "string",
+        "enum": [
+         "headless",
+         "acp"
+        ],
+        "description": "Transport: headless CLI chat (default) or the ACP JSON-RPC protocol"
+       },
+       "agent": {
+        "type": "string",
+        "description": "Native Kiro agent / ACP mode id"
+       },
+       "engine": {
+        "type": "string",
+        "enum": [
+         "v1",
+         "v2",
+         "v3"
+        ],
+        "description": "Agent engine version (default v2)"
+       },
+       "effort": {
+        "type": "string",
+        "enum": [
+         "low",
+         "medium",
+         "high",
+         "xhigh",
+         "max"
+        ],
+        "description": "Reasoning effort passed to the CLI"
+       },
+       "tools": {
+        "description": "Tool trust policy; omit to leave the native agent config in charge",
+        "oneOf": [
+         {
+          "type": "string",
+          "enum": [
+           "all"
+          ],
+          "description": "Trust every tool"
+         },
+         {
+          "type": "string",
+          "enum": [
+           "none"
+          ],
+          "description": "Trust no tool"
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Trust exactly these tool names"
+         }
+        ]
+       },
+       "requireMcpStartup": {
+        "type": "boolean",
+        "description": "Fail the run unless every configured MCP server starts before the prompt"
+       },
+       "mcpServers": {
+        "type": "array",
+        "description": "ACP only: MCP servers forwarded to session/new",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "Server name reported to the agent"
+          },
+          "command": {
+           "type": "string",
+           "description": "Executable launched for the server"
+          },
+          "args": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "Arguments passed to the command"
+          },
+          "env": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "string"
+           },
+           "description": "Environment variables layered over the server process env"
+          }
+         },
+         "required": [
+          "name",
+          "command"
+         ]
+        }
+       },
+       "startupMs": {
+        "type": "number",
+        "description": "Milliseconds allowed for CLI startup/handshake before failing (default 60000)"
+       },
+       "requireModelAck": {
+        "type": "boolean",
+        "description": "ACP: fail before prompting if the model request is not acknowledged"
+       }
+      }
+     },
+     "copilot": {
+      "type": "object",
+      "description": "Copilot-specific run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "transport": {
+        "type": "string",
+        "enum": [
+         "headless",
+         "acp"
+        ],
+        "description": "Transport: headless JSON output mode (default) or `copilot --acp` over the ACP JSON-RPC protocol"
+       }
+      }
+     },
+     "kiroIde": {
+      "type": "object",
+      "description": "Kiro IDE (desktop app over CDP) run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "cdp": {
+        "type": "string",
+        "description": "Attach to an already-running IDE at host:port instead of launching one"
+       },
+       "port": {
+        "type": "number",
+        "description": "CDP port when the harness launches the IDE (default 9222)"
+       },
+       "bin": {
+        "type": "string",
+        "description": "Kiro IDE executable (default per platform)"
+       },
+       "userDataDir": {
+        "type": "string",
+        "description": "--user-data-dir profile (default ~/.local/state/ach-kiro-ide/profile)"
+       },
+       "newSession": {
+        "type": "boolean",
+        "description": "Start a fresh chat session before the prompt (default true)"
+       }
+      }
+     },
+     "gemini": {
+      "type": "object",
+      "description": "Gemini-specific run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "transport": {
+        "type": "string",
+        "enum": [
+         "headless",
+         "acp"
+        ],
+        "description": "Transport: headless `gemini -p` stream-json (default) or `gemini --acp` over the generic ACP client"
+       },
+       "mcpServers": {
+        "type": "array",
+        "items": {
+         "type": "object"
+        },
+        "description": "ACP only: MCP servers forwarded to session/new"
+       },
+       "startupMs": {
+        "type": "number",
+        "description": "ACP only: per-phase startup budget in ms (default 60000)"
+       },
+       "trustWorkspace": {
+        "type": "boolean",
+        "description": "Pass --skip-trust so gemini trusts the workspace for this run (default off; needed for yolo in an untrusted folder)"
+       }
+      }
+     },
+     "sandbox": {
+      "type": "object",
+      "description": "Typed sandbox/permission policy, the same four fields as `ach run --permission-mode/--allowed-tools/--disallowed-tools/--mcp-config`. A field the chosen agent cannot honor is dropped and reported in the result's `warnings` (claude and gemini take all four, codex and agy permissionMode only, kiro and prime allowedTools only).",
+      "additionalProperties": false,
+      "properties": {
+       "permissionMode": {
+        "type": "string",
+        "description": "'ask' and 'dontAsk' are portable; any other value is the agent's native mode (claude bypassPermissions/acceptEdits, codex on-failure, gemini yolo)"
+       },
+       "allowedTools": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Tool allowlist, one tool name or pattern per item (e.g. 'Bash', 'Bash(git log:*)')"
+       },
+       "disallowedTools": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Tool denylist, one tool name or pattern per item"
+       },
+       "mcpConfig": {
+        "description": "MCP server config: a file path, or an inline object (a string starting with '{' is parsed as inline JSON). Inline JSON is redacted in the echoed `sandbox`.",
+        "oneOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "object",
+          "additionalProperties": true
+         }
+        ]
+       }
+      }
+     },
+     "hermetic": {
+      "type": "boolean",
+      "description": "Run in a fresh temp copy of cwd whose ancestor directories hold no CLAUDE.md/AGENTS.md/GEMINI.md, then sync the edits (and deletions) back; fails if the temp root is not clean (#106)"
+     }
+    },
+    "required": [
+     "agent",
+     "prompt"
+    ]
+   }
+  },
+  {
+   "name": "harness_agents",
+   "description": "List known harness agents with their backing CLI command, whether the binary is resolvable on PATH, and the adapter's capability flags.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "harness_report",
+   "description": "Render a self-contained HTML comparison report for a trial directory (same as `harness report`).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dir": {
+      "type": "string",
+      "description": "Trial directory to report on"
+     },
+     "out": {
+      "type": "string",
+      "description": "Output path (default <dir>/report.html)"
+     },
+     "open": {
+      "type": "boolean",
+      "description": "Open the file with `open` on macOS"
+     },
+     "mask": {
+      "type": "string",
+      "enum": [
+       "none",
+       "preview",
+       "all"
+      ],
+      "description": "Secret masking: none | preview (list findings, write nothing) | all (mask before writing); default from config/env, else none"
+     },
+     "privacy": {
+      "type": "string",
+      "enum": [
+       "off",
+       "redact",
+       "anon"
+      ],
+      "description": "Privacy mode (docs/MASKING.md): off | redact (paths to basenames, $HOME to ~) | anon (also drops prompt text, hashes run/session ids); default from config/env, else off"
+     }
+    },
+    "required": [
+     "dir"
+    ]
+   }
+  },
+  {
+   "name": "harness_emit",
+   "description": "Emit a saved run JSON to a sink: atif/otel JSON file, or POST to a Langfuse OTLP endpoint (same as `harness emit`).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runFile": {
+      "type": "string",
+      "description": "Path to a saved RunResult JSON"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "atif",
+       "otel",
+       "langfuse"
+      ]
+     },
+     "out": {
+      "type": "string",
+      "description": "Output file for atif/otel (and langfuse payload dump)"
+     },
+     "endpoint": {
+      "type": "string",
+      "description": "Langfuse OTLP base URL override"
+     },
+     "mask": {
+      "type": "string",
+      "enum": [
+       "none",
+       "preview",
+       "all"
+      ],
+      "description": "Secret masking: none | preview (list findings, write and send nothing) | all (mask before export); default from config/env, else all for otel and langfuse, none for atif"
+     },
+     "privacy": {
+      "type": "string",
+      "enum": [
+       "off",
+       "redact",
+       "anon"
+      ],
+      "description": "Privacy mode (docs/MASKING.md): off | redact (paths to basenames, $HOME to ~) | anon (also drops prompt text, hashes run/session ids); default from config/env, else off"
+     },
+     "attributes": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Custom attributes stamped on every OTel/Langfuse span and the OTLP resource, or ATIF extra.attributes (#95)"
+     }
+    },
+    "required": [
+     "runFile",
+     "format"
+    ]
+   }
+  },
+  {
+   "name": "harness_stats",
+   "description": "Aggregate token/cost stats from the harness state store (same aggregation as `harness stats`). A row with `unpricedRecords` has records with no stated cost: its costUsd leaves them out and `costPartial` is true, or costUsd is null when no record has one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sinceDays": {
+      "type": "integer",
+      "description": "Lookback window in days (default 7)"
+     },
+     "agent": {
+      "type": "string",
+      "description": "Filter to one agent"
+     }
+    }
+   }
+  },
+  {
+   "name": "harness_run_async",
+   "description": "Start a harness agent run (claude|opencode|kiro|codex|gemini|agy|prime|kiro-ide|copilot|cursor) WITHOUT waiting for completion; returns { runId, sessionId: null, started, transcriptPath } promptly. Poll harness_run_status, page harness_run_events, or harness_run_cancel with the runId.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "opencode",
+       "kiro",
+       "codex",
+       "gemini",
+       "agy",
+       "prime",
+       "kiro-ide",
+       "copilot",
+       "cursor",
+       "null"
+      ],
+      "description": "Agent to run"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Prompt sent to the agent"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model override"
+     },
+     "effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max"
+      ],
+      "description": "Portable reasoning effort, mapped to the agent's native mechanism through one table (claude/agy/kiro --effort, codex -c model_reasoning_effort=, copilot --reasoning-effort, opencode --variant, cursor <model>[effort=]). Agents with no native control (gemini, prime, kiro-ide, null) still run, with a warning; the result and RunRecord carry effort {requested, applied, mechanism}. kiro.effort is the same value for kiro and must agree with it."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory for the agent subprocess"
+     },
+     "budgetUsd": {
+      "type": "number",
+      "description": "Abort the run once cumulative cost exceeds this USD amount"
+     },
+     "maxTurns": {
+      "type": "integer",
+      "description": "Abort the run after this many agent turns"
+     },
+     "wallMs": {
+      "type": "number",
+      "description": "Abort the run if it exceeds this wall-clock duration in milliseconds from launch"
+     },
+     "idleMs": {
+      "type": "number",
+      "description": "Abort the run if no agent events arrive for this many milliseconds"
+     },
+     "extraArgs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Extra CLI args appended verbatim"
+     },
+     "kiro": {
+      "type": "object",
+      "description": "Kiro-specific run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "transport": {
+        "type": "string",
+        "enum": [
+         "headless",
+         "acp"
+        ],
+        "description": "Transport: headless CLI chat (default) or the ACP JSON-RPC protocol"
+       },
+       "agent": {
+        "type": "string",
+        "description": "Native Kiro agent / ACP mode id"
+       },
+       "engine": {
+        "type": "string",
+        "enum": [
+         "v1",
+         "v2",
+         "v3"
+        ],
+        "description": "Agent engine version (default v2)"
+       },
+       "effort": {
+        "type": "string",
+        "enum": [
+         "low",
+         "medium",
+         "high",
+         "xhigh",
+         "max"
+        ],
+        "description": "Reasoning effort passed to the CLI"
+       },
+       "tools": {
+        "description": "Tool trust policy; omit to leave the native agent config in charge",
+        "oneOf": [
+         {
+          "type": "string",
+          "enum": [
+           "all"
+          ],
+          "description": "Trust every tool"
+         },
+         {
+          "type": "string",
+          "enum": [
+           "none"
+          ],
+          "description": "Trust no tool"
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Trust exactly these tool names"
+         }
+        ]
+       },
+       "requireMcpStartup": {
+        "type": "boolean",
+        "description": "Fail the run unless every configured MCP server starts before the prompt"
+       },
+       "mcpServers": {
+        "type": "array",
+        "description": "ACP only: MCP servers forwarded to session/new",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "Server name reported to the agent"
+          },
+          "command": {
+           "type": "string",
+           "description": "Executable launched for the server"
+          },
+          "args": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "Arguments passed to the command"
+          },
+          "env": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "string"
+           },
+           "description": "Environment variables layered over the server process env"
+          }
+         },
+         "required": [
+          "name",
+          "command"
+         ]
+        }
+       },
+       "startupMs": {
+        "type": "number",
+        "description": "Milliseconds allowed for CLI startup/handshake before failing (default 60000)"
+       },
+       "requireModelAck": {
+        "type": "boolean",
+        "description": "ACP: fail before prompting if the model request is not acknowledged"
+       }
+      }
+     },
+     "copilot": {
+      "type": "object",
+      "description": "Copilot-specific run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "transport": {
+        "type": "string",
+        "enum": [
+         "headless",
+         "acp"
+        ],
+        "description": "Transport: headless JSON output mode (default) or `copilot --acp` over the ACP JSON-RPC protocol"
+       }
+      }
+     },
+     "kiroIde": {
+      "type": "object",
+      "description": "Kiro IDE (desktop app over CDP) run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "cdp": {
+        "type": "string",
+        "description": "Attach to an already-running IDE at host:port instead of launching one"
+       },
+       "port": {
+        "type": "number",
+        "description": "CDP port when the harness launches the IDE (default 9222)"
+       },
+       "bin": {
+        "type": "string",
+        "description": "Kiro IDE executable (default per platform)"
+       },
+       "userDataDir": {
+        "type": "string",
+        "description": "--user-data-dir profile (default ~/.local/state/ach-kiro-ide/profile)"
+       },
+       "newSession": {
+        "type": "boolean",
+        "description": "Start a fresh chat session before the prompt (default true)"
+       }
+      }
+     },
+     "gemini": {
+      "type": "object",
+      "description": "Gemini-specific run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "transport": {
+        "type": "string",
+        "enum": [
+         "headless",
+         "acp"
+        ],
+        "description": "Transport: headless `gemini -p` stream-json (default) or `gemini --acp` over the generic ACP client"
+       },
+       "mcpServers": {
+        "type": "array",
+        "items": {
+         "type": "object"
+        },
+        "description": "ACP only: MCP servers forwarded to session/new"
+       },
+       "startupMs": {
+        "type": "number",
+        "description": "ACP only: per-phase startup budget in ms (default 60000)"
+       },
+       "trustWorkspace": {
+        "type": "boolean",
+        "description": "Pass --skip-trust so gemini trusts the workspace for this run (default off; needed for yolo in an untrusted folder)"
+       }
+      }
+     },
+     "sandbox": {
+      "type": "object",
+      "description": "Typed sandbox/permission policy, the same four fields as `ach run --permission-mode/--allowed-tools/--disallowed-tools/--mcp-config`. A field the chosen agent cannot honor is dropped and reported in the result's `warnings` (claude and gemini take all four, codex and agy permissionMode only, kiro and prime allowedTools only).",
+      "additionalProperties": false,
+      "properties": {
+       "permissionMode": {
+        "type": "string",
+        "description": "'ask' and 'dontAsk' are portable; any other value is the agent's native mode (claude bypassPermissions/acceptEdits, codex on-failure, gemini yolo)"
+       },
+       "allowedTools": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Tool allowlist, one tool name or pattern per item (e.g. 'Bash', 'Bash(git log:*)')"
+       },
+       "disallowedTools": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Tool denylist, one tool name or pattern per item"
+       },
+       "mcpConfig": {
+        "description": "MCP server config: a file path, or an inline object (a string starting with '{' is parsed as inline JSON). Inline JSON is redacted in the echoed `sandbox`.",
+        "oneOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "object",
+          "additionalProperties": true
+         }
+        ]
+       }
+      }
+     },
+     "hermetic": {
+      "type": "boolean",
+      "description": "Run in a fresh temp copy of cwd whose ancestor directories hold no CLAUDE.md/AGENTS.md/GEMINI.md, then sync the edits (and deletions) back; fails if the temp root is not clean (#106)"
+     }
+    },
+    "required": [
+     "agent",
+     "prompt"
+    ]
+   }
+  },
+  {
+   "name": "harness_run_status",
+   "description": "Report the status of an async harness run: effectiveStatus (running/interrupted/success/error/aborted), sessionId, token/cost totals, last event, timestamps, and elapsed time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "Run id returned by harness_run_async"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   }
+  },
+  {
+   "name": "harness_run_events",
+   "description": "Page through the raw transcript events of an async harness run. cursor is a line offset (default 0); limit is events per page (default 100, max 1000). Returns { events, nextCursor, total, truncated }.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "Run id returned by harness_run_async"
+     },
+     "cursor": {
+      "type": "integer",
+      "description": "Line offset into the transcript (default 0)"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Max events per page (default 100, max 1000)"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   }
+  },
+  {
+   "name": "harness_run_cancel",
+   "description": "Cancel an async harness run: aborts in-process when this server owns it, else SIGTERMs the recorded pid while it is alive; reports cancelled:false for already-finished or interrupted runs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "Run id returned by harness_run_async"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   }
+  },
+  {
+   "name": "harness_kiro_preflight",
+   "description": "Preflight a Kiro run: verify the kiro-cli binary, auth, the native agent, that the model is offered and that session/set_model is acknowledged, plus MCP startup notices — over a real ACP handshake that sends NO prompt (no tokens spent). Returns a receipt of verified/failed/unproven checks.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Working directory for the kiro-cli subprocess"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model whose availability and set_model ack to verify"
+     },
+     "kiro": {
+      "type": "object",
+      "description": "Kiro-specific run configuration (ignored by other agents)",
+      "additionalProperties": false,
+      "properties": {
+       "transport": {
+        "type": "string",
+        "enum": [
+         "headless",
+         "acp"
+        ],
+        "description": "Transport: headless CLI chat (default) or the ACP JSON-RPC protocol"
+       },
+       "agent": {
+        "type": "string",
+        "description": "Native Kiro agent / ACP mode id"
+       },
+       "engine": {
+        "type": "string",
+        "enum": [
+         "v1",
+         "v2",
+         "v3"
+        ],
+        "description": "Agent engine version (default v2)"
+       },
+       "effort": {
+        "type": "string",
+        "enum": [
+         "low",
+         "medium",
+         "high",
+         "xhigh",
+         "max"
+        ],
+        "description": "Reasoning effort passed to the CLI"
+       },
+       "tools": {
+        "description": "Tool trust policy; omit to leave the native agent config in charge",
+        "oneOf": [
+         {
+          "type": "string",
+          "enum": [
+           "all"
+          ],
+          "description": "Trust every tool"
+         },
+         {
+          "type": "string",
+          "enum": [
+           "none"
+          ],
+          "description": "Trust no tool"
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Trust exactly these tool names"
+         }
+        ]
+       },
+       "requireMcpStartup": {
+        "type": "boolean",
+        "description": "Fail the run unless every configured MCP server starts before the prompt"
+       },
+       "mcpServers": {
+        "type": "array",
+        "description": "ACP only: MCP servers forwarded to session/new",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "Server name reported to the agent"
+          },
+          "command": {
+           "type": "string",
+           "description": "Executable launched for the server"
+          },
+          "args": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "Arguments passed to the command"
+          },
+          "env": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "string"
+           },
+           "description": "Environment variables layered over the server process env"
+          }
+         },
+         "required": [
+          "name",
+          "command"
+         ]
+        }
+       },
+       "startupMs": {
+        "type": "number",
+        "description": "Milliseconds allowed for CLI startup/handshake before failing (default 60000)"
+       },
+       "requireModelAck": {
+        "type": "boolean",
+        "description": "ACP: fail before prompting if the model request is not acknowledged"
+       }
+      }
+     },
+     "extraArgs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Extra CLI args appended verbatim"
+     }
+    }
+   }
+  },
+  {
+   "name": "harness_agy_preflight",
+   "description": "Preflight an Antigravity (agy) run (#301): verify the agy binary, on macOS that the run HOME can reach the login keychain, the Google sign-in under that HOME (`agy models` lists models), and that the model is listed. Sends NO prompt (no tokens spent). Returns a receipt of verified/failed/unproven checks, with a fix hint per failed check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Working directory for the agy subprocess"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model id that must be listed by `agy models`"
+     },
+     "home": {
+      "type": "string",
+      "description": "The HOME the run will use (default: the server's HOME)"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "harness_workflow_run",
+   "description": "Send one prompt to several models, or start a trusted local JS or TS workflow, in the background. Returns its ID and artifact directory.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1
+     },
+     "mock": {
+      "type": "boolean"
+     },
+     "fixture": {
+      "type": "string",
+      "minLength": 1
+     },
+     "effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max"
+      ]
+     },
+     "wallMinutes": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 35791.39411666667
+     },
+     "modelSet": {
+      "description": "the named set to use by default; `default` is the built-in panel",
+      "type": "string",
+      "minLength": 1
+     },
+     "files": {
+      "description": "prompt runs: collect the files each model makes",
+      "type": "boolean"
+     },
+     "attach": {
+      "description": "prompt runs: files copied into every model's folder",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "access": {
+      "description": "prompt runs: what a model may do in its folder",
+      "type": "string",
+      "enum": [
+       "workspace",
+       "full"
+      ]
+     },
+     "check": {
+      "description": "prompt runs: one cheap request per model first",
+      "type": "boolean"
+     },
+     "apiKeys": {
+      "description": "prompt runs: let hosts see provider API keys from the environment",
+      "type": "boolean"
+     },
+     "prompt": {
+      "description": "send this text unchanged to every model, with no script",
+      "type": "string",
+      "minLength": 1
+     },
+     "models": {
+      "description": "host:model[@effort][@<n>m], or a name that fits exactly one model",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "judge": {
+      "description": "the judge model, or off",
+      "type": "string",
+      "minLength": 1
+     },
+     "dryRun": {
+      "description": "return the models and every setting with its source; ask no model",
+      "type": "boolean"
+     },
+     "script": {
+      "type": "string",
+      "minLength": 1
+     },
+     "config": {
+      "type": "string",
+      "minLength": 1
+     },
+     "smokeDeny": {
+      "type": "boolean"
+     },
+     "strictDeny": {
+      "type": "boolean"
+     },
+     "smokeTool": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "harness_workflow_status",
+   "description": "Read the run snapshot with phase, member states, timings, and exit code. Until it ends, `live` says whether the worker is alive and when each member last printed something.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "config": {
+      "type": "string",
+      "minLength": 1
+     },
+     "runDir": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "harness_workflow_cancel",
+   "description": "Cancel a workflow and wait for it to stop its active adapters.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "config": {
+      "type": "string",
+      "minLength": 1
+     },
+     "runDir": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

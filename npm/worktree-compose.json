@@ -1,0 +1,510 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "worktree-compose",
+ "version": "2.1.1",
+ "downloads": "11399",
+ "licence": "MIT",
+ "source": "https://github.com/mostafasudo/worktree-compose",
+ "started": [
+  "worktree-compose",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "wtc_start",
+   "title": "Start worktree stacks",
+   "description": "Start the Docker Compose stack of a worktree (the one the server runs in, unless others are named) and return when it is ready. Gives the stack its own host ports (kept across restarts), copies the untracked files it needs from the main checkout (env files, bind-mounted certificates), points localhost:<port> env values at its own ports, remaps hardcoded host ports, container_name and fixed subnets through a generated compose override (tracked files are never changed), and runs compose up -d. The last content item is JSON: the started stacks with their ports. On failure the error names the services that are not ready, with their last log lines. Sends progress notifications when the request carries a progressToken; cancelling the request stops compose.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "indices": {
+      "description": "Worktrees to act on: indices, branch names, directory names or paths (as shown by wtc_list), or \".\" for the worktree the server runs in. Omit for the worktree the server runs in; when it runs in the main checkout, omitting means every worktree.",
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        {
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "all": {
+      "description": "Act on every worktree, even when the server runs inside one. Default: false.",
+      "type": "boolean"
+     },
+     "envFile": {
+      "description": "Env filename to copy and inject, e.g. \".env.development\". Omit to use the configured \"envFile\" (.wtcrc.json / package.json#wtc), else \".env\".",
+      "type": "string"
+     },
+     "workspaces": {
+      "description": "Monorepo workspaces (by package name, directory, or path) that also get env injected.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "build": {
+      "description": "Rebuild images (docker compose up --build). Default: true.",
+      "type": "boolean"
+     },
+     "services": {
+      "description": "Bring up only these compose services (and what they depend on) instead of the whole stack. Remembered for the worktree: later starts and restarts use the same ones until allServices is set.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "allServices": {
+      "description": "Bring up every service again, forgetting a remembered services selection. Default: false.",
+      "type": "boolean"
+     },
+     "wait": {
+      "description": "Return only once every service is running and healthy (or finished with exit code 0). When one fails or the time is up, the result is an error naming the services with their last log lines. Default: true.",
+      "type": "boolean"
+     },
+     "waitTimeoutSeconds": {
+      "description": "How long wait gives a stack, in seconds. Default: 300.",
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "seed": {
+      "description": "Copy the main checkout stack's named volumes (database, caches) into a stack that has none yet, so it starts with data. Default: the \"seedVolumes\" config.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_stop",
+   "title": "Stop worktree stacks",
+   "description": "Stop the containers of a worktree's stack (compose stop). Containers, networks and volumes are kept; wtc_start resumes them. To remove a stack and its volumes, use wtc_down.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "indices": {
+      "description": "Worktrees to act on: indices, branch names, directory names or paths (as shown by wtc_list), or \".\" for the worktree the server runs in. Omit for the worktree the server runs in; when it runs in the main checkout, omitting means every worktree.",
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        {
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "all": {
+      "description": "Act on every worktree, even when the server runs inside one. Default: false.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_restart",
+   "title": "Restart worktree stacks",
+   "description": "Restart a worktree's stack (compose stop, then everything wtc_start does with compose up -d, which recreates changed services and keeps their volumes) and return when it is ready. Use after changing the compose file, a Dockerfile, env values or config.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "indices": {
+      "description": "Worktrees to act on: indices, branch names, directory names or paths (as shown by wtc_list), or \".\" for the worktree the server runs in. Omit for the worktree the server runs in; when it runs in the main checkout, omitting means every worktree.",
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        {
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "all": {
+      "description": "Act on every worktree, even when the server runs inside one. Default: false.",
+      "type": "boolean"
+     },
+     "envFile": {
+      "description": "Env filename to copy and inject, e.g. \".env.development\". Omit to use the configured \"envFile\" (.wtcrc.json / package.json#wtc), else \".env\".",
+      "type": "string"
+     },
+     "workspaces": {
+      "description": "Monorepo workspaces (by package name, directory, or path) that also get env injected.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "build": {
+      "description": "Rebuild images (docker compose up --build). Default: true.",
+      "type": "boolean"
+     },
+     "services": {
+      "description": "Bring up only these compose services (and what they depend on) instead of the whole stack. Remembered for the worktree: later starts and restarts use the same ones until allServices is set.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "allServices": {
+      "description": "Bring up every service again, forgetting a remembered services selection. Default: false.",
+      "type": "boolean"
+     },
+     "wait": {
+      "description": "Return only once every service is running and healthy (or finished with exit code 0). When one fails or the time is up, the result is an error naming the services with their last log lines. Default: true.",
+      "type": "boolean"
+     },
+     "waitTimeoutSeconds": {
+      "description": "How long wait gives a stack, in seconds. Default: 300.",
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "seed": {
+      "description": "Copy the main checkout stack's named volumes (database, caches) into a stack that has none yet, so it starts with data. Default: the \"seedVolumes\" config.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_down",
+   "title": "Remove worktree stacks",
+   "description": "Remove a worktree's stack: its containers, networks and volumes (compose down -v), so its data is deleted. The worktree, its index and its ports stay; wtc_start brings up a fresh stack. Acts on the worktree the server runs in unless others are named; from the main checkout the worktrees must be named or all set. Other worktrees' stacks are not touched (wtc_clean removes every stack).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "indices": {
+      "description": "Worktrees to act on: indices, branch names, directory names or paths (as shown by wtc_list), or \".\" for the worktree the server runs in. Omit for the worktree the server runs in; when it runs in the main checkout, omitting means every worktree.",
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        {
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "all": {
+      "description": "Remove every worktree's stack. Default: false.",
+      "type": "boolean"
+     },
+     "keepVolumes": {
+      "description": "Keep the stack's named volumes (its data); only containers and networks go. Default: false.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_list",
+   "title": "List worktrees",
+   "description": "List worktrees with index, branch, path, compose project, status (up/partial/exited/down/?), health (healthy/starting/unhealthy), running/total containers, URL, ports, and services: every service with its state, health, exit code and host ports with URLs. The first content item is the JSON array (same as `wtc list --json`); warnings follow as separate items. Rows with orphan=true are removed worktrees whose stack or record remains (clean up with wtc_prune); rows with unavailable set (\"missing\": a locked worktree whose directory is missing, e.g. an unmounted drive; \"main\": it became the main checkout) still exist and are left alone by wtc_prune and wtc_clean. Read-only: never writes wtc's registry.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "indices": {
+      "description": "Only these worktrees: indices, branch names, directory names, paths, or \".\" for the one the server runs in. Omit for all.",
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        {
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_exec",
+   "title": "Run a command in a service",
+   "description": "Run a command in a running service container of a worktree's stack (compose exec, no TTY) and return its exit code and the end of its output. Use it for tests, migrations, consoles and one-off scripts: it always reaches this worktree's container, whereas `docker exec <name>` from the project's scripts reaches the main checkout's. A non-zero exit code comes back as an error with the output.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "string",
+      "description": "Compose service to run the command in (see wtc_list)."
+     },
+     "command": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The command and its arguments, one per item, e.g. [\"bin/rspec\", \"spec/models/user_spec.rb\"]. No shell: use [\"sh\", \"-c\", \"…\"] for pipes or &&."
+     },
+     "worktree": {
+      "description": "Worktree whose stack to use: index, branch name, directory name or path. Omit for the worktree the server runs in.",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "timeoutSeconds": {
+      "description": "Stop the command after this many seconds. Default: 600.",
+      "type": "number",
+      "exclusiveMinimum": 0
+     }
+    },
+    "required": [
+     "service",
+     "command"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_logs",
+   "title": "Read a stack's logs",
+   "description": "The last log lines of a worktree stack's services (compose logs). Use it to see why a service is unhealthy, exited, or answers with an error.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "services": {
+      "description": "Services to read. Omit for all.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "worktree": {
+      "description": "Worktree whose stack to use: index, branch name, directory name or path. Omit for the worktree the server runs in.",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "tail": {
+      "description": "Lines from the end of each service's log. Default: 100.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
+     },
+     "since": {
+      "description": "Only lines newer than this, e.g. \"10m\" or \"2h\".",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_promote",
+   "title": "Promote worktree changes",
+   "description": "Copy changed files (committed, staged, unstaged, untracked) from a worktree into the checkout the server runs in, as uncommitted changes; files the worktree deleted are deleted there. Aborts if any of those files has local changes there, or was also changed (committed) on that branch since the worktree branched — unless force is set.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "index": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "description": "Worktree to promote: index, branch name, or directory name."
+     },
+     "force": {
+      "description": "Also overwrite files the target branch changed since the worktree branched (reverting those commits). Default: false.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "index"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_clean",
+   "title": "Clean up all worktree stacks",
+   "description": "Ends the session for EVERY worktree, not only the current one (to remove one stack use wtc_down): tear down every worktree stack (down -v: deletes their volumes), remove worktrees that hold no work of their own (no uncommitted changes, no commits on a detached HEAD, no unpushed submodule commits; never the current one or the main checkout), remove leftover containers/networks/volumes of stacks this checkout owns, and prune. Stacks merely named like this repo's (e.g. another clone with the same directory name) are listed, never removed. Returns isError when a teardown or removal failed. Use dryRun first to preview.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "force": {
+      "description": "Also remove worktrees with uncommitted or unreachable work, and locked ones. Default: false.",
+      "type": "boolean"
+     },
+     "keepWorktrees": {
+      "description": "Tear down stacks (deleting their volumes) but keep every worktree. Default: false.",
+      "type": "boolean"
+     },
+     "dryRun": {
+      "description": "Only report what would happen; changes nothing (not even wtc's registry). Default: false.",
+      "type": "boolean"
+     },
+     "sweep": {
+      "description": "Also remove <repo>-wt-N-* stacks whose worktree directory no longer exists (e.g. left by wtc 0.2), judged from their containers: volumes or networks with no container left are listed, never removed. Never a stack whose directory exists. Default: false.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_prune",
+   "title": "Prune removed worktrees",
+   "description": "Tear down (down -v) and forget the stacks of worktrees that were deleted with git worktree remove or rm -rf. Live worktrees are not touched. Returns isError when a teardown failed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "description": "Only report what would happen; changes nothing (not even wtc's registry). Default: false.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wtc_doctor",
+   "title": "Diagnose setup",
+   "description": "Check git, compose file, config, compose engine and daemon, port isolation, what is remapped at runtime, isolation-breaking settings (shared volumes/networks/host paths, host ports written into a service's environment), the untracked files copied into worktrees, missing worktrees, orphaned stacks, and busy ports. Returns JSON.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

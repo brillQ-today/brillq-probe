@@ -1,0 +1,291 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "todo-mcp-server-kit",
+ "version": "0.2.0",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/zzcodd/mcp_repos",
+ "started": [
+  "todo-mcp-server-kit"
+ ],
+ "tools": [
+  {
+   "name": "add_todo",
+   "description": "Add a new todo to the project's todo list.\n\nArgs:\n    text: The todo content. Required, non-empty.\n    priority: One of \"high\", \"med\", \"low\". Defaults to \"med\".\n    due: Due date as YYYY-MM-DD, or null/omitted for no due date.\n    tags: Optional list of tags (lowercase letters/digits/_/-, no spaces).\n\nReturns:\n    The created todo (dict with id, done, prio, due, tags, text).\n",
+   "inputSchema": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "priority": {
+      "default": "med",
+      "title": "Priority",
+      "type": "string"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Due"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Tags"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "add_todoArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "mark_done",
+   "description": "Mark the todo with the given id as done. Returns the updated todo.",
+   "inputSchema": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "mark_doneArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "edit_todo",
+   "description": "Edit fields of an existing todo. Pass only the fields you want to change.\n\nArgs:\n    id: The todo id.\n    text: New text. Omit to keep existing.\n    priority: New priority (high/med/low). Omit to keep existing.\n    due: New due date YYYY-MM-DD; pass empty string to clear an existing date.\n    done: True/False to set status. Use this to \"undo\" a completed todo.\n    tags: New full tag list (replaces existing). Pass [] to clear all tags;\n          omit to keep existing tags.\n\nReturns:\n    The updated todo.\n",
+   "inputSchema": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Text"
+     },
+     "priority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Priority"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Due"
+     },
+     "done": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Done"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Tags"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "edit_todoArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "remove_todo",
+   "description": "Remove the todo with the given id. Returns the removed todo.",
+   "inputSchema": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "remove_todoArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_todos",
+   "description": "Search todos by any combination of criteria (all conditions AND together).\n\nArgs:\n    query: Case-insensitive substring to match in the todo text.\n    tag: Return only todos carrying this tag.\n    priority: Filter by \"high\"/\"med\"/\"low\".\n    status: \"open\", \"done\", or \"all\" (default).\n    due_before: Return todos whose due date is strictly before this YYYY-MM-DD.\n    due_after: Return todos whose due date is strictly after this YYYY-MM-DD.\n\nReturns:\n    A list of matching todo dicts, sorted by id. Omitted criteria don't filter.\n",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Query"
+     },
+     "tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Tag"
+     },
+     "priority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Priority"
+     },
+     "status": {
+      "default": "all",
+      "title": "Status",
+      "type": "string"
+     },
+     "due_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Due Before"
+     },
+     "due_after": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Due After"
+     }
+    },
+    "title": "search_todosArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Result",
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "search_todosOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "open_dashboard",
+   "description": "Return the URL of the web dashboard for the todo list.\n\nOpening this URL in a browser shows the todos as an interactive table\n(view / add / edit / complete / delete). The dashboard re-reads the file\non every request.\n",
+   "inputSchema": {
+    "properties": {},
+    "title": "open_dashboardArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "open_dashboardOutput",
+    "type": "object"
+   }
+  }
+ ]
+}

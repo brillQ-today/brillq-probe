@@ -1,0 +1,1470 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@makemyclip/editor",
+ "version": "0.8.0",
+ "downloads": "12460",
+ "licence": "MIT",
+ "source": "https://github.com/makemyclip/editor",
+ "started": [
+  "clip",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "timeline_show",
+   "title": "Show the timeline",
+   "description": "Read a timeline document — tracks, clips, timings, and whether it can render (exportable + any blockers) — plus `timelines`, the ids of every timeline in the workspace (main and each short). Pass atSec to also get the rendered frame at that time as an image. Call this to ground yourself BEFORE editing and to VERIFY a change AFTER.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "timeline": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Timeline to work on (default \"main\"). A short made with make_short is a timeline of its own."
+     },
+     "atSec": {
+      "description": "Also return the frame export would render at this timeline time, as an image.",
+      "type": "number",
+      "minimum": 0
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "timeline_check",
+   "title": "Check the cuts",
+   "description": "Review every hard cut (abutting clips with no transition). Reports cuts whose audio is loud right at the edge, which usually means a clipped word or a click, and returns a contact sheet image: one row per cut, the outgoing clip's last frame then the incoming clip's first. At a split edit (pictureOffsetSec in the report) the audio is checked at the sound cut and the sheet shows the frames at the picture cut. Run it after cutting (e.g. remove_silence) and before exporting.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "timeline": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Timeline to work on (default \"main\"). A short made with make_short is a timeline of its own."
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "timeline_edit",
+   "title": "Edit the timeline",
+   "description": "Apply one or more editing verbs to the document as ONE undoable change. Verbs: add_media, add_text, edit_text, set_duration, add_color, trim, move, split, remove, remove_silence, cut_words, remove_retakes, caption_speech, reframe, set_framing, apply_preset, apply_recipe, set_loudness, set_target, transition, split_edit. remove_silence cuts the pauses out of a media clip (sensitivity 0–1, default 0.5) and moves later clips on its track up; it applies nothing when no pause is found. edit_text changes the text or style of a text clip after it is placed; set_duration sets how long a text or color clip stays on screen. cut_words cuts words fromIndex..toIndex out of a clip, sending the transcriptId from the timeline_transcript call they came from; remove_retakes cuts the earlier take of each phrase said twice in a row. Both place a cut edge at a sentence break or a restart in the pause the audio shows there, keeping 0.1 s of room tone before the next words; warnings name an edge with no clear pause, which follows the transcript, and a word whisper timed into the pause, which the transcript and captions next to the cut may still show or leave out. caption_speech turns stored transcripts into captions on a track above the video (short phrases, or one word at a time with maxWords 1), replacing captions already there; export burns them in. Captions, cards, hooks and other text over the picture follow later cuts, trims, moves and removals in the same edit, and lose the words that were cut; there is no need to run caption_speech again after a cut unless a warning says so. On a portrait canvas they sit above the bottom quarter and stay narrow enough to keep clear of the Shorts, Reels and TikTok overlays (margin sets the distance from the edge), and their width follows the font size. reframe changes the output shape (aspect 9:16 for Shorts/Reels/TikTok, 1:1, 4:5, 16:9) and fills it (fit cover, the default, crops; contain shows bars; blur shows the whole picture over a blurred, darkened copy of itself instead of bars); x/y (0 = left/top, 0.5 = center, 1 = right/bottom) pick the part of every current media clip that shows. set_framing sets the fit, zoom (scale 0.1–4) and position of one media clip. apply_preset applies a named editing move over a timeline range (fromSec–toSec): punch-in (cut to a tighter frame and back), push-in (a slow zoom in, then a cut back) or pull-back (cut in tight, then zoom out to the wide frame), which cut in pauses and set the framing; or an author card with the text you give: name-tag (name and role over the picture, just above the captions) or end-card (name, handle and call to action on a dark card added after the picture); or a hook over the first seconds with the user's own opening line (text): hook-title (outlined capitals at the top, below the top bar of the feed) or hook-card (capitals on dark boxes, centered). Its preset field says when to use each and how much. Lay presets one after another to script a video. Check the result with timeline_show atSec. apply_recipe lays a starter recipe of presets in one edit, after the cuts: talking-head (push-in on the hook, punch-in on the key line, bold-yellow captions, name tag, end card), explainer (pull-back on the reveal, clean-box captions, name tag, end card) or word-pop (punch-ins on the hook and key line, one-word captions, end card). Give each range it takes from timeline_transcript sentences, how long the end card plays, and the name and lines from the user; it needs stored transcripts for its captions. set_loudness sets the integrated loudness the mp4 export normalizes to (targetLufs -14 for YouTube/Shorts/Reels/TikTok, -16 for podcasts, null for off). set_target makes the timeline ready for a platform in one edit: tiktok, reels and shorts get a 1080x1920 canvas cropped to fill (x picks the part that shows), youtube a 1920x1080 canvas with fit blur, showing a picture of another shape whole over a blurred copy of itself instead of bars. Clips with a fit or zoom of their own keep it; youtube refuses a moving zoom that takes its fit from the canvas, and its error says how to fix that clip. youtube and shorts get the recorded frame rate, reels at least 30 fps (29.97 counts), and tiktok keeps its rate; all four get the editor's -14 LUFS for mp4 export (no platform publishes a level). Its warnings name what it can't fix: the length, a frame rate it kept because a source's rate is unknown, the sources disagree, a clip would last about a frame or less at the lower rate or export would drop a still image at it, and text made for the old canvas. Run it before making captions, which are placed for the canvas they're made on. split_edit turns the cut into clipId into an L-cut (clipId's picture comes in while the outgoing voice finishes) or a J-cut (clipId's sound starts while the outgoing picture holds); kind none makes it straight again. The cut stays where the sound cuts, and the picture cut is timed from the transcript: an L-cut's picture comes in just before the outgoing clip's last phrase, a J-cut's on the first pause in clipId's speech. To cut \"when I say X\", pass wordIndex (and transcriptId) from timeline_transcript, or offsetSec for a fixed gap. Timed from the speech, it leaves each clip at least 1 s of its own picture. The result's warnings say where both cuts landed and any fallback (a fixed 0.5 s without a transcript, or when the outgoing clip is one phrase). mp4 export only. make_short turns a long recording into a vertical short on a timeline of its own: send it with `timeline` set to a new id such as \"best-1\" (never main). It plays the given word ranges (read the source timeline's sentences with timeline_transcript and no clipId; the source defaults to main) with a little padding, cut from the source's clips so its silence and retake cuts carry in, on a 9:16 canvas, normalized to -14 LUFS, with captions. Use layout crop (default, x picks the part that shows), blur (full picture over blurred fill), or split (the speaker above a muted bottomPath video that follows the cuts at primary source time plus offsetSec). Only the primary supplies audio and captions. Pick whole sentences (15–60 s in all is typical); the result's warnings name a range that starts or ends mid-sentence. Look at a frame with timeline_show (same timeline, atSec), then adjust with reframe x. Undo on that timeline removes it; replace rebuilds it. Every other verb also takes `timeline`, so a short can be edited like main. Batch related verbs into a single call. Media paths must be inside the workspace. Returns the updated document summary, including whether it can now render.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "timeline": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Timeline to work on (default \"main\"). A short made with make_short is a timeline of its own."
+     },
+     "verbs": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "add_media"
+          },
+          "id": {
+           "description": "Optional clip id — supply one to reference this clip in a later verb of the SAME batch.",
+           "type": "string"
+          },
+          "path": {
+           "type": "string",
+           "description": "Absolute or workspace-relative path to a video/audio/image file."
+          },
+          "track": {
+           "description": "Track id to place it on (default: the main video track).",
+           "type": "string"
+          },
+          "startSec": {
+           "description": "Timeline start; default appends after the last clip.",
+           "type": "number",
+           "minimum": 0
+          },
+          "sourceInSec": {
+           "description": "Trim in-point within the source (default 0).",
+           "type": "number",
+           "minimum": 0
+          },
+          "sourceOutSec": {
+           "description": "Trim out-point within the source (default the full duration).",
+           "type": "number",
+           "exclusiveMinimum": 0
+          }
+         },
+         "required": [
+          "verb",
+          "path"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "add_text"
+          },
+          "id": {
+           "description": "Optional clip id — supply one to reference this clip in a later verb of the SAME batch.",
+           "type": "string"
+          },
+          "text": {
+           "type": "string",
+           "minLength": 1,
+           "description": "The text to show."
+          },
+          "durationSec": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "description": "How long the text is on screen."
+          },
+          "track": {
+           "type": "string"
+          },
+          "startSec": {
+           "description": "Timeline start; default appends after the last clip.",
+           "type": "number",
+           "minimum": 0
+          },
+          "fontSize": {
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "maximum": 9007199254740991
+          },
+          "color": {
+           "type": "string"
+          },
+          "background": {
+           "description": "Box color behind the text, or null for none.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "anchor": {
+           "type": "string",
+           "enum": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "center-left",
+            "center",
+            "center-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+           ]
+          },
+          "fontFamily": {
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^\\P{Cc}+$",
+           "description": "An installed font family, such as Montserrat (`clip fonts` lists recommended ones and whether each is installed). One that is not installed falls back to a system font, and the reply warns."
+          },
+          "fontWeight": {
+           "type": "integer",
+           "minimum": 100,
+           "maximum": 900,
+           "description": "100 (thin) to 900 (black); 700 is bold. The family's nearest installed weight."
+          },
+          "outline": {
+           "type": "object",
+           "properties": {
+            "width": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 40
+            },
+            "color": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "width",
+            "color"
+           ],
+           "description": "A border around each letter, width pixels thick, such as {\"width\":6,\"color\":\"black\"}."
+          },
+          "shadow": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "integer",
+             "minimum": -100,
+             "maximum": 100
+            },
+            "y": {
+             "type": "integer",
+             "minimum": -100,
+             "maximum": 100
+            },
+            "color": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "x",
+            "y",
+            "color"
+           ],
+           "description": "A copy of the text drawn under it, x and y pixels away (right and down are positive), such as {\"x\":6,\"y\":6,\"color\":\"black\"}."
+          },
+          "uppercase": {
+           "type": "boolean",
+           "description": "Draw the text in capitals; the clip keeps its text as written."
+          }
+         },
+         "required": [
+          "verb",
+          "text",
+          "durationSec"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "edit_text"
+          },
+          "clipId": {
+           "type": "string"
+          },
+          "text": {
+           "description": "New text; omit to keep it.",
+           "type": "string",
+           "minLength": 1
+          },
+          "fontSize": {
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "maximum": 9007199254740991
+          },
+          "color": {
+           "type": "string"
+          },
+          "background": {
+           "description": "Box color behind the text, or null for none.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "anchor": {
+           "type": "string",
+           "enum": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "center-left",
+            "center",
+            "center-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+           ]
+          },
+          "fontFamily": {
+           "description": "An installed font family, such as Montserrat (`clip fonts` lists recommended ones and whether each is installed). One that is not installed falls back to a system font, and the reply warns. null goes back to the system font.",
+           "anyOf": [
+            {
+             "type": "string",
+             "minLength": 1,
+             "pattern": "^\\P{Cc}+$",
+             "description": "An installed font family, such as Montserrat (`clip fonts` lists recommended ones and whether each is installed). One that is not installed falls back to a system font, and the reply warns."
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "fontWeight": {
+           "description": "100 (thin) to 900 (black); 700 is bold. The family's nearest installed weight. null goes back to regular.",
+           "anyOf": [
+            {
+             "type": "integer",
+             "minimum": 100,
+             "maximum": 900,
+             "description": "100 (thin) to 900 (black); 700 is bold. The family's nearest installed weight."
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "outline": {
+           "description": "A border around each letter, width pixels thick, such as {\"width\":6,\"color\":\"black\"}. null for none.",
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "width": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 40
+              },
+              "color": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "width",
+              "color"
+             ],
+             "description": "A border around each letter, width pixels thick, such as {\"width\":6,\"color\":\"black\"}."
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "shadow": {
+           "description": "A copy of the text drawn under it, x and y pixels away (right and down are positive), such as {\"x\":6,\"y\":6,\"color\":\"black\"}. null for none.",
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "x": {
+               "type": "integer",
+               "minimum": -100,
+               "maximum": 100
+              },
+              "y": {
+               "type": "integer",
+               "minimum": -100,
+               "maximum": 100
+              },
+              "color": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "x",
+              "y",
+              "color"
+             ],
+             "description": "A copy of the text drawn under it, x and y pixels away (right and down are positive), such as {\"x\":6,\"y\":6,\"color\":\"black\"}."
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "uppercase": {
+           "type": "boolean",
+           "description": "Draw the text in capitals; the clip keeps its text as written."
+          }
+         },
+         "required": [
+          "verb",
+          "clipId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "set_duration"
+          },
+          "clipId": {
+           "type": "string"
+          },
+          "durationSec": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "description": "New on-screen length of a text or color clip."
+          }
+         },
+         "required": [
+          "verb",
+          "clipId",
+          "durationSec"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "add_color"
+          },
+          "id": {
+           "description": "Optional clip id — supply one to reference this clip in a later verb of the SAME batch.",
+           "type": "string"
+          },
+          "durationSec": {
+           "type": "number",
+           "exclusiveMinimum": 0
+          },
+          "color": {
+           "description": "Card color: a name like black or white, or hex like #ffcc00 (default black).",
+           "type": "string"
+          },
+          "track": {
+           "type": "string"
+          },
+          "startSec": {
+           "type": "number",
+           "minimum": 0
+          }
+         },
+         "required": [
+          "verb",
+          "durationSec"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "trim"
+          },
+          "clipId": {
+           "type": "string"
+          },
+          "sourceInSec": {
+           "type": "number",
+           "minimum": 0
+          },
+          "sourceOutSec": {
+           "type": "number",
+           "exclusiveMinimum": 0
+          }
+         },
+         "required": [
+          "verb",
+          "clipId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "move"
+          },
+          "clipId": {
+           "type": "string"
+          },
+          "startSec": {
+           "description": "New timeline start.",
+           "type": "number",
+           "minimum": 0
+          },
+          "toTrack": {
+           "description": "Move the clip to this track.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "verb",
+          "clipId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "split"
+          },
+          "clipId": {
+           "type": "string"
+          },
+          "atSec": {
+           "type": "number",
+           "description": "Timeline time to cut at (must fall inside the clip)."
+          }
+         },
+         "required": [
+          "verb",
+          "clipId",
+          "atSec"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "remove"
+          },
+          "clipId": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "verb",
+          "clipId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "remove_silence"
+          },
+          "clipId": {
+           "type": "string",
+           "description": "Media clip to cut the pauses out of. It is split into back-to-back sub-clips that keep the speech, and later clips on its track move up."
+          },
+          "sensitivity": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1,
+           "description": "How aggressively to cut, 0..1. Higher counts louder sound as silence and cuts shorter pauses. Default 0.5."
+          }
+         },
+         "required": [
+          "verb",
+          "clipId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "cut_words"
+          },
+          "clipId": {
+           "type": "string",
+           "description": "Media clip to cut the words out of."
+          },
+          "fromIndex": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9007199254740991,
+           "description": "First word to cut: its `index` from timeline_transcript."
+          },
+          "toIndex": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9007199254740991,
+           "description": "Last word to cut (inclusive). Later clips on the track move up."
+          },
+          "transcriptId": {
+           "type": "string",
+           "description": "The `transcriptId` from the timeline_transcript call the indices came from; the cut is refused if the clip was transcribed again since."
+          }
+         },
+         "required": [
+          "verb",
+          "clipId",
+          "fromIndex",
+          "toIndex",
+          "transcriptId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "remove_retakes"
+          },
+          "clipId": {
+           "type": "string",
+           "description": "Media clip to cut repeated takes from: each phrase said twice in a row loses its earlier take (see `retakes` in timeline_transcript)."
+          },
+          "transcriptId": {
+           "description": "Optional `transcriptId` the retakes were read from; refused if it changed.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "verb",
+          "clipId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "caption_speech"
+          },
+          "clipId": {
+           "description": "Media clip to caption. Default: every media clip whose source has a transcript, replacing the whole caption track. Refused if that would remove captions over a clip whose source has none.",
+           "type": "string"
+          },
+          "transcriptId": {
+           "description": "Optional `transcriptId` (with clipId) the words were read from; refused if it changed.",
+           "type": "string"
+          },
+          "maxWords": {
+           "description": "Most words per caption (default 7, or the style's); 1 shows one word at a time. A pause or a sentence end also starts a new caption. Words that start within a frame of each other share one.",
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 12
+          },
+          "track": {
+           "description": "Caption track id (default \"captions\"), kept above the video. Not \"cards\" or \"hooks\".",
+           "type": "string"
+          },
+          "style": {
+           "description": "A caption look to start from; the fields below override it. bold-yellow: yellow, heavy, black outline and shadow, up to 3 words, no box, for short-form talking videos. clean-box: white on a dark box, up to 5 words, sentence case, for calmer or explainer videos. word-highlight: white capitals, up to 3 words, the spoken word in yellow. sentence-highlight: like word-highlight in sentence case, a little larger, so most captions hold 2 words. word-box: white capitals, up to 3 words, the spoken word on a purple box. one-word: one big word at a time that pops in. All use Montserrat where it is installed (`clip fonts`), else the system bold.",
+           "type": "string",
+           "enum": [
+            "bold-yellow",
+            "clean-box",
+            "word-highlight",
+            "sentence-highlight",
+            "word-box",
+            "one-word"
+           ]
+          },
+          "fontSize": {
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "maximum": 9007199254740991
+          },
+          "color": {
+           "description": "Text color (default white).",
+           "type": "string"
+          },
+          "background": {
+           "description": "Box color behind the text (default black@0.6), or null for none.",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "anchor": {
+           "description": "Where captions sit (default bottom-center).",
+           "type": "string",
+           "enum": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "center-left",
+            "center",
+            "center-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+           ]
+          },
+          "fontFamily": {
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^\\P{Cc}+$",
+           "description": "An installed font family, such as Montserrat (`clip fonts` lists recommended ones and whether each is installed). One that is not installed falls back to a system font, and the reply warns."
+          },
+          "fontWeight": {
+           "type": "integer",
+           "minimum": 100,
+           "maximum": 900,
+           "description": "100 (thin) to 900 (black); 700 is bold. The family's nearest installed weight."
+          },
+          "outline": {
+           "type": "object",
+           "properties": {
+            "width": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 40
+            },
+            "color": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "width",
+            "color"
+           ],
+           "description": "A border around each letter, width pixels thick, such as {\"width\":6,\"color\":\"black\"}."
+          },
+          "shadow": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "integer",
+             "minimum": -100,
+             "maximum": 100
+            },
+            "y": {
+             "type": "integer",
+             "minimum": -100,
+             "maximum": 100
+            },
+            "color": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "x",
+            "y",
+            "color"
+           ],
+           "description": "A copy of the text drawn under it, x and y pixels away (right and down are positive), such as {\"x\":6,\"y\":6,\"color\":\"black\"}."
+          },
+          "uppercase": {
+           "type": "boolean",
+           "description": "Draw the text in capitals; the clip keeps its text as written."
+          },
+          "margin": {
+           "description": "How far, in pixels, captions keep from the bottom (or top) edge. Default: a quarter of the height on a portrait canvas, clear of the Shorts, Reels and TikTok overlays; 40 otherwise.",
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9007199254740991
+          }
+         },
+         "required": [
+          "verb"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "reframe"
+          },
+          "aspect": {
+           "description": "Output shape: 9:16 (vertical: Shorts, Reels, TikTok), 1:1, 4:5 (feed) or 16:9. Keeps the canvas short side, so 1920x1080 becomes 1080x1920.",
+           "type": "string",
+           "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:5"
+           ]
+          },
+          "width": {
+           "description": "Exact canvas width in pixels (even), with height, instead of aspect.",
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "maximum": 9007199254740991
+          },
+          "height": {
+           "description": "Exact canvas height in pixels (even), with width, instead of aspect.",
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "maximum": 9007199254740991
+          },
+          "fit": {
+           "description": "cover (default): fill the frame and crop what overflows. contain: show the whole picture with bars. blur: show the whole picture over a blurred, darkened copy of itself that fills the frame (a landscape clip in 9:16, or a phone video in 16:9, without bars).",
+           "type": "string",
+           "enum": [
+            "contain",
+            "cover",
+            "blur"
+           ]
+          },
+          "x": {
+           "description": "Horizontal position for every media clip now on the timeline: 0 shows the left edge of the source, 0.5 the center, 1 the right edge. Clips added later start centered; frame them with set_framing.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "description": "Vertical position for every media clip now on the timeline: 0 top, 1 bottom.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "verb"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "set_framing"
+          },
+          "clipId": {
+           "type": "string",
+           "description": "Media clip to frame."
+          },
+          "fit": {
+           "description": "This clip's fit: cover fills the frame, contain shows all of it, blur shows all of it over a blurred copy of itself, inherit follows the canvas again.",
+           "type": "string",
+           "enum": [
+            "contain",
+            "cover",
+            "blur",
+            "inherit"
+           ]
+          },
+          "scale": {
+           "description": "Zoom: 1 = fitted size, 1.3 = a punch-in, below 1 = smaller, over the blurred copy with fit blur or with bars otherwise.",
+           "type": "number",
+           "minimum": 0.1,
+           "maximum": 4
+          },
+          "x": {
+           "description": "Horizontal position: 0 shows the left edge of the source, 0.5 center, 1 right.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "description": "Vertical position: 0 top, 0.5 center, 1 bottom.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "reset": {
+           "description": "Start from the canvas default (its fit, centered, unzoomed) before the rest.",
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "verb",
+          "clipId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "apply_preset"
+          },
+          "preset": {
+           "type": "string",
+           "enum": [
+            "punch-in",
+            "push-in",
+            "pull-back",
+            "name-tag",
+            "end-card",
+            "hook-title",
+            "hook-card"
+           ],
+           "description": "Editing preset to apply over a timeline range:\n- punch-in: Cut to a tighter frame of the same shot for a stretch, then cut back to the wide frame. When: To stress a key line, or to hide a jump cut inside one continuous shot. Use it on some lines, not every one, so the cuts still read as emphasis. Rule: Cut in a pause: each edge moves into the longest pause within 0.5 s. Zoom 1.2–1.35 when the source and the export are the same size, since more softens the picture; up to 2 from a 4K source in a 1080p export. Keep the eyes in the top third of the frame (set_framing y). Default scale 1.3.\n- push-in: A slow, smooth zoom in over a stretch, then a cut back to the wide frame. When: To build toward a line that should land, or to give a static talking shot some life. Rule: Keep it slow and slight: 1.1–1.2 over 3–8 s reads as a camera move, while faster or tighter reads as an effect. It starts from the current framing with no cut (with one where the range does not fill the frame yet, or right after an earlier move), and cuts back to the wide frame at toSec, in a pause. Avoid two in a row. Default scale 1.15.\n- pull-back: Cut in tight, then zoom out smoothly to the wide frame. When: To open on a detail (a face, an object, a screen) and widen as the explanation starts, revealing the context. Rule: Start tight, at 1.3–1.5, and widen over 2–5 s, ending on the current framing so the shot carries on without a cut (with one where the range does not fill the frame yet, or right before a later move). The cut in at fromSec lands in a pause. Default scale 1.4.\n- name-tag: The speaker's name in white and their role in yellow, each on a dark box over the picture, at the safe side just above the caption line. When: When someone first speaks, so viewers know who is talking and why to listen. Rule: Once per speaker, early, while they talk, and long enough to read both lines. Not over one-word captions, which sit where the tag goes.\n- end-card: A full-frame dark card after the picture: the name in white, a handle in yellow and a call to action in gray, centered. When: At the very end, to say who it was and where to follow them. Rule: One short call to action (\"Follow for part 2\"), not a list. It plays after the picture: fromSec is where the picture ends (timeline show gives it).\n- hook-title: The opening line in big white capitals with a black outline, at the top of the frame just below the feeds' top bar. When: Over the first 2–3 s of a short, to say what it is about before viewers swipe away. Rule: Use the user's own words, short and concrete (about 8 words at most), while the opening line is said. It wraps into up to three balanced lines and shrinks if needed. Line breaks set the lines explicitly. The plan warns about possible overlap with existing text.\n- hook-card: The opening line in big yellow capitals on dark boxes, centered a little above the middle of the frame. When: To open on a bold claim or question that takes over the screen for a moment. Rule: Use the user's own words, shorter than a hook-title (about 6 words), for 1.5–3 s, since it covers the middle of the picture. It wraps like hook-title and sits above where a name tag goes when the frame has room for both. The plan warns about possible overlap with existing text, such as one-word captions, which sit just below it."
+          },
+          "fromSec": {
+           "type": "number",
+           "minimum": 0,
+           "description": "Timeline second the preset starts at, e.g. a sentence start from timeline_transcript. A cut there moves into the nearest pause. An end-card starts where the picture ends (timeline_show durationSec)."
+          },
+          "toSec": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "description": "Timeline second it ends at. For a zoom preset the range must lie on one source: one clip, or the pieces a silence or word cut left of it; a name-tag or a hook lies over the picture."
+          },
+          "scale": {
+           "description": "How tight: punch-in's zoom, push-in's end zoom, pull-back's start zoom (defaults 1.3, 1.15, 1.4).",
+           "type": "number",
+           "exclusiveMinimum": 1,
+           "maximum": 4
+          },
+          "name": {
+           "description": "name-tag and end-card: the name to show, such as the speaker's. Required for them.",
+           "type": "string",
+           "minLength": 1
+          },
+          "role": {
+           "description": "name-tag: the second line, such as the speaker's title and company.",
+           "type": "string",
+           "minLength": 1
+          },
+          "handle": {
+           "description": "end-card: the second line, such as an @handle or a site.",
+           "type": "string",
+           "minLength": 1
+          },
+          "cta": {
+           "description": "end-card: the third line, a short call to action such as \"Follow for part 2\".",
+           "type": "string",
+           "minLength": 1
+          },
+          "text": {
+           "description": "hook-title and hook-card: the hook's words, from the user; never make them up. It wraps into up to 3 balanced lines; a line break (\\n) sets where a line ends. Required for them.",
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 200
+          },
+          "fontFamily": {
+           "description": "name-tag, end-card and the hooks: the font for every line instead of Montserrat. An installed font family, such as Montserrat (`clip fonts` lists recommended ones and whether each is installed). One that is not installed falls back to a system font, and the reply warns.",
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^\\P{Cc}+$"
+          }
+         },
+         "required": [
+          "verb",
+          "preset",
+          "fromSec",
+          "toSec"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "apply_recipe"
+          },
+          "recipe": {
+           "type": "string",
+           "enum": [
+            "talking-head",
+            "explainer",
+            "word-pop"
+           ],
+           "description": "Apply a starter recipe as one edit. Give the timeline ranges for zooms and name tags. Captions use stored transcripts. The end card starts after the picture.\n- talking-head: A slow push-in on the hook, a punch-in on the key line, bold yellow captions, a name tag and an end card. When: One person talking to camera, cut and ready to dress. Take the hook (the opening line) and the key line from the transcript sentences, and the name and lines from the user. Beats, in order: push-in on hook (zoom 1.15); punch-in on key (zoom 1.3); captions in bold-yellow; name-tag on tag: name and role; end-card for endCardSec after the picture: name, handle and cta.\n- explainer: A pull-back that opens on a detail and widens at the reveal, captions on a dark box, a name tag and an end card. When: A calmer video that explains or shows something, with one moment that widens from a detail to the whole picture. Beats, in order: pull-back on reveal (zoom 1.4); captions in clean-box; name-tag on tag: name and role; end-card for endCardSec after the picture: name, handle and cta.\n- word-pop: A punch-in on the hook and on the key line, one big word at a time, and an end card. No name tag, since one-word captions sit where it goes. When: Punchy, fast talking clips, where each word lands on its own. Beats, in order: punch-in on hook (zoom 1.3); punch-in on key (zoom 1.3); captions in one-word; end-card for endCardSec after the picture: name, handle and cta."
+          },
+          "hook": {
+           "description": "talking-head and word-pop: the opening line, from a sentence in timeline_transcript. Required by those, refused by the others.",
+           "type": "object",
+           "properties": {
+            "fromSec": {
+             "type": "number",
+             "minimum": 0,
+             "description": "Timeline second it starts at."
+            },
+            "toSec": {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "description": "Timeline second it ends at."
+            }
+           },
+           "required": [
+            "fromSec",
+            "toSec"
+           ],
+           "additionalProperties": false
+          },
+          "key": {
+           "description": "talking-head and word-pop: the line that matters most. Required by those, refused by the others.",
+           "type": "object",
+           "properties": {
+            "fromSec": {
+             "type": "number",
+             "minimum": 0,
+             "description": "Timeline second it starts at."
+            },
+            "toSec": {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "description": "Timeline second it ends at."
+            }
+           },
+           "required": [
+            "fromSec",
+            "toSec"
+           ],
+           "additionalProperties": false
+          },
+          "reveal": {
+           "description": "explainer: the moment that opens on a detail and widens. Required by those, refused by the others.",
+           "type": "object",
+           "properties": {
+            "fromSec": {
+             "type": "number",
+             "minimum": 0,
+             "description": "Timeline second it starts at."
+            },
+            "toSec": {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "description": "Timeline second it ends at."
+            }
+           },
+           "required": [
+            "fromSec",
+            "toSec"
+           ],
+           "additionalProperties": false
+          },
+          "tag": {
+           "description": "talking-head and explainer: where the name tag shows, while the speaker talks early on. Required by those, refused by the others.",
+           "type": "object",
+           "properties": {
+            "fromSec": {
+             "type": "number",
+             "minimum": 0,
+             "description": "Timeline second it starts at."
+            },
+            "toSec": {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "description": "Timeline second it ends at."
+            }
+           },
+           "required": [
+            "fromSec",
+            "toSec"
+           ],
+           "additionalProperties": false
+          },
+          "endCardSec": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "description": "How long the end card plays after the picture, in seconds (at least 0.5), such as 3. It makes the video that much longer."
+          },
+          "name": {
+           "type": "string",
+           "minLength": 1,
+           "description": "The cards' name, such as the speaker's. Take it from the user; never invent it."
+          },
+          "role": {
+           "description": "The name tag's second line, such as the speaker's title and company.",
+           "type": "string",
+           "minLength": 1
+          },
+          "handle": {
+           "description": "The end card's second line, such as an @handle or a site.",
+           "type": "string",
+           "minLength": 1
+          },
+          "cta": {
+           "description": "The end card's third line, a short call to action such as \"Follow for part 2\".",
+           "type": "string",
+           "minLength": 1
+          },
+          "fontFamily": {
+           "description": "The captions' and cards' font instead of Montserrat. An installed font family, such as Montserrat (`clip fonts` lists recommended ones and whether each is installed). One that is not installed falls back to a system font, and the reply warns.",
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^\\P{Cc}+$"
+          }
+         },
+         "required": [
+          "verb",
+          "recipe",
+          "endCardSec",
+          "name"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "set_loudness"
+          },
+          "targetLufs": {
+           "anyOf": [
+            {
+             "type": "number",
+             "minimum": -30,
+             "maximum": -9
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "description": "Normalize the exported mp4 to this integrated loudness in LUFS: -14 for YouTube, Shorts, Reels and TikTok, -16 for podcasts. null turns it off. Applies to mp4 export only."
+          }
+         },
+         "required": [
+          "verb",
+          "targetLufs"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "set_target"
+          },
+          "target": {
+           "type": "string",
+           "enum": [
+            "tiktok",
+            "reels",
+            "shorts",
+            "youtube"
+           ],
+           "description": "Platform to make the timeline ready for, in one edit: canvas, fill, frame rate and the editor's -14 LUFS (no platform publishes a level). Warnings name what it can't fix, such as the length or a frame rate it had to keep; run it again after later edits to re-check.\n- tiktok: Vertical 1080x1920 at -14 LUFS; warns past 60 minutes.\n- reels: Vertical 1080x1920, at least 30 fps, at -14 LUFS; warns past 3 and 20 minutes.\n- shorts: Vertical 1080x1920 at the recorded frame rate and -14 LUFS; warns past 3 minutes, when YouTube no longer counts it as a Short.\n- youtube: Landscape 1920x1080 at the recorded frame rate and -14 LUFS; warns past 15 minutes and 12 hours."
+          },
+          "x": {
+           "description": "Horizontal position of the picture on every media clip now on the picture track: 0 shows the left edge of the source, 0.5 the center, 1 the right edge. Keeps the speaker in frame on a vertical target.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "verb",
+          "target"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "make_short"
+          },
+          "ranges": {
+           "minItems": 1,
+           "maxItems": 20,
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "clipId": {
+              "type": "string",
+              "description": "A media clip on the source timeline whose transcript the indices come from."
+             },
+             "fromIndex": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "First word of the range: its `index` from timeline_transcript."
+             },
+             "toIndex": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Last word of the range (inclusive)."
+             },
+             "transcriptId": {
+              "description": "The `transcriptId` the indices were read from; refused if the clip was transcribed again since.",
+              "type": "string"
+             }
+            },
+            "required": [
+             "clipId",
+             "fromIndex",
+             "toIndex"
+            ]
+           },
+           "description": "Word ranges, played in this order (a later moment can open the short as its hook). Pick whole sentences from the timeline_transcript sentence outline; 15–60 s in all is typical. A range that starts or ends mid-sentence is made anyway, with a warning."
+          },
+          "source": {
+           "description": "Timeline to cut from (default \"main\"). Its silence and retake cuts carry into the short.",
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "aspect": {
+           "description": "Output shape (default 9:16).",
+           "type": "string",
+           "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:5"
+           ]
+          },
+          "layout": {
+           "description": "Crop to fill (default), blur behind the full picture, or split into equal top and bottom panels.",
+           "type": "string",
+           "enum": [
+            "crop",
+            "blur",
+            "split"
+           ]
+          },
+          "bottomPath": {
+           "description": "For split only. Muted second video in the workspace. It follows the primary recording’s cuts.",
+           "type": "string",
+           "minLength": 1
+          },
+          "offsetSec": {
+           "description": "For split only. Bottom source time equals primary source time plus these seconds (default 0).",
+           "type": "number"
+          },
+          "x": {
+           "description": "Horizontal position of the picture: 0 shows the left edge of the source, 0.5 the center, 1 the right edge. Put the speaker in frame.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "description": "Vertical position: 0 top, 1 bottom.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "captions": {
+           "description": "Burn in captions from the transcript (default true).",
+           "type": "boolean"
+          },
+          "maxWords": {
+           "description": "Most words per caption (default 7); 1 shows one word at a time. Words that start within a frame of each other share one.",
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 12
+          },
+          "targetLufs": {
+           "description": "Export loudness in LUFS (default -14, for Shorts, Reels and TikTok); null for off.",
+           "anyOf": [
+            {
+             "type": "number",
+             "minimum": -30,
+             "maximum": -9
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "replace": {
+           "description": "Rebuild this timeline when it already holds a short (default: refuse).",
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "verb",
+          "ranges"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "split_edit"
+          },
+          "clipId": {
+           "type": "string",
+           "description": "The media clip the cut leads into: the clip right after the cut."
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "L",
+            "J",
+            "none"
+           ],
+           "description": "L: this clip's picture comes in before the outgoing clip's voice ends, and the voice finishes over it. J: this clip's sound starts while the outgoing clip's picture holds. none: make the cut straight again."
+          },
+          "wordIndex": {
+           "description": "The picture cuts just before this word (its `index` from timeline_transcript): for L a word of the clip before the cut, for J a word of this clip. Default: L cuts before the outgoing clip's last phrase, J on the first pause in this clip's speech.",
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9007199254740991
+          },
+          "transcriptId": {
+           "description": "The `transcriptId` the wordIndex was read from; refused if it changed.",
+           "type": "string"
+          },
+          "offsetSec": {
+           "description": "Seconds between the picture cut and the sound cut, instead of timing it from the speech.",
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 10
+          }
+         },
+         "required": [
+          "verb",
+          "clipId",
+          "kind"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "verb": {
+           "type": "string",
+           "const": "transition"
+          },
+          "afterClipId": {
+           "type": "string",
+           "description": "Add a transition after this clip, into the one that follows it."
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "fade",
+            "fadeblack",
+            "fadewhite",
+            "dissolve",
+            "wipeleft",
+            "wiperight",
+            "wipeup",
+            "wipedown",
+            "slideleft",
+            "slideright",
+            "circleopen",
+            "circleclose"
+           ]
+          },
+          "durationSec": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 10
+          },
+          "track": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "verb",
+          "afterClipId"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "verbs"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "timeline_transcript",
+   "title": "Transcribe the speech",
+   "description": "Transcribe the timeline's speech with the local whisper.cpp. Without clipId it returns the timeline as sentences: each with its timeline start and end, the clip it starts in, its word indices fromIndex..toIndex and its text, one page of about 40 KB at a time. Pass nextFromSec as fromSec for the next page, or fromSec/toSec for a stretch of the timeline. Read it to pick a short's moments, then send whole sentences' indices to make_short. With clipId it returns that clip's words (view 'words'), each with its index and timeline time, plus phrases said twice in a row (retakes); view 'sentences' gives that clip's sentences instead. transcriptIds (by source; with more than one source each sentence names its mediaId) and transcriptId identify the transcript: send one back with an edit by index so it is refused, not misplaced, if the source was transcribed again. A word's `index` is stable for its source file. Optional feature: if whisper.cpp or a model isn't set up, the error says how. The first call per source file takes a while; later calls reuse the stored transcript.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "timeline": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Timeline to work on (default \"main\"). A short made with make_short is a timeline of its own."
+     },
+     "clipId": {
+      "description": "Media clip to transcribe. Leave out for the whole timeline's sentences.",
+      "type": "string"
+     },
+     "view": {
+      "description": "words (default with a clipId) or sentences (default without one).",
+      "type": "string",
+      "enum": [
+       "words",
+       "sentences"
+      ]
+     },
+     "fromSec": {
+      "description": "Sentences starting at or after this timeline time (a page's nextFromSec).",
+      "type": "number",
+      "minimum": 0
+     },
+     "toSec": {
+      "description": "Sentences starting before this timeline time.",
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "language": {
+      "type": "string",
+      "pattern": "^(auto|[a-z]{2,3})$",
+      "description": "Spoken language code, e.g. 'en'; 'auto' (the default) detects it."
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "timeline_undo",
+   "title": "Undo",
+   "description": "Undo the most recent edit of a timeline (default main).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "timeline": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Timeline to work on (default \"main\"). A short made with make_short is a timeline of its own."
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "timeline_redo",
+   "title": "Redo",
+   "description": "Redo the most recently undone edit of a timeline (default main).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "timeline": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Timeline to work on (default \"main\"). A short made with make_short is a timeline of its own."
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "timeline_export",
+   "title": "Export the timeline",
+   "description": "Export a timeline (default main; pass `timeline` for a short) to a file in the workspace and return its path. format mp4 (default) renders the video, normalized to the loudness set with set_loudness (the result reports the measured loudness). fcpxml writes an FCPXML project for Final Cut Pro; xmeml writes Final Cut Pro 7 XML for Premiere Pro and DaVinci Resolve, with text as .srt caption files beside it. Both reference the source media by absolute path, refuse what the editor file cannot hold with the fix to make, and return notes on what is carried only in part.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "timeline": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Timeline to work on (default \"main\"). A short made with make_short is a timeline of its own."
+     },
+     "format": {
+      "description": "Default mp4. fcpxml: Final Cut Pro. xmeml: Final Cut Pro 7 XML for Premiere Pro and DaVinci Resolve; text goes to .srt caption files beside it.",
+      "type": "string",
+      "enum": [
+       "mp4",
+       "fcpxml",
+       "xmeml"
+      ]
+     },
+     "output": {
+      "description": "Output file inside the workspace (relative paths resolve against it).",
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "doctor",
+   "title": "Check the setup",
+   "description": "Check that this computer has what the editor needs: Node, FFmpeg and its text and stabilization filters, a writable workspace and a caption font, plus the optional local whisper.cpp and model for transcription. Each problem comes with its fix, and howToSet says where the MAKEMYCLIP_* settings it names are changed. Run it when the user asks whether their setup works, or when a tool fails with a setup error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fonts",
+   "title": "List caption fonts",
+   "description": "List the free fonts recommended for captions and titles (Montserrat, Noto Sans, Poppins, Anton): whether each is installed, its official download page, and the folder to copy its static files into. The editor never downloads fonts; ask the user before downloading or installing one. Text set in a family that is not installed falls back to a system bold, named in fallback.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

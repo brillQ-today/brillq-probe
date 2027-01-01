@@ -1,0 +1,585 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "open-memex",
+ "version": "0.15.0",
+ "downloads": "7662",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/stoneskin/open-memex",
+ "started": [
+  "open-memex",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "memory_add",
+   "description": "Save a fact, preference, decision, or note to persistent local memory. Call this PROACTIVELY whenever the user shares something worth remembering across sessions — project conventions, tool choices, personal preferences, decisions made, error fixes and their causes. Worth saving: decisions and their reasons, preferences, conventions, gotchas, approaches tried and abandoned. Not worth saving: one-off task details or anything re-derivable from the code. Do not wait to be asked. For facts you infer yourself rather than the user stating, propose them first and save only on approval. Keep each memory to one self-contained statement; attach aliases when the parameter is available. If a note tells you the user's own wording was already stored verbatim this turn, that statement is already saved: do not retry it in a rewording — save only what that text does not contain, or use memory_supersede on the given id. Default scope is the current project; use the personal scope for facts about the user that apply across all projects. Returns the new memory's id; an identical fact already stored returns that id instead of duplicating. A body that is a structured semantic-edge verdict is refused — edge verdicts go through `open-memex graph verdict`, not memory_add.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The fact to remember. One idea per memory."
+     },
+     "type": {
+      "description": "Category of memory. Default: fact.",
+      "type": "string",
+      "enum": [
+       "fact",
+       "preference",
+       "decision",
+       "constraint",
+       "todo",
+       "knowledge",
+       "howto",
+       "gotcha",
+       "lesson",
+       "observation",
+       "reference"
+      ]
+     },
+     "scope": {
+      "description": "Memory scope. `project` = tied to this repo. `personal` = global across all your projects. Default: project.",
+      "type": "string",
+      "enum": [
+       "project",
+       "personal"
+      ]
+     },
+     "tags": {
+      "description": "Optional tags for filtering.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "aliases": {
+      "description": "Optional: alternate phrasings of this fact — synonyms, another way a question might be worded, equivalents in the user's other language (e.g. 节假日 for 'public holidays'). They are indexed with the memory so differently-worded questions still match. Always on. Send at most 4; extras and blanks are dropped silently, never an error.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "alias": {
+      "description": "D81: nickname this memory defines (e.g. 香蕉计划). Pairs with `target`: the alias memory expands queries in its scope at search time, both directions, no reindex. Explicit vocabulary — always stored, not gated by capture aliases.",
+      "type": "string"
+     },
+     "target": {
+      "description": "D81: what `alias` refers to (e.g. 支付系统重构项目). Only meaningful with `alias`.",
+      "type": "string"
+     },
+     "source": {
+      "description": "Where this memory came from. Default: tool. Pass 'inference' for agent-proposed captures (V2-DESIGN §3.5).",
+      "type": "string"
+     }
+    },
+    "required": [
+     "content"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_search",
+   "description": "Search persistent memory by keyword (BM25 full-text). Returns matching memories from the current project and/or personal scope. Call before asking the user about past decisions, conventions, or preferences they may have told you before. Search well: break the question into its concepts and try 2–3 phrasings per concept — synonyms, the user's other language, shorter keyword forms — and check the other scope too, before concluding nothing is stored. Results are ranked by BM25 within review tiers — reviewed (approved/published) project memories come first. `limit` caps how many come back (default 8) and `type` restricts to one memory type.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Free-text query. File paths, error strings, identifiers work well."
+     },
+     "scope": {
+      "description": "Which scope(s) to search. Default: both.",
+      "type": "string",
+      "enum": [
+       "project",
+       "personal",
+       "both"
+      ]
+     },
+     "type": {
+      "description": "Restrict to memories of this type. Closed taxonomy — a misspelled type is rejected, never silently empty.",
+      "type": "string",
+      "enum": [
+       "fact",
+       "preference",
+       "decision",
+       "constraint",
+       "todo",
+       "knowledge",
+       "howto",
+       "gotcha",
+       "lesson",
+       "observation",
+       "reference"
+      ]
+     },
+     "limit": {
+      "description": "Max results to return (default 8).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_list",
+   "description": "List memories in a scope, newest first, as a numbered inventory. Each line keeps the raw fields — [type] id=… created=… source=… — say them back to the user in plain words (source=user → 'you told me this'; inference → 'I inferred this, check me'; keyword → 'caught from your own wording'), never read the raw id aloud unless they ask. When the user asks 'what do you remember about me?', use scope=both and present the inventory conversationally. The user may point at an entry by its number ('delete #3'): numbers are only valid for the listing you just produced — re-run memory_list, read the candidate back in full, and get a confirmation before calling memory_forget (deletion is permanent). include=all is the audit view (superseded versions, retracted, archived also shown). `type` filters to one memory type; `limit` caps how many entries come back.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "scope": {
+      "description": "Which scope(s) to list. `project` = tied to this repo. `personal` = global across all your projects. `both` lists each scope's newest. Default: project.",
+      "type": "string",
+      "enum": [
+       "project",
+       "personal",
+       "both"
+      ]
+     },
+     "type": {
+      "description": "Only list memories of this type. Closed taxonomy — a misspelled type is rejected, never silently empty.",
+      "type": "string",
+      "enum": [
+       "fact",
+       "preference",
+       "decision",
+       "constraint",
+       "todo",
+       "knowledge",
+       "howto",
+       "gotcha",
+       "lesson",
+       "observation",
+       "reference"
+      ]
+     },
+     "limit": {
+      "description": "Max entries to list, newest first (default 20).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "include": {
+      "description": "D68: `active` (default) shows what is currently remembered — newest version of each fact, retracted/archived hidden. `all` is the audit view: every stored row including superseded versions and hidden ones. The default CHANGED in D68: superseded versions no longer appear unless include=all.",
+      "type": "string",
+      "enum": [
+       "active",
+       "all"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_supersede",
+   "description": "Replace an existing memory with a newer version. The old memory is kept as history (status: superseded) and retrieval returns the new one. Use when a saved fact becomes outdated and should be replaced rather than duplicated. Only active memories can be superseded; the new memory inherits type, tags, and aliases unless you pass replacements. An unknown id is reported back as a failure; nothing is written.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the memory being replaced."
+     },
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The new, corrected content."
+     },
+     "type": {
+      "description": "Category of the new memory. Defaults to the old memory's type.",
+      "type": "string",
+      "enum": [
+       "fact",
+       "preference",
+       "decision",
+       "constraint",
+       "todo",
+       "knowledge",
+       "howto",
+       "gotcha",
+       "lesson",
+       "observation",
+       "reference"
+      ]
+     },
+     "tags": {
+      "description": "Optional tags for the new memory.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "aliases": {
+      "description": "Optional: alternate phrasings of this fact — synonyms, another way a question might be worded, equivalents in the user's other language (e.g. 节假日 for 'public holidays'). They are indexed with the memory so differently-worded questions still match. Always on. Send at most 4; extras and blanks are dropped silently, never an error.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "alias": {
+      "description": "D81: nickname the new memory defines (e.g. 香蕉计划). Omitted = inherit the old memory's alias.",
+      "type": "string"
+     },
+     "target": {
+      "description": "D81: what `alias` refers to (e.g. 支付系统重构项目). Omitted = inherit.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "content"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_forget",
+   "description": "Delete a memory by id. Use when the user asks to forget something. To replace an outdated fact with a corrected one instead of deleting it, use memory_supersede. Deletion is permanent: before deleting, restate the memory's content to the user and get a confirmation. With soft=true the memory is hidden instead (retracted: out of lists and search, file kept, one-way).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "soft": {
+      "description": "D68: hide instead of delete. The memory is retracted — excluded from lists and search — but its file stays. Retraction is one-way (D64): it does not come back; to restore the fact, save it again as a new memory. Offer `soft` when the user is unsure about deleting.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_useful",
+   "description": "Mark an existing memory as useful (D77): record that it demonstrably paid off. Call it ONLY on an explicit signal — the user confirmed it helped ('that was the one', 'saved me again'), or your completed/accepted work clearly relied on that memory and the user saw the result. NEVER call it because a memory appeared in memory_search results, a memory_list inventory, or the session-start block: passive exposure never refreshes usefulness. Exposure is counted automatically under retrieved_count; the useful buckets increment only through this tool, a human approval at review, or a supersede. Useful is split automatically: useful_self for personal memories and unpublished project drafts (the author's own utility), useful_team for approved/published project memories (team knowledge reused) — pass kind only to override. Returns the cumulative counts and reuse_rate (useful / retrieved). The counters live in the local SQLite index, not in the Markdown source of truth, and never leave this machine.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the memory being confirmed useful (memory_search / memory_list return ids)."
+     },
+     "kind": {
+      "description": "Which useful counter. Default: auto — personal memories and unpublished project drafts count useful_self; approved/published project memories count useful_team. Pass only to override the auto split.",
+      "type": "string",
+      "enum": [
+       "self",
+       "team"
+      ]
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_status",
+   "description": "Show the project memory sync pipeline: drafts waiting in the outbox (appdata), memories in the repo awaiting review or published, and any repo files not yet committed — plus the D77 reuse report: per-scope retrieved/useful rates, the most-reused memories, and \"zombies\" (retrieved but never confirmed useful). Call this at session start, when the server reports drafts waiting for review, when the user says 'sync memory' (or '同步记忆'), or when they ask what memory is pulling its weight. Then ask the user which drafts to sync. For the memories themselves use memory_list; for PR review state use memory_pr_status. (MCP server and the `open-memex sync-status` CLI; the opencode native plugin does not expose this tool.)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_submit",
+   "description": "Move outbox drafts into the repo memory dir for review. Before copying, reports graph lint (never blocking) and auto-applies the deterministic tier: exact-duplicate merges, empty-body archives, first-line title normalization, and high-confidence type/tag inference from keyword captures. Every applied action appears in the output with its undo command; pass noCurate=true to skip curation (lint still reports). D95: semantic merges, splits and uncertain type/tag inferences are one batch-confirm summary — when they exist, submit stops before writing anything and returns the summary. Show that summary to the user, then call again with either curateBatch=\"accept\" (apply the whole batch) or curateBatch=\"decline\" (change nothing). Never per-item approval, never silently apply the batch. Then copies the drafts in as proposed (or keeps a local approval), commits locally on the current branch, and moves the outbox originals out. Never creates a branch on its own — pass branch= only with the user's explicit approval for the full chain. Prints the push and PR commands — those need the user's explicit approval and are never run automatically. (MCP server and the `open-memex submit` CLI; the opencode native plugin does not expose this tool.) Unknown ids or a failed local commit abort the submit with the reason; nothing is published automatically.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "Outbox draft ids to submit."
+     },
+     "branch": {
+      "description": "Create this branch and submit onto it. If omitted, submit stays on the current branch — branches are never auto-created. Only pass this when the user explicitly approved the full chain (branch + push + PR).",
+      "type": "string"
+     },
+     "base": {
+      "description": "PR base branch override. Default: the branch the submit ran on.",
+      "type": "string"
+     },
+     "noCurate": {
+      "description": "Skip curation entirely (auto and batch); the graph lint report still runs. Default false.",
+      "type": "boolean"
+     },
+     "curateBatch": {
+      "description": "D95: the ONE decision for the batch-confirm tier (semantic merges, splits, uncertain type/tag inferences). When proposals exist and this is omitted, submit writes nothing and returns the summary — show it to the user, then call again with accept or decline. Never per-item approval.",
+      "type": "string",
+      "enum": [
+       "accept",
+       "decline"
+      ]
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_propose",
+   "description": "Copy personal memories into the project outbox as review drafts. The personal originals stay put. Use this when personal knowledge should enter a project's review flow; memory_submit then moves the drafts into the repo, and memory_promote advances drafts already there. Memories whose body is a structured edge verdict are refused — edge verdicts go through `open-memex graph verdict`, not memory_propose. (MCP server and the `open-memex propose` CLI; the opencode native plugin does not expose this tool.)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "Personal memory ids to copy into the project outbox."
+     },
+     "localApprove": {
+      "description": "Single-developer shortcut: mark the copies approved immediately.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_promote",
+   "description": "Advance a project memory one step up the review ladder (proposed → approved → published), or reject it with a note. Rejected memories are never deleted — they can be revised and resubmitted. One step per call; an unknown id or a memory already published errors. Pass `by` to record the reviewer when it should differ from the default (e.g. approving on the strength of someone else's review). For brand-new outbox drafts, memory_submit is the entry point. (MCP server and the `open-memex promote` CLI; the opencode native plugin does not expose this tool.)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Project memory id."
+     },
+     "reject": {
+      "description": "Reject instead of advancing.",
+      "type": "boolean"
+     },
+     "resubmit": {
+      "description": "Move rejected back to proposed for another round.",
+      "type": "boolean"
+     },
+     "note": {
+      "description": "Review note recorded on reject.",
+      "type": "string"
+     },
+     "by": {
+      "description": "Reviewer name override.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_resolve",
+   "description": "List git-conflicted memory files, or attempt a field-level 3-way merge of one. Semantic conflicts are reported, never auto-resolved. Run it when a git pull or merge leaves memory files conflicted; the merged file is written in place (undo with git if the merge is wrong). For PR review state rather than file conflicts, use memory_pr_status. (MCP server and the `open-memex resolve` CLI; the opencode native plugin does not expose this tool.)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "target": {
+      "description": "Memory id or file path to resolve. Omit to list conflicts.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_pr_status",
+   "description": "Read the current branch's GitHub PR and map its review state onto each in-repo memory: merged PR → published, PR approval → approved (approved_by = reviewer), changes-requested → suggestion only. Report by default — that mode changes nothing; apply=true writes the mapped transitions to the local files (still no push). (MCP server and the `open-memex pr-status` CLI; the opencode native plugin does not expose this tool.)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "apply": {
+      "description": "Perform the mapped review transitions locally (no push). Default: report only.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_workingstate",
+   "description": "Read, write, or clear the one ephemeral per-project working-state note (§3.6, D89): where an interrupted task stands, so a fresh session can resume. Scratch state, NOT durable knowledge — it never enters memory retrieval or a review ladder; any conclusion here that should outlive the task goes through the normal memory_add/checkpoint-proposal path instead. WRITE it (action=write, content required) when the user signals the session or task is wrapping up — body rubric: task summary (one paragraph), open files, last commands, where the work stands, next step; short by design, a scratch note, not a transcript. READ it when resuming work or when the user asks what they were doing. CLEAR it on the user's request only. The note lives outside memories/, the user can edit the plain file directly, and it expires after ttl_days (default 7) — expired notes are ignored and `audit` reports them.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "default": "read",
+      "description": "read = show the current note (empty when none); write = create or refresh it; clear = delete it.",
+      "type": "string",
+      "enum": [
+       "read",
+       "write",
+       "clear"
+      ]
+     },
+     "content": {
+      "description": "Note body, Markdown, short by design (required for write). Rubric: task summary (one paragraph), open files, last commands, where the work stands, next step. A scratch note, not a transcript.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "memory_recall",
+   "description": "One-call session recall (D109, the session_search justification): the working-state note, the pending-capture count, and either the memories matching `query` (both scopes, ranked like memory_search) or, without a query, the most recent project + personal memories. Call it at session start when the injected block is missing or thin, or when resuming interrupted work and you need the raw evidence pointers (ids) behind a summary. It reads stored memories only — there is no transcript store, so it never invents session history. Query hits count as exposure like memory_search; the no-query recent list does not (wake surface, D101).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "Optional keywords. With a query: ranked matches from both scopes. Without: working-state note + most recent memories (the wake call).",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Max memories to return (default 8).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

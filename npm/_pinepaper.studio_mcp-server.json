@@ -1,0 +1,581 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@pinepaper.studio/mcp-server",
+ "version": "1.7.17",
+ "downloads": "7997",
+ "licence": "MIT",
+ "source": "https://github.com/pinepaper/mcp-server",
+ "started": [
+  "pinepaper-mcp"
+ ],
+ "tools": [
+  {
+   "name": "pinepaper_draw",
+   "annotations": {
+    "title": "Draw a Film",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "description": "Render a Canvas 2D drawing (scene.js default or inline code) to video (.mp4 default, .webm, .gif), still (.png, .jpg), or print PDF (.pdf) in the export folder. Defaults: output \"output.mp4\", 30 fps; stills render at t=0. Re-using an output name overwrites it. Returns file path, preview sheet, and diagnostics. Modes: {find:\"maze\"} (or wordSearch, tracing, walker, along, textOn, titleBlock, snowfall, backdrop, acting, shade, callout, camera, filmFinish) for helper docs; {from:\"latest\"} to inspect; {from:\"output.mp4\", change:{\"old\":\"new\"}, output:\"new.mp4\"} to patch and re-render; {from:\"poster.png\", editable:true} to convert a still into editable scene items.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "width": {
+      "type": "integer",
+      "description": "Canvas width in pixels (default 1280, or inferred from the drawing/source)."
+     },
+     "height": {
+      "type": "integer",
+      "description": "Canvas height in pixels (default 720, or inferred from the drawing/source)."
+     },
+     "duration": {
+      "type": "number",
+      "description": "Video length in seconds (omit for .png, .jpg, or .pdf stills, which paint at t=0)."
+     },
+     "fps": {
+      "type": "integer",
+      "description": "Frames per second for video outputs (default 30)."
+     },
+     "file": {
+      "type": "string",
+      "description": "Path to the drawing script to render (defaults to scene.js in the export folder when code and from are omitted)."
+     },
+     "code": {
+      "type": "string",
+      "description": "Inline JavaScript drawing code defining draw(ctx, t, info), used instead of reading file."
+     },
+     "output": {
+      "type": "string",
+      "description": "Output filename inside the export folder; extension selects format (.mp4 default, .webm, .gif, .png, .jpg, .pdf). Overwrites if the filename already exists."
+     },
+     "from": {
+      "type": "string",
+      "description": "Existing rendered filename or \"latest\" to inspect (alone), patch (with change), or convert to editable items (with editable:true)."
+     },
+     "change": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Used with from: map of exact text, color hex, or unique code snippet -> replacement string applied in one pass before re-rendering."
+     },
+     "find": {
+      "type": "string",
+      "description": "Helper name or keyword (maze, wordSearch, tracing, walker, along, textOn, titleBlock, snowfall, backdrop, acting, shade, callout, camera, filmFinish) without rendering."
+     },
+     "editable": {
+      "type": "boolean",
+      "description": "Used with from on a still image or PDF (not video): converts the picture into editable scene items and saves a project file beside it."
+     },
+     "draft": {
+      "type": "boolean",
+      "description": "Quick try at half size, 15 fps at most; then {from, output} with that name films it whole."
+     }
+    }
+   }
+  },
+  {
+   "name": "pinepaper_set_toolkit",
+   "annotations": {
+    "title": "Set Toolkit",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Load additional tools into this session only when the listed tools do not cover the request. Pass load to add domain groups, plain keywords, or individual tool names on top of the active list (for example {load:[\"sound\"]}, or captions, chart, diagram, map, template, brand, lottie; 3d for a 3D scene with cameras and models); loaded tools persist for the rest of the session. Pass toolkit to replace the active session profile (for example {toolkit:\"minimal\"} for editable scene tools, or {toolkit:\"draw\"} to reset to the default set). Returns the updated tool list and any newly relevant instructions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "toolkit": {
+      "type": "string",
+      "enum": [
+       "draw",
+       "minimal",
+       "lane",
+       "starter",
+       "edit",
+       "direct",
+       "core",
+       "agent",
+       "diagram",
+       "map",
+       "font",
+       "full"
+      ],
+      "description": "Replace the active tool profile for this session (\"draw\" resets to default, \"minimal\" loads editable scene tools, \"full\" enables all tools)."
+     },
+     "load": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Add domain groups, plain keywords (\"sound\", \"captions\", \"chart\", \"diagram\", \"map\", \"template\", \"brand\", \"lottie\", \"3d\"), or exact tool names onto the current session list; persists for the session."
+     }
+    }
+   }
+  },
+  {
+   "name": "pinepaper_agent_batch_execute",
+   "annotations": {
+    "title": "Build Scene — Items, Animations, Effects in One Call",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "description": "For something the person will keep changing (editable title, layout, scene), or an animated SVG: separate, named items. Draw a person, animal or object yourself: a named path per part (pathData with curves), then a group op. Finished film or picture: pinepaper_draw. Run ops (operations|operationsFile in cwd). \"$0\".. index create and group ops (+import_*,create_many); prefer item name over $N with group; itemId=name; properties.id sets id.\n{\"type\":\"set_canvas_size\",\"width\":1280,\"height\":720}\n{\"type\":\"set_background\",\"backgroundColor\":\"linear(180deg,#121826,#1e293b)\"}\n{\"type\":\"create\",\"itemType\":\"text\",\"position\":[80,80],\"properties\":{\"content\":\"SIGNAL / NOISE\",\"fontSize\":56,\"color\":\"#f1f5f9\",\"anchor\":\"top-left\",\"name\":\"title\"}}\n{\"type\":\"create\",\"itemType\":\"rectangle\",\"position\":[260,600],\"properties\":{\"width\":120,\"height\":240,\"color\":\"oklch(0.68 0.14 210)\",\"anchor\":\"bottom-left\",\"pivot\":\"bottom\",\"name\":\"bar-0\"}}\n{\"type\":\"create\",\"itemType\":\"path\",\"properties\":{\"segments\":[[0,500],[400,430]],\"smooth\":true,\"strokeColor\":\"#38bdf8\",\"strokeWidth\":4,\"name\":\"curve\"}}\n{\"type\":\"link\",\"from\":\"hip\",\"to\":\"knee\",\"length\":165,\"thickness\":[44,30],\"name\":\"thigh\",\"properties\":{\"fillColor\":\"#e76f51\"}}\n{\"type\":\"create_many\",\"itemType\":\"circle\",\"name\":\"dot\",\"properties\":{\"radius\":4},\"items\":[[10,60],[18,60]]}\n{\"type\":\"group\",\"itemIds\":[\"$0\",\"$1\"],\"groupName\":\"g1\"}\n{\"type\":\"keyframe_animate\",\"itemId\":\"$0\",\"keys\":{\"time\":[0,1],\"x\":[100,400],\"y\":[300,null],\"easing\":\"easeOut\"}}\n{\"type\":\"timeline\",\"duration\":5,\"tweens\":[{\"to\":\"bar-*\",\"from\":{\"scaleY\":0},\"vars\":{\"scaleY\":1},\"duration\":0.8,\"at\":0.2,\"stagger\":0.15}]}\n{\"type\":\"relation\",\"sourceId\":\"$0\",\"targetId\":null,\"relationType\":\"time_expression\",\"relationOptions\":{\"property\":\"rotation\",\"expression\":\"sin(t*2)*15\"}}\n{\"type\":\"pattern\",\"action\":\"create\",\"id\":\"w\",\"kind\":\"phase_wave\",\"members\":{\"names\":\"bar-*\"},\"params\":{\"amplitude\":12,\"period\":1.2,\"wavelength\":5}}\nRules:\n- position {x,y} goes at the op's top level; position is the item's CENTRE (anchor,pivot). KF: {\"time\":1,\"properties\":{\"opacity\":1}}, not {\"time\":1,\"opacity\":1}. Easing: linear,easeIn,easeOut,easeInOut,easeOutBack,easeInOutCubic,easeOutBounce,spring,hold. Props: x,y,opacity,scale,scaleX,scaleY,rotation,zIndex,fillColor,strokeColor,strokeWidth,shadowBlur,shadowColor,dashOffset,width,height,radius,fontSize,trimStart,trimEnd,segments,counterValue,content. segments KF: the whole point list.\n- Rel:attached_to(offset,inherit_rotation),maintains_distance(distance; one per neighbour=hinge),is_midpoint_of(other),lies_on_line(other,t),points_at,driven_by,ribbon_trail(self:targetId:null;localOffset,velocityWidth,minSpeed,fadeRate,maxPoints,taper,smooth,color),spring_follow,path_wave,orbits,follows,moves_along_path,camera_animates.\n- Rig(type rigging,action):create_skeleton->$sk0; then with skeletonId:\"$sk0\": add_bone(name,parentBoneId,length,angle),render_limbs(style:{color,torsoColor,headColor,limbWidth,headRadius}),add_pose_keyframe(time,pose:{bone:deg}),move_root(keyframes:[{t,x,y}]),set_ground_plane,plants_on,reaches_for,attach_item,skin_path,create_ik_chain,set_ik_target,add_secondary_motion.\n- counter:{suffix,decimals}+KF counterValue;content(hold);dashArray+trimEnd;onionSkin:{count,step,opacity,tint}|{times,persist}.\n- Color:oklch/oklab/hex,linear,radial(ellipse closest-side at 50% 40%, #a, transparent);blendMode,shadow*.\n- Craft:glass,motionBlur,rgbSplit,waterReflect,relight,paintedMedium,goo,stepTiming;letterSpacing,wordSpacing,textTransform,textDecoration,justification.\n- FX:execute_generator(bgColor:\"none\"),add_filter(filterType,params,namePattern:\"glow-*\"):blur{radius},fog,roughen,water_ripple,noise,vignette,deband,colorTint.\n- Media:import_image(url,maxWidth,fit),import_svg,import_video(fit).\n- Shaders(shaderIntensity,scale,edgeFeather;caustics: screen,behind:false):caustics|water|pond|lake|ocean|liquid|liquid_metal|heatmap|gem_smoke|sunbeams|wave_field|light_cone|light_ray|room.\n- Fonts:Inter,Roboto,Roboto Mono,Oswald,Noto Serif,Caveat,Dancing Script,Great Vibes,Kaushan Script,Lobster,Pacifico,Sacramento,Satisfy.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "enum": [
+          "scene",
+          "set_canvas_size",
+          "set_background",
+          "execute_generator",
+          "create",
+          "create_many",
+          "modify",
+          "delete",
+          "group",
+          "animate",
+          "apply_mask",
+          "play_timeline",
+          "keyframe_animate",
+          "relation",
+          "timeline",
+          "pattern",
+          "ring",
+          "grid",
+          "orbit",
+          "link",
+          "stagger",
+          "patch",
+          "add_filter",
+          "apply_effect",
+          "import_image",
+          "import_svg",
+          "import_video",
+          "media",
+          "rigging"
+         ]
+        },
+        "width": {
+         "type": "number"
+        },
+        "height": {
+         "type": "number"
+        },
+        "preset": {
+         "type": "string"
+        },
+        "backgroundColor": {
+         "type": "string"
+        },
+        "url": {
+         "type": "string"
+        },
+        "svgString": {
+         "type": "string"
+        },
+        "maxWidth": {
+         "type": "number"
+        },
+        "maxHeight": {
+         "type": "number"
+        },
+        "scale": {
+         "type": "number"
+        },
+        "fit": {
+         "type": "string",
+         "enum": [
+          "contain",
+          "cover",
+          "none"
+         ]
+        },
+        "opacity": {
+         "type": "number"
+        },
+        "rotation": {
+         "type": "number"
+        },
+        "blendMode": {
+         "type": "string"
+        },
+        "loop": {
+         "type": "boolean"
+        },
+        "generatorName": {
+         "type": "string"
+        },
+        "generatorParams": {
+         "type": "object"
+        },
+        "itemType": {
+         "type": "string"
+        },
+        "position": {
+         "oneOf": [
+          {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "number"
+            },
+            "y": {
+             "type": "number"
+            }
+           }
+          },
+          {
+           "type": "array",
+           "items": {
+            "type": "number"
+           },
+           "minItems": 2,
+           "maxItems": 2
+          }
+         ]
+        },
+        "properties": {
+         "type": "object"
+        },
+        "itemId": {
+         "type": "string"
+        },
+        "itemIds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "groupName": {
+         "type": "string"
+        },
+        "filterType": {
+         "type": "string"
+        },
+        "layer": {
+         "type": "string"
+        },
+        "namePattern": {
+         "type": "string"
+        },
+        "effectType": {
+         "type": "string"
+        },
+        "effectParams": {
+         "type": "object"
+        },
+        "keyframes": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "time": {
+            "type": "number"
+           },
+           "properties": {
+            "type": "object"
+           },
+           "easing": {
+            "type": "string"
+           },
+           "leadIn": {
+            "type": "number",
+            "description": "seconds the move into a first key takes, from the item's own look"
+           }
+          },
+          "required": [
+           "time",
+           "properties"
+          ]
+         }
+        },
+        "keys": {
+         "type": "object"
+        },
+        "items": {
+         "type": "array"
+        },
+        "name": {
+         "type": "string"
+        },
+        "append": {
+         "type": "boolean"
+        },
+        "sourceId": {
+         "type": "string"
+        },
+        "update": {
+         "type": "boolean"
+        },
+        "targetId": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "relationType": {
+         "type": "string"
+        },
+        "relationOptions": {
+         "type": "object"
+        },
+        "tweens": {
+         "type": "array",
+         "items": {
+          "type": "object"
+         }
+        },
+        "defaults": {
+         "type": "object"
+        },
+        "duration": {
+         "type": "number"
+        },
+        "action": {
+         "type": "string"
+        },
+        "id": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "phase_wave",
+          "stagger",
+          "ring",
+          "orbit"
+         ]
+        },
+        "members": {},
+        "params": {
+         "type": "object"
+        },
+        "window": {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "number"
+          },
+          "to": {
+           "type": "number"
+          },
+          "startTime": {
+           "type": "number"
+          },
+          "endTime": {
+           "type": "number"
+          }
+         }
+        }
+       },
+       "required": [
+        "type"
+       ]
+      }
+     },
+     "operationsFile": {
+      "type": "string"
+     },
+     "clearCanvas": {
+      "type": "boolean"
+     },
+     "export": {
+      "type": "object",
+      "properties": {
+       "format": {
+        "type": "string"
+       },
+       "duration": {
+        "type": "number"
+       },
+       "fps": {
+        "type": "number"
+       },
+       "quality": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "standard",
+         "high"
+        ]
+       },
+       "platform": {
+        "type": "string"
+       },
+       "encoder": {
+        "type": "string"
+       },
+       "bitDepth": {
+        "type": "number"
+       },
+       "outputPath": {
+        "type": "string"
+       },
+       "contactSheet": {
+        "oneOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "string"
+         }
+        ]
+       },
+       "contactSheetOnly": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": true
+     },
+     "atomic": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "pinepaper_agent_export",
+   "annotations": {
+    "title": "Export Video, Stills, Animation, Ads, Captions or Audio",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "optional"
+   },
+   "description": "Exports what pinepaper_agent_batch_execute built without modifying the canvas. Export the current scene to a file inside the export folder (video duration defaults to 5 s; reusing outputPath overwrites that file). Returns the saved file path, dimensions, frame/motion diagnostics, and warnings. Examples: {\"format\":\"mp4\",\"duration\":8,\"fps\":30} or {\"format\":\"png\",\"time\":4}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "mp4",
+       "webm",
+       "gif",
+       "png",
+       "svg",
+       "pdf",
+       "sheet"
+      ],
+      "description": "Output file format (\"sheet\" renders a multi-frame contact sheet image)."
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "4k",
+       "youtube",
+       "instagram"
+      ],
+      "description": "Target platform preset adjusting resolution and defaults (optional)."
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "720p",
+       "1080p",
+       "1440p",
+       "4k"
+      ],
+      "description": "Output resolution preset overriding default canvas dimensions."
+     },
+     "scale": {
+      "type": "number",
+      "description": "Resolution multiplier relative to canvas size (e.g. 1 = native, 2 = 2x)."
+     },
+     "duration": {
+      "type": "number",
+      "description": "Video/GIF length in seconds (defaults to 5 s when omitted)."
+     },
+     "fps": {
+      "type": "number",
+      "description": "Frames per second for animated formats (e.g. 24, 30, 60)."
+     },
+     "time": {
+      "type": "number",
+      "description": "Timestamp in seconds to capture for still formats (png, svg, pdf)."
+     },
+     "deterministic": {
+      "type": "boolean",
+      "description": "Seed animations and step frame-by-frame for reproducible output."
+     },
+     "allowStaleBuild": {
+      "type": "boolean",
+      "description": "Export even if the studio page is on an old build (default: refused, nothing exported). The result then carries a stale_build warning."
+     },
+     "perScene": {
+      "type": "boolean",
+      "description": "Export one file per scene when the project has multiple scenes."
+     },
+     "outputPath": {
+      "type": "string",
+      "description": "Filename or relative path inside the export folder; overwrites an existing file at that path."
+     },
+     "contactSheet": {
+      "oneOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "description": "Also generate a contact-sheet preview alongside the export (true or filename)."
+     },
+     "contactSheetOnly": {
+      "type": "boolean",
+      "description": "Render only the contact-sheet preview without encoding the full video."
+     }
+    },
+    "required": [
+     "format"
+    ]
+   }
+  },
+  {
+   "name": "pinepaper_export_scene",
+   "annotations": {
+    "title": "Export Scene",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Save what pinepaper_agent_batch_execute built as a project file: {full:true, name}. The person opens it in PinePaper Studio (pinepaper.studio/editor, Projects, Open file) with every item, keyframe and link still editable. Send it whenever they want to edit the result themselves; an SVG or video is not that.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "full": {
+      "type": "boolean",
+      "description": "Must be true to save the complete editable project file with all items, keyframes, and relations."
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional project filename (without path); saved inside the export folder and overwrites an existing file of the same name."
+     }
+    },
+    "required": [
+     "full"
+    ]
+   }
+  }
+ ]
+}

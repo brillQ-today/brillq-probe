@@ -1,0 +1,1669 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "guardvibe",
+ "version": "3.107.0",
+ "downloads": "12725",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/goklab/guardvibe",
+ "started": [
+  "guardvibe"
+ ],
+ "tools": [
+  {
+   "name": "check_code",
+   "description": "Scan an inline code snippet. Prefer scan_file for files on disk.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "Code snippet"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "javascript",
+       "typescript",
+       "python",
+       "go",
+       "dockerfile",
+       "html",
+       "sql",
+       "shell",
+       "yaml",
+       "terraform",
+       "firestore"
+      ],
+      "description": "Language"
+     },
+     "framework": {
+      "description": "Optional framework context",
+      "type": "string"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "code",
+     "language"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "check_project",
+   "description": "Scan an in-memory file list and return a project score. Prefer scan_directory for a folder on disk.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "File path"
+        },
+        "content": {
+         "type": "string",
+         "description": "File contents"
+        }
+       },
+       "required": [
+        "path",
+        "content"
+       ]
+      },
+      "description": "Files to scan"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "files"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_security_docs",
+   "description": "Return secure-coding guidance for a topic or framework.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "description": "Security topic to look up (e.g. \"express authentication\", \"sql injection prevention\", \"nextjs csrf\", \"react xss\", \"owasp top 10\")"
+     }
+    },
+    "required": [
+     "topic"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "check_dependencies",
+   "description": "Look up CVEs for named packages via OSV.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "packages": {
+      "description": "List of packages to check: [{name, version, ecosystem}]",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Package name (e.g. lodash, express, django)"
+        },
+        "version": {
+         "type": "string",
+         "description": "Package version (e.g. 4.17.20)"
+        },
+        "ecosystem": {
+         "default": "npm",
+         "description": "Package ecosystem",
+         "type": "string",
+         "enum": [
+          "npm",
+          "PyPI",
+          "Go"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "version"
+       ]
+      }
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "packages"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_directory",
+   "description": "Scan a directory on disk, including taint analysis, .env secrets, and a security score.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Directory path to scan (e.g. './src', '.')"
+     },
+     "recursive": {
+      "default": true,
+      "description": "Scan subdirectories",
+      "type": "boolean"
+     },
+     "exclude": {
+      "default": [],
+      "description": "Additional directories to exclude",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     },
+     "baseline": {
+      "description": "Previous scan JSON for baseline comparison",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_dependencies",
+   "description": "Scan a lockfile or manifest for known CVEs, summarized per package.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "manifest_path": {
+      "type": "string",
+      "description": "Manifest path"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "manifest_path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_hallucinated_packages",
+   "description": "Find unlisted imports, typosquats, and non-existent packages. Use online:false for an offline scan.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Repository root to scan (default current directory)",
+      "type": "string"
+     },
+     "online": {
+      "default": true,
+      "description": "Query npm for existence and age. false = offline only",
+      "type": "boolean"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_secrets",
+   "description": "Find leaked secrets in source and .env files.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "File or directory path to scan"
+     },
+     "recursive": {
+      "default": true,
+      "description": "Scan subdirectories",
+      "type": "boolean"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_staged",
+   "description": "Scan git-staged files. Diff-aware by default.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     },
+     "diff_aware": {
+      "default": true,
+      "description": "Report only newly staged lines",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "compliance_report",
+   "description": "Map findings to SOC2, PCI-DSS, HIPAA, GDPR, ISO27001, or EU AI Act controls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Directory to scan"
+     },
+     "framework": {
+      "type": "string",
+      "enum": [
+       "SOC2",
+       "PCI-DSS",
+       "HIPAA",
+       "GDPR",
+       "ISO27001",
+       "EUAIACT",
+       "all"
+      ],
+      "description": "Compliance framework"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     },
+     "mode": {
+      "default": "full",
+      "description": "Report mode: full (detailed) or executive (C-level summary)",
+      "type": "string",
+      "enum": [
+       "full",
+       "executive"
+      ]
+     }
+    },
+    "required": [
+     "path",
+     "framework"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "export_sarif",
+   "description": "Scan a directory and return SARIF v2.1.0.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Directory to scan"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "check_package_health",
+   "description": "Check package typosquat risk, maintenance, and adoption.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "packages": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Package names"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown or json",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "packages"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fix_code",
+   "description": "Suggest patches for vulnerable code. Follow with verify_fix.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "The code snippet to analyze and fix"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "javascript",
+       "typescript",
+       "python",
+       "go",
+       "dockerfile",
+       "html",
+       "sql",
+       "shell",
+       "yaml",
+       "terraform",
+       "firestore"
+      ],
+      "description": "Language"
+     },
+     "framework": {
+      "description": "Optional framework context",
+      "type": "string"
+     },
+     "format": {
+      "default": "json",
+      "description": "json or markdown",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "code",
+     "language"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "secure_this",
+   "description": "Apply only fixes that re-scan clean, then return the verified code.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "The code to scan and secure"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "javascript",
+       "typescript",
+       "python",
+       "go",
+       "dockerfile",
+       "html",
+       "sql",
+       "shell",
+       "yaml",
+       "terraform",
+       "firestore"
+      ],
+      "description": "Language"
+     },
+     "framework": {
+      "description": "Framework context (e.g. express, nextjs, react)",
+      "type": "string"
+     },
+     "filePath": {
+      "description": "Optional file path for context; the file is not written",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "language"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "audit_config",
+   "description": "Audit app config files (headers, middleware, env). Use guardvibe_doctor for host/MCP config.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project root directory to audit"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "generate_policy",
+   "description": "Generate CSP, CORS, RLS, and header policy from the detected stack.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project root directory to scan"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "review_pr",
+   "description": "Review a pull request diff with severity gating.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Repository root path",
+      "type": "string"
+     },
+     "base": {
+      "default": "main",
+      "description": "Base branch to diff against",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/~^@{}+-]+$"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "markdown, json, or annotations",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json",
+       "annotations"
+      ]
+     },
+     "diff_only": {
+      "default": true,
+      "description": "Only report findings on changed lines",
+      "type": "boolean"
+     },
+     "fail_on": {
+      "default": "high",
+      "description": "Block PR if findings at this severity or above exist",
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low",
+       "none"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_secrets_history",
+   "description": "Find secrets in git history, including ones later removed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Repository root path"
+     },
+     "max_commits": {
+      "default": 100,
+      "description": "Maximum number of commits to scan",
+      "type": "number"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "policy_check",
+   "description": "Check the project against .guardviberc compliance policy.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project root directory"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "analyze_dataflow",
+   "description": "Trace user input to dangerous sinks in one file.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "Code to analyze for tainted data flows"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "javascript",
+       "typescript"
+      ],
+      "description": "Language (JS/TS only)"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "code",
+     "language"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "analyze_cross_file_dataflow",
+   "description": "Trace user input across module boundaries.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "description": "Project directory; discovers JS/TS files when set",
+      "type": "string"
+     },
+     "files": {
+      "default": [],
+      "description": "List of files to analyze (ignored when path is provided)",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Relative file path (e.g. src/lib/db.ts)"
+        },
+        "content": {
+         "type": "string",
+         "description": "File contents"
+        }
+       },
+       "required": [
+        "path",
+        "content"
+       ]
+      }
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "check_command",
+   "description": "Assess a shell command and return allow, ask, or deny.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string",
+      "description": "Shell command to analyze"
+     },
+     "cwd": {
+      "default": ".",
+      "description": "Current working directory",
+      "type": "string"
+     },
+     "branch": {
+      "description": "Current git branch (for branch-specific risk)",
+      "type": "string"
+     },
+     "format": {
+      "default": "json",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "command"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_config_change",
+   "description": "Compare two config versions for security downgrades.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "before": {
+      "type": "string",
+      "description": "Previous config file content"
+     },
+     "after": {
+      "type": "string",
+      "description": "New config file content"
+     },
+     "file_path": {
+      "default": "config",
+      "description": "Config file path for context",
+      "type": "string"
+     },
+     "format": {
+      "default": "json",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "before",
+     "after"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "repo_security_posture",
+   "description": "Summarize sensitive areas and priority fixes for a repository.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Repository root path"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "explain_remediation",
+   "description": "Explain a rule ID with risk, fix, and a test strategy.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "description": "GuardVibe rule ID (e.g. VG001, VG402)"
+     },
+     "code": {
+      "description": "Affected code snippet for context",
+      "type": "string"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "rule_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_file",
+   "description": "Scan one file on disk. format=agent returns exact edits placed inside handler bodies.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute or relative path to the file to scan"
+     },
+     "format": {
+      "default": "json",
+      "description": "markdown, json, or agent",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json",
+       "agent"
+      ]
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_changed_files",
+   "description": "Scan files changed since a git ref. Diff-aware by default.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Repository root path",
+      "type": "string"
+     },
+     "base": {
+      "default": "HEAD~1",
+      "description": "Git ref to diff against (e.g. 'main', 'HEAD~3', commit SHA)",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/~^@{}+-]+$"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     },
+     "diff_aware": {
+      "default": true,
+      "description": "Report only newly added lines",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "security_stats",
+   "description": "Show local scan history from the project-root .guardvibe/stats.json.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Project root path",
+      "type": "string"
+     },
+     "period": {
+      "default": "month",
+      "description": "Time period for stats",
+      "type": "string",
+      "enum": [
+       "week",
+       "month",
+       "all"
+      ]
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "audit_mcp_config",
+   "description": "Audit MCP config files for hook injection and unsafe servers.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Project root directory to scan",
+      "type": "string"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_host_config",
+   "description": "Scan .env and host config for base-URL hijack and credential exposure.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Project root directory",
+      "type": "string"
+     },
+     "scope": {
+      "default": "project",
+      "description": "project, host, or full",
+      "type": "string",
+      "enum": [
+       "project",
+       "host",
+       "full"
+      ]
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "guardvibe_doctor",
+   "description": "Audit host and project security, including .env secrets.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Project root directory",
+      "type": "string"
+     },
+     "scope": {
+      "default": "project",
+      "description": "project, host, or full",
+      "type": "string",
+      "enum": [
+       "project",
+       "host",
+       "full"
+      ]
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format: markdown (human) or json (machine-readable)",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "verify_fix",
+   "description": "Re-scan code and report whether a rule ID is fixed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "Updated code after applying the fix"
+     },
+     "language": {
+      "type": "string",
+      "description": "Programming language"
+     },
+     "ruleId": {
+      "type": "string",
+      "description": "Rule ID to verify (e.g. VG402)"
+     },
+     "filePath": {
+      "description": "File path for context-aware analysis",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "language",
+     "ruleId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "security_workflow",
+   "description": "Return the recommended tool sequence for a task.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "enum": [
+       "writing_code",
+       "pre_commit",
+       "pr_review",
+       "new_project",
+       "fix_vulnerabilities",
+       "compliance_mapping",
+       "dependency_check",
+       "merge_to_main",
+       "publish_package",
+       "security_audit",
+       "incident_response",
+       "full_remediation"
+      ],
+      "description": "writing_code, pre_commit, pr_review, new_project, fix_vulnerabilities, compliance_mapping, dependency_check, merge_to_main, publish_package, security_audit, incident_response, or full_remediation"
+     }
+    },
+    "required": [
+     "task"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "auth_coverage",
+   "description": "Map Next.js route auth coverage. Public pages are not treated as unprotected.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "description": "Project directory; discovers route files when set",
+      "type": "string"
+     },
+     "files": {
+      "default": [],
+      "description": "Route files; ignored when path is set",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Route file path"
+        },
+        "content": {
+         "type": "string",
+         "description": "File contents"
+        }
+       },
+       "required": [
+        "path",
+        "content"
+       ]
+      }
+     },
+     "middleware": {
+      "default": "",
+      "description": "Middleware source; ignored when path is set",
+      "type": "string"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deep_scan",
+   "description": "Optional LLM review for IDOR and business-logic issues. Needs ANTHROPIC_API_KEY or OPENAI_API_KEY.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "Code to analyze"
+     },
+     "language": {
+      "type": "string",
+      "description": "Programming language"
+     },
+     "context": {
+      "description": "Additional context (e.g., 'This is a payment endpoint')",
+      "type": "string"
+     },
+     "existingFindings": {
+      "default": [],
+      "description": "Already-detected findings to avoid duplicating",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "focus": {
+      "default": "all",
+      "description": "Focus area",
+      "type": "string",
+      "enum": [
+       "all",
+       "idor",
+       "business-logic",
+       "auth-bypass",
+       "race-condition"
+      ]
+     },
+     "model": {
+      "default": "haiku",
+      "description": "haiku or sonnet",
+      "type": "string",
+      "enum": [
+       "haiku",
+       "sonnet"
+      ]
+     },
+     "maxBytes": {
+      "default": 10000,
+      "description": "Max prompt bytes",
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 50000
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "code",
+     "language"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "full_audit",
+   "description": "Run code, secrets, dependencies, config, taint, and auth coverage. Returns PASS, WARN, or FAIL.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Project root directory",
+      "type": "string"
+     },
+     "format": {
+      "default": "markdown",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     },
+     "skipDeps": {
+      "default": false,
+      "description": "Skip dependency vulnerability check",
+      "type": "boolean"
+     },
+     "skipSecrets": {
+      "default": false,
+      "description": "Skip secret scanning",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "remediation_plan",
+   "description": "Build a section-by-section fix list from a full audit.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Project root directory",
+      "type": "string"
+     },
+     "format": {
+      "default": "json",
+      "description": "json or markdown",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "verify_remediation",
+   "description": "Re-run the audit and report which sections still have findings.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "default": ".",
+      "description": "Project root directory",
+      "type": "string"
+     },
+     "before_hash": {
+      "description": "Result hash from the initial full_audit (for tracking)",
+      "type": "string"
+     },
+     "format": {
+      "default": "json",
+      "description": "Output format",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "secure_prompt",
+   "description": "Analyze a coding prompt and return security requirements, including IDOR ownership checks.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "raw_prompt": {
+      "type": "string",
+      "description": "The user's original coding prompt, verbatim"
+     },
+     "context": {
+      "description": "Optional stack context, e.g. Next.js + Supabase",
+      "type": "string"
+     }
+    },
+    "required": [
+     "raw_prompt"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

@@ -1,0 +1,2217 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "mapy-cz-mcp-server-unofficial",
+ "version": "0.2.0",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/xxbedy/mapy-cz-mcp-server-unofficial",
+ "started": [
+  "mapy-cz-mcp-server-unofficial"
+ ],
+ "tools": [
+  {
+   "description": "Najde místo, adresu, ulici, obec nebo bod zájmu podle textového dotazu a vrátí souřadnice. Použijte mode='suggest' pro neúplný nebo rozepsaný dotaz (našeptávání). Cena 4 kredity.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "query": {
+      "description": "Co hledat, např. 'Brno, náměstí Svobody'.",
+      "type": "string"
+     },
+     "mode": {
+      "default": "search",
+      "description": "'search' pro úplný dotaz, 'suggest' pro rozepsaný.",
+      "enum": [
+       "search",
+       "suggest"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "default": 5,
+      "description": "Kolik výsledků vrátit.",
+      "maximum": 15,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "types": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "regional",
+          "regional.country",
+          "regional.region",
+          "regional.municipality",
+          "regional.municipality_part",
+          "regional.street",
+          "regional.address",
+          "poi",
+          "coordinate"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Omezí výsledky na vybrané typy entit."
+     },
+     "locality": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Omezí hledání na oblasti — názvy obcí nebo kódy zemí (cz, sk…)."
+     },
+     "near": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Coord"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Upřednostní výsledky poblíž tohoto bodu."
+     },
+     "near_precision_m": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Poloměr preference kolem 'near' v metrech."
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "mapy_geocode",
+   "outputSchema": {
+    "$defs": {
+     "Cost": {
+      "description": "Odhad ceny volání v kreditech.",
+      "properties": {
+       "credits": {
+        "description": "Odhad kreditů spotřebovaných tímto voláním.",
+        "type": "number"
+       },
+       "session_total": {
+        "description": "Kredity spotřebované v této session celkem.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "credits",
+       "session_total"
+      ],
+      "title": "Cost",
+      "type": "object"
+     },
+     "Place": {
+      "description": "Nalezené místo.",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "label": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Typ místa slovy, např. 'Ulice'."
+       },
+       "lat": {
+        "type": "number"
+       },
+       "lon": {
+        "type": "number"
+       },
+       "type": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "location": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Kde to je, krátce."
+       },
+       "region": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Nadřazené celky od nejmenšího."
+       },
+       "zip": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "required": [
+       "name",
+       "lat",
+       "lon"
+      ],
+      "title": "Place",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "places": {
+      "items": {
+       "$ref": "#/$defs/Place"
+      },
+      "type": "array"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "attribution": {
+      "default": "Mapy.com © Seznam.cz a.s. a další — https://api.mapy.com/copyright",
+      "type": "string"
+     },
+     "cost": {
+      "$ref": "#/$defs/Cost"
+     }
+    },
+    "required": [
+     "query",
+     "places",
+     "cost"
+    ],
+    "title": "GeocodeResult",
+    "type": "object"
+   },
+   "title": "Najít místo"
+  },
+  {
+   "description": "Reverzní geokódování: pro zadané souřadnice vrátí adresu a nadřazené územní celky (obec, okres, kraj, země). Cena 4 kredity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lat": {
+      "description": "Zeměpisná šířka.",
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "lon": {
+      "description": "Zeměpisná délka.",
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "lat",
+     "lon"
+    ]
+   },
+   "name": "mapy_reverse_geocode",
+   "outputSchema": {
+    "$defs": {
+     "Cost": {
+      "description": "Odhad ceny volání v kreditech.",
+      "properties": {
+       "credits": {
+        "description": "Odhad kreditů spotřebovaných tímto voláním.",
+        "type": "number"
+       },
+       "session_total": {
+        "description": "Kredity spotřebované v této session celkem.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "credits",
+       "session_total"
+      ],
+      "title": "Cost",
+      "type": "object"
+     },
+     "Place": {
+      "description": "Nalezené místo.",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "label": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Typ místa slovy, např. 'Ulice'."
+       },
+       "lat": {
+        "type": "number"
+       },
+       "lon": {
+        "type": "number"
+       },
+       "type": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "location": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Kde to je, krátce."
+       },
+       "region": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Nadřazené celky od nejmenšího."
+       },
+       "zip": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "required": [
+       "name",
+       "lat",
+       "lon"
+      ],
+      "title": "Place",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "places": {
+      "items": {
+       "$ref": "#/$defs/Place"
+      },
+      "type": "array"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "attribution": {
+      "default": "Mapy.com © Seznam.cz a.s. a další — https://api.mapy.com/copyright",
+      "type": "string"
+     },
+     "cost": {
+      "$ref": "#/$defs/Cost"
+     }
+    },
+    "required": [
+     "lat",
+     "lon",
+     "places",
+     "cost"
+    ],
+    "title": "ReverseGeocodeResult",
+    "type": "object"
+   },
+   "title": "Zjistit adresu podle souřadnic"
+  },
+  {
+   "description": "Naplánuje trasu mezi dvěma místy, volitelně přes až 15 průjezdních bodů. Vrací délku, dobu jízdy a úseky. Geometrie se ve výchozím stavu nevrací, protože je velká — vyžádejte si ji přes geometry='polyline'. Pro dotaz typu 'kdy mám vyjet' použijte routeType='car_fast_traffic' spolu s parametrem departure, jinak se doprava neuvažuje. Cena 4 kredity plus 4 za každé místo zadané textem.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "start": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/Coord"
+       }
+      ],
+      "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/Coord"
+       }
+      ],
+      "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+     },
+     "route_type": {
+      "default": "car_fast",
+      "description": "Způsob dopravy. foot_hiking je turistický, bike_mountain terénní.",
+      "enum": [
+       "car_fast",
+       "car_fast_traffic",
+       "car_short",
+       "foot_fast",
+       "foot_hiking",
+       "bike_road",
+       "bike_mountain"
+      ],
+      "type": "string"
+     },
+     "via": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "$ref": "#/$defs/Coord"
+          }
+         ],
+         "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+        },
+        "maxItems": 15,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Průjezdní body v pořadí."
+     },
+     "avoid_toll": {
+      "default": false,
+      "description": "Vyhnout se zpoplatněným úsekům.",
+      "type": "boolean"
+     },
+     "avoid_highways": {
+      "default": false,
+      "description": "Vyhnout se dálnicím.",
+      "type": "boolean"
+     },
+     "departure": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Čas odjezdu v ISO 8601. Účinné jen s car_fast_traffic."
+     },
+     "geometry": {
+      "default": "none",
+      "description": "'none' šetří kontext; 'polyline' je úsporný tvar geometrie.",
+      "enum": [
+       "none",
+       "polyline",
+       "polyline6",
+       "geojson"
+      ],
+      "type": "string"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ]
+   },
+   "name": "mapy_route",
+   "outputSchema": {
+    "$defs": {
+     "Cost": {
+      "description": "Odhad ceny volání v kreditech.",
+      "properties": {
+       "credits": {
+        "description": "Odhad kreditů spotřebovaných tímto voláním.",
+        "type": "number"
+       },
+       "session_total": {
+        "description": "Kredity spotřebované v této session celkem.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "credits",
+       "session_total"
+      ],
+      "title": "Cost",
+      "type": "object"
+     },
+     "RouteLeg": {
+      "properties": {
+       "length_m": {
+        "type": "integer"
+       },
+       "duration_s": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "length_m",
+       "duration_s"
+      ],
+      "title": "RouteLeg",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "start": {
+      "description": "Výchozí bod, jak byl rozpoznán.",
+      "type": "string"
+     },
+     "end": {
+      "description": "Cílový bod, jak byl rozpoznán.",
+      "type": "string"
+     },
+     "route_type": {
+      "type": "string"
+     },
+     "length_m": {
+      "type": "integer"
+     },
+     "duration_s": {
+      "type": "integer"
+     },
+     "length_km": {
+      "type": "number"
+     },
+     "duration_human": {
+      "type": "string"
+     },
+     "legs": {
+      "items": {
+       "$ref": "#/$defs/RouteLeg"
+      },
+      "type": "array"
+     },
+     "geometry": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Geometrie trasy, jen pokud byla vyžádána parametrem geometry."
+     },
+     "geometry_format": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "attribution": {
+      "default": "Mapy.com © Seznam.cz a.s. a další — https://api.mapy.com/copyright",
+      "type": "string"
+     },
+     "cost": {
+      "$ref": "#/$defs/Cost"
+     }
+    },
+    "required": [
+     "start",
+     "end",
+     "route_type",
+     "length_m",
+     "duration_s",
+     "length_km",
+     "duration_human",
+     "cost"
+    ],
+    "title": "RouteResult",
+    "type": "object"
+   },
+   "title": "Naplánovat trasu"
+  },
+  {
+   "description": "Spočítá vzdálenosti a časy mezi více výchozími a cílovými body najednou — vhodné na výběr nejbližší pobočky nebo pořadí zastávek. Bez parametru 'ends' počítá všechny kombinace výchozích bodů mezi sebou. Nejvýš 100 buněk (např. 10×10), body do 500 km vzdušnou čarou. Cena zhruba 0,4 kreditu za buňku.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "starts": {
+      "description": "Výchozí body.",
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "$ref": "#/$defs/Coord"
+        }
+       ],
+       "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "ends": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "$ref": "#/$defs/Coord"
+          }
+         ],
+         "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Cílové body. Vynechte pro matici výchozích bodů proti sobě."
+     },
+     "route_type": {
+      "default": "car_fast",
+      "enum": [
+       "car_fast",
+       "car_fast_traffic",
+       "car_short",
+       "foot_fast",
+       "foot_hiking",
+       "bike_road",
+       "bike_mountain"
+      ],
+      "type": "string"
+     },
+     "avoid_toll": {
+      "default": false,
+      "type": "boolean"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "starts"
+    ]
+   },
+   "name": "mapy_route_matrix",
+   "outputSchema": {
+    "$defs": {
+     "Cost": {
+      "description": "Odhad ceny volání v kreditech.",
+      "properties": {
+       "credits": {
+        "description": "Odhad kreditů spotřebovaných tímto voláním.",
+        "type": "number"
+       },
+       "session_total": {
+        "description": "Kredity spotřebované v této session celkem.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "credits",
+       "session_total"
+      ],
+      "title": "Cost",
+      "type": "object"
+     },
+     "MatrixCell": {
+      "properties": {
+       "from_index": {
+        "type": "integer"
+       },
+       "to_index": {
+        "type": "integer"
+       },
+       "length_m": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "duration_s": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "unreachable": {
+        "default": false,
+        "type": "boolean"
+       },
+       "reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Proč je buňka nedostupná — API sem posílá záporné kódy místo délek."
+       }
+      },
+      "required": [
+       "from_index",
+       "to_index"
+      ],
+      "title": "MatrixCell",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "starts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "ends": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "route_type": {
+      "type": "string"
+     },
+     "cells": {
+      "items": {
+       "$ref": "#/$defs/MatrixCell"
+      },
+      "type": "array"
+     },
+     "unreachable_count": {
+      "default": 0,
+      "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "attribution": {
+      "default": "Mapy.com © Seznam.cz a.s. a další — https://api.mapy.com/copyright",
+      "type": "string"
+     },
+     "cost": {
+      "$ref": "#/$defs/Cost"
+     }
+    },
+    "required": [
+     "starts",
+     "ends",
+     "route_type",
+     "cells",
+     "cost"
+    ],
+    "title": "MatrixResult",
+    "type": "object"
+   },
+   "title": "Matice vzdáleností"
+  },
+  {
+   "description": "Vrátí nadmořskou výšku pro až 256 bodů. Body bez dat mají elevation_m=null a počítají se do data_gaps. Pro profil celé trasy použijte mapy_elevation_profile, který si vzorkování řeší sám. Cena 4 kredity.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "points": {
+      "description": "Body k změření.",
+      "items": {
+       "$ref": "#/$defs/Coord"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "type": "array"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "points"
+    ]
+   },
+   "name": "mapy_elevation",
+   "outputSchema": {
+    "$defs": {
+     "Cost": {
+      "description": "Odhad ceny volání v kreditech.",
+      "properties": {
+       "credits": {
+        "description": "Odhad kreditů spotřebovaných tímto voláním.",
+        "type": "number"
+       },
+       "session_total": {
+        "description": "Kredity spotřebované v této session celkem.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "credits",
+       "session_total"
+      ],
+      "title": "Cost",
+      "type": "object"
+     },
+     "ElevationPoint": {
+      "properties": {
+       "lat": {
+        "type": "number"
+       },
+       "lon": {
+        "type": "number"
+       },
+       "elevation_m": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Nadmořská výška v metrech, null pokud data chybí."
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "ElevationPoint",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "points": {
+      "items": {
+       "$ref": "#/$defs/ElevationPoint"
+      },
+      "type": "array"
+     },
+     "min_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data_gaps": {
+      "default": 0,
+      "description": "Kolik bodů nemá výšková data.",
+      "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "attribution": {
+      "default": "Mapy.com © Seznam.cz a.s. a další — https://api.mapy.com/copyright",
+      "type": "string"
+     },
+     "cost": {
+      "$ref": "#/$defs/Cost"
+     }
+    },
+    "required": [
+     "points",
+     "cost"
+    ],
+    "title": "ElevationResult",
+    "type": "object"
+   },
+   "title": "Nadmořská výška"
+  },
+  {
+   "description": "Naplánuje trasu, navzorkuje ji a vrátí převýšení, klesání, nejvyšší a nejnižší bod a hrubý tvar profilu. Vhodné na turistiku a cyklistiku. accuracy='fast' stačí na většinu tras (1 měření, ~8 kreditů); 'detailed' vzorkuje hustěji na delších trasách za cenu dalších volání. Převýšení ze vzorků skutečnou hodnotu spíš podhodnotí.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "start": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/Coord"
+       }
+      ],
+      "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/Coord"
+       }
+      ],
+      "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+     },
+     "route_type": {
+      "default": "foot_hiking",
+      "description": "Výchozí je pěší turistická trasa.",
+      "enum": [
+       "car_fast",
+       "car_fast_traffic",
+       "car_short",
+       "foot_fast",
+       "foot_hiking",
+       "bike_road",
+       "bike_mountain"
+      ],
+      "type": "string"
+     },
+     "accuracy": {
+      "default": "fast",
+      "description": "'fast' = 1 volání výšky, 'detailed' = až 4 (přesnější, dražší).",
+      "enum": [
+       "fast",
+       "detailed"
+      ],
+      "type": "string"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ]
+   },
+   "name": "mapy_elevation_profile",
+   "outputSchema": {
+    "$defs": {
+     "Cost": {
+      "description": "Odhad ceny volání v kreditech.",
+      "properties": {
+       "credits": {
+        "description": "Odhad kreditů spotřebovaných tímto voláním.",
+        "type": "number"
+       },
+       "session_total": {
+        "description": "Kredity spotřebované v této session celkem.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "credits",
+       "session_total"
+      ],
+      "title": "Cost",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "start": {
+      "type": "string"
+     },
+     "end": {
+      "type": "string"
+     },
+     "route_type": {
+      "type": "string"
+     },
+     "length_m": {
+      "type": "integer"
+     },
+     "duration_s": {
+      "type": "integer"
+     },
+     "length_km": {
+      "type": "number"
+     },
+     "duration_human": {
+      "type": "string"
+     },
+     "samples": {
+      "description": "Kolik bodů trasy bylo změřeno.",
+      "type": "integer"
+     },
+     "min_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "ascent_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Součet stoupání ze vzorků."
+     },
+     "descent_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Součet klesání ze vzorků."
+     },
+     "sparkline": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Hrubý tvar profilu."
+     },
+     "data_gaps": {
+      "default": 0,
+      "type": "integer"
+     },
+     "accuracy_note": {
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "attribution": {
+      "default": "Mapy.com © Seznam.cz a.s. a další — https://api.mapy.com/copyright",
+      "type": "string"
+     },
+     "cost": {
+      "$ref": "#/$defs/Cost"
+     }
+    },
+    "required": [
+     "start",
+     "end",
+     "route_type",
+     "length_m",
+     "duration_s",
+     "length_km",
+     "duration_human",
+     "samples",
+     "accuracy_note",
+     "cost"
+    ],
+    "title": "ElevationProfileResult",
+    "type": "object"
+   },
+   "title": "Výškový profil trasy"
+  },
+  {
+   "description": "Naplánuje trasu a vykreslí její výškový profil jako SVG obrázek, který si můžete prohlédnout — plocha pod křivkou, osy ve km a metrech, červeně vyznačený nejvyšší bod. Navazuje na mapy_elevation_profile (ten vrací čísla). output='file' uloží obrázek na disk místo vložení do konverzace. Atribuce je vypálená v obrázku. Cena 8+ kreditů (routing + výšky, 'detailed' víc).",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "start": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/Coord"
+       }
+      ],
+      "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/Coord"
+       }
+      ],
+      "description": "Místo jako text ('Brno, náměstí Svobody', 'Sněžka') nebo přesné souřadnice {'lat': …, 'lon': …}. Text se geokóduje, což stojí 4 kredity navíc."
+     },
+     "route_type": {
+      "default": "foot_hiking",
+      "description": "Výchozí je pěší turistická trasa.",
+      "enum": [
+       "car_fast",
+       "car_fast_traffic",
+       "car_short",
+       "foot_fast",
+       "foot_hiking",
+       "bike_road",
+       "bike_mountain"
+      ],
+      "type": "string"
+     },
+     "accuracy": {
+      "default": "fast",
+      "description": "'fast' = 1 volání výšky, 'detailed' = až 4 (přesnější, dražší).",
+      "enum": [
+       "fast",
+       "detailed"
+      ],
+      "type": "string"
+     },
+     "output": {
+      "default": "image",
+      "enum": [
+       "image",
+       "file"
+      ],
+      "type": "string"
+     },
+     "width": {
+      "default": 1000,
+      "description": "Šířka obrázku v px.",
+      "maximum": 2000,
+      "minimum": 200,
+      "type": "integer"
+     },
+     "height": {
+      "default": 300,
+      "description": "Výška obrázku v px.",
+      "maximum": 1000,
+      "minimum": 120,
+      "type": "integer"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Volitelný titulek vypálený do obrázku."
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ]
+   },
+   "name": "mapy_elevation_profile_image",
+   "title": "Výškový profil trasy jako obrázek"
+  },
+  {
+   "description": "Vrátí obrázek mapy, který si můžete prohlédnout. Nejjednodušší použití je zadat jen markery — výřez si API dopočítá samo, žádný zoom počítat nemusíte. Alternativně zadejte center + zoom, nebo bbox (dva rohy). output='file' uloží obrázek na disk místo vložení do konverzace, output='url' jen sestaví odkaz a nevolá API (zdarma). Cena 4 kredity.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     },
+     "Marker": {
+      "description": "Bod vykreslený na statické mapě.",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       },
+       "label": {
+        "anyOf": [
+         {
+          "maxLength": 2,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Až dva alfanumerické znaky uvnitř značky, například 'A' nebo '12'."
+       },
+       "color": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Název barvy (red, blue, green…) nebo hex #RGB / #RRGGBB / #RRGGBBAA."
+       },
+       "size": {
+        "anyOf": [
+         {
+          "enum": [
+           "small",
+           "normal",
+           "large"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Marker",
+      "type": "object"
+     },
+     "Shape": {
+      "description": "Čára nebo mnohoúhelník na statické mapě.",
+      "properties": {
+       "kind": {
+        "default": "path",
+        "enum": [
+         "path",
+         "polygon"
+        ],
+        "type": "string"
+       },
+       "points": {
+        "description": "Body tvaru. Cesta potřebuje aspoň 2, mnohoúhelník aspoň 3 (uzavře se sám).",
+        "items": {
+         "$ref": "#/$defs/Coord"
+        },
+        "minItems": 2,
+        "type": "array"
+       },
+       "color": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Barva čáry, resp. obrysu."
+       },
+       "fill": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Výplň mnohoúhelníku."
+       },
+       "width": {
+        "anyOf": [
+         {
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Tloušťka čáry v pixelech."
+       }
+      },
+      "required": [
+       "points"
+      ],
+      "title": "Shape",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "center": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Coord"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Střed mapy. Vyžaduje i zoom."
+     },
+     "zoom": {
+      "anyOf": [
+       {
+        "maximum": 19,
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Úroveň přiblížení."
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/Coord"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Dva protilehlé rohy výřezu."
+     },
+     "markers": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/Marker"
+        },
+        "maxItems": 50,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Značky na mapě."
+     },
+     "shapes": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/Shape"
+        },
+        "maxItems": 20,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Čáry a plochy na mapě."
+     },
+     "width": {
+      "default": 640,
+      "maximum": 1024,
+      "minimum": 10,
+      "type": "integer"
+     },
+     "height": {
+      "default": 480,
+      "maximum": 1024,
+      "minimum": 10,
+      "type": "integer"
+     },
+     "mapset": {
+      "default": "basic",
+      "description": "outdoor je turistická, aerial letecká.",
+      "enum": [
+       "basic",
+       "outdoor",
+       "aerial",
+       "aerial-names-overlay",
+       "winter"
+      ],
+      "type": "string"
+     },
+     "scale": {
+      "default": 1,
+      "description": "2 pro retina displeje.",
+      "maximum": 2,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "image_format": {
+      "default": "jpg",
+      "enum": [
+       "png",
+       "jpg",
+       "webp",
+       "gif"
+      ],
+      "type": "string"
+     },
+     "padding": {
+      "anyOf": [
+       {
+        "maximum": 1024,
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "output": {
+      "default": "image",
+      "enum": [
+       "image",
+       "file",
+       "url"
+      ],
+      "type": "string"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "mapy_static_map",
+   "title": "Obrázek mapy"
+  },
+  {
+   "description": "Vrátí fotografii z ulice v okolí zadaného bodu — užitečné na otázky „jak to tam vypadá“. Výchozí yaw='point' natočí pohled na zadaný bod; 'auto' se dívá ve směru jízdy mapovacího vozu. Cena 4 kredity.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "place": {
+      "$ref": "#/$defs/Coord",
+      "description": "Místo, na které se chcete podívat."
+     },
+     "width": {
+      "default": 640,
+      "maximum": 1024,
+      "minimum": 10,
+      "type": "integer"
+     },
+     "height": {
+      "default": 360,
+      "maximum": 1024,
+      "minimum": 10,
+      "type": "integer"
+     },
+     "radius_m": {
+      "default": 50.0,
+      "description": "Jak daleko hledat nejbližší snímek.",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number"
+     },
+     "yaw": {
+      "default": "point",
+      "description": "'point', 'auto', nebo azimut v radiánech (0 = sever).",
+      "type": "string"
+     },
+     "pitch": {
+      "anyOf": [
+       {
+        "maximum": 1.5,
+        "minimum": -1.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "fov": {
+      "anyOf": [
+       {
+        "maximum": 1.57,
+        "minimum": 0.16,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "output": {
+      "default": "image",
+      "enum": [
+       "image",
+       "file",
+       "url"
+      ],
+      "type": "string"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "place"
+    ]
+   },
+   "name": "mapy_panorama",
+   "title": "Panorama z místa"
+  },
+  {
+   "description": "Zjistí časové pásmo, místní čas a posun vůči UTC — buď pro souřadnice (place), nebo pro název IANA pásma (timezone_name, např. 'Europe/Prague'). Cena 1 kredit.",
+   "inputSchema": {
+    "type": "object",
+    "$defs": {
+     "Coord": {
+      "description": "Bod na mapě. Pozor: API chce lon,lat — převod dělá to_api_coord().",
+      "properties": {
+       "lat": {
+        "description": "Zeměpisná šířka ve stupních. Kladná na sever, záporná na jih.",
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "lon": {
+        "description": "Zeměpisná délka ve stupních. Kladná na východ, záporná na západ.",
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "place": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Coord"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Souřadnice místa."
+     },
+     "timezone_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Název IANA pásma, např. 'Europe/Prague'."
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "enum": [
+         "cs",
+         "de",
+         "el",
+         "en",
+         "es",
+         "fr",
+         "it",
+         "nl",
+         "pl",
+         "pt",
+         "ru",
+         "sk",
+         "tr",
+         "uk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "mapy_timezone",
+   "outputSchema": {
+    "$defs": {
+     "Cost": {
+      "description": "Odhad ceny volání v kreditech.",
+      "properties": {
+       "credits": {
+        "description": "Odhad kreditů spotřebovaných tímto voláním.",
+        "type": "number"
+       },
+       "session_total": {
+        "description": "Kredity spotřebované v této session celkem.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "credits",
+       "session_total"
+      ],
+      "title": "Cost",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "timezone": {
+      "type": "string"
+     },
+     "local_time": {
+      "type": "string"
+     },
+     "utc_time": {
+      "type": "string"
+     },
+     "utc_offset_s": {
+      "type": "integer"
+     },
+     "abbreviation": {
+      "type": "string"
+     },
+     "standard_abbreviation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "has_dst": {
+      "default": false,
+      "type": "boolean"
+     },
+     "dst_active": {
+      "default": false,
+      "type": "boolean"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "attribution": {
+      "default": "Mapy.com © Seznam.cz a.s. a další — https://api.mapy.com/copyright",
+      "type": "string"
+     },
+     "cost": {
+      "$ref": "#/$defs/Cost"
+     }
+    },
+    "required": [
+     "timezone",
+     "local_time",
+     "utc_time",
+     "utc_offset_s",
+     "abbreviation",
+     "cost"
+    ],
+    "title": "TimezoneResult",
+    "type": "object"
+   },
+   "title": "Časové pásmo"
+  }
+ ]
+}

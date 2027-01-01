@@ -1,0 +1,3023 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "clearotron",
+ "version": "0.8.2",
+ "downloads": "6975",
+ "licence": "AGPL-3.0-only",
+ "source": "https://github.com/cordillerasarl/clearotron",
+ "started": [
+  "clearotron",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "brief",
+   "description": "START HERE for any 'what do you have on X / what did the search find' question — ONE plain-language briefing of a run, in the client-voiced wording (which search product this run was, overall risk in plain words, each conflict in 1–2 plain sentences, any conditions on the result). Facts, never advice. No internal stage names, no risk-formula codes, no model names. Reach for the audit tools (get_run, trace, decision_timeline, get_telemetry) only when the user asks HOW the system reached a conclusion.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "_note",
+     "runId",
+     "markName",
+     "product",
+     "overall",
+     "tier",
+     "caption",
+     "state",
+     "date",
+     "source",
+     "brief",
+     "document"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "_note": {
+      "type": "string"
+     },
+     "runId": {
+      "type": "string"
+     },
+     "markName": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "product": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "overall": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tier": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "caption": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "date": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source": {
+      "type": "string"
+     },
+     "brief": {
+      "type": "string"
+     },
+     "document": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "list_runs",
+   "description": "List the searches this session can see (in progress and finished), newest first. A session may hold more than one client, so the list is NOT one client's: every row names the client it was run for, and the project where there is one. TO FIND ONE CLIENT'S SEARCHES, pass `mark` with the client's name — the same name-shaped filter reads the client and the project as well as the mark. TO FIND A SEARCH BY THE NAME IT CLEARED, pass `mark` — the stored identifier is a longer prefixed slug a client has never seen, so a bare mark name will not match `slug`. If a filtered call comes back empty, list unfiltered and read down the mark names before telling anyone there is nothing there. States: 'postponed' = paused on a provider cap and resuming by itself (resetsAt); 'recovering' = backing off and retrying (recoveryResumesAt); 'parked-for-human' = interrupted mid-search, resumes on the next activation. sendPending:true is the authoritative list of finished searches still owed their delivery notification. Follow up with brief for a plain-language summary of one search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "running",
+       "delivered",
+       "failed",
+       "postponed",
+       "recovering",
+       "parked-for-human",
+       "cancelled",
+       "queued"
+      ]
+     },
+     "mark": {
+      "type": "string",
+      "description": "Find a search by NAME: the mark it cleared, the client it was run for, the project it was run under, or the identifier — case-insensitively, on part of the word. This is the parameter a name-shaped question wants, whichever of those names the asker holds."
+     },
+     "slug": {
+      "type": "string",
+      "description": "EXACT identifier match, for a caller that already holds one. A mark name is not a slug — use `mark`."
+     },
+     "sendPending": {
+      "type": "boolean",
+      "description": "true = only searches still owed a delivery notification; false = only already-settled ones."
+     },
+     "limit": {
+      "type": "number"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "runId",
+        "slug",
+        "codename",
+        "date",
+        "agent",
+        "client",
+        "project",
+        "product",
+        "state",
+        "location",
+        "tier",
+        "caption",
+        "url",
+        "markName",
+        "ref",
+        "classes",
+        "step",
+        "startedAt",
+        "updatedAt",
+        "deliveredAt",
+        "reason",
+        "resetsAt",
+        "recoveryResumesAt",
+        "sendPending",
+        "sent",
+        "channels"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "demo": {
+         "type": "string"
+        },
+        "runId": {
+         "type": "string"
+        },
+        "slug": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "codename": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "date": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "agent": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "client": {
+         "type": "object",
+         "required": [
+          "key",
+          "name"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "key": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "known": {
+           "const": false
+          },
+          "note": {
+           "type": "string"
+          }
+         }
+        },
+        "project": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "object",
+           "required": [
+            "key",
+            "name"
+           ],
+           "additionalProperties": false,
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          }
+         ]
+        },
+        "product": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "state": {
+         "type": "string"
+        },
+        "location": {
+         "type": "string"
+        },
+        "tier": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "caption": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "url": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "markName": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "ref": {},
+        "classes": {},
+        "step": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "startedAt": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "updatedAt": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "deliveredAt": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "reason": {},
+        "resetsAt": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "recoveryResumesAt": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "sendPending": {
+         "type": "boolean"
+        },
+        "sent": {
+         "type": "boolean"
+        },
+        "channels": {
+         "type": "object",
+         "required": [
+          "email",
+          "whatsapp"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "email": {
+           "type": "object",
+           "required": [
+            "sent",
+            "messageId",
+            "sentAt"
+           ],
+           "additionalProperties": false,
+           "properties": {
+            "sent": {
+             "type": "boolean"
+            },
+            "messageId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "sentAt": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          },
+          "whatsapp": {
+           "type": "object",
+           "required": [
+            "sent",
+            "messageId",
+            "sentAt"
+           ],
+           "additionalProperties": false,
+           "properties": {
+            "sent": {
+             "type": "boolean"
+            },
+            "messageId": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "sentAt": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           }
+          }
+         }
+        },
+        "reasonRedacted": {
+         "const": true
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "list_profiles",
+   "description": "List the customer ACCOUNTS the firm runs clearotron clearances for (key + name + industry + their PROJECTS) — the roster the intake step resolves a job's profileKey (and optional projectKey) against. profileKey selects that customer's marketplaces, default classes/jurisdictions, report format and risk posture; a project (spec 62) is an engagement UNDER a customer that overlays its own marketplaces/classes/sector/posture. Resolve by JUDGMENT (explicit name, misspelling, or implicit reference); OMIT profileKey for a new/unknown customer (uses the neutral generic profile — a customer who does not exist here yet never blocks a search; tell the requester it is running under the neutral profile, and that their own company can be set up in the portal if they want its framework, territories and marketplaces applied instead); set projectKey only when the request names a specific project in that customer's projects[], else OMIT it (runs on the customer profile); never pick a profile from the sender's email domain. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "_note",
+     "clients",
+     "genericFallback"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "_note": {
+      "type": "string"
+     },
+     "clients": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "genericFallback": {
+      "type": "string"
+     },
+     "storeUnreadable": {
+      "type": "string"
+     },
+     "unreadable": {
+      "type": "array"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_run",
+   "description": "What actually happened during this search: which steps ran, in what order, what each produced, whether anything was retried, and where it stands now. Use it when the user asks how the search was carried out; for what it found, call brief instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "run",
+     "stages",
+     "failover",
+     "artifacts",
+     "coverageSummary"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "run": {
+      "type": "object"
+     },
+     "stages": {
+      "type": "array"
+     },
+     "failover": {
+      "type": "array"
+     },
+     "artifacts": {
+      "type": "array"
+     },
+     "coverageSummary": {
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "read_artifact",
+   "description": "Read a run artifact's raw text (or one '# Section', or its front-matter). For briefing a person, the report is the plain-language layer; the rest are internal working documents. Names: report, audit, narrative, registerFindings, commonLaw, placement, matterContext, variantManifest, skepticFlags, seniorEyeReview, caseLaw, clientSummary (internal cover-note source; ops only), a register axis (e.g. primary-sweep), status.json, run.jsonl.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "name": {
+      "type": "string"
+     },
+     "section": {
+      "type": "string",
+      "description": "Return only this '# Section'."
+     },
+     "frontMatterOnly": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "runId",
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "_note": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "file": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "frontMatter": {
+      "type": "object"
+     },
+     "exists": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_evidence",
+   "description": "The records this search considered — every register and common-law entry, including ones the report does not name individually. Each carries the mark, owner and country, the classes, the register status, the source link, whether the provider record was actually retrieved (`retrieved`), and `superseded: true` if a later pass withdrew it. Use this to answer 'what exactly did you find, and who owns it?'. Filter with layer: register | common-law.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "layer": {
+      "type": "string",
+      "enum": [
+       "register",
+       "common-law"
+      ]
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "source",
+     "records",
+     "document"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "source": {
+      "type": "string"
+     },
+     "records": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "document": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "list_searches",
+   "description": "What the search looked for and where — the searches that came back empty as well as the ones that surfaced something. Each row carries the term, the match shapes tried (exact, fuzzy, phonetic, transliteration…), the classes and jurisdictions, the register office where one was named, and the outcome (no-hit | found | out-of-scope | screened-out | excluded-own-rights | negligible). This is the defensibility record: proof of where the search looked and found nothing. Filter by outcome.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "no-hit",
+       "found",
+       "out-of-scope",
+       "screened-out",
+       "excluded-own-rights",
+       "negligible",
+       "recorded"
+      ]
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "count",
+     "searches",
+     "document"
+    ],
+    "properties": {
+     "count": {
+      "type": "number"
+     },
+     "searches": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "totalCount": {
+      "type": "number"
+     },
+     "source": {
+      "type": "string"
+     },
+     "document": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "get_search_coverage",
+   "description": "What the search covered and what is still open, in the report's own words — each area with its state (Searched — clean / Partially covered / Open item / Not searched). An area that is not clean is NOT cleared: read it as open. Reach for this whenever a result looks clean and the user is about to rely on it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "areas",
+     "document"
+    ],
+    "properties": {
+     "areas": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "note": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "document": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "list_findings",
+   "description": "Structured findings from the deterministic audit. kind: findings (default) | negatives | audit (audit-trail). Filter by sourceLayer (Register/Common-law). Pass group (on-field/off-field/out-of-scope) to get the curated report cards instead — the cards' one-liners are already plain-language.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "findings",
+       "negatives",
+       "audit"
+      ]
+     },
+     "sourceLayer": {
+      "type": "string"
+     },
+     "group": {
+      "type": "string",
+      "enum": [
+       "on-field",
+       "off-field",
+       "out-of-scope"
+      ]
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "_note",
+     "kind",
+     "items",
+     "document"
+    ],
+    "properties": {
+     "_note": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "owner": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "band": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "type": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "net": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "basis": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "evidence": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     },
+     "source": {
+      "type": "string"
+     },
+     "group": {
+      "type": "string"
+     },
+     "available": {
+      "type": "boolean"
+     },
+     "product": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "note": {
+      "type": "string"
+     },
+     "document": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "get_finding",
+   "description": "One finding/negative/audit-trail record by id (F#, NR#, AT#). When a cited register record has saved goods or services, `goodsAsRegistered` gives the register’s wording in its original language, with the provider’s English translation where available.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId",
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "id",
+     "document"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "document": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "band": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "type": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "net": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "basis": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "trace",
+   "description": "ENGINEERING/AUDIT view — HOW a conclusion was reached; use only when the user asks how/why, not for briefing findings. Walks the full logic flow from any target (a stage, an artifact name, a finding id, or 'verdict') back through the stage that emitted it (and whether a failover occurred), its inputs (with sha-at-consumption vs now), the audit-trail rationale, search terms + record URL, skeptic escalations, and the refutation verdict. Pass shallow:true for a fast skeleton (stage→input lineage + verdict only; skips the findings rebuild and the live provider-usage tally).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "target": {
+      "type": "string",
+      "description": "stage | artifact | finding id (F#/NR#/AT#) | 'verdict' | a mark/owner substring"
+     },
+     "depth": {
+      "type": "number",
+      "description": "upstream recursion depth (default 2)"
+     },
+     "shallow": {
+      "type": "boolean",
+      "description": "Fast skeleton: lineage + verdict only, skipping the slow enrichments. Use when a full trace is slow or you only need the chain."
+     }
+    },
+    "required": [
+     "runId",
+     "target"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "target"
+    ],
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_telemetry",
+   "description": "ENGINEERING/AUDIT view — per-run + per-stage execution telemetry (models, tokens, wall, failovers, and which attempts failed) from run.jsonl + the per-attempt logs. The ONLY tool that reports model identity — keep model names out of answers unless explicitly asked. Pass stage (+axis) to focus.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "stage": {
+      "type": "string"
+     },
+     "axis": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "stage",
+     "runEvents",
+     "attempts",
+     "providerUsage"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "stage": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "runEvents": {
+      "type": "array"
+     },
+     "attempts": {
+      "type": "array"
+     },
+     "providerUsage": {
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "get_provider_usage",
+   "description": "ENGINEERING/AUDIT view — billed register-search provider call counts for the run, RECOMPUTED live from the ledger (more correct than the cached value) with a drift/low-confidence flag.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "prefix",
+     "live",
+     "cached",
+     "drift",
+     "driftKeys",
+     "comparedCounters",
+     "ledgerStale",
+     "lowConfidence",
+     "note"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "prefix": {
+      "type": "string"
+     },
+     "live": {
+      "type": "object"
+     },
+     "cached": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "drift": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "driftKeys": {
+      "type": "array"
+     },
+     "comparedCounters": {
+      "type": "array"
+     },
+     "ledgerStale": {
+      "type": "boolean"
+     },
+     "lowConfidence": {
+      "type": "boolean"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_coverage",
+   "description": "What was searched vs what's a gap: per-register-axis presence/validity, the coverage-ledger marker, negative-results count, and per-artifact validity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "coverageLedgerPresent",
+     "registerAxes",
+     "findings",
+     "negativeResults",
+     "artifacts",
+     "complete",
+     "note"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "coverageLedgerPresent": {
+      "type": "boolean"
+     },
+     "registerAxes": {
+      "type": "array"
+     },
+     "findings": {
+      "type": "number"
+     },
+     "negativeResults": {
+      "type": "number"
+     },
+     "artifacts": {
+      "type": "array"
+     },
+     "complete": {
+      "type": "boolean"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "search",
+   "description": "Keyword search across one run's artifacts (single-run scope), ranked. mode 'all' (default) = every query word must appear on the line, any order (so 'MYRKUR similar mark conflict' matches a line about all four); 'any' = ≥1 word, ranked by how many; 'phrase' = the exact substring (old behaviour). Returns {artifact, line, score, snippet}. Optional kind to scope to one artifact.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "query": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "all",
+       "any",
+       "phrase"
+      ]
+     },
+     "limit": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "runId",
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "query",
+     "mode",
+     "hits",
+     "truncated"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "hits": {
+      "type": "array"
+     },
+     "truncated": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "decision_timeline",
+   "description": "The search's decisions as a dated list: steps completed and recomputed, escalations and why, the verdict as it evolved, the screening gate, and the outcome. Answers 'how did the verdict change?' in one call; for what it found, call brief instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "timeline"
+    ],
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tier": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "timeline": {
+      "type": "array"
+     },
+     "verdictHistory": {
+      "type": "array"
+     }
+    }
+   }
+  },
+  {
+   "name": "run_changes",
+   "description": "Change-feed for monitoring a live run: the timeline events since a timestamp, plus a cursor to poll with. MCP has no push, so poll again with since=cursor. Optional kinds[] to filter event kinds (e.g. ['verdict','skeptic-escalation','failed']).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "since": {
+      "type": "string",
+      "description": "Poll cursor — a stable sequence number from a prior call's `cursor` (preferred), OR an ISO timestamp for the first call. Returns only newer events; omit for the full timeline."
+     },
+     "kinds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional event-kind filter."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "runId",
+     "state",
+     "tier",
+     "since",
+     "cursor",
+     "count",
+     "changes",
+     "note"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tier": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "since": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "cursor": {},
+     "count": {
+      "type": "number"
+     },
+     "changes": {
+      "type": "array"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "diff_artifact",
+   "description": "Diff two versions of an artifact (what actually changed between them). Versions exist only when something snapshotted them — an in-place re-dispatch (_history) or a what-if experiment (_experiments); the automated escalation/correction overwrites in place, so a normal run has only 'canonical' and there's nothing to diff (reported honestly). Defaults: a=canonical, b=newest snapshot.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "The run's full runId (slug-date-codename) OR just its codename."
+     },
+     "name": {
+      "type": "string",
+      "description": "Artifact: registerFindings, narrative, report, placement, a register axis (e.g. primary-sweep), …"
+     },
+     "a": {
+      "type": "string",
+      "description": "ref for THIS run: canonical | _history/<dir> | _experiments/<dir> (must be a real snapshot of this artifact; absolute/`..` paths are rejected). Default canonical."
+     },
+     "b": {
+      "type": "string",
+      "description": "ref (same grammar as a). Default = newest _history snapshot for this artifact."
+     },
+     "axis": {
+      "type": "string",
+      "description": "Required (and validated against the known axes) only if name is a bare 'register-unit'."
+     }
+    },
+    "required": [
+     "runId",
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "runId",
+       "name",
+       "stage",
+       "axis",
+       "a",
+       "b",
+       "identical",
+       "diff",
+       "snapshotsAvailable",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "runId": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "stage": {
+        "type": "string"
+       },
+       "axis": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "a": {},
+       "b": {},
+       "identical": {
+        "type": "null"
+       },
+       "diff": {
+        "type": "null"
+       },
+       "snapshotsAvailable": {},
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "runId",
+       "name",
+       "stage",
+       "axis",
+       "a",
+       "b",
+       "identical",
+       "diff",
+       "snapshotsAvailable"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "runId": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "stage": {
+        "type": "string"
+       },
+       "axis": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "a": {},
+       "b": {},
+       "identical": {
+        "type": "boolean"
+       },
+       "diff": {
+        "type": "string"
+       },
+       "telemetryDelta": {},
+       "snapshotsAvailable": {}
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "search_runs",
+   "description": "Cross-run search across ALL runs (in-flight + archived) — e.g. 'has the MYRK- root shown up in prior clearances?'. scope: findings (default; the mark/owner/search-term columns — cheapest), audit, key-artifacts (report+registerFindings+commonLaw+narrative), or all-artifacts (full text, most expensive). Same ranked all|any|phrase modes as search. Capped by maxRuns.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "all",
+       "any",
+       "phrase"
+      ]
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "findings",
+       "audit",
+       "key-artifacts",
+       "all-artifacts"
+      ]
+     },
+     "agent": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "running",
+       "delivered",
+       "failed",
+       "postponed",
+       "recovering",
+       "parked-for-human",
+       "cancelled"
+      ]
+     },
+     "slug": {
+      "type": "string"
+     },
+     "maxRuns": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "query",
+     "mode",
+     "scope",
+     "runsScanned",
+     "hits",
+     "truncated"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string"
+     },
+     "runsScanned": {
+      "type": "number"
+     },
+     "hits": {
+      "type": "array"
+     },
+     "truncated": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "describe_options",
+   "description": "START HERE before composing a search — the option space, for free. Returns the four searches this deployment can actually run — each with the geography it accepts, how many names it reads, its turnaround, whether it carries the case-law reading, whether the native-language investigation is optional or automatic, and a plain note when one is unavailable — plus the combination rules the servers enforce (territories, native-language routing, marketplaces, classes, names per search), and — for a client connector — YOUR OWN account: its key (the profileKey plan_run and start_run require), its projects, its saved searches (the recipeKey slugs) and what is left of today's allowance. Omit profileKey to be answered about your own account(s); pass it to ask about a specific one. Reserves nothing, spends nothing, starts nothing. Then: plan_run (free) with the arguments you intend, and start_run with the SAME arguments.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "profileKey": {
+      "type": "string",
+      "description": "OPTIONAL: the customer ACCOUNT key to describe. Omit it to be answered about the account(s) this session holds — that is how a client connector discovers the key it must pass to plan_run/start_run."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "_note",
+     "products",
+     "scopeRules",
+     "urgent",
+     "account"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "_note": {
+      "type": "string"
+     },
+     "products": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "key",
+        "name",
+        "available"
+       ],
+       "properties": {
+        "key": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "available": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "registerTerritories": {
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "scopeRules": {
+      "type": "object"
+     },
+     "urgent": {
+      "type": "object",
+      "required": [
+       "available"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     "account": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "required": [
+       "profileKey"
+      ],
+      "properties": {
+       "profileKey": {
+        "type": "string"
+       },
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "projects": {
+        "type": "array"
+       },
+       "defaults": {
+        "type": "object"
+       },
+       "savedSearches": {
+        "type": "array"
+       },
+       "savedSearchesNote": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "allowance": {
+        "type": [
+         "object",
+         "null"
+        ]
+       }
+      }
+     },
+     "accountsGranted": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "profileKey",
+        "name"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "profileKey": {
+         "type": "string"
+        },
+        "name": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "accountNote": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "plan_run",
+   "description": "FREE PREVIEW — resolve what a search WOULD do and return it, spending nothing and queueing nothing. It reports the PRODUCT that resolves and WHERE it came from (their request, the account default, a saved search, or the territories themselves), the territories and marketplaces that would ACTUALLY be searched, the turnaround, and any blockers as questions to put back. Show the result to the requester. A demo cannot start it. Nothing here reserves or holds anything.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "markName": {
+      "type": "string",
+      "description": "The mark (single-mark form). REQUIRED unless marks[] is given."
+     },
+     "marks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "classes": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "ref": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     },
+     "classes": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "goods": {
+      "type": "string"
+     },
+     "jurisdictions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "WHERE the search points — and, for a clearance, WHICH search it is: one country is a full-country-search, a region or two-or-more countries a multi-country-focus-search. AUTHORITATIVE (the matter frame is told not to widen past them). Omit ⇒ the project/customer default territories; send worldwide:true to search everywhere instead. Names or codes both read; max 20. Name only the territories the requester actually wants cleared. A country already carries the regional register that binds it and international registrations designating either — an EU member state is bound by its national register, the EU-wide register and international registrations, and a clearance for that country covers all three. So DO NOT add the region as a second territory to \"include\" it: two territories resolve to a multi-country focus search, which carries no case-law or opposition reading and no automatic native-language investigation, so the wider-looking list buys less. If the requester asks for the country AND its region anyway, say what it costs before composing it, and never quietly rewrite what they asked for. plan_run's scope.bindingLayers lists what each territory binds."
+     },
+     "platforms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "customer": {
+      "type": "string"
+     },
+     "profileKey": {
+      "type": "string",
+      "description": "The customer ACCOUNT key (see list_profiles). OMIT it for a new or unknown client and the search runs under the neutral generic profile, which is never a reason to refuse a search — offer that and the portal route (their own company, with its own framework and territories) in the same reply. On a session whose access names accounts, omitting it needs the generic profile to be one of them; when it is not, the refusal says so and names what the session does hold (see describe_options)."
+     },
+     "projectKey": {
+      "type": "string"
+     },
+     "forwarder": {
+      "type": "string",
+      "description": "Requester/reply-routing key — same as start_run, so the preview describes the job that would actually be built. Account sessions may omit it — it is stamped from your verified identity."
+     },
+     "forwarderEmail": {
+      "type": "string"
+     },
+     "ref": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string",
+      "enum": [
+       "knockout-search",
+       "global-preliminary-search",
+       "multi-country-focus-search",
+       "full-country-search"
+      ],
+      "description": "WHICH of the four searches. \"knockout-search\" — worldwide, or any set of territories; up to 8 names. \"global-preliminary-search\" — worldwide, and nothing else; up to 1 name. \"multi-country-focus-search\" — a region, or two or more countries; up to 1 name; native language optional. \"full-country-search\" — exactly one country; up to 1 name; carries the case-law and opposition reading; native language automatic. Omit it for the account's default, or for the search this request's own territories name. See describe_options."
+     },
+     "urgent": {
+      "type": "boolean"
+     },
+     "nativeLanguage": {
+      "type": "boolean",
+      "description": "OPTIONAL, and only on a multi-country-focus-search: the native-language investigation. Send TRUE or omit the field — FALSE IS REFUSED, not honoured: the toggle only ever added, so there is nothing for false to switch off, and accepting it would let you believe you had removed a reading that runs anyway. It runs AUTOMATICALLY on a full-country-search and is not part of the other two, so asking for it there is refused rather than accepted and ignored. It routes on territory — the scope must name one it covers."
+     },
+     "worldwide": {
+      "type": "boolean",
+      "description": "Search EVERYWHERE, and refuse to be narrowed by the account's own default territories. This is not the same as omitting jurisdictions, which means \"whatever the account says\" — the two used to be indistinguishable on this wire, which is how a request that bought everywhere ran an account's seven countries. Never send \"Worldwide\" as a jurisdictions entry."
+     },
+     "recipeKey": {
+      "type": "string"
+     },
+     "upfrontInstructions": {
+      "type": "string"
+     },
+     "deadline": {
+      "type": "string"
+     },
+     "deliveryRoute": {
+      "type": "string",
+      "enum": [
+       "email",
+       "portal"
+      ],
+      "description": "OPTIONAL: how the delivered packet leaves — email (default). \"portal\" is reserved for the portal delivery lane and CLARIFIES at admission until it ships (never a silent no-op) — so the preview BLOCKS it here rather than describing a job start_run could not run."
+     },
+     "commercialFlexibility": {
+      "type": "string"
+     },
+     "priorUse": {
+      "type": "string"
+     },
+     "campaignShape": {
+      "type": "string",
+      "description": "Campaign-shape FACTS from the request/client — how the mark will be deployed: standalone brand vs flavour/sub-brand under a NAMED house mark; seasonal/limited vs permanent; launch scale. Verbatim facts only — the engine records them on the matter frame instead of inferring a launch shape."
+     },
+     "customerUnknown": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "forwarder"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "ok",
+     "wouldRun",
+     "_note",
+     "blockers",
+     "warnings",
+     "caveat",
+     "search",
+     "subject",
+     "scope",
+     "effort",
+     "howSoon",
+     "account"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "wouldRun": {
+      "type": "boolean"
+     },
+     "_note": {
+      "type": "string"
+     },
+     "blockers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "caveat": {
+      "type": "string"
+     },
+     "search": {
+      "type": "object",
+      "required": [
+       "name",
+       "product",
+       "pipeline",
+       "components",
+       "savedSearch",
+       "turnaround",
+       "maxNames",
+       "caseLaw",
+       "nativeLanguage",
+       "chosenBy",
+       "registerReach"
+      ],
+      "properties": {
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "product": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "pipeline": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "components": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "savedSearch": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "turnaround": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "maxNames": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "caseLaw": {
+        "type": "boolean"
+       },
+       "nativeLanguage": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "chosenBy": {
+        "type": "string"
+       },
+       "registerReach": {
+        "type": [
+         "object",
+         "null"
+        ]
+       }
+      }
+     },
+     "subject": {
+      "type": "object",
+      "required": [
+       "marks",
+       "markCount",
+       "classes",
+       "classesFrom",
+       "goods"
+      ],
+      "properties": {
+       "marks": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "markCount": {
+        "type": "number"
+       },
+       "classes": {
+        "type": "array"
+       },
+       "classesFrom": {
+        "type": "string"
+       },
+       "goods": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "scope": {
+      "type": "object",
+      "required": [
+       "jurisdictions",
+       "jurisdictionsFrom",
+       "bindingLayers",
+       "platforms",
+       "platformsAdded",
+       "platformsFrom",
+       "gridCellsPerVariant"
+      ],
+      "properties": {
+       "jurisdictions": {
+        "type": "array"
+       },
+       "jurisdictionsFrom": {
+        "type": "string"
+       },
+       "bindingLayers": {
+        "type": "array"
+       },
+       "platforms": {
+        "type": "array"
+       },
+       "platformsAdded": {
+        "type": "array"
+       },
+       "platformsFrom": {
+        "type": "string"
+       },
+       "gridCellsPerVariant": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     },
+     "effort": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "howSoon": {
+      "type": "object",
+      "required": [
+       "chosen",
+       "urgentAvailable",
+       "standard",
+       "urgent"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "chosen": {
+        "enum": [
+         "standard",
+         "urgent"
+        ]
+       },
+       "urgentAvailable": {
+        "type": "boolean"
+       },
+       "urgentNote": {
+        "type": "string"
+       },
+       "standard": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "required": [
+         "turnaround",
+         "turnaroundLowHours",
+         "turnaroundHighHours",
+         "searches",
+         "withinAllowance"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "turnaround": {
+          "type": "string"
+         },
+         "turnaroundLowHours": {
+          "type": "number"
+         },
+         "turnaroundHighHours": {
+          "type": "number"
+         },
+         "searches": {
+          "type": "number"
+         },
+         "withinAllowance": {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         }
+        }
+       },
+       "urgent": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "required": [
+         "turnaround",
+         "turnaroundLowHours",
+         "turnaroundHighHours",
+         "searches",
+         "withinAllowance"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "turnaround": {
+          "type": "string"
+         },
+         "turnaroundLowHours": {
+          "type": "number"
+         },
+         "turnaroundHighHours": {
+          "type": "number"
+         },
+         "searches": {
+          "type": "number"
+         },
+         "withinAllowance": {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         }
+        }
+       }
+      }
+     },
+     "account": {
+      "type": "object",
+      "required": [
+       "profileKey",
+       "name",
+       "projectKey",
+       "framework",
+       "caps",
+       "usage",
+       "usageComplete",
+       "dailyRunsEffective",
+       "remainingToday",
+       "allowanceApplies",
+       "origins"
+      ],
+      "properties": {
+       "profileKey": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "projectKey": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "framework": {
+        "type": "string"
+       },
+       "caps": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "usage": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "usageComplete": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "dailyRunsEffective": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "remainingToday": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "allowanceApplies": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "origins": {
+        "type": [
+         "object",
+         "null"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "order_status",
+   "description": "What became of an order start_run accepted. Pass id: the id start_run returned, or the one you sent with it. found:true gives its state: waiting (accepted and waiting for a worker), checking (taken by a worker; its checks before starting are under way), running (passed its checks; its run has started), resumable (parked, and will resume by itself), refused (refused before a run started), failed (its run stopped before delivering), delivered (its run finished) or cancelled (stopped on request); runId names its run once it has one. reasonKind describes a refusal before the order started: run-cap, details, policy, setup, duplicate or other. Older refusals can report other. found:false gives basis: not-found, invalid-reference, ambiguous (more than one order answers to that id: pass the full id start_run returned and, if more than one still answers, the agent it was filed under) or could-not-look (a queue could not be read: this is not an answer). Reads only; spends nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string",
+      "description": "The agent workspace whose queue the order went to, as given to start_run. Given, only that queue is read. Omitted, the deployment default and every known queue are read."
+     },
+     "id": {
+      "type": "string",
+      "description": "The order's id: the one start_run returned, or the one you sent with it."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "found",
+       "reference",
+       "state",
+       "terminal",
+       "runId",
+       "reason",
+       "reasonKind",
+       "updatedAt",
+       "account",
+       "organisation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "found": {
+        "const": true
+       },
+       "reference": {
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "waiting",
+         "checking",
+         "running",
+         "resumable",
+         "refused",
+         "failed",
+         "delivered",
+         "cancelled"
+        ]
+       },
+       "terminal": {
+        "type": "boolean"
+       },
+       "runId": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "reasonKind": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "run-cap",
+         "details",
+         "policy",
+         "setup",
+         "duplicate",
+         "other",
+         null
+        ]
+       },
+       "updatedAt": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "account": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "organisation": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "found",
+       "basis"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "found": {
+        "const": false
+       },
+       "basis": {
+        "enum": [
+         "not-found",
+         "invalid-reference",
+         "could-not-look",
+         "ambiguous"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "stop_run",
+   "description": "OPS-ONLY. Cancel a run. Pass id to remove a not-yet-claimed queued job (a real cancel, no spend). Pass runId to file a cancel request on a started run. By default the cancel is COOPERATIVE — the sentinel is written and a turn already in flight is allowed to finish, which has no deadline: a reasoning turn can run for tens of minutes. Add immediate:true to also end that turn: it is sent a stop, anything of it still running a few seconds later is killed, and the answer says the turn ended only once it has seen it end. If it could not be ended, the run ends at its next step boundary, and the answer says that instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string",
+      "description": "A queued job id (from start_run) — dequeues before the runner claims it."
+     },
+     "runId": {
+      "type": "string",
+      "description": "A started run's runId — files a cancel sentinel."
+     },
+     "immediate": {
+      "type": "boolean",
+      "description": "Stop NOW instead of at the next step boundary. The cancel sentinel is written FIRST and then the run's own recorded engine turn is stopped, in that order — the sentinel is what makes the record clean, so the terminal names the stage, the actor and the request time instead of leaving a run that reads as still running. The turn is sent SIGTERM (to its whole process group when it leads one, as both engines spawn it, so the tools it started are reached too), watched, and sent SIGKILL if anything of it is still running when the grace runs out; the answer waits for that, which takes seconds. A turn that is stopped loses its step's work; everything already recorded is kept. Sending the stop is not the same as the turn ending, and the answer claims the second only when it has seen it (immediate.ended). Falls back to the boundary stop, and SAYS SO in the answer, when there is no live turn to signal — a run between steps, or one whose turn has already exited — or when the turn was still there after the SIGKILL. The answer states which of the two actually happened."
+     },
+     "onBehalfOf": {
+      "type": "string",
+      "description": "The identifier of a human this caller has itself verified. RECORDED BESIDE the token's own principal, never instead of it — a stop by the portal for alice@x is written `portal:alice@x`, so an asserted name is never mistaken for a proved one. Bare identifiers only; anything else is dropped."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "action",
+       "id",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "dequeued"
+       },
+       "ok": {
+        "const": true
+       },
+       "action": {
+        "const": "dequeued"
+       },
+       "id": {
+        "type": "string"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "action",
+       "id",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "already-claimed"
+       },
+       "ok": {
+        "const": false
+       },
+       "action": {
+        "const": "already-claimed"
+       },
+       "id": {
+        "type": "string"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "action",
+       "runId",
+       "state",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "noop"
+       },
+       "ok": {
+        "const": false
+       },
+       "action": {
+        "const": "noop"
+       },
+       "runId": {
+        "type": "string"
+       },
+       "state": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "action",
+       "runId",
+       "state",
+       "statusWritten",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "cancelled"
+       },
+       "ok": {
+        "const": true
+       },
+       "action": {
+        "const": "cancelled"
+       },
+       "runId": {
+        "type": "string"
+       },
+       "state": {
+        "const": "cancelled"
+       },
+       "statusWritten": {
+        "type": "boolean"
+       },
+       "immediate": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "action",
+       "runId",
+       "requestedAt",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "already-stopping"
+       },
+       "ok": {
+        "const": true
+       },
+       "action": {
+        "const": "already-stopping"
+       },
+       "runId": {
+        "type": "string"
+       },
+       "requestedAt": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "immediate": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "action",
+       "runId",
+       "requestedAt",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "cancel-requested"
+       },
+       "ok": {
+        "const": true
+       },
+       "action": {
+        "const": "cancel-requested"
+       },
+       "runId": {
+        "type": "string"
+       },
+       "requestedAt": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "immediate": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "refused"
+       },
+       "reason": {
+        "type": "string"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "server_info",
+   "description": "The AGPL §13 source offer: this server's name, version, licence, source repository and the COMMIT IT IS RUNNING. Callable by every session kind — the offer is owed to whoever interacts with the service. Reads no run and no account data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "name",
+     "version",
+     "commit",
+     "sourceRepo",
+     "sourceUrl",
+     "license",
+     "copyright"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "version": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "commit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sourceRepo": {
+      "type": "string"
+     },
+     "sourceUrl": {
+      "type": "string"
+     },
+     "license": {
+      "type": "string"
+     },
+     "copyright": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_outbox_events",
+   "description": "Integrator discovery read (docs/DELIVERY.md): every pending outbox event — delivered markers plus the self-contained run-failed / intake-rejected / duplicate-skipped / late-bind-ack packets. Route each, then settle delivered and run-failed events with mark_sent, and every other kind with ack_event.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "ok",
+     "count",
+     "events"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "ok": {
+      "const": true
+     },
+     "count": {
+      "type": "number"
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "get_delivery_packet",
+   "description": "Returns the delivery message, the failure notice, or both, with the subject, recipient routing, email and messaging text, and whether sending is pending or complete. Requires delivery access.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "ok",
+     "runId",
+     "state",
+     "sendPending",
+     "sent",
+     "delivery",
+     "failure"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "ok": {
+      "const": true
+     },
+     "runId": {
+      "type": "string"
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sendPending": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "sent": {
+      "type": "boolean"
+     },
+     "delivery": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "failure": {
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "ack_event",
+   "description": "OPS-ONLY. Consume ONE routed outbox event by its file name (from list_outbox_events). Idempotent (ok+alreadyGone). Delivered and run-failed events are settled by mark_sent instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "file",
+       "alreadyGone"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "enum": [
+         "acknowledged",
+         "already-gone"
+        ]
+       },
+       "ok": {
+        "const": true
+       },
+       "file": {
+        "type": "string"
+       },
+       "alreadyGone": {
+        "type": "boolean"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "refused"
+       },
+       "reason": {
+        "type": "string"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "mark_sent",
+   "description": "OPS-ONLY. Integrator write-back after sending a delivered run's packet (docs/DELIVERY.md step 3): writes the .sent idempotency guard, clears status.sendPending, removes the outbox marker. Idempotent — an already-sent run returns ok+alreadySent. SETTLING REQUIRES EVIDENCE: pass messageId or attestation, or the call refuses. Never call this for a send that was blocked or failed — leave the marker so the send stays owed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "messageId": {
+      "type": "string",
+      "description": "The sent email's messageId — the send receipt."
+     },
+     "attestation": {
+      "type": "string",
+      "description": "Out-of-band evidence when there is no messageId: an explicit statement of how the packet actually reached the reader (channel + when), recorded VERBATIM in .sent."
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "runId",
+       "alreadySent",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "enum": [
+         "marked-sent",
+         "already-sent"
+        ]
+       },
+       "ok": {
+        "const": true
+       },
+       "runId": {
+        "type": "string"
+       },
+       "alreadySent": {
+        "type": "boolean"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "refused"
+       },
+       "reason": {
+        "type": "string"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "feed_context",
+   "description": "OPS-ONLY. Late-bind context onto a run: the applicant + exclusions (written as customer-bind.json, the pipeline's pre-start applicant bind). Use to resolve a customer-unknown run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "string"
+     },
+     "exclusions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "runId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "ok",
+       "runId",
+       "wrote",
+       "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "written"
+       },
+       "ok": {
+        "const": true
+       },
+       "runId": {
+        "type": "string"
+       },
+       "wrote": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "outcome",
+       "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "const": "refused"
+       },
+       "reason": {
+        "type": "string"
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

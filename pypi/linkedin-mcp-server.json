@@ -1,0 +1,733 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "linkedin-mcp-server",
+ "version": "1.0.0",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/saramali15792/linkedin_mcp_custom_server",
+ "started": [
+  "linkedin-mcp-server"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get LinkedIn Auth URL"
+   },
+   "description": "Generate the LinkedIn OAuth 2.0 authorization URL for browser login.\n\nThis tool generates the authorization URL that users must visit in their browser\nto grant permissions to this MCP server. After authorization, LinkedIn redirects\nto the configured redirect URI with an authorization code. This tool does NOT\nperform the authentication itself, only generates the URL.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "linkedin_get_oauth_url",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get LinkedIn Auth URL"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Exchange Auth Code"
+   },
+   "description": "Exchange the browser-provided authorization code for a persistent access token.\n\nAfter a user authorizes via the OAuth URL, LinkedIn redirects with an authorization\ncode in the URL. This tool exchanges that code for an access token and saves it\nto the .env file for future use. The access token is required for all LinkedIn\nAPI operations. This tool modifies the .env file.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "The authorization code from LinkedIn OAuth redirect URL\n(e.g., \"AQTvqXXXXXXXXXXX\" - found in the 'code' parameter after redirect)"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "name": "linkedin_exchange_code",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Exchange Auth Code"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get My Profile"
+   },
+   "description": "Fetch the authenticated user's profile information (Name, Email, Picture).\n\nThis tool retrieves the profile information for the currently authenticated user\nusing the OpenID Connect userinfo endpoint. It provides reliable access to basic\nprofile data including name, email, and profile picture. This tool does NOT\nretrieve connection information, work history, or detailed profile sections.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "linkedin_get_my_profile",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get My Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Member Profile"
+   },
+   "description": "Fetch a specific member's profile by their URN (e.g., 'urn:li:person:123').\n\nThis tool retrieves public profile information for a LinkedIn member specified\nby their URN (Uniform Resource Name). The available data depends on the viewer's\nrelationship with the member and the member's privacy settings. This tool does\nNOT modify profiles or send connection requests.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "member_urn": {
+      "type": "string",
+      "description": "The LinkedIn member URN in format 'urn:li:person:{id}'\n(e.g., \"urn:li:person:Ab12CDeFgH\")"
+     }
+    },
+    "required": [
+     "member_urn"
+    ]
+   },
+   "name": "linkedin_get_member_profile",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Member Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Create Feed Post"
+   },
+   "description": "Create a new text-based update on the user LinkedIn feed.\n\n    This tool publishes a text-only post to the authenticated user's LinkedIn feed.\n    The post will be visible to the specified audience (public or connections only).\n    This tool does NOT support images, videos, articles, or polls - use\n    linkedin_create_image_post for posts with images.\n\n    Args:\n        text (str): The content of the post, supports plain text and LinkedIn-formatted text\n            (e.g., \"Excited to announce my new project! #innovation #tech\")\n            Maximum length: 3000 characters\n        visibility (str): Post visibility setting, must be 'PUBLIC' or 'CONNECTIONS'\n            (default: 'PUBLIC')\n            - PUBLIC: Visible to anyone on LinkedIn\n            - CONNECTIONS: Only visible to your connections\n\n    Returns:\n        str: Success message with post ID in format:\n            \"✅ Post created successfully.\nID: urn:li:share:123456789\"\n        Or error message:\n            \"Error: {error message}\"\n\n    Examples:\n        - Use when: \"Post 'Just published a new article on AI' to LinkedIn\"\n        - Use when: \"Share an update with my connections about the project launch\"\n        - Use when: Creating text-only status updates or announcements\n        - Don't use when: You want to include an image (use linkedin_create_image_post)\n        - Don't use when: You want to edit an existing post (use linkedin_update_post)\n        - Don't use when: You want to share a URL with rich preview (may need image post)\n\n    Error Handling:\n        - Returns \"Error: Unauthorized (401)\" if access token is invalid or expired\n        - Returns \"Error: Forbidden (403)\" if lacking w_member_social permission\n        - Returns \"Error: Rate limit exceeded\" for 429 status\n        - Returns formatted error for validation failures or other API errors\n\n    Required Permissions:\n        - w_member_social: Required to create posts and shares\n    ",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "visibility": {
+      "default": "PUBLIC",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "name": "linkedin_create_post",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Create Feed Post"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Create Image Post"
+   },
+   "description": "Create a post with an image.\n\n    This tool publishes a post with an image to the authenticated user's LinkedIn feed.\n    The image can be provided as a local file path or a publicly accessible URL. The\n    tool handles the complete image upload process (register, upload binary, create post).\n    This tool does NOT support multiple images or video uploads.\n\n    Args:\n        text (str): Post caption and commentary\n            (e.g., \"Check out our new product launch! #innovation\")\n            Maximum length: 3000 characters\n        image_source (str): Local file path or public URL of the image\n            Examples:\n            - Local: \"C:/photos/launch.jpg\", \"/home/user/images/event.png\"\n            - URL: \"https://example.com/images/photo.jpg\"\n            Supported formats: JPEG, PNG, GIF\n            Recommended size: Max 10MB\n        visibility (str): Post visibility setting, must be 'PUBLIC' or 'CONNECTIONS'\n            (default: 'PUBLIC')\n\n    Returns:\n        str: Success message with post ID in format:\n            \"✅ Image Post created successfully.\nID: urn:li:share:123456789\"\n        Or error message:\n            \"Error: {error message}\"\n            \"FileNotFoundError: Image file not found: {path}\"\n\n    Examples:\n        - Use when: \"Post this image with caption 'New office opening!'\"\n        - Use when: Sharing visual content like infographics, photos, or screenshots\n        - Use when: Creating announcements that need visual elements\n        - Don't use when: You only have text (use linkedin_create_post)\n        - Don't use when: You want to share multiple images (not supported by API)\n        - Don't use when: You want to upload a video (different API endpoint needed)\n\n    Error Handling:\n        - Returns \"Error: Unauthorized (401)\" if access token is invalid\n        - Returns \"Error: Forbidden (403)\" if lacking permissions\n        - Returns \"FileNotFoundError\" if local image file doesn't exist\n        - Returns formatted error if image download fails (for URL sources)\n        - Returns error if image upload fails or post creation fails\n        - Performs 3-step process: register upload, upload binary, create post\n\n    Required Permissions:\n        - w_member_social: Required to create posts with media\n        - w_organization_social: May be required for organization posts\n\n    Side Effects:\n        - Uploads image to LinkedIn's media servers\n        - Creates a permanent post on user's feed\n    ",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "image_source": {
+      "type": "string"
+     },
+     "visibility": {
+      "default": "PUBLIC",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "image_source"
+    ]
+   },
+   "name": "linkedin_create_image_post",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Create Image Post"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Update Post"
+   },
+   "description": "Update a post's text.\n\n    ⚠️ IMPORTANT: LinkedIn API does not support direct editing of published posts.\n    This tool implements \"update\" by DELETING the old post and creating a new one\n    with the updated text. The new post will have a different ID and will lose all\n    engagement metrics (likes, comments, shares) from the original post. This is\n    a DESTRUCTIVE operation.\n\n    Args:\n        post_urn (str): The URN of the post to update\n            (e.g., \"urn:li:share:123456789\", \"urn:li:ugcPost:123456789\")\n        text (str): The new text content for the post\n            (e.g., \"Updated: Exciting news about our product launch!\")\n            Maximum length: 3000 characters\n        visibility (str): Visibility for the new post, must be 'PUBLIC' or 'CONNECTIONS'\n            (default: 'PUBLIC')\n\n    Returns:\n        str: Success message with old and new post IDs in format:\n            \"✅ Post updated (Re-created).\nOld ID: {old_urn}\n✅ Post created successfully.\nID: {new_id}\"\n        Or error messages:\n            \"Update Failed during deletion step: {error}\"\n            \"⚠️ Old post deleted, but creation failed: {error}\"\n            \"Error: {error message}\"\n\n    Examples:\n        - Use when: \"Fix the typo in my last post\"\n        - Use when: \"Update the post with ID urn:li:share:123 to say 'Event postponed'\"\n        - Don't use when: You want to add a comment (use linkedin_create_comment)\n        - Don't use when: The post has significant engagement you want to preserve\n        - Don't use when: You just want to delete (use linkedin_delete_post)\n\n    Error Handling:\n        - Returns \"Update Failed during deletion step\" if original post can't be deleted\n        - Returns \"⚠️ Old post deleted, but creation failed\" if new post creation fails after deletion\n        - Returns \"Error: Post {urn} not found\" if post doesn't exist (404)\n        - Returns \"Error: Forbidden (403)\" if you don't own the post\n        - Returns formatted error for other API failures\n\n    Required Permissions:\n        - w_member_social: Required to delete old post and create new one\n\n    Side Effects:\n        - PERMANENTLY DELETES the original post and all its engagement\n        - Creates a new post with different ID\n        - Engagement metrics (likes, comments, shares) are NOT preserved\n        - Post timestamp will reflect the new creation time\n    ",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "post_urn": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "visibility": {
+      "default": "PUBLIC",
+      "type": "string"
+     }
+    },
+    "required": [
+     "post_urn",
+     "text"
+    ]
+   },
+   "name": "linkedin_update_post",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Update Post"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Delete Post"
+   },
+   "description": "Delete a LinkedIn post by its URN (e.g., 'urn:li:share:123').\n\nThis tool permanently deletes a post from the authenticated user's LinkedIn feed.\nThe deletion is immediate and irreversible. All engagement (likes, comments, shares)\nassociated with the post will also be removed. This is a DESTRUCTIVE operation.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "post_urn": {
+      "type": "string",
+      "description": "The URN of the post to delete\n(e.g., \"urn:li:share:123456789\", \"urn:li:ugcPost:123456789\")\nMust be a post owned by the authenticated user"
+     }
+    },
+    "required": [
+     "post_urn"
+    ]
+   },
+   "name": "linkedin_delete_post",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Delete Post"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Recent Posts"
+   },
+   "description": "List the user's recent posts (Requires 'r_member_social' permission).\n\nThis tool retrieves a list of the authenticated user's recent posts and shares.\n⚠️ NOTE: This endpoint often requires the 'r_member_social' permission which is\nrestricted by LinkedIn and not available to most applications. Many developers\nwill receive a 403 Forbidden error when calling this tool.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "linkedin_get_recent_posts",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Recent Posts"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Create Comment"
+   },
+   "description": "Create a comment on a LinkedIn share, article, or video.\n\n    This tool posts a new comment on LinkedIn content including shares, UGC posts,\n    articles, and videos. The comment will be visible to viewers of the content based on\n    their permissions. This tool does NOT edit existing comments or support threaded\n    replies (replies to comments).\n\n    Args:\n        object_urn (str): The URN of the content to comment on\n            (e.g., 'urn:li:share:123456789', 'urn:li:ugcPost:123456789', 'urn:li:article:123')\n            Must be a valid LinkedIn content URN\n        text (str): The text content of the comment\n            (e.g., \"Great insights! Thanks for sharing.\")\n            Maximum length: 1250 characters for comments\n\n    Returns:\n        str: Success message with comment ID in format:\n            \"✅ Comment created successfully.\nID: urn:li:comment:(urn:li:share:123,456)\"\n        Or error message:\n            \"Error: Resource not found\" if object doesn't exist\n            \"Error: Forbidden (403)\" if you lack permissions\n            \"Error: {error message}\"\n\n    Examples:\n        - Use when: \"Reply to the post saying 'Great insights!'\"\n        - Use when: \"Add a comment asking for clarification on post urn:li:share:123\"\n        - Use when: Engaging with content in your feed\n        - Don't use when: You want to edit an existing comment (not supported)\n        - Don't use when: You want to delete a comment (use linkedin_delete_comment)\n        - Don't use when: You want to create a post (use linkedin_create_post)\n        - Don't use when: You want to reply to a comment (threaded replies not fully supported)\n\n    Error Handling:\n        - Returns \"Error: Resource not found\" if object URN doesn't exist or is inaccessible (404)\n        - Returns \"Error: Forbidden (403)\" if you lack permissions to comment\n        - Returns \"Error: Unauthorized (401)\" if access token is invalid\n        - Returns \"Error: Rate limit exceeded\" for 429 status\n        - Returns formatted error for validation failures or other API errors\n\n    Required Permissions:\n        - w_member_social: Required to create comments\n\n    Limitations:\n        - Cannot edit comments after creation\n        - Threaded replies (replies to comments) have limited support\n        - Cannot tag other users with @ mentions in all cases\n    ",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "object_urn": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "object_urn",
+     "text"
+    ]
+   },
+   "name": "linkedin_create_comment",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Create Comment"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Comments"
+   },
+   "description": "Get comments for a specific post/share.\n\nThis tool retrieves all comments on a LinkedIn post, share, article, or other\ncontent object. It returns basic comment information including comment text,\nauthor, and timestamps. This tool does NOT retrieve reactions/likes, only comments.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "object_urn": {
+      "type": "string",
+      "description": "The URN of the content to get comments for\n(e.g., 'urn:li:share:123456789', 'urn:li:ugcPost:123456789')"
+     }
+    },
+    "required": [
+     "object_urn"
+    ]
+   },
+   "name": "linkedin_get_post_comments",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Comments"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Delete Comment"
+   },
+   "description": "Delete a specific comment.\n\nThis tool permanently deletes a comment that you previously created on LinkedIn\ncontent. The deletion is immediate and irreversible. You can only delete your own\ncomments, not comments by other users. This is a DESTRUCTIVE operation.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "comment_urn": {
+      "type": "string",
+      "description": "The URN of the comment to delete\n(e.g., \"urn:li:comment:(urn:li:share:123,456)\" or just the comment ID portion)\nIf the full URN is provided, the tool extracts the comment ID"
+     },
+     "object_urn": {
+      "type": "string",
+      "description": "The URN of the parent post/object the comment is on\n(e.g., \"urn:li:share:123456789\")\nRequired by LinkedIn API to identify the context"
+     }
+    },
+    "required": [
+     "comment_urn",
+     "object_urn"
+    ]
+   },
+   "name": "linkedin_delete_comment",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Delete Comment"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Company Profile"
+   },
+   "description": "Fetch a company's profile information by its URN (e.g., 'urn:li:organization:123').\n\nThis tool retrieves public information about a LinkedIn company/organization page.\nThe available data includes company name, description, industry, size, and other\nprofile details. This tool does NOT retrieve employee lists, job postings, or\ndetailed analytics.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "company_urn": {
+      "type": "string",
+      "description": "The LinkedIn organization URN in format 'urn:li:organization:{id}'\n(e.g., \"urn:li:organization:1234567\")"
+     }
+    },
+    "required": [
+     "company_urn"
+    ]
+   },
+   "name": "linkedin_get_company_profile",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Company Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Search Companies"
+   },
+   "description": "Search for companies on LinkedIn by keywords.\n\nThis tool searches LinkedIn's company database using keywords. It returns matching\norganization profiles based on company names, descriptions, and other indexed fields.\n⚠️ NOTE: This endpoint often requires specialized LinkedIn Marketing or Talent\nSolutions permissions and may not be available to standard applications.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "keywords": {
+      "type": "string",
+      "description": "Search keywords to match against company information\n(e.g., \"technology startup San Francisco\", \"automotive manufacturer\")"
+     }
+    },
+    "required": [
+     "keywords"
+    ]
+   },
+   "name": "linkedin_search_companies",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Search Companies"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Search Jobs"
+   },
+   "description": "Search for jobs on LinkedIn by keywords and optional location.\n\nThis tool searches LinkedIn's job listings using keywords and optional location\nfilters. It returns matching job postings with basic information. ⚠️ NOTE: Job\nsearch functionality may require LinkedIn Talent Solutions or specialized API\npermissions and may not be fully available to standard applications.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "keywords": {
+      "type": "string",
+      "description": "Job search keywords to match against titles, descriptions, companies\n(e.g., \"Python Developer\", \"Senior Data Scientist\", \"Machine Learning Engineer\")"
+     },
+     "location": {
+      "type": "string",
+      "description": "Optional location filter for job search\n(e.g., \"San Francisco, CA\", \"New York City\", \"Remote\")\nIf None, searches across all locations"
+     }
+    },
+    "required": [
+     "keywords"
+    ]
+   },
+   "name": "linkedin_search_jobs",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Search Jobs"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Job Details"
+   },
+   "description": "Fetch details for a specific job posting by its URN.\n\nThis tool retrieves detailed information about a specific LinkedIn job posting\nincluding title, description, requirements, company information, and application\ndetails. This tool does NOT apply to jobs or submit applications.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "job_urn": {
+      "type": "string",
+      "description": "The job posting URN in format 'urn:li:job:{id}'\n(e.g., \"urn:li:job:123456789\")"
+     }
+    },
+    "required": [
+     "job_urn"
+    ]
+   },
+   "name": "linkedin_get_job_details",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Job Details"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Search People"
+   },
+   "description": "Search for people on LinkedIn by keywords.\n\nThis tool searches LinkedIn's member database using keywords to find people based\non names, job titles, skills, companies, and other profile information. ⚠️ NOTE:\nPeople search functionality requires specific LinkedIn API permissions (e.g.,\nr_basicprofile) which are often restricted and may not be available to standard\napplications.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "keywords": {
+      "type": "string",
+      "description": "Search keywords to match against member profiles\n(e.g., \"John Smith\", \"Software Engineer at Google\", \"Data Scientist\")"
+     }
+    },
+    "required": [
+     "keywords"
+    ]
+   },
+   "name": "linkedin_search_people",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Search People"
+  }
+ ]
+}

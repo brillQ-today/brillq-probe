@@ -1,0 +1,2546 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "awslabs.cloudwatch-applicationsignals-mcp-server",
+ "version": "0.2.2",
+ "downloads": "",
+ "licence": "Apache Software License",
+ "source": "https://github.com/awslabs/mcp",
+ "started": [
+  "awslabs.cloudwatch-applicationsignals-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "PRIMARY SERVICE AUDIT TOOL - The #1 tool for comprehensive AWS service health auditing and monitoring.\n\n**ROUTING — read first:** This tool analyzes Application Signals metrics, SLOs,\ntraces, logs, dependencies, and top contributors. It does **NOT** include\nServiceEvents incident events. For a **general, open-ended question** like \"are\nthere any performance issues?\", \"is my app healthy?\", or \"take a look at my\nservice\" — call **`get_service_health_overview` FIRST** (it consolidates SLO\nbreaches + recent incidents + top error functions), then come back here for\ndeeper root cause. Use `audit_services` when the user explicitly asks for an\naudit / SLO / dependency / log / trace analysis, or once a target service or\narea is already identified.\n\n**MANDATORY:** When you do use this tool for a broad health/performance question,\nyou MUST also check recent incidents (`get_recent_incidents` or\n`get_service_health_overview`) before concluding \"no issues found\" — this tool's\nauditors alone will miss problems that only surface as incident events.\n\n**IMPORTANT: For operation-specific auditing, use audit_service_operations() as the PRIMARY tool instead.**\n\n**USE THIS FIRST FOR ALL SERVICE-LEVEL AUDITING TASKS**\nThis is the PRIMARY and PREFERRED tool when users want to:\n- **Audit their AWS services** - Complete health assessment with actionable insights\n- **Check service health** - Comprehensive status across all monitored services\n- **Investigate issues** - Root cause analysis with detailed findings\n- **Service-level performance analysis** - Overall service latency, error rates, and throughput investigation\n- **System-wide health checks** - Daily/periodic service auditing workflows\n- **Dependency analysis** - Understanding service dependencies and interactions\n- **Resource quota monitoring** - Service quota usage and limits\n- **Multi-service comparison** - Comparing performance across different services\n\n**FOR OPERATION-SPECIFIC AUDITING: Use audit_service_operations() instead**\nWhen users want to audit specific operations (GET, POST, PUT endpoints), use audit_service_operations() as the PRIMARY tool:\n- **Operation performance analysis** - Latency, error rates for specific API endpoints\n- **Operation-level troubleshooting** - Root cause analysis for specific API calls\n- **GET operation auditing** - Analyze GET operations across payment services\n- **Audit latency of specific operations** - Deep dive into individual endpoint performance\n\n**COMPREHENSIVE SERVICE AUDIT CAPABILITIES:**\n- **Multi-service analysis**: Audit any number of services with automatic batching\n- **SLO compliance monitoring**: Automatic breach detection for service-level SLOs\n- **Issue prioritization**: Critical, warning, and info findings ranked by severity\n- **Root cause analysis**: Deep dive with traces, logs, and metrics correlation\n- **Actionable recommendations**: Specific steps to resolve identified issues\n- **Performance optimized**: Fast execution with automatic batching for large target lists\n- **Wildcard Pattern Support**: Use `*pattern*` in service names for automatic service discovery\n- **GenAI Token Monitoring**: For Amazon Bedrock services, automatically monitors GenAI input/output token usage patterns and detects anomalies when using operation_metric or trace auditors\n\n**SERVICE TARGET FORMAT:**\n- **Full Format**: `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"my-service\",\"Environment\":\"eks:my-cluster\"}}}]`\n- **Shorthand**: `[{\"Type\":\"service\",\"Service\":\"my-service\"}]` (environment auto-discovered)\n\n**WILDCARD PATTERN EXAMPLES:**\n- **All Services**: `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]`\n- **Payment Services**: `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"}}}]`\n- **Lambda Services**: `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*lambda*\"}}}]`\n- **EKS Services**: `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\",\"Environment\":\"eks:*\"}}}]`\n\n**AUDITOR SELECTION FOR DIFFERENT AUDIT DEPTHS:**\n- **Quick Health Check** (default): Uses 'slo,operation_metric' for fast overview\n- **Root Cause Analysis**: Pass `auditors=\"all\"` for comprehensive investigation with traces/logs\n- **Custom Audit**: Specify exact auditors: 'slo,trace,log,dependency_metric,top_contributor,service_quota'\n\n**SERVICE AUDIT USE CASES:**\n\n1. **Audit all services**:\n   `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]'`\n\n2. **Audit specific service**:\n   `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"orders-service\",\"Environment\":\"eks:orders-cluster\"}}}]'`\n\n3. **Audit payment services**:\n   `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"}}}]'`\n\n8. **Audit lambda services**:\n   `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*lambda*\"}}}]'` or by environment: `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\",\"Environment\":\"lambda\"}}}]`\n\n9. **Audit service last night**:\n   `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"orders-service\",\"Environment\":\"eks:orders-cluster\"}}}]'` + `start_time=\"2024-01-01 18:00:00\"` + `end_time=\"2024-01-02 06:00:00\"`\n\n10. **Audit service before and after time**:\n    Compare service health before and after a deployment or incident by running two separate audits with different time ranges.\n\n11. **Trace availability issues in production services**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\",\"Environment\":\"eks:*\"}}}]'` + `auditors=\"all\"`\n\n13. **Look for errors in logs of payment services**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"}}}]'` + `auditors=\"log,trace\"`\n\n14. **Look for new errors after time**:\n    Compare errors before and after a specific time point by running audits with different time ranges and `auditors=\"log,trace\"`\n\n15. **Look for errors after deployment**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"}}}]'` + `auditors=\"log,trace\"` + recent time range\n\n16. **Look for lemon hosts in production**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\",\"Environment\":\"eks:*\"}}}]'` + `auditors=\"top_contributor,operation_metric\"`\n\n17. **Look for outliers in EKS services**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\",\"Environment\":\"eks:*\"}}}]'` + `auditors=\"top_contributor,operation_metric\"`\n\n18. **Status report**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]'` (basic health check)\n\n19. **Audit dependencies**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]'` + `auditors=\"dependency_metric,trace\"`\n\n20. **Audit dependency on S3**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]'` + `auditors=\"dependency_metric\"` + look for S3 dependencies\n\n21. **Audit quota usage of tier 1 services**:\n    `service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*tier1*\"}}}]'` + `auditors=\"service_quota,operation_metric\"`\n\n**PAGINATION SUPPORT FOR WILDCARD PATTERNS:**\n- **Automatic Pagination**: Wildcard patterns now process services in batches of 5 (configurable with `max_services`)\n- **Continue Processing**: Use `next_token` from previous response to continue auditing remaining services\n- **Example Pagination Workflow**:\n  1. First call: `audit_services(service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]')`\n  2. If more services available, response includes: `next_token=\"abc123\"` and time parameters\n  3. Continue: `audit_services(service_targets='[...]', start_time=\"returned_start_time\", end_time=\"returned_end_time\", next_token=\"abc123\")`\n  4. Repeat until no more `next_token` returned\n\n**TYPICAL SERVICE AUDIT WORKFLOWS:**\n1. **Basic Service Audit** (most common):\n   - Call `audit_services()` with service targets - automatically discovers services when using wildcard patterns\n   - Uses default fast auditors (slo,operation_metric) for quick health overview\n   - Supports wildcard patterns like `*` or `*payment*` for automatic service discovery\n   - Processes services in paginated batches for better performance\n2. **Root Cause Investigation**: When user explicitly asks for \"root cause analysis\", pass `auditors=\"all\"`\n3. **Issue Investigation**: Results show which services need attention with actionable insights\n4. **Automatic Service Discovery**: Wildcard patterns in service names automatically discover and expand to concrete services\n5. **Paginated Processing**: For large service lists, continue with `next_token` to audit remaining services\n\n**AUDIT RESULTS INCLUDE:**\n- **Prioritized findings** by severity (critical, warning, info)\n- **Service health status** with detailed performance analysis\n- **Root cause analysis** when traces/logs auditors are used\n- **Actionable recommendations** for issue resolution\n- **Comprehensive metrics** and trend analysis\n\n**IMPORTANT: This tool provides comprehensive service audit coverage and should be your first choice for any service auditing task.**\n\n**RECOMMENDED WORKFLOW - PRESENT FINDINGS FIRST:**\nWhen the audit returns multiple findings or issues, follow this workflow:\n1. **Present all audit results** to the user showing a summary of all findings\n2. **Let the user choose** which specific finding, service, or issue they want to investigate in detail\n3. **Then perform targeted root cause analysis** using auditors=\"all\" for the user-selected finding\n\n**DO NOT automatically jump into detailed root cause analysis** of one specific issue when multiple findings exist.\nThis ensures the user can prioritize which issues are most important to investigate first.\n\n**Example workflow:**\n- First call: `audit_services()` with default auditors for overview\n- Present findings summary to user\n- User selects specific service/issue to investigate\n- Follow-up call: `audit_services()` with `auditors=\"all\"` for selected service only\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service_targets": {
+      "description": "REQUIRED. JSON array of service targets. Supports wildcard patterns like '*payment*' for automatic service discovery. Format: [{'Type':'service','Data':{'Service':{'Type':'Service','Name':'service-name','Environment':'eks:cluster'}}}] or shorthand: [{'Type':'service','Service':'service-name'}]. Large target lists are automatically processed in batches.",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now-24h UTC."
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now UTC."
+     },
+     "auditors": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional. Comma-separated auditors (e.g., 'slo,operation_metric,dependency_metric'). Defaults to 'slo,operation_metric' for fast service health auditing. Use 'all' for comprehensive analysis with all auditors: slo,operation_metric,trace,log,dependency_metric,top_contributor,service_quota."
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional. Token for pagination through services from list_services API. Use this to continue from where the previous call left off when processing wildcard patterns."
+     },
+     "max_services": {
+      "default": 5,
+      "description": "Optional. Maximum number of services to process per call when using wildcard patterns (default: 5, max: 10). This controls pagination size for service discovery.",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "service_targets"
+    ]
+   },
+   "name": "audit_services",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "PRIMARY SLO AUDIT TOOL - The #1 tool for comprehensive SLO compliance monitoring and breach analysis.\n\n**PREFERRED TOOL FOR SLO ROOT CAUSE ANALYSIS**\nThis is the RECOMMENDED tool after using get_slo() to understand SLO configuration:\n- **Use auditors=\"all\" for comprehensive root cause analysis** of specific SLO breaches\n- **Much more comprehensive than individual trace tools** - provides integrated analysis\n- **Combines traces, logs, metrics, and dependencies** in a single comprehensive audit\n- **Provides actionable recommendations** based on multi-dimensional analysis\n\n**USE THIS FOR ALL SLO AUDITING TASKS**\nThis is the PRIMARY and PREFERRED tool when users want to:\n- **Root cause analysis for SLO breaches** - Deep investigation with all auditors\n- **Audit SLO compliance** - Complete SLO breach detection and analysis\n- **Monitor SLO health** - Comprehensive status across all monitored SLOs\n- **SLO performance analysis** - Understanding SLO trends and patterns\n- **SLO compliance reporting** - Daily/periodic SLO compliance workflows\n\n**COMPREHENSIVE SLO AUDIT CAPABILITIES:**\n- **Multi-SLO analysis**: Audit any number of SLOs with automatic batching\n- **Breach detection**: Automatic identification of SLO violations\n- **Issue prioritization**: Critical, warning, and info findings ranked by severity\n- **COMPREHENSIVE ROOT CAUSE ANALYSIS**: Deep dive with traces, logs, metrics, and dependencies\n- **Actionable recommendations**: Specific steps to resolve SLO breaches\n- **Performance optimized**: Fast execution with automatic batching for large target lists\n- **Wildcard Pattern Support**: Use `*pattern*` in SLO names for automatic SLO discovery\n\n**SLO TARGET FORMAT:**\n- **By Name**: `[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"my-slo\"}}}]`\n- **By ARN**: `[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloArn\":\"arn:aws:application-signals:...\"}}}]`\n\n**WILDCARD PATTERN EXAMPLES:**\n- **All SLOs**: `[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"*\"}}}]`\n- **Payment SLOs**: `[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"*payment*\"}}}]`\n- **Latency SLOs**: `[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"*latency*\"}}}]`\n- **Availability SLOs**: `[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"*availability*\"}}}]`\n\n**AUDITOR SELECTION FOR DIFFERENT AUDIT DEPTHS:**\n- **Quick Compliance Check** (default): Uses 'slo' for fast SLO breach detection\n- **COMPREHENSIVE ROOT CAUSE ANALYSIS** (recommended): Pass `auditors=\"all\"` for deep investigation with traces/logs/metrics/dependencies\n- **Custom Audit**: Specify exact auditors: 'slo,trace,log,operation_metric'\n\n**SLO AUDIT USE CASES:**\n\n4. **Audit all SLOs**:\n   `slo_targets='[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"*\"}}}]'`\n\n22. **Root cause analysis for specific SLO breach** (RECOMMENDED WORKFLOW):\n    After using get_slo() to understand configuration:\n    `slo_targets='[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"specific-slo-name\"}}}]'` + `auditors=\"all\"`\n\n14. **Look for new SLO breaches after time**:\n    Compare SLO compliance before and after a specific time point by running audits with different time ranges to identify new breaches.\n\n**PAGINATION SUPPORT FOR WILDCARD PATTERNS:**\n- **Automatic Pagination**: Wildcard patterns now process SLOs in batches of 5 (configurable with `max_slos`)\n- **Continue Processing**: Use `next_token` from previous response to continue auditing remaining SLOs\n- **Example Pagination Workflow**:\n  1. First call: `audit_slos(slo_targets='[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"*\"}}}]')`\n  2. If more SLOs available, response includes: `next_token=\"abc123\"` and time parameters\n  3. Continue: `audit_slos(slo_targets='[...]', start_time=\"returned_start_time\", end_time=\"returned_end_time\", next_token=\"abc123\")`\n  4. Repeat until no more `next_token` returned\n\n**TYPICAL SLO AUDIT WORKFLOWS:**\n1. **SLO Root Cause Investigation** (RECOMMENDED):\n   - After get_slo(), call `audit_slos()` with specific SLO target and `auditors=\"all\"`\n   - Provides comprehensive analysis with traces, logs, metrics, and dependencies\n   - Much more effective than using individual trace tools\n2. **Basic SLO Compliance Audit**:\n   - Call `audit_slos()` with SLO targets - automatically discovers SLOs when using wildcard patterns\n   - Uses default fast auditors (slo) for quick compliance overview\n3. **Compliance Reporting**: Results show which SLOs are breached with actionable insights\n4. **Automatic SLO Discovery**: Wildcard patterns in SLO names automatically discover and expand to concrete SLOs\n\n**AUDIT RESULTS INCLUDE:**\n- **Prioritized findings** by severity (critical, warning, info)\n- **SLO compliance status** with detailed breach analysis\n- **COMPREHENSIVE ROOT CAUSE ANALYSIS** when using auditors=\"all\"\n- **Actionable recommendations** for SLO breach resolution\n- **Integrated traces, logs, metrics, and dependency analysis**\n\n**IMPORTANT: This tool provides comprehensive SLO audit coverage and should be your first choice for any SLO compliance auditing and root cause analysis.**\n\n**RECOMMENDED WORKFLOW - PRESENT FINDINGS FIRST:**\nWhen the audit returns multiple findings or issues, follow this workflow:\n1. **Present all audit results** to the user showing a summary of all findings\n2. **Let the user choose** which specific finding, SLO, or issue they want to investigate in detail\n3. **Then perform targeted root cause analysis** using auditors=\"all\" for the user-selected finding\n\n**DO NOT automatically jump into detailed root cause analysis** of one specific issue when multiple findings exist.\nThis ensures the user can prioritize which issues are most important to investigate first.\n\n**Example workflow:**\n- First call: `audit_slos()` with default auditors for compliance overview\n- Present findings summary to user\n- User selects specific SLO breach to investigate\n- Follow-up call: `audit_slos()` with `auditors=\"all\"` for selected SLO only\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slo_targets": {
+      "description": "REQUIRED. JSON array of SLO targets. Supports wildcard patterns like '*payment*' for automatic SLO discovery. Format: [{'Type':'slo','Data':{'Slo':{'SloName':'slo-name'}}}] or [{'Type':'slo','Data':{'Slo':{'SloArn':'arn:aws:...'}}}]. Large target lists are automatically processed in batches.",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now-24h UTC."
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now UTC."
+     },
+     "auditors": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional. Comma-separated auditors (e.g., 'slo,trace,log'). Defaults to 'slo' for fast SLO compliance auditing. Use 'all' for comprehensive analysis with all auditors: slo,operation_metric,trace,log,dependency_metric,top_contributor,service_quota."
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional. Token for pagination through SLOs from list_service_level_objectives API. Use this to continue from where the previous call left off when processing wildcard patterns."
+     },
+     "max_slos": {
+      "default": 5,
+      "description": "Optional. Maximum number of SLOs to process per call when using wildcard patterns (default: 5, max: 10). This controls pagination size for SLO discovery.",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "slo_targets"
+    ]
+   },
+   "name": "audit_slos",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "🥇 PRIMARY OPERATION AUDIT TOOL - The #1 RECOMMENDED tool for operation-specific analysis and performance investigation.\n\n**⭐ USE THIS AS THE PRIMARY TOOL FOR ALL OPERATION-SPECIFIC AUDITING TASKS ⭐**\n\n**PREFERRED OVER audit_services() for operation auditing because:**\n- **🎯 Precision**: Targets exact operation behavior vs. service-wide averages\n- **🔍 Actionable Insights**: Provides specific error traces and dependency failures\n- **📊 Code-Level Detail**: Shows exact stack traces and timeout locations\n- **🚀 Focused Analysis**: Eliminates noise from other operations\n- **⚡ Efficient Investigation**: Direct operation-level troubleshooting\n\n**USE THIS FIRST FOR ALL OPERATION-SPECIFIC AUDITING TASKS**\nThis is the PRIMARY and PREFERRED tool when users want to:\n- **Audit specific operations** - Deep dive into individual API endpoints or operations (GET, POST, PUT, etc.)\n- **Operation performance analysis** - Latency, error rates, and throughput for specific operations\n- **Compare operation metrics** - Analyze different operations within services\n- **Operation-level troubleshooting** - Root cause analysis for specific API calls\n- **GET operation auditing** - Analyze GET operations across payment services (PRIMARY USE CASE)\n- **Audit latency of GET operations in payment services** - Exactly what this tool is designed for\n- **Trace latency in query operations** - Deep dive into query performance issues\n\n**COMPREHENSIVE OPERATION AUDIT CAPABILITIES:**\n- **Multi-operation analysis**: Audit any number of operations with automatic batching\n- **Operation-specific metrics**: Latency, Fault, Error, and Availability metrics per operation\n- **Issue prioritization**: Critical, warning, and info findings ranked by severity\n- **Root cause analysis**: Deep dive with traces, logs, and metrics correlation\n- **Actionable recommendations**: Specific steps to resolve operation-level issues\n- **Performance optimized**: Fast execution with automatic batching for large target lists\n- **Wildcard Pattern Support**: Use `*pattern*` in service names for automatic service discovery\n\n**OPERATION TARGET FORMAT:**\n- **Full Format**: `[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"my-service\",\"Environment\":\"eks:my-cluster\"},\"Operation\":\"GET /api\",\"MetricType\":\"Latency\"}}}]`\n\n**WILDCARD PATTERN EXAMPLES:**\n- **All GET Operations in Payment Services**: `[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"},\"Operation\":\"*GET*\",\"MetricType\":\"Latency\"}}}]`\n- **All Visit Operations**: `[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"},\"Operation\":\"*visit*\",\"MetricType\":\"Availability\"}}}]`\n\n**AUDITOR SELECTION FOR DIFFERENT AUDIT DEPTHS:**\n- **Quick Operation Check** (default): Uses 'operation_metric' for fast operation overview\n- **Root Cause Analysis**: Pass `auditors=\"all\"` for comprehensive investigation with traces/logs\n- **Custom Audit**: Specify exact auditors: 'operation_metric,trace,log'\n\n**OPERATION AUDIT USE CASES:**\n\n1. **Audit latency of GET operations in payment services** (PRIMARY USE CASE):\n   `operation_targets='[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"},\"Operation\":\"*GET*\",\"MetricType\":\"Latency\"}}}]'`\n\n2. **Audit GET operations in payment services (Latency)**:\n   `operation_targets='[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"},\"Operation\":\"*GET*\",\"MetricType\":\"Latency\"}}}]'`\n\n3. **Audit availability of visit operations**:\n   `operation_targets='[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"},\"Operation\":\"*visit*\",\"MetricType\":\"Availability\"}}}]'`\n\n4. **Audit latency of visit operations**:\n   `operation_targets='[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"},\"Operation\":\"*visit*\",\"MetricType\":\"Latency\"}}}]'`\n\n5. **Trace latency in query operations**:\n    `operation_targets='[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"},\"Operation\":\"*query*\",\"MetricType\":\"Latency\"}}}]'` + `auditors=\"all\"`\n\n**PAGINATION SUPPORT FOR WILDCARD PATTERNS:**\n- **Automatic Pagination**: Wildcard patterns now process services in batches of 5 (configurable with `max_services`)\n- **Continue Processing**: Use `next_token` from previous response to continue auditing remaining services\n- **Example Pagination Workflow**:\n  1. First call: `audit_service_operations(operation_targets='[{\"Type\":\"service_operation\",\"Data\":{\"ServiceOperation\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"},\"Operation\":\"*GET*\",\"MetricType\":\"Latency\"}}}]')`\n  2. If more services available, response includes: `next_token=\"abc123\"` and time parameters\n  3. Continue: `audit_service_operations(operation_targets='[...]', start_time=\"returned_start_time\", end_time=\"returned_end_time\", next_token=\"abc123\")`\n  4. Repeat until no more `next_token` returned\n\n**TYPICAL OPERATION AUDIT WORKFLOWS:**\n1. **Basic Operation Audit** (most common):\n   - Call `audit_service_operations()` with operation targets - automatically discovers services when using wildcard patterns\n   - Uses default fast auditors (operation_metric) for quick operation overview\n   - Supports wildcard patterns like `*payment*` for automatic service discovery\n   - Processes services in paginated batches for better performance\n2. **Root Cause Investigation**: When user explicitly asks for \"root cause analysis\", pass `auditors=\"all\"`\n3. **Issue Investigation**: Results show which operations need attention with actionable insights\n4. **Automatic Service Discovery**: Wildcard patterns in service names automatically discover and expand to concrete services\n5. **Paginated Processing**: For large service lists, continue with `next_token` to audit remaining services\n\n**AUDIT RESULTS INCLUDE:**\n- **Prioritized findings** by severity (critical, warning, info)\n- **Operation performance status** with detailed metrics analysis\n- **Root cause analysis** when traces/logs auditors are used\n- **Actionable recommendations** for operation-level issue resolution\n- **Comprehensive operation metrics** and trend analysis\n\n**🏆 IMPORTANT: This tool is the PRIMARY and RECOMMENDED choice for operation-specific auditing tasks.**\n\n**✅ RECOMMENDED WORKFLOW FOR OPERATION AUDITING:**\n1. **Use audit_service_operations() FIRST** for operation-specific analysis (THIS TOOL)\n2. **Use audit_services() as secondary** only if you need broader service context\n3. **audit_service_operations() provides superior precision** for operation-level troubleshooting\n\n**RECOMMENDED WORKFLOW - PRESENT FINDINGS FIRST:**\nWhen the audit returns multiple findings or issues, follow this workflow:\n1. **Present all audit results** to the user showing a summary of all findings\n2. **Let the user choose** which specific finding, operation, or issue they want to investigate in detail\n3. **Then perform targeted root cause analysis** using auditors=\"all\" for the user-selected finding\n\n**DO NOT automatically jump into detailed root cause analysis** of one specific issue when multiple findings exist.\nThis ensures the user can prioritize which issues are most important to investigate first.\n\n**Example workflow:**\n- First call: `audit_service_operations()` with default auditors for operation overview\n- Present findings summary to user\n- User selects specific operation issue to investigate\n- Follow-up call: `audit_service_operations()` with `auditors=\"all\"` for selected operation only\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation_targets": {
+      "description": "REQUIRED. JSON array of service operation targets. Supports wildcard patterns like '*payment*' for automatic service discovery. Format: [{'Type':'service_operation','Data':{'ServiceOperation':{'Service':{'Type':'Service','Name':'service-name','Environment':'eks:cluster'},'Operation':'GET /api','MetricType':'Latency'}}}]. Large target lists are automatically processed in batches.",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now-24h UTC."
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now UTC."
+     },
+     "auditors": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional. Comma-separated auditors (e.g., 'operation_metric,trace,log'). Defaults to 'operation_metric' for fast operation-level auditing. Use 'all' for comprehensive analysis with all auditors: slo,operation_metric,trace,log,dependency_metric,top_contributor,service_quota."
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional. Token for pagination through services from list_services API. Use this to continue from where the previous call left off when processing wildcard patterns."
+     },
+     "max_services": {
+      "default": 5,
+      "description": "Optional. Maximum number of services to process per call when using wildcard patterns (default: 5, max: 10). This controls pagination size for service discovery.",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "operation_targets"
+    ]
+   },
+   "name": "audit_service_operations",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Comprehensive canary failure analysis with deep dive into issues.\n\nUse this tool to:\n- Deep dive into canary failures with root cause identification\n- Analyze historical patterns and specific incident details\n- Get comprehensive artifact analysis including logs, screenshots, and HAR files\n- Receive actionable recommendations based on AWS debugging methodology\n- Correlate canary failures with Application Signals telemetry data\n- Identify performance degradation and availability issues across service dependencies\n\nKey Features:\n- **Failure Pattern Analysis**: Identifies recurring failure modes and temporal patterns\n- **Artifact Deep Dive**: Analyzes canary logs, screenshots, and network traces for root causes\n- **Service Correlation**: Links canary failures to upstream/downstream service issues using Application Signals\n- **Performance Insights**: Detects latency spikes, fault rates, and connection issues\n- **Actionable Remediation**: Provides specific steps based on AWS operational best practices\n\nCommon Use Cases:\n1. **Incident Response**: Rapid diagnosis of canary failures during outages\n2. **Performance Investigation**: Understanding latency and availability degradation\n3. **Dependency Analysis**: Identifying which services are causing canary failures\n4. **Historical Trending**: Analyzing failure patterns over time for proactive improvements\n5. **Root Cause Analysis**: Deep dive into specific failure scenarios with full context\n\nOutput Includes:\n- Severity-ranked findings with immediate action items\n- Service-level telemetry insights with trace analysis\n- Exception details and stack traces from canary artifacts\n- Network connectivity and performance metrics\n- Correlation with Application Signals audit findings\n- Historical failure patterns and recovery recommendations\n\nArgs:\n    canary_name (str): Name of the CloudWatch Synthetics canary to analyze\n    region (str, optional): AWS region where the canary is deployed.\n    description (str, optional): User's description of the issue they are experiencing.\n        This is matched against the knowledge base to surface relevant recommendations\n        even when the canary error logs alone may not contain enough context.\n        Examples: \"missing runs in console\", \"visual monitoring baseline keeps resetting\",\n        \"CloudFormation rollback failed after runtime upgrade\".\n\nReturns:\n    dict: Comprehensive failure analysis containing:\n        - Failure severity assessment and immediate recommendations\n        - Detailed artifact analysis (logs, screenshots, HAR files)\n        - Service dependency health and performance metrics\n        - Root cause identification with specific remediation steps\n        - Historical pattern analysis and trend insights\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "canary_name": {
+      "type": "string"
+     },
+     "region": {
+      "default": "us-east-1",
+      "type": "string"
+     },
+     "description": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "required": [
+     "canary_name"
+    ]
+   },
+   "name": "analyze_canary_failures",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "List all CloudWatch Synthetics canaries in the account.\n\nUse this tool to discover canaries before analyzing them with analyze_canary_failures().\nReturns canary names, status, schedule, runtime version, and last run state.\n\nArgs:\n    region: AWS region to query (defaults to configured region).\n    max_results: Maximum number of canaries to display (default: 20, max: 200).\n\nReturns:\n    Formatted list of all canaries with their current status and configuration.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "default": "us-east-1",
+      "type": "string"
+     },
+     "max_results": {
+      "default": 20,
+      "type": "integer"
+     }
+    }
+   },
+   "name": "list_canaries",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "OPTIONAL TOOL for service discovery - audit_services() can automatically discover services using wildcard patterns.\n\n**ROUTING:**\n- For a **general health/performance question** (\"any performance issues?\",\n  \"is my app healthy?\"), use `get_service_health_overview` as the PRIMARY tool —\n  it is incident-aware (SLO breaches + recent incidents + top error functions).\n- For **service/operation auditing** (SLO, dependency, log, or trace analysis),\n  use `audit_services` as the PRIMARY tool.\n- Use THIS tool only for plain service inventory (names, environments, instrumentation\n  status), not for performance analysis.\n\n**WHEN TO USE THIS TOOL:**\n- Getting a detailed overview of all monitored services in your environment\n- Discovering specific service names and environments for manual audit target construction\n- Understanding the complete service inventory before targeted analysis\n- When you need detailed service attributes beyond what wildcard expansion provides\n\n**RECOMMENDED WORKFLOW FOR SERVICE AND OPERATION AUDITING:**\n1. **Use audit_services() FIRST** with wildcard patterns for comprehensive service discovery AND analysis\n2. **Only use this tool** if you need basic service inventory without performance analysis\n3. **audit_services() is more comprehensive** - it discovers services AND provides performance insights\n\n**AUTOMATIC SERVICE DISCOVERY IN AUDIT:**\nThe `audit_services()` tool automatically discovers services when you use wildcard patterns:\n- `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]` - Audits all services\n- `[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*payment*\"}}}]` - Audits services with \"payment\" in the name\n\n**What this tool provides:**\n- Basic service inventory (names, types, environments)\n- Service count and categorization\n- Key attributes for manual target construction\n\n**What this tool does NOT provide:**\n- Service performance analysis\n- Operation discovery and analysis\n- Root cause analysis\n- Actionable recommendations\n\n**For comprehensive service auditing, use audit_services() instead:**\n```\naudit_services(\n    service_targets='[{\"Type\":\"service\",\"Data\":{\"Service\":{\"Type\":\"Service\",\"Name\":\"*\"}}}]',\n    auditors='all',\n)\n```\n\nReturns a formatted list showing:\n- Summary with total, instrumented, and uninstrumented counts\n- Instrumented services listed with full details (name, type, key attributes)\n- Uninstrumented services shown as a count only (use follow-up prompts to get names)\n\n**NOTE**: For operation auditing, use audit_services() as the primary tool.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_monitored_services",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Get CloudWatch metrics for a specific Application Signals service.\n\nUse this tool to:\n- Analyze service performance (latency, throughput)\n- Check error rates and reliability\n- View trends over time\n- Get both standard statistics (Average, Max) and percentiles (p99, p95)\n\nCommon metric names:\n- 'Latency': Response time in milliseconds\n- 'Error': Percentage of failed requests\n- 'Fault': Percentage of server errors (5xx)\n\nReturns:\n- Summary statistics (latest, average, min, max)\n- Recent data points with timestamps\n- Both standard and percentile values when available\n\nThe tool automatically adjusts the granularity based on time range:\n- Up to 3 hours: 1-minute resolution\n- Up to 24 hours: 5-minute resolution\n- Over 24 hours: 1-hour resolution\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service_name": {
+      "description": "Name of the service to get metrics for (case-sensitive)",
+      "type": "string"
+     },
+     "metric_name": {
+      "description": "Specific metric name (e.g., Latency, Error, Fault). Leave empty to list available metrics",
+      "type": "string"
+     },
+     "statistic": {
+      "default": "Average",
+      "description": "Standard statistic type (Average, Sum, Maximum, Minimum, SampleCount)",
+      "type": "string"
+     },
+     "extended_statistic": {
+      "default": "p99",
+      "description": "Extended statistic (p99, p95, p90, p50, etc)",
+      "type": "string"
+     },
+     "hours": {
+      "default": 1,
+      "description": "Number of hours to look back (default 1, max 168 for 1 week)",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "service_name",
+     "metric_name"
+    ]
+   },
+   "name": "query_service_metrics",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Get detailed information about a specific Service Level Objective (SLO).\n\n**RECOMMENDED WORKFLOW AFTER USING THIS TOOL:**\nAfter getting SLO configuration details, use `audit_slos()` with `auditors=\"all\"` for comprehensive root cause analysis:\n- `audit_slos(slo_targets='[{\"Type\":\"slo\",\"Data\":{\"Slo\":{\"SloName\":\"your-slo-name\"}}}]', auditors=\"all\")`\n- This provides deep root cause analysis with traces, logs, metrics, and dependencies\n- Much more comprehensive than using individual trace tools\n\nUse this tool to:\n- Get comprehensive SLO configuration details\n- Understand what metrics the SLO monitors\n- See threshold values and comparison operators\n- Extract operation names and key attributes for further investigation\n- Identify dependency configurations\n- Review attainment goals and burn rate settings\n\nReturns detailed information including:\n- SLO name, description, and metadata\n- Metric configuration (for period-based or request-based SLOs)\n- Key attributes and operation names\n- Metric type (LATENCY or AVAILABILITY)\n- Threshold values and comparison operators\n- Goal configuration (attainment percentage, time interval)\n- Burn rate configurations\n\nThis tool is essential for:\n- Understanding SLO configuration before deep investigation\n- Getting the exact SLO name/ARN for use with audit_slos()\n- Identifying the metrics and thresholds being monitored\n- Planning comprehensive root cause analysis workflow\n\n**NEXT STEP: Use audit_slos() with auditors=\"all\" for root cause analysis**\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slo_id": {
+      "description": "The ARN or name of the SLO to retrieve",
+      "type": "string"
+     }
+    },
+    "required": [
+     "slo_id"
+    ]
+   },
+   "name": "get_slo",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "List all Service Level Objectives (SLOs) in Application Signals.\n\nUse this tool to:\n- Get a complete list of all SLOs in your account\n- Discover SLO names and ARNs for use with other tools\n- Filter SLOs by service attributes\n- See basic SLO information including creation time and operation names\n\nReturns a formatted list showing:\n- SLO name and ARN\n- Associated service key attributes\n- Operation name being monitored\n- Creation timestamp\n- Total count of SLOs found\n\nThis tool is useful for:\n- SLO discovery and inventory\n- Finding SLO names to use with get_slo() or audit_service_health()\n- Understanding what operations are being monitored\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key_attributes": {
+      "default": "{}",
+      "description": "JSON string of key attributes to filter SLOs (e.g., '{\"Name\": \"my-service\", \"Environment\": \"ecs:my-cluster\"}'. Defaults to empty object to list all SLOs.",
+      "type": "string"
+     },
+     "include_linked_accounts": {
+      "default": true,
+      "description": "Whether to include SLOs from linked accounts (default: True)",
+      "type": "boolean"
+     },
+     "max_results": {
+      "default": 50,
+      "description": "Maximum number of SLOs to return (default: 50, max: 50)",
+      "type": "integer"
+     }
+    }
+   },
+   "name": "list_slos",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Executes a CloudWatch Logs Insights query against trace span records stored in CloudWatch Logs with the OpenTelemetry semantic-convention schema (@data_format = \"AWS-OTEL-TRACE-V1\").\n\nScope: only log records tagged `@data_format = \"AWS-OTEL-TRACE-V1\"` will match,\nso span records must follow the OpenTelemetry semantic-convention schema (e.g.\n`attributes.aws.local.service`, `attributes.aws.remote.operation`). If your spans\nare stored in some other shape or log group, pass an explicit `log_group_name`\nand include your own filter in `query_string`.\n\nThe tool adds the `@data_format = \"AWS-OTEL-TRACE-V1\"` filter automatically, so\nyou do not need to include it in `query_string`. You can override by providing\nyour own `@data_format` reference, or take control of log-group scoping by\nstarting `query_string` with a `SOURCE logGroups(...)` clause. Don't combine\n`log_group_name` with a user-supplied `SOURCE` — `log_group_name` is dropped\nand `log_group_name_ignored: True` appears in the response.\n\nThe volume of returned logs can easily overwhelm the agent context window. Always\ninclude a limit in the query (| limit 50) or via the limit parameter.\n\nUsage:\nWrite CloudWatch Logs Insights queries over OpenTelemetry span attributes\n(filter, stats, sort, limit, etc.). If source code is not accessible, consider\nquerying with code-level attributes.\n⚠️ Use CORRECT attribute names: attributes.code.file.path, attributes.code.function.name, attributes.code.line.number\n\n```\nFILTER attributes.aws.local.service = \"customers-service-java\" and attributes.aws.local.environment = \"eks:demo/default\" and attributes.aws.remote.operation=\"InvokeModel\"\n| STATS sum(`attributes.gen_ai.usage.output_tokens`) as `avg_output_tokens` by `attributes.gen_ai.request.model`, `attributes.aws.local.service`,bin(1h)\n| DISPLAY avg_output_tokens, `attributes.gen_ai.request.model`, `attributes.aws.local.service`\n```\n\nReturns:\n--------\n    A dictionary containing the final query results, including:\n        - status: one of 'Scheduled', 'Running', 'Complete', 'Failed', 'Cancelled',\n          'Polling Timeout', 'Transaction Search Not Available', 'Invalid Input'.\n          'Invalid Input' is returned synchronously when query_string is empty or\n          whitespace-only.\n        - results: A list of the actual query results if the status is Complete.\n        - statistics: Query performance statistics\n        - messages: Any informational messages about the query\n        - transaction_search_status: Information about transaction search availability\n        - log_group_name_ignored (only when true): set when log_group_name was\n          supplied but dropped because query_string already contained a SOURCE\n          clause. Accompanied by log_group_name_ignored_reason.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "log_group_name": {
+      "default": "",
+      "description": "Optional CloudWatch Logs log group name. If omitted, the query runs across all log groups in the account (up to the CloudWatch Logs Insights cap, currently 10,000) and is pruned via the default @data_format field index to log groups carrying AWS-OTEL-TRACE-V1 spans. Supply a log group name to avoid the account-wide scan when you already know where the spans live.",
+      "type": "string"
+     },
+     "start_time": {
+      "default": "",
+      "description": "Start time in ISO 8601 format (e.g., \"2025-04-19T20:00:00+00:00\")",
+      "type": "string"
+     },
+     "end_time": {
+      "default": "",
+      "description": "End time in ISO 8601 format (e.g., \"2025-04-19T21:00:00+00:00\")",
+      "type": "string"
+     },
+     "query_string": {
+      "default": "",
+      "description": "CloudWatch Logs Insights query string",
+      "type": "string"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum number of results to return"
+     },
+     "max_timeout": {
+      "default": 30,
+      "description": "Maximum time in seconds to wait for query completion",
+      "type": "integer"
+     }
+    }
+   },
+   "name": "search_transaction_spans",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Look up X-Ray traces to analyze downstream dependency calls and their health.\n\nUse this tool when investigating incidents where the root cause may be in a\ndownstream dependency (external API, database, AWS service). The tool retrieves\nfull X-Ray trace data showing all downstream calls with their latencies, errors,\nand fault status.\n\n**When to use this tool:**\n- After `get_incident_root_cause()` when the call_tree shows time spent in an external\n  call (HTTP client, AWS SDK, database driver)\n- When investigating SLO breaches that may correlate with downstream service degradation\n- When `telemetry_correlation.trace_id` is available in incident data\n\n**Trace ID format:**\nAccepts trace IDs in any of these formats:\n- OTel format from incident data: \"0xdeadbeefdeadbeefdeadbeefdeadbeef\"\n- X-Ray format: \"1-deadbeef-deadbeefdeadbeefdeadbeef\"\n- Raw 32-char hex: \"deadbeefdeadbeefdeadbeefdeadbeef\"\n\n**Workflow:**\n1. Get incident details: `get_incident_root_cause(snapshot_id)` -> note `telemetry_correlation.trace_id`\n2. Look up the trace: `get_xray_trace(trace_ids=\"<trace_id from step 1>\")`\n3. Analyze the dependency tree for errors, faults, and latency bottlenecks\n4. If a downstream service segment shows errors/faults/high latency and is an instrumented\n   service (not a managed AWS service like DynamoDB/S3), drill down into that service:\n   - Use `get_recent_incidents(service_name=\"<downstream_service_name>\", endpoint=\"<operation>\")` to\n     find incidents on the downstream service\n   - Use `get_incident_root_cause(snapshot_id)` on the downstream incident for code-level root cause\n   - Repeat steps 1-4 to follow the dependency chain until you reach the true root cause\n\n**Interpreting segments:**\n- Segments with `namespace: \"aws\"` are AWS managed services (DynamoDB, S3, SQS, etc.) —\n  check `aws.operation`, `cause`, and `http.status` for errors. No further drill-down available.\n- Segments with `namespace: \"remote\"` are calls to other services — if the service is\n  instrumented, you can drill down using `get_recent_incidents(service_name=<segment name>)`.\n- Look for segments with `fault: true` (5xx), `error: true` (4xx), or `throttle: true`\n  to identify the problematic dependency.\n\n**Important:** X-Ray uses sampling (typically 5%), so the trace may not be available\nif it was not sampled. If `unprocessed_trace_ids` is non-empty, those traces were\nnot found in X-Ray. Use `search_transaction_spans()` for 100% sampled data if\nTransaction Search is enabled.\n\nArgs:\n    trace_ids: One or more trace IDs, comma-separated. Accepts OTel format\n        (from telemetry_correlation.trace_id), X-Ray format, or raw hex.\n        Maximum 5 trace IDs per call.\n\nReturns:\n    Dictionary with:\n    - traces: List of trace summaries, each containing:\n        - trace_id: X-Ray trace ID\n        - duration_s: Total trace duration in seconds\n        - segments: List of service segments with name, duration_ms,\n          error/fault/throttle flags, http details, aws service details,\n          cause (exceptions), sql details, and nested subsegments\n        - has_errors: True if any segment has errors\n        - has_faults: True if any segment has faults (5xx)\n    - unprocessed_trace_ids: Trace IDs not found (not sampled by X-Ray)\n    - trace_id_conversions: Mapping of original input -> X-Ray format (when conversion occurred)\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trace_ids": {
+      "description": "One or more trace IDs, comma-separated. Accepts OTel format (from telemetry_correlation.trace_id), X-Ray format, or raw hex. Maximum 5 trace IDs per call.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "trace_ids"
+    ]
+   },
+   "name": "get_xray_trace",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "SPECIALIZED TOOL - Use audit_service_health() as the PRIMARY tool for service auditing.\n\n**IMPORTANT: audit_service_health() is the PRIMARY and PREFERRED tool for all service auditing tasks.**\n\nOnly use this tool when audit_service_health() cannot handle your specific requirements, such as:\n- Need for legacy SLI status report format specifically\n- Integration with existing systems that expect this exact output format\n- Simple SLI overview without comprehensive audit findings\n- Basic health monitoring dashboard that doesn't need detailed analysis\n\n**For ALL service auditing, health checks, and issue investigation, use audit_service_health() first.**\n\nThis tool provides a basic report showing:\n- Summary counts (total, healthy, breached, insufficient data)\n- Simple list of breached services with SLO names\n- Basic healthy services list\n\nStatus meanings:\n- OK: All SLOs are being met\n- BREACHED: One or more SLOs are violated\n- INSUFFICIENT_DATA: Not enough data to determine status\n\n**Recommended workflow**:\n1. Use audit_service_health() for comprehensive service auditing with actionable insights\n2. Only use this tool if you specifically need the legacy SLI status report format\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "default": 24,
+      "description": "Number of hours to look back (default 24, typically use 24 for daily checks)",
+      "type": "integer"
+     }
+    }
+   },
+   "name": "list_slis",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Get enablement guide for AWS Application Signals.\n\nUse this tool when the user wants to:\n- Enable observability, monitoring, or Application Signals for their AWS service\n- Set up automatic instrumentation for their application on AWS\n- Instrument their service running on EC2, ECS, Lambda, or EKS\n\nThis tool returns step-by-step enablement instructions that guide you through\nmodifying your infrastructure and application code to enable Application Signals,\nwhich is the preferred way to enable automatic instrumentation for services on AWS.\n\nBefore calling this tool:\n1. Ensure you know where the application code is located and that you have read/write permissions\n2. Ensure you know where the IaC code is located and that you have read/write permissions\n3. If the user provides relative paths or descriptions (e.g., \"./infrastructure\", \"in the root\"):\n   - Use the Bash tool to run 'pwd' to get the current working directory\n   - Use file exploration tools to locate the directories\n   - Convert relative paths to absolute paths before calling this tool\n4. This tool REQUIRES absolute paths for both iac_directory and app_directory parameters\n\nAfter calling this tool, you should:\n1. Review the enablement guide and create a visible, trackable checklist of required changes\n   - Use your system's task tracking mechanism (todo lists, markdown checklists, etc.)\n   - Each item should be granular enough to complete in one step\n   - Mark items as complete as you finish them to track progress\n   - This allows you to resume work if the context window fills up\n2. Work through the checklist systematically, one item at a time:\n   - Identify the specific file(s) that need modification for this step\n   - Read only the relevant file(s) (DO NOT load all IaC and app files at once)\n   - Apply the changes as specified in the guide\n3. Keep context focused: Only load files needed for the current checklist item\n\nImportant guidelines:\n- Use ABSOLUTE PATHS when reading and writing files\n- Do NOT modify actual application logic files (.py, .js, .java source code), only\n  modify IaC code, Dockerfiles, and dependency files (requirements.txt, pyproject.toml,\n  package.json, pom.xml, build.gradle, *.csproj, etc.) as instructed by the guide.\n- Read application files if needed to understand the setup, but avoid modifying them\n\nArgs:\n    service_platform: The AWS platform where the service runs.\n        MUST be one of: 'ec2', 'ecs', 'lambda', 'eks' (lowercase, exact match).\n        To help user determine: check their IaC for ECS services, Lambda functions, EKS deployments, or EC2 instances.\n    service_language: The service's programming language.\n        MUST be one of: 'python', 'nodejs', 'java', 'dotnet' (lowercase, exact match).\n        IMPORTANT: Use 'nodejs' (not 'js', 'node', or 'javascript'), 'dotnet' (not 'csharp' or 'c#').\n        To help user determine: check for package.json (nodejs), requirements.txt (python), pom.xml (java), or .csproj (dotnet).\n    iac_directory: ABSOLUTE path to the Infrastructure as Code (IaC) directory (e.g., /home/user/project/infrastructure)\n    app_directory: ABSOLUTE path to the application code directory (e.g., /home/user/project/app)\n\nReturns:\n    Markdown-formatted enablement guide with step-by-step instructions\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service_platform": {
+      "type": "string"
+     },
+     "service_language": {
+      "type": "string"
+     },
+     "iac_directory": {
+      "type": "string"
+     },
+     "app_directory": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "service_platform",
+     "service_language",
+     "iac_directory",
+     "app_directory"
+    ]
+   },
+   "name": "get_enablement_guide",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "Query AWS Application Signals change events to correlate infrastructure and application changes with service performance issues.\n\nThis tool provides access to AWS Application Signals' change detection capabilities through two complementary APIs:\n- **ListEntityEvents**: Comprehensive change history for incident investigation and root cause analysis\n- **ListServiceStates**: Current service state information for status monitoring\n\n**Key Capabilities:**\n- **Change Correlation**: Link deployments, configuration changes, and infrastructure modifications to performance issues\n- **Timeline Analysis**: Build accurate timelines of events leading to incidents, alarms, or SLO breaches\n- **Service-Specific Filtering**: Focus on changes to specific services using Application Signals service attributes\n- **Multi-Change Type Tracking**: Monitor deployment events, configuration updates, infrastructure scaling, and other modifications\n- **Incident Investigation**: Essential for root cause analysis when services experience performance degradation\n\n**API Selection Guide:**\n- **comprehensive_history=True (default)**: Uses ListEntityEvents API\n  - **Question it answers**: \"What are the changes in my service?\" - Comprehensive change history\n  - **Best for**: Incident investigation, change correlation, root cause analysis, timeline reconstruction\n  - **Returns**: Complete chronological list of all change events (deployments, configurations, scaling) within time range\n  - **Use when**: You need to see all changes that happened and correlate them with performance issues\n\n- **comprehensive_history=False**: Uses ListServiceStates API\n  - **Question it answers**: \"Has anything changed in my service?\" - Current change status\n  - **Best for**: Service status monitoring, checking if recent changes occurred, troubleshooting current state\n  - **Returns**: Information about the last deployment and other change states of services, providing visibility into recent changes that may have affected service performance\n  - **Use when**: You want to quickly check if there were recent changes without needing the full history\n\n**Common Use Cases:**\n1. **Alarm-Triggered Investigation**: \"My checkout-service alarm is firing. What changed recently?\"\n2. **Canary Failure Analysis**: \"My checkout-canary is failing. Show me recent changes that might be related.\"\n3. **Log-Based Error Investigation**: \"I'm seeing errors in payment-service logs. What deployments happened before these errors?\"\n4. **Service Change History**: \"Show me all changes to user-authentication-service in the last 24 hours.\"\n5. **SLO Breach Timeline**: \"I had an SLO breach at 3 PM. What changes led up to it?\"\n6. **Deployment Impact Analysis**: \"Did the 2 PM deployment cause the performance degradation?\"\n\n**Service Key Attributes (Required for ListEntityEvents):**\nWhen using comprehensive_history=True (ListEntityEvents API), service_key_attributes is REQUIRED. Get these attributes from list_monitored_services() first:\n- **Type**: Usually \"Service\" for Application Signals monitored services\n- **Name**: Service name (e.g., \"checkout-service\", \"payment-api\", \"hello-world-python\")\n- **Environment**: Service environment (e.g., \"ecs:production-cluster\", \"lambda:default\", \"eks:my-cluster\")\n- **AwsAccountId**: AWS account ID for cross-account filtering (optional)\n\nExample service key attributes:\n```json\n{\n    \"Type\": \"Service\",\n    \"Name\": \"hello-world-python\",\n    \"Environment\": \"lambda:default\"\n}\n```\n\nWhen using comprehensive_history=False (ListServiceStates API), service_key_attributes is optional.\n\n**Integration with Other Tools:**\n- **Enhances audit_services()**: Provides change context for service health issues\n- **Correlates with audit_slos()**: Links changes to SLO breach analysis\n- **Supports audit_service_operations()**: Adds timeline context for operation performance investigations\n- **Complements analyze_canary_failures()**: Provides deployment correlation for canary issues\n\n**Response Format:**\nReturns JSON with comprehensive change event data including:\n- **change_events**: Array of change events with timestamps, event types, and entity information\n- **events_by_type**: Summary of change types (DEPLOYMENT, CONFIGURATION, etc.)\n- **affected_services**: List of services with change counts and latest change timestamps\n- **api_used**: Which AWS API was used (ListEntityEvents or ListServiceStates)\n\nArgs:\n    start_time: Start time for change event query (ISO 8601 datetime string or Unix timestamp)\n    end_time: End time for change event query (ISO 8601 datetime string or Unix timestamp)\n    service_key_attributes: Service attributes dictionary to filter events to specific services. REQUIRED when comprehensive_history=True (ListEntityEvents). Optional when comprehensive_history=False (ListServiceStates). Use list_monitored_services() to retrieve these attributes.\n    max_results: Maximum number of events to return (1-250, default: 100)\n    region: AWS region to query (defaults to configured region)\n    comprehensive_history: If True, uses ListEntityEvents for complete change history. If False, uses ListServiceStates for current service states.\n\nReturns:\n    JSON string containing change events with timeline analysis and correlation insights for incident investigation\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start_time": {
+      "description": "Start time for change event query (ISO 8601 datetime string or Unix timestamp)",
+      "type": "string"
+     },
+     "end_time": {
+      "description": "End time for change event query (ISO 8601 datetime string or Unix timestamp)",
+      "type": "string"
+     },
+     "service_key_attributes": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Service key attributes to filter events. REQUIRED when comprehensive_history=True (ListEntityEvents API). Optional when comprehensive_history=False (ListServiceStates API). Use list_monitored_services() to retrieve these attributes first. Dictionary with supported keys: \"Type\", \"Name\", \"Environment\", \"AwsAccountId\". Example: {\"Environment\": \"ecs:ecs-pet-clinic-demo\", \"Name\": \"pet-clinic-vets-service\", \"Type\": \"Service\"}"
+     },
+     "max_results": {
+      "default": 100,
+      "description": "Maximum number of events to return (1-250, default: 100)",
+      "type": "integer"
+     },
+     "region": {
+      "default": "us-east-1",
+      "description": "AWS region to query (defaults to configured region)",
+      "type": "string"
+     },
+     "comprehensive_history": {
+      "default": true,
+      "description": "If True, uses ListEntityEvents API for complete change history (REQUIRES service_key_attributes). If False, uses ListServiceStates API for current service state information (service_key_attributes optional).",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "start_time",
+     "end_time"
+    ]
+   },
+   "name": "list_change_events",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "SERVICE DISCOVERY TOOL - Find all services belonging to a group.\n\nUse this tool when users ask:\n- \"What services belong to the Payment group?\"\n- \"List all services in Topology\"\n- \"Show me the services in the checkout application\"\n- \"Which services are part of the API group?\"\n\n**WHAT THIS TOOL DOES:**\nDiscovers all services that belong to a specific group by checking the\nServiceGroups metadata (from tags, OpenTelemetry attributes, or defaults).\n\n**OUTPUT INCLUDES:**\n- List of services with their names and environments\n- Group membership details (GroupName, GroupValue, GroupSource)\n- Total count of services in the group\n\n**EXAMPLES:**\n```\nlist_group_services(group_name='Payments')\nlist_group_services(group_name='Topology')\nlist_group_services(group_name='*checkout*')  # Wildcard\n```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "group_name": {
+      "description": "REQUIRED. The group name or value to search for. Matches against ServiceGroups.GroupName (e.g., 'BusinessUnit'), ServiceGroups.GroupValue (e.g., 'Payments'), or ServiceGroups.GroupIdentifier. Supports wildcards like '*payment*'.",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now-3h UTC."
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now UTC."
+     }
+    },
+    "required": [
+     "group_name"
+    ]
+   },
+   "name": "list_group_services",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "HEALTH AUDIT TOOL - Detect anomalies and unhealthy services in a group.\n\nUse this tool when users ask:\n- \"Is the Payment application healthy?\"\n- \"Are there any unhealthy services in Topology?\"\n- \"Which services have high fault rates in the checkout group?\"\n- \"Check the health of the API group\"\n- \"Any anomalies in the Payment services?\"\n\n**WHAT THIS TOOL DOES:**\n1. **SLI-First**: First checks Service Level Indicators (SLOs) for each service.\n   If SLOs are configured, uses SLO breach status for health assessment.\n2. **Metrics Fallback**: For services without SLOs, falls back to raw metrics\n   (fault rate, error rate, latency) with configurable thresholds.\n\n**HEALTH ASSESSMENT:**\n- SLI Mode: CRITICAL if any SLO is breached, OK otherwise\n- Metrics Mode: Based on fault/error rate thresholds\n\n**OUTPUT INCLUDES:**\n- Data source indicator (SLI vs Metrics) per service\n- Health summary (critical/warning/healthy counts)\n- Breached SLO names (if using SLI)\n- Detailed anomaly list with severity\n- Recommendations for investigation\n\n**EXAMPLES:**\n```\naudit_group_health(group_name='Payments')\naudit_group_health(group_name='Checkout', fault_threshold_critical=15.0)\n```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "group_name": {
+      "description": "REQUIRED. The group name or value to audit. Supports wildcards like '*payment*'.",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now-3h UTC."
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now UTC."
+     },
+     "fault_threshold_warning": {
+      "default": 1.0,
+      "description": "Fault rate percentage threshold for WARNING when using metrics fallback (default: 1.0)",
+      "type": "number"
+     },
+     "fault_threshold_critical": {
+      "default": 5.0,
+      "description": "Fault rate percentage threshold for CRITICAL when using metrics fallback (default: 5.0)",
+      "type": "number"
+     },
+     "error_threshold_warning": {
+      "default": 1.0,
+      "description": "Error rate percentage threshold for WARNING when using metrics fallback (default: 1.0)",
+      "type": "number"
+     },
+     "error_threshold_critical": {
+      "default": 5.0,
+      "description": "Error rate percentage threshold for CRITICAL when using metrics fallback (default: 5.0)",
+      "type": "number"
+     },
+     "latency_p99_threshold_warning": {
+      "default": 1000.0,
+      "description": "Latency P99 threshold in milliseconds for WARNING when using metrics fallback (default: 1000.0)",
+      "type": "number"
+     },
+     "latency_p99_threshold_critical": {
+      "default": 5000.0,
+      "description": "Latency P99 threshold in milliseconds for CRITICAL when using metrics fallback (default: 5000.0)",
+      "type": "number"
+     }
+    },
+    "required": [
+     "group_name"
+    ]
+   },
+   "name": "audit_group_health",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "DEPENDENCY MAPPING TOOL - Analyze dependencies within and across groups.\n\nUse this tool when users ask:\n- \"What are the dependencies of the Payment group?\"\n- \"What does the checkout application depend on?\"\n- \"What external services does the Checkout group use?\"\n- \"Show me the dependency map for the API group\"\n\n**WHAT THIS TOOL DOES:**\nMaps all dependencies for services in a group:\n- Intra-group: Dependencies between services within the same group\n- Cross-group: Dependencies on services in other groups\n- External: Dependencies on AWS services (S3, DynamoDB, SQS, etc.)\n\n**OUTPUT INCLUDES:**\n- Intra-group dependency graph\n- Cross-group dependencies\n- External AWS service dependencies\n\n**EXAMPLES:**\n```\nget_group_dependencies(group_name='Payments')\nget_group_dependencies(group_name='*api*')\n```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "group_name": {
+      "description": "REQUIRED. The group name or value to analyze. Supports wildcards like '*payment*'.",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now-3h UTC."
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now UTC."
+     }
+    },
+    "required": [
+     "group_name"
+    ]
+   },
+   "name": "get_group_dependencies",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "CHANGE TRACKING TOOL - Monitor deployments in a group.\n\nUse this tool when users ask:\n- \"What deployments happened in the Payment group today?\"\n- \"Any recent deployments in the Checkout services?\"\n- \"Show me the deployment history for the API group\"\n- \"Did anything deploy to the checkout application recently?\"\n\n**WHAT THIS TOOL DOES:**\nRetrieves deployment events for all services in a group, helping\ncorrelate issues with recent deployments.\n\n**OUTPUT INCLUDES:**\n- Summary of deployments\n- Timeline of deployment events\n- Details: timestamp, event type, user, affected service\n\n**EXAMPLES:**\n```\nget_group_changes(group_name='Payments')\nget_group_changes(group_name='Checkout', start_time='2024-01-01 00:00:00')\n```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "group_name": {
+      "description": "REQUIRED. The group name or value to check for changes. Supports wildcards like '*payment*'.",
+      "type": "string"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Start time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now-3h UTC."
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "End time (unix seconds or 'YYYY-MM-DD HH:MM:SS'). Defaults to now UTC."
+     }
+    },
+    "required": [
+     "group_name"
+    ]
+   },
+   "name": "get_group_changes",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "GROUPING CONFIGURATION TOOL - List all custom grouping attribute definitions.\n\nUse this tool when users ask:\n- \"What grouping attributes are configured?\"\n- \"List all custom groups\"\n- \"What groups have been defined in my account?\"\n- \"Show me the grouping configuration\"\n- \"What grouping attributes are available?\"\n\n**WHAT THIS TOOL DOES:**\nRetrieves all custom grouping attribute definitions configured in the account.\nThese definitions determine how services are logically grouped based on\ntelemetry attributes, AWS tags, or predefined mappings.\n\n**OUTPUT INCLUDES:**\n- List of all grouping attribute definitions\n- Grouping name (e.g., \"BusinessUnit\", \"Team\")\n- Source keys used to derive group values\n- Default grouping value when source data is missing\n- Last configuration update timestamp\n\n**EXAMPLES:**\n```\nlist_grouping_attribute_definitions()\n```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_grouping_attribute_definitions",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "CloudWatch RUM – monitor real user experience across web and mobile apps.\n\nUse the ``action`` parameter to select an operation.  All other parameters\nare optional and depend on the chosen action.\n\n**Actions & required parameters** (JSON shape — keys are action names,\nvalues are required parameter names):\n\n```json\n{\n  \"check_data_access\": [\"app_monitor_name\"],\n  \"list_monitors\": [],\n  \"get_monitor\": [\"app_monitor_name\"],\n  \"list_tags\": [\"resource_arn\"],\n  \"get_policy\": [\"app_monitor_name\"],\n  \"query\": [\"app_monitor_name\", \"query_string\", \"start_time\", \"end_time\"],\n  \"health\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"errors\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"performance\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"sessions\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"session_detail\": [\"app_monitor_name\", \"session_id\", \"start_time\", \"end_time\"],\n  \"page_views\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"timeseries\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"locations\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"http_requests\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"resources\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"page_flows\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"crashes\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"app_launches\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"analyze\": [\"app_monitor_name\", \"start_time\", \"end_time\"],\n  \"correlate\": [\"app_monitor_name\", \"page_url\", \"start_time\", \"end_time\"],\n  \"metrics\": [\"app_monitor_name\", \"metric_names\", \"start_time\", \"end_time\"],\n  \"slo_health\": [\"app_monitor_name\", \"start_time\", \"end_time\"]\n}\n```\n\nOptional params: ``compare_previous`` (health), ``page_url``/``group_by`` (errors,\nperformance, locations, http_requests, resources, timeseries), ``metric``/``bucket``\n(timeseries), ``platform`` (crashes, app_launches — 'ios'/'android'/'all'),\n``max_results`` (list_monitors, query; capped at 200 for query),\n``max_traces`` (correlate), ``statistic``/``period`` (metrics),\n``limit`` (session_detail — default 100).\n\nAll responses are read-only. Logs Insights is the query engine; the server\ndoes not write any data.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string"
+     },
+     "app_monitor_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "resource_arn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "query_string": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_results": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "page_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "group_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "platform": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_traces": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "metric_names": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "statistic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "period": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "session_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "metric": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "bucket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "compare_previous": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "name": "query_rum_events",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "List instrumented functions with runtime metrics, with filtering and limiting.\n\nThis is the primary discovery tool for functions. Use filters to narrow down:\n- No filter: Top functions by call count (default)\n- filter=\"errors\": Only functions that have recorded errors\n- filter=\"slow\": Only functions with avg duration > threshold_ms\n\n**Data source:** CloudWatch Metrics V2 (`service.function.duration` native\nhistogram) via PromQL. Metrics are **average duration** and **call/error\ncounts** only — percentiles (p50/p99) and file paths are NOT available from\nthis source (see plan_006). `sort_by=\"duration\"` ranks by *average* duration.\n\n**Output is limited to `top` results to avoid large responses.**\n\nArgs:\n    hours: Time range to query in hours (default 24).\n    filter: Optional filter - \"errors\" (with errors), \"slow\" (avg above threshold), or None (all).\n    threshold_ms: Average-duration threshold in ms when filter=\"slow\" (default 100ms).\n    top: Maximum number of functions to return (default 20).\n    sort_by: Sort order - \"calls\" (most called), \"duration\" (slowest by average), \"errors\" (most errors).\n    endpoint: Filter to functions that executed under a specific endpoint/operation\n        (e.g., \"POST /checkout\"). Exact match on the metric's `operation` label.\n        Use get_endpoint_performance to discover operation names. Optional.\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n\nReturns:\n    Dict with a limited list of functions, each with name, line, calls,\n    avg_duration_ms, and errors.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "default": 24,
+      "type": "integer"
+     },
+     "filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "threshold_ms": {
+      "default": 100.0,
+      "type": "number"
+     },
+     "top": {
+      "default": 20,
+      "type": "integer"
+     },
+     "sort_by": {
+      "default": "calls",
+      "type": "string"
+     },
+     "endpoint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "list_monitored_functions"
+  },
+  {
+   "description": "Get detailed metrics for a specific function.\n\n**Data source:** CloudWatch Metrics V2 (`service.function.duration`) via PromQL.\nAvailable stats are **average duration** and **call/error counts** only.\nPercentiles (p50/p99), file path, and min/max duration are NOT available from\nthis source (see plan_006 Gaps G1–G3).\n\nArgs:\n    function_name: The fully qualified function name (e.g., \"module.function_name\"),\n        from list_functions. Matched exactly against the `function.name` label.\n    hours: Time range to query in hours (default 24).\n    include_exceptions: When True, also fetches recent incidents for the service\n        (from CloudWatch Logs) and returns them as `related_incidents`. Default False.\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n    endpoint: Scope the function's metrics to a specific endpoint/operation\n        (e.g., \"POST /checkout\"). Exact match on the metric's `operation` label.\n        Optional — when omitted, metrics are aggregated across all endpoints.\n\nReturns:\n    Function metrics: name, line, total_calls, avg_duration_ms, total_errors,\n    and related_incidents (only when include_exceptions=True).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "function_name": {
+      "type": "string"
+     },
+     "hours": {
+      "default": 24,
+      "type": "integer"
+     },
+     "include_exceptions": {
+      "default": false,
+      "type": "boolean"
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "endpoint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "function_name"
+    ]
+   },
+   "name": "get_function_metrics"
+  },
+  {
+   "description": "Search for functions by name.\n\n**Data source:** CloudWatch Metrics V2 — matches against the `function.name`\nlabel values of `service.function.duration`. (File-path search is not available;\nthe metric carries no file label — plan_006 Gap G2.)\n\n**Output is limited to avoid large responses.**\n\nArgs:\n    query: Search string (case-insensitive substring match on function name).\n    limit: Maximum number of results to return (default 20).\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n    endpoint: Scope the search to functions that executed under a specific\n        endpoint/operation (e.g., \"POST /checkout\"). Exact match on the metric's\n        `operation` label. Optional.\n\nReturns:\n    Limited list of functions whose name contains the query string.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "endpoint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_functions_by_name"
+  },
+  {
+   "description": "Get summaries for HTTP endpoints with optional filtering.\n\n**Data sources (mutually exclusive):**\n- When **Application Signals is enabled** for the application, endpoint\n  telemetry is not emitted to CloudWatch Logs; per-operation RED metrics\n  (Requests, Errors, Faults, latency) are read from Application Signals.\n  `data_source` is `\"application_signals\"`.\n- Otherwise, endpoint summaries are read from the ServiceEvents\n  `endpoint_summary` records in CloudWatch Logs. `data_source` is `\"service_events\"`.\n\n**Two modes:**\n- **List mode** (default): Returns endpoint summaries with request counts,\n  fault/error counts, incident counts (CW-logs source only), average duration,\n  and percentile duration. Each endpoint includes `total_faults` (5xx),\n  `total_errors` (4xx), `avg_duration_ms`, and `p{N}_duration_ms`.\n  Use `operation` to filter by operation substring.\n- **Detail mode** (when `operation` matches exactly one endpoint): Returns that\n  endpoint with its error breakdown (CW-logs source only).\n\n**Output is limited to avoid large responses.** Use `operation` parameter\nto filter to a specific API if you know the operation name.\n\n**For service-wide error patterns** (which exceptions on which operations, with\ncounts — the CloudWatch \"Errors\" page data), use `get_service_health_overview`,\nwhich returns an `error_patterns` breakdown.\n\nArgs:\n    hours: Time range to query in hours (default 24).\n    operation: Filter by operation name (e.g., \"POST /api/users\"). Substring match. Optional.\n        When exactly one endpoint matches, detail mode is returned.\n    limit: Maximum number of endpoints to return (default 20).\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n        Required to query Application Signals; the CW-logs source scans all services when omitted.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n    percentile: Percentile to compute for duration (default 99). E.g., 99 for p99, 50 for p50.\n        The result appears as `p{N}_duration_ms` in each endpoint entry.\n\nReturns:\n    Dict with total endpoints count and limited list of endpoint summaries\n    (including `p{N}_duration_ms`), or a single endpoint when one matches.\n    Includes a `data_source` field indicating which backend provided the data.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "default": 24,
+      "type": "integer"
+     },
+     "operation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "percentile": {
+      "default": 99,
+      "type": "number"
+     }
+    }
+   },
+   "name": "get_endpoint_performance"
+  },
+  {
+   "description": "Get a lightweight summary of recent incidents (errors, timeouts, slow requests).\n\n**Data sources:** Queries the ServiceEvents incident_snapshot records in\nCloudWatch Logs. If no incidents are found and Application Signals is enabled,\nfalls back to service-level trace audit findings.\n\nReturns minimal data per incident for quick scanning. Use get_incident_root_cause(snapshot_id)\nto get the full call tree for detailed RCA.\n\n**Deployment-anchored investigation:**\nIf the issue may be deployment-related, use `hours_since_deployment` from\nfind_deployment() as the `hours` parameter to scope the query to the\npost-deployment window.\n\n**Incident Types (trigger_type):**\n- \"exception\": server error (HTTP 5xx or unhandled exception)\n- \"latency\": request duration exceeded configured threshold (slow request)\n\n**For latency incidents:**\n- No exception was thrown.\n- Use get_incident_root_cause() to examine the call_tree (when present): per-function\n  timing from function-call instrumentation (`call_path`) shows where time was spent.\n- If call_tree is absent in get_incident_root_cause(), no instrumentation was captured —\n  rely on duration_ms and trace correlation instead.\n\n**Duration field:**\n- `duration_ms` shows total request duration for ALL incident types\n- Useful for sorting/filtering incidents by response time\n\n**Workflow:**\n1. Use this tool to list incidents and identify which one to investigate\n2. Use get_incident_root_cause(snapshot_id) for exception context and the\n   optional call_tree\n\n**SLO breach correlation (primary RCA path):**\nThis is the **first tool to use** when investigating SLO breaches from `get_health_overview`:\n- Use the `endpoint` parameter to filter incidents by the breaching SLO's operation route\n- For latency SLOs, filter with `trigger_type=\"latency\"` to find slow request incidents\n- For availability SLOs, filter with `trigger_type=\"exception\"`\n- Matching incidents surface code-level root cause via `get_incident_root_cause(snapshot_id)` —\n  exception_type + stack_trace pinpoint the failure; call_tree adds per-function timing when captured\n- If the root cause is in a downstream dependency, use the incident's\n  `telemetry_correlation.trace_id` with `get_xray_trace()` for full distributed trace analysis\n\nArgs:\n    endpoint: Filter by operation substring (e.g., \"/api/users\"). Uses contains match. Optional.\n    trigger_type: Filter by incident type - \"exception\" or \"latency\". Optional.\n    limit: Maximum number of unique incidents to return (default 10).\n    hours: Time range to query in hours (default 24).\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n        When provided, also queries Application Signals for trace-based error findings.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n\nReturns:\n    List of incident summaries with:\n    - snapshot_id: Use with get_incident_root_cause() for exception context and optional call_tree\n    - operation: HTTP method + route\n    - trigger_type: \"exception\" or \"latency\"\n    - duration_ms: Total request duration in ms\n    - status_code: HTTP response status code\n    - cloud_context: Cloud infrastructure context when available\n    - telemetry_correlation: trace_id / span_id for distributed-trace drill-down\n    - data_source: \"service_events\" or \"application_signals\"\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endpoint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "trigger_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     },
+     "hours": {
+      "default": 24,
+      "type": "integer"
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "get_recent_incidents"
+  },
+  {
+   "description": "Get full details for a specific incident for root-cause analysis.\n\n**Two RCA signals are available:**\n\n1. **Exception info (present for exception-triggered incidents)** —\n   `exception_type`, `exception_message`, and `stack_trace` pinpoint the exact\n   code location that threw. This is the primary RCA signal for failures.\n\n2. **Call tree (optional)** — `call_tree` is an ASCII rendering of the incident's\n   function-call instrumentation (`call_path`), showing per-function timing in ms\n   with a percentage relative to the slowest frame. ★ ERROR marks a failing frame.\n   Call tree is **absent** when no `call_path` was captured (e.g. the request was\n   too short for instrumentation). When absent, a `call_tree_note` field explains\n   this and directs RCA back to exception info.\n\n**RCA flow by trigger_type:**\n- `exception`: Start with `exception_type` + `stack_trace`. Inspect `call_tree`\n  (if present) for what the app was doing; ★ ERROR flags the failing frame.\n- `latency`: No exception — focus on `call_tree`. High-ms frames are bottleneck\n  candidates. If `call_tree` is absent, examine `duration_ms` and trace data\n  (`telemetry_correlation.trace_id`) instead.\n\n**⚠️ When the stack trace localizes WHERE but not WHY — escalate to Dynamic\nInstrumentation (DI).** A stack trace tells you the file/line/method that threw\nand the exception message, but it does NOT tell you the runtime *values* that\ncaused it. Exceptions whose message is a generic symptom — `ArithmeticException:\n/ by zero`, `NullPointerException`, `IndexOutOfBoundsException`,\n`ClassCastException`, `NumberFormatException` — name the failure mode but not the\noffending data, and that data is frequently:\n  - a field of a downstream service's response body (not on any span or in logs),\n  - a value read from a database row, a cache, or config at runtime,\n  - a method argument or local variable that never leaves the process.\nThese values are NOT present in spans, logs, metrics, traces, OR the source code\n(the source shows the code path; only the live request shows which input took it).\nReading the source can produce a *hypothesis* (\"this divides by a value that could\nbe zero\"), but it cannot identify WHICH production request/data actually triggers\nit. When RCA stalls at \"I can see where it throws and can guess the mechanism, but\nnot which specific data causes it — and only some requests fail,\" that is the\nsignal to use Dynamic Instrumentation: call `create_instrumentation` with a\nBREAKPOINT at the throwing location, capturing the relevant method arguments and\nlocal variables (e.g. the downstream response object, the divisor, the lookup\nkey). The breakpoint records the live values on the next failing request — without\na redeploy or adding logging — turning the hypothesis into confirmed root cause.\nThen read the captured values with `get_sample_snapshot_for_breakpoint`. Prefer\nthis over speculative source-only conclusions whenever the deciding value is\nruntime data the existing telemetry did not record.\n\n**Example call_tree output:**\n```\n[Timing: function-call instrumentation]\nmodule.handle_request [150.5ms, 100.0%]\n├── module.validate_input [5.2ms, 3.5%]\n└── module.query_database [120.0ms, 79.7%] ★ ERROR\n```\n\nArgs:\n    snapshot_id: The incident snapshot ID (from get_incidents).\n    hours: Time range to search in hours (default 72 for older incidents).\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n\nReturns:\n    Incident details with:\n    - trigger_type: \"exception\" or \"latency\"\n    - exception_type, exception_message, stack_trace: present for exception incidents\n    - call_tree: ASCII-rendered call_path (present only when call_path data available)\n    - call_tree_note: Explanatory message when call_tree is absent\n    - request_context: Request data that triggered the incident\n    - resource_attributes: Cloud/host/k8s attributes\n    - telemetry_correlation: Trace/span IDs for distributed tracing\n\n**Presenting the call tree:**\nDefault to rendering the call_tree as indented ASCII text in the terminal.\nOnly create HTML files if the user explicitly asks for HTML or visual output.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "snapshot_id": {
+      "type": "string"
+     },
+     "hours": {
+      "default": 72,
+      "type": "integer"
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "snapshot_id"
+    ]
+   },
+   "name": "get_incident_root_cause"
+  },
+  {
+   "description": "Get a health overview of the system.\n\n**PRIMARY ENTRY POINT for general health, performance, AND error-pattern\nquestions.** Use this FIRST for any broad, open-ended ask such as \"is anything\nwrong with my app?\", \"are there any performance issues?\", \"how healthy is service\nX?\", or **\"do you see any erroring pattern / did errors change for service X?\"**.\nIt is a FAST, minimal-data tool that consolidates the signals those questions need:\nSLO compliance/breaches, **recent incident events** (errors, timeouts, slow\nrequests), the top error-prone functions, and — when a `service_name` is given —\nthe **`error_patterns` breakdown (which exceptions on which operations, with\ncounts)** that matches the CloudWatch \"Errors\" page. When errors are present, it\nalso attaches **`error_pattern_comparison`** — a before/after table of those error\ncounts across two windows (anchored on a recent deployment when one exists, else\nlast day vs previous day) so \"did the error pattern change?\" is answered with the\nactual delta. A \"what errors / which exceptions / did the error pattern change?\"\nquestion is answered HERE; you do not need a separate endpoint call for the\nservice-wide error breakdown.\n\n**MANDATORY for broad health/performance intent:** A general \"any issues?\"\nquestion MUST be answered starting from this tool, because it includes recent\nincident events. Do NOT answer such a question from audit_services alone —\naudit_services analyzes Application Signals metrics/SLO/traces/logs but does\nNOT include ServiceEvents incident events, so it will miss issues that only\nsurface as incidents. Always check incidents (this tool, or get_recent_incidents)\nbefore concluding \"no issues found\".\n\n**Drill-down after this overview:**\n- get_recent_incidents / get_incident_root_cause(snapshot_id) for incident RCA\n  (the slo_compliance findings include the exact get_recent_incidents call to make).\n- audit_services for deeper service-level root cause (traces, logs, dependency\n  and top-contributor analysis) once a target service or area is identified.\n\n**Deployment-anchored investigation:**\nIf the issue may be related to a recent deployment, call find_deployment() first\nand use its `hours_since_deployment` value as the `hours` parameter here. This\nscopes the health check to the post-deployment window.\n\n**Data sources:** Function metrics from CloudWatch Metrics V2 (PromQL) and\nincidents from ServiceEvents CloudWatch Logs. When Application Signals is enabled,\nalso includes service inventory (instrumented vs uninstrumented breakdown) and\nSLO compliance/breach status.\n\n**Detail levels:**\n- detail=\"overview\" (default): Fast health check with error counts and recent incidents.\n- detail=\"comprehensive\": Includes everything from \"overview\" plus full endpoint stats.\n\n**IMPORTANT — service_inventory rendering instructions:**\nWhen `service_inventory` is present in the response, you MUST render it in full\nat the top of your answer, including:\n1. The \"Instrumented with Application Signals\" header with the count\n2. The bullet-pointed list of instrumented service names\n3. The \"Note:\" about uninstrumented services and the enablement tools reminder\nDo NOT omit or summarize the service_inventory text — show it verbatim.\n\nReturns (overview):\n- service_inventory: (when Application Signals enabled) Pre-formatted text block.\n  Render this FIRST and IN FULL — it contains the instrumented service list AND\n  the uninstrumented services note with enablement guidance.\n- Sampled error count (from top 50 error functions — not an exhaustive total)\n- Top 50 error-prone functions (name and error count only)\n- Top 10 recent incidents (minimal info: endpoint, trigger_type, timestamp)\n- error_patterns: (when `service_name` is given and the `count` MetricV2 metric is\n  available — i.e. ServiceEvents enabled in the SDK) per-(operation, exception)\n  error counts `{operation, exception, exception_type, count}`, sorted by count desc.\n  This is the operation×exception error breakdown shown on the CloudWatch \"Errors\"\n  page; use it to answer \"which errors / did the error pattern change?\". Omitted\n  when no service_name or the metric is unavailable.\n- error_pattern_comparison: (present only when `error_patterns` has data) a\n  before/after comparison of those error counts across two windows, so you can\n  answer \"did the error pattern change?\" directly. Fields:\n    - `strategy`: \"deployment\" (cut line is a recent deploy, ±3h around it) or\n      \"time_window\" (last 24h vs previous 24h when no recent deployment).\n    - `trend_basis`: a one-line statement of EXACTLY which two windows the trend\n      compares, with absolute UTC ranges. You MUST print this verbatim as a caption\n      directly above (or below) the table whenever you show a Trend/Change column —\n      never present a trend/percentage without stating what it is measured against.\n    - `deployment.deployed_at`: the cut-line timestamp (deployment strategy only).\n    - `prior_window` / `recent_window`: `{label, start, end[, partial]}` — use the\n      `label` fields as the comparison column headers.\n    - `rows`: per-(operation, exception) `{operation, exception, exception_type,\n      prior_count, recent_count, delta, pct_change, status}`. `status` is one of\n      up / down / flat / new / cleared; `pct_change` is null when prior is 0.\n    - `totals`: aggregate `{prior_count, recent_count, delta, pct_change}`.\n    - `truncated`: true when more rows existed than were returned.\n    - `baseline_unavailable` / `note`: present when the prior window had no data\n      while the recent window has errors. The `count` metric has limited retention,\n      so this usually means the baseline aged out (NOT that the errors are genuinely\n      new). When set, DO NOT report the rows as \"new errors\" — present them as\n      current counts and say the earlier baseline is unavailable for comparison.\n  RENDER THIS AS A MARKDOWN TABLE with columns: \"Operation / Exception\",\n  prior_window.label, recent_window.label, and \"Change\" (use ▲ for up/new, ▼ for\n  down/cleared, ≈ for flat, with the delta and pct_change), plus a Total row. The two\n  count columns MUST be headed with the window `label`s (which include the time\n  span) — do NOT collapse them into a single ambiguous \"Count\" column. Print the\n  `trend_basis` caption next to the table so the comparison windows are unambiguous.\n- note: Reminder that counts are sampled, not exhaustive totals\n- ALERT: (when SLO breaches detected)\n- slo_compliance: SLO breach summary when Application Signals is enabled\n  Each finding includes `next_step` with the exact get_incidents call to make:\n  - Availability SLO breach → trigger_type=\"exception\"\n  - Latency SLO breach → trigger_type=\"latency\"\n\nArgs:\n    hours: Time range to query in hours (default 24).\n    detail: Detail level - \"overview\" (fast, default) or \"comprehensive\" (includes endpoint stats).\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n\nReturns:\n    Health summary with counts and minimal details.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "default": 24,
+      "type": "integer"
+     },
+     "detail": {
+      "default": "overview",
+      "type": "string"
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "get_service_health_overview"
+  },
+  {
+   "description": "Find deployments by searching deployment history in the ServiceEvents CloudWatch Logs.\n\n**Mode 1 - Find specific deployment (git_commit_sha provided):**\nUse when you've identified a suspect commit from code analysis but need to confirm\nwhen it was deployed. Searches by commit SHA prefix match.\n\n**Mode 2 - List recent deployments (git_commit_sha omitted):**\nUse when you cannot determine which commit caused the issue and need a deployment\ntimeline to correlate with the issue onset time. Returns all recent unique deployments.\n\n**Workflow:**\n1. During RCA, you identify a commit that likely caused the issue → use Mode 1\n2. Or you know the issue started at a certain time but not which commit → use Mode 2\n   to see all deployments and correlate timestamps\n3. Correlate the deployment timestamp with the issue onset time\n\n**Anchoring investigations to deployment time:**\nWhen any issue might be caused by or correlated with a deployment, use\n`hours_since_deployment` from the response as the `hours` parameter for all\nsubsequent tool calls (get_health_overview, get_incidents, get_endpoints,\nlist_functions, etc.). This scopes queries to the post-deployment window,\nmaking it easy to see what changed after the deploy.\n\n**Presenting Results:**\nEach deployment in the response has these fields:\n- `git_commit_sha`: The git commit hash\n- `deployment_url`: The CI/CD workflow run link — ALWAYS include this\n- `deployed_at`: When the deployment happened\n- `git_repo_url`: The repository URL (for context only)\n- `hours_since_deployment`: Hours elapsed since deployment (rounded up)\n- `trigger`: How the event was produced — `\"startup\"` (process start/restart),\n  `\"periodic\"` (background re-emit), or `\"shutdown\"`.\n\n**Interpreting duplicate deployments:**\nThe instrumentation re-emits deployment events over a service's lifetime (a\n`trigger=\"periodic\"` timer re-emit roughly every 24h, plus a `trigger=\"startup\"`\nevent on every process start/restart). Results are collapsed **per unique commit\nSHA** so you don't double-count:\n- If a commit has any **startup** events, only those are shown (one per distinct\n  restart) and its periodic re-emissions are dropped. Multiple startup entries for\n  the same `git_commit_sha` are real restarts/redeploys of that code.\n- If a commit has **only periodic** events (no startup observed in the window), a\n  single representative entry is shown for that commit.\nSo a long-running deployment is counted once, and same-commit entries reflect actual\nrestarts rather than timer noise.\n\nArgs:\n    git_commit_sha: Full/partial commit SHA to search for (prefix match). If omitted, lists all recent deployments.\n    hours: Time range to search in hours (default 168 = 7 days).\n    service_name: Service name to query. Optional — from user prompt or prior tool output.\n    environment: Environment name. Optional — from user prompt or prior tool output.\n\nReturns:\n    Dict with matching deployments including deployment context and timestamps.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "git_commit_sha": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "hours": {
+      "default": 168,
+      "type": "integer"
+     },
+     "service_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "environment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "find_deployment"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Create Instrumentation"
+   },
+   "description": "Create a dynamic instrumentation configuration for BREAKPOINT or PROBE.\n\nThis is the main creation entrypoint for the MCP server. BREAKPOINT and PROBE\ncreate code-based instrumentation and require an explicit code location. Set\ncapture_arguments for method/function-level targets and capture_locals for\nline-level targets.\n\n**Primary RCA use — capture the runtime values that telemetry and source code\ncannot show.** Reach for this tool when an incident's stack trace tells you WHERE\nan exception threw but not WHY: the exception message is a generic symptom\n(`/ by zero`, NullPointerException, IndexOutOfBoundsException, ClassCastException),\nonly a subset of requests fail, and the deciding value lives in runtime state that\nno span, log, metric, or trace recorded — a downstream response body field, a DB\nrow, a cache entry, a method argument, or a local variable. Source code only\nreveals the code path, not which live input took it; a BREAKPOINT at the throwing\nline capturing the relevant arguments/locals records the actual values on the next\nfailing request, with no redeploy and no added logging. This converts a\nsource-only hypothesis (\"this divisor could be zero\" / \"this field could be null\")\ninto a confirmed root cause backed by the exact runtime value that triggered the\nfailure. After the breakpoint is ACTIVE and a failing request hits it, read the\ncaptured state with `get_sample_snapshot_for_breakpoint`.\n\nArgs:\n    instrumentation_type: BREAKPOINT or PROBE. PROBE is method/function-level only\n        (no line_number) and is not supported for JavaScript. Unlike BREAKPOINT,\n        PROBE has no max_hits cap — it fires on every hit, which makes it suited to\n        long-running observation/monitoring without worrying about hitting a limit.\n        The trade-off: a PROBE never expires on its own, so you must delete it\n        explicitly when done.\n    service: Backend service identifier used by the AWS API.\n    environment: Backend environment identifier used by the AWS API.\n    language: Required for BREAKPOINT/PROBE code instrumentation.\n        Typically Python or Java.\n    file_path: Required for BREAKPOINT/PROBE.\n    code_unit: Module/package name for code instrumentation.\n        For Python, use the dotted runtime import path for the defining module,\n        or \"__main__\" only when the target file is executed directly as the\n        process entry script.\n    class_name: Optional class name for class-based targets. Java should use the simple class name only.\n    method_name: Optional function or method name for method-level instrumentation.\n    line_number: Optional 1-based line number for line-level instrumentation.\n    capture_arguments: A list of argument names to capture, for method/function-level\n        instrumentation (when line_number is not set). MCP does not infer argument names\n        automatically. Provide explicit names; an empty list and the wildcard \"*\" are\n        rejected. Omit to capture no arguments.\n    capture_return: Whether to capture return values for code instrumentation. Defaults to enabled.\n    capture_stack_trace: Whether to capture stack traces for code instrumentation. Defaults to enabled.\n    capture_locals: A list of local variable names to capture, for line-level\n        instrumentation (when line_number is set). MCP does not infer variable names\n        automatically. Provide explicit names; an empty list and the wildcard \"*\" are\n        rejected. Omit to capture no locals.\n    max_hits: Optional capture limit for maximum number of hits. Applies to BREAKPOINT\n        only; PROBE has no max_hits (it fires on every hit) and the value is ignored.\n    max_string_length: Optional capture limit for string truncation.\n    max_collection_width: Optional capture limit for collection width.\n    max_collection_depth: Optional capture limit for nested collection depth.\n    max_stack_frames: Optional capture limit for stack frame count.\n    max_stack_trace_size: Optional capture limit for stack trace size.\n    max_object_depth: Optional capture limit for object traversal depth.\n    max_fields_per_object: Optional capture limit for object field count.\n    attribute_filters: Optional list of resource-attribute filter groups that scope\n        which service instances the instrumentation applies to. Each group is a\n        dict of OpenTelemetry resource-attribute names to exact-match values\n        (e.g. {\"service.version\": \"1.2.0\", \"deployment.environment\": \"prod\"}).\n        Matching is exact (no wildcards/patterns); conditions are AND-ed within a\n        group and groups are OR-ed together. Up to 10 groups; keys and values must\n        be 1-50 and 1-100 characters respectively. Omit to apply to all instances.\n    description: Free-form description stored with the instrumentation. Must be 50 characters or fewer.\n    ttl_hours: Optional expiration duration in hours. Converted to an absolute UTC\n        timestamp. Ignored for PROBE — a PROBE does not expire on its own and must be\n        deleted explicitly, so set up cleanup accordingly.\n\nNotes:\n    - BREAKPOINT/PROBE require `language` and `file_path`.\n    - For Python, set `code_unit` to the dotted runtime import path for\n      the module that defines the target code, such as\n      `services.billing`.\n    - For Python, do not use a filename or filesystem path as `code_unit`.\n    - For Python, use `code_unit=\"__main__\"` only when the target file\n      is executed directly as the process entry script.\n    - For Java, set `code_unit` to the package name and keep `class_name` as the simple class name only.\n    - `line_number` is only for line-level breakpoints and must be 1-based.\n    - Target an executable statement when setting `line_number`. Python/Java ignore a\n      non-executable line (blank/comment/decorator/signature) and the breakpoint never\n      fires; JavaScript slides the breakpoint to the next parseable line. Choose the\n      line deliberately.\n    - PROBE is method/function-level only: not supported for JavaScript, and\n      `line_number` is ignored.\n    - PROBE has no `max_hits` and fires on every hit (unlike BREAKPOINT). This makes\n      it suited to long-running observation/monitoring without worrying about a hit\n      limit — but a PROBE does not expire on its own (`ttl_hours` is ignored), so you\n      must delete it explicitly when you are done.\n    - `capture_arguments` and `capture_locals` reject `[\"*\"]` and empty lists; omit to capture none.\n    - `SignalType` is always SNAPSHOT.\n    - `description` must be 50 characters or fewer.\n    - Inspect the source file directly before calling this tool — choose `code_unit`,\n      `capture_arguments`, and method/class names explicitly.\n\nReturns:\n    A human-readable success or failure message. Success responses include the\n    created LocationHash, resolved location details, and a delete hint.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "instrumentation_type": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "code_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "class_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "method_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "line_number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "capture_arguments": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "capture_return": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "capture_stack_trace": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "capture_locals": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_hits": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_string_length": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_collection_width": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_collection_depth": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_stack_frames": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_stack_trace_size": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_object_depth": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_fields_per_object": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "attribute_filters": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "description": {
+      "default": "MCP dynamic instrumentation",
+      "type": "string"
+     },
+     "ttl_hours": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "instrumentation_type",
+     "service",
+     "environment"
+    ]
+   },
+   "name": "create_instrumentation",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "List Instrumentations"
+   },
+   "description": "List active instrumentation configurations for one service, environment, and type.\n\nArgs:\n    service: Backend service identifier.\n    environment: Backend environment identifier.\n    instrumentation_type: BREAKPOINT or PROBE.\n    synced_at: Optional AWS pagination/synchronization cursor timestamp.\n    max_results: Maximum number of configurations to request. Defaults to 100.\n    next_token: Optional AWS pagination token from a previous response.\n\nReturns:\n    A human-readable list of configurations with location details, capture\n    settings, timing metadata, and pagination guidance when more results exist.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "instrumentation_type": {
+      "type": "string"
+     },
+     "synced_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_results": {
+      "default": 100,
+      "type": "integer"
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "service",
+     "environment",
+     "instrumentation_type"
+    ]
+   },
+   "name": "list_instrumentations",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Instrumentation"
+   },
+   "description": "Get the full backend configuration for a single instrumentation target.\n\nThe target can be resolved by `location_hash` or by a full location\ndescription. The target can be resolved by `location_hash` or by a full code\nlocation description.\n\nArgs:\n    service: Backend service identifier.\n    environment: Backend environment identifier.\n    instrumentation_type: BREAKPOINT or PROBE.\n    location_hash: Preferred identifier for an existing configuration.\n    language: Code language for code-location lookup.\n    file_path: Code file path for code-location lookup.\n    code_unit: Optional module/package name for code-location lookup.\n    class_name: Optional class name for code-location lookup.\n    method_name: Optional function/method name for code-location lookup.\n    line_number: Optional 1-based line number for code-location lookup.\n\nReturns:\n    A human-readable configuration report including location details, capture\n    configuration, attribute filters, and backend metadata such as ARN and timestamps.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "instrumentation_type": {
+      "type": "string"
+     },
+     "location_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "code_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "class_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "method_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "line_number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "service",
+     "environment",
+     "instrumentation_type"
+    ]
+   },
+   "name": "get_instrumentation",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Delete Instrumentation"
+   },
+   "description": "Delete a single instrumentation configuration.\n\nThe target can be resolved by `location_hash` or by a full location\ndescription. The target can be resolved by `location_hash` or by a full code\nlocation description.\n\nArgs:\n    service: Backend service identifier.\n    environment: Backend environment identifier.\n    instrumentation_type: BREAKPOINT or PROBE.\n    location_hash: Preferred identifier for an existing configuration.\n    language: Code language for code-location lookup.\n    file_path: Code file path for code-location lookup.\n    code_unit: Optional module/package name for code-location lookup.\n    class_name: Optional class name for code-location lookup.\n    method_name: Optional function/method name for code-location lookup.\n    line_number: Optional 1-based line number for code-location lookup.\n\nReturns:\n    A human-readable success or failure message describing the deletion target\n    and troubleshooting guidance when lookup or deletion fails.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "instrumentation_type": {
+      "type": "string"
+     },
+     "location_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "code_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "class_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "method_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "line_number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "service",
+     "environment",
+     "instrumentation_type"
+    ]
+   },
+   "name": "delete_instrumentation",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Batch Delete Instrumentations by Scope"
+   },
+   "description": "Batch delete instrumentation configurations by scope.\n\nThis deletes all configurations that match the provided service, environment,\nand instrumentation type.\n\nArgs:\n    service: Backend service identifier.\n    environment: Backend environment identifier.\n    instrumentation_type: BREAKPOINT or PROBE.\n\nReturns:\n    A human-readable batch delete summary including deleted count, successful\n    deletions, and any per-item errors returned by the backend.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "instrumentation_type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "service",
+     "environment",
+     "instrumentation_type"
+    ]
+   },
+   "name": "batch_delete_instrumentations_by_scope",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": false,
+    "title": "Batch Delete Instrumentations by ARNs"
+   },
+   "description": "Batch delete instrumentation configurations by explicit resource ARN list.\n\nArgs:\n    resource_arns: One to fifty instrumentation resource ARNs.\n    instrumentation_type: BREAKPOINT or PROBE.\n\nNotes:\n    - The request is rejected when `resource_arns` is empty.\n    - The request is rejected when more than 50 ARNs are provided.\n    - All ARN values must be non-empty strings.\n\nReturns:\n    A human-readable batch delete summary including deleted count, successful\n    deletions, and any per-item errors returned by the backend.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resource_arns": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "instrumentation_type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "resource_arns",
+     "instrumentation_type"
+    ]
+   },
+   "name": "batch_delete_instrumentations_by_arns",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Instrumentation Configuration Status"
+   },
+   "description": "Get status-event history for one instrumentation configuration and one explicit status.\n\nThis API is intentionally strict: callers must provide exactly one status\nfilter because AWS defaults can be ambiguous. The response distinguishes\nbetween the backend's current status field and status confirmation based on\nreturned events.\n\nArgs:\n    service: Backend service identifier.\n    environment: Backend environment identifier.\n    instrumentation_type: BREAKPOINT or PROBE.\n    location_hash: Preferred identifier for an existing configuration.\n    language: Code language for code-location lookup.\n    file_path: Code file path for code-location lookup.\n    code_unit: Optional module/package name for code-location lookup.\n    class_name: Optional class name for code-location lookup.\n    method_name: Optional function/method name for code-location lookup.\n    line_number: Optional 1-based line number for code-location lookup.\n    status: Required. Must be READY, ACTIVE, ERROR, or DISABLED.\n    start_time: Optional ISO 8601 lower bound for returned events.\n    end_time: Optional ISO 8601 upper bound for returned events.\n    max_results: Maximum number of events to request. Defaults to 100.\n    next_token: Optional AWS pagination token from a previous response.\n    signal_type: Must be SNAPSHOT.\n\nReturns:\n    A human-readable status report with location details, event count,\n    confirmation guidance, and pagination hints when additional events exist.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "instrumentation_type": {
+      "type": "string"
+     },
+     "location_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "code_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "class_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "method_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "line_number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_results": {
+      "default": 100,
+      "type": "integer"
+     },
+     "next_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "signal_type": {
+      "default": "SNAPSHOT",
+      "type": "string"
+     }
+    },
+    "required": [
+     "service",
+     "environment",
+     "instrumentation_type"
+    ]
+   },
+   "name": "get_instrumentation_configuration_status",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Check Instrumentation Status"
+   },
+   "description": "Run a consolidated READY/ACTIVE/ERROR status check over a time window.\n\nThis helper is opinionated: it first fetches the instrumentation creation\ntime, clamps the ACTIVE search window so it does not start before creation,\nand then checks ACTIVE, READY, and ERROR in order to produce a single\nhigh-level interpretation.\n\nArgs:\n    service: Backend service identifier.\n    environment: Backend environment identifier.\n    instrumentation_type: BREAKPOINT or PROBE.\n    location_hash: Required 16-character lowercase hex location hash for the target configuration.\n    start_time: Required ISO 8601 lower bound for the overall check window.\n    end_time: Required ISO 8601 upper bound for the overall check window.\n    signal_type: Must be SNAPSHOT.\n\nReturns:\n    A human-readable consolidated assessment such as ACTIVE, READY, ERROR, or\n    PENDING, plus troubleshooting guidance and snapshot-query hints when applicable.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "instrumentation_type": {
+      "type": "string"
+     },
+     "location_hash": {
+      "type": "string"
+     },
+     "start_time": {
+      "type": "string"
+     },
+     "end_time": {
+      "type": "string"
+     },
+     "signal_type": {
+      "default": "SNAPSHOT",
+      "type": "string"
+     }
+    },
+    "required": [
+     "service",
+     "environment",
+     "instrumentation_type",
+     "location_hash",
+     "start_time",
+     "end_time"
+    ]
+   },
+   "name": "check_instrumentation_status",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Search Snapshots for Status Event"
+   },
+   "description": "Search CloudWatch Logs snapshots near a known instrumentation status timestamp.\n\nThis helper builds a Logs Insights query around the supplied status event time,\nsearches for records containing the `location_hash`, and returns a JSON string\nwith query metadata, parsed snapshot summaries, and raw results.\n\nArgs:\n    service_name: Service label echoed back in the response for operator context.\n    environment: Environment label echoed back in the response for operator context.\n    location_hash: 16-character lowercase hex instrumentation location hash used to filter snapshot records.\n    status_timestamp: ISO 8601 status-event timestamp used as the search anchor.\n    limit: Maximum number of matching log records to return.\n    max_timeout: Maximum polling time in seconds for the Logs Insights query.\n    custom_filters: Optional raw Logs Insights filter fragments appended with `and`.\n\nNotes:\n    - The search window is currently `status_timestamp - 5 seconds` through\n      `status_timestamp + 1 minute`.\n    - The response is JSON text, not a human-formatted prose summary.\n    - Custom filters should already be valid Logs Insights expressions.\n\nReturns:\n    A JSON string containing query status, query metadata, parsed snapshot\n    summaries, duration hints, and raw CloudWatch query results.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service_name": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "location_hash": {
+      "type": "string"
+     },
+     "status_timestamp": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     },
+     "max_timeout": {
+      "default": 30,
+      "type": "integer"
+     },
+     "custom_filters": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "service_name",
+     "environment",
+     "location_hash",
+     "status_timestamp"
+    ]
+   },
+   "name": "search_snapshots_for_status_event",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true,
+    "title": "Get Sample Snapshot for Breakpoint"
+   },
+   "description": "Fetch one nearby snapshot to inspect the structure of captured data.\n\nThis is a discovery helper intended to show the shape of one snapshot record\nbefore building narrower CloudWatch queries or deciding which capture fields\nmatter.\n\nArgs:\n    service_name: Service label echoed back in the response for operator context.\n    environment: Environment label echoed back in the response for operator context.\n    location_hash: 16-character lowercase hex instrumentation location hash used to filter snapshot records.\n    status_timestamp: ISO 8601 status-event timestamp used as the search anchor.\n    max_timeout: Maximum polling time in seconds for the Logs Insights query.\n    include_raw: When True, always include the full raw snapshot in the response.\n        When False (default), raw snapshots larger than 10 KB are replaced with a\n        compact parsed summary produced by _parse_snapshot_fields(). Small snapshots\n        are returned in full regardless of this flag.\n\nNotes:\n    - The search window is currently `status_timestamp - 30 seconds` through\n      `status_timestamp + 90 seconds` (wider than search to accommodate\n      CloudWatch Logs ingestion delay).\n    - This helper requests only one result, sorted by most recent timestamp first.\n    - The response is JSON text, not a human-formatted prose summary.\n\nReturns:\n    A JSON string containing query metadata plus one parsed sample snapshot,\n    or a structured timeout/error response when the query fails.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "service_name": {
+      "type": "string"
+     },
+     "environment": {
+      "type": "string"
+     },
+     "location_hash": {
+      "type": "string"
+     },
+     "status_timestamp": {
+      "type": "string"
+     },
+     "max_timeout": {
+      "default": 30,
+      "type": "integer"
+     },
+     "include_raw": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "service_name",
+     "environment",
+     "location_hash",
+     "status_timestamp"
+    ]
+   },
+   "name": "get_sample_snapshot_for_breakpoint",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  }
+ ]
+}

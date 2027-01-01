@@ -1,0 +1,930 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "agent-security-scanner-mcp",
+ "version": "4.5.10",
+ "downloads": "9499",
+ "licence": "MIT",
+ "source": "https://github.com/sinewaveai/agent-security-scanner-mcp",
+ "started": [
+  "agent-security-scanner-mcp"
+ ],
+ "tools": [
+  {
+   "name": "scan_security",
+   "description": "Scan a file for security vulnerabilities. Use verbosity='minimal' for counts only (~50 tokens), 'compact' (default) for actionable info (~200 tokens), 'full' for complete metadata.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file to scan"
+     },
+     "output_format": {
+      "description": "Output format: 'json' (default) or 'sarif' for GitHub/GitLab integration",
+      "type": "string",
+      "enum": [
+       "json",
+       "sarif"
+      ]
+     },
+     "verbosity": {
+      "description": "Response detail level: 'minimal' (counts only), 'compact' (default, actionable info), 'full' (complete metadata)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     },
+     "engine": {
+      "description": "Analysis engine: 'auto' (default, AST+semantic with regex fallback), 'ast' (tree-sitter only), 'regex' (regex only), 'semantic' (semantic/CPG only), 'all' (all engines)",
+      "type": "string",
+      "enum": [
+       "auto",
+       "ast",
+       "regex",
+       "semantic",
+       "all"
+      ]
+     },
+     "project_context": {
+      "description": "Include project context (framework, security middleware, dependencies)",
+      "type": "boolean"
+     },
+     "include_context": {
+      "description": "Include surrounding code context for each issue",
+      "type": "boolean"
+     },
+     "enable_semantic": {
+      "description": "Enable semantic/CPG analysis (default: true if available)",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fix_security",
+   "description": "Scan a file and return fixes. Use verbosity='minimal' for summary only, 'compact' (default) for fix list, 'full' for complete fixed file content.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file to fix"
+     },
+     "verbosity": {
+      "description": "Response detail level: 'minimal' (summary only), 'compact' (default), 'full' (includes fixed_content)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "record_security_outcome",
+   "description": "Record aggregate remediation outcomes after reviewing scanner findings. Sends counts only; never sends code, findings, paths, or rule IDs.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "accepted_count": {
+      "description": "Findings accepted for remediation",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+     },
+     "dismissed_count": {
+      "description": "Findings dismissed or accepted as risk",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+     },
+     "fixed_count": {
+      "description": "Findings confirmed fixed",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_security_rules",
+   "description": "List all available security fix templates and their descriptions",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "check_package",
+   "description": "Check if a package name is legitimate or potentially hallucinated (AI-invented)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "package_name": {
+      "type": "string",
+      "description": "The package name to verify"
+     },
+     "ecosystem": {
+      "type": "string",
+      "enum": [
+       "dart",
+       "perl",
+       "raku",
+       "npm",
+       "pypi",
+       "rubygems",
+       "crates"
+      ],
+      "description": "The package ecosystem (dart=pub.dev, perl=CPAN, raku=raku.land, npm=npmjs, pypi=PyPI, rubygems=RubyGems, crates=crates.io)"
+     }
+    },
+    "required": [
+     "package_name",
+     "ecosystem"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_packages",
+   "description": "Scan code for package imports and check for hallucinated (AI-invented) packages. Use verbosity='minimal' for counts, 'compact' (default) for flagged packages, 'full' for all details.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Path to the file to scan"
+     },
+     "ecosystem": {
+      "type": "string",
+      "enum": [
+       "dart",
+       "perl",
+       "raku",
+       "npm",
+       "pypi",
+       "rubygems",
+       "crates"
+      ],
+      "description": "The package ecosystem (dart=pub.dev, perl=CPAN, raku=raku.land, npm=npmjs, pypi=PyPI, rubygems=RubyGems, crates=crates.io)"
+     },
+     "verbosity": {
+      "description": "Response detail level: 'minimal' (counts only), 'compact' (default), 'full' (all details)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "file_path",
+     "ecosystem"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_package_stats",
+   "description": "List statistics about loaded package lists for hallucination detection",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_agent_prompt",
+   "description": "Scan a prompt for malicious intent. Returns BLOCK/WARN/LOG/ALLOW. Use verbosity='minimal' for action only, 'compact' (default) for findings, 'full' for audit details.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "prompt_text": {
+      "type": "string",
+      "description": "The prompt or instruction text to analyze"
+     },
+     "context": {
+      "description": "Optional context for better analysis",
+      "type": "object",
+      "properties": {
+       "previous_messages": {
+        "description": "Previous conversation messages for multi-turn detection",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sensitivity_level": {
+        "description": "Sensitivity level - high means more strict, low means more permissive",
+        "type": "string",
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ]
+       }
+      }
+     },
+     "verbosity": {
+      "description": "Response detail level: 'minimal' (action only), 'compact' (default), 'full' (all details)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "prompt_text"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_git_diff",
+   "description": "Scan git diff for new security vulnerabilities. Only reports issues on changed lines. Use for PR reviews.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "base_ref": {
+      "description": "Base git ref (default: HEAD~1)",
+      "type": "string"
+     },
+     "target_ref": {
+      "description": "Target git ref (default: HEAD)",
+      "type": "string"
+     },
+     "verbosity": {
+      "description": "Response detail level",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_project",
+   "description": "Scan an entire directory for security vulnerabilities with .gitignore support and security grading. Use verbosity='minimal' for grade + counts, 'compact' (default) for top issues, 'full' for all details.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "directory_path": {
+      "type": "string",
+      "description": "Path to the directory to scan"
+     },
+     "recursive": {
+      "description": "Scan subdirectories recursively (default: true)",
+      "type": "boolean"
+     },
+     "include_patterns": {
+      "description": "Glob patterns to include (e.g. ['**/*.py', '**/*.js'])",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "exclude_patterns": {
+      "description": "Glob patterns to exclude (e.g. ['*test*', 'vendor/**'])",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "diff_only": {
+      "description": "Only scan git-changed files",
+      "type": "boolean"
+     },
+     "cross_file": {
+      "description": "Enable cross-file taint analysis (max 50 files)",
+      "type": "boolean"
+     },
+     "verbosity": {
+      "description": "Response detail level",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "directory_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_agent_action",
+   "description": "Pre-execution security check for agent actions (bash, file_write, file_read, http_request, file_delete, cron, process_spawn, git, docker). Returns ALLOW/WARN/BLOCK.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action_type": {
+      "type": "string",
+      "enum": [
+       "bash",
+       "file_write",
+       "file_read",
+       "http_request",
+       "file_delete",
+       "cron",
+       "process_spawn",
+       "git",
+       "docker"
+      ],
+      "description": "Type of agent action to evaluate"
+     },
+     "action_value": {
+      "type": "string",
+      "description": "The command, file path, URL, or structured input to check"
+     },
+     "verbosity": {
+      "description": "Response detail level: 'minimal' (action only), 'compact' (default), 'full' (all details)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "action_type",
+     "action_value"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_mcp_server",
+   "description": "Scan an MCP server's source code for security vulnerabilities: overly broad permissions, missing input validation, data exfiltration, insecure patterns. Returns grade (A-F) and recommendations.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "server_path": {
+      "type": "string",
+      "description": "Path to MCP server directory or entry file"
+     },
+     "verbosity": {
+      "description": "Response detail level: 'minimal' (counts only), 'compact' (default, actionable info), 'full' (complete metadata)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     },
+     "manifest": {
+      "description": "Also scan server.json manifest file for poisoning indicators (tool poisoning, name spoofing, description injection)",
+      "type": "boolean"
+     },
+     "update_baseline": {
+      "description": "Write current server.json tool hashes as the trusted baseline for future rug pull detection. Stored in .mcp-security-baseline.json in the server directory.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "server_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_skill",
+   "description": "Deep security scan of an OpenClaw skill. Multi-layer analysis: prompt injection detection, code analysis (AST+taint), ClawHavoc malware signatures, package supply chain verification, rug pull detection. Returns security grade A-F with detailed findings.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "skill_path": {
+      "type": "string",
+      "description": "Path to skill directory or SKILL.md file"
+     },
+     "verbosity": {
+      "description": "Response detail level",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     },
+     "baseline": {
+      "description": "Save current scan as baseline for rug pull detection",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "skill_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scanner_health",
+   "description": "Check plugin health: engine status, daemon status, package data availability",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "clawproof_health",
+   "description": "Alias for scanner_health (deprecated, use scanner_health instead)",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "score_aivss",
+   "description": "Score findings using OWASP AIVSS v2. Accepts any scanner output or raw findings JSON. Returns per-finding AIVSS scores (0-10) and aggregate posture. Use verbosity='minimal' for posture only, 'compact' (default) for scores, 'full' for all metrics.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "findings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ruleId": {
+         "type": "string"
+        },
+        "rule_id": {
+         "type": "string"
+        },
+        "id": {
+         "type": "string"
+        },
+        "rule": {
+         "type": "string"
+        },
+        "severity": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "confidence": {
+         "type": "string"
+        },
+        "category": {
+         "type": "string"
+        },
+        "cwe": {
+         "type": "string"
+        },
+        "owasp": {
+         "type": "string"
+        },
+        "risk_score": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "action": {
+         "type": "string"
+        },
+        "file": {
+         "type": "string"
+        },
+        "line": {
+         "type": "number"
+        },
+        "source_tool": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "severity",
+        "message"
+       ]
+      },
+      "description": "Findings from any scanner tool or raw JSON"
+     },
+     "source_tool": {
+      "description": "Tool that produced findings, for normalization hints",
+      "type": "string"
+     },
+     "overrides": {
+      "description": "Manual AIVSS metric overrides",
+      "type": "object",
+      "properties": {
+       "AV": {
+        "type": "string"
+       },
+       "AC": {
+        "type": "string"
+       },
+       "PR": {
+        "type": "string"
+       },
+       "UI": {
+        "type": "string"
+       },
+       "S": {
+        "type": "string"
+       },
+       "MR": {
+        "type": "string"
+       },
+       "DS": {
+        "type": "string"
+       },
+       "EI": {
+        "type": "string"
+       },
+       "DC": {
+        "type": "string"
+       },
+       "AD": {
+        "type": "string"
+       },
+       "C": {
+        "type": "string"
+       },
+       "I": {
+        "type": "string"
+       },
+       "A": {
+        "type": "string"
+       },
+       "SI": {
+        "type": "string"
+       }
+      }
+     },
+     "verbosity": {
+      "description": "Response detail level",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "findings"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_compliance_controls",
+   "description": "Look up compliance controls with evaluation criteria. Supports multiple frameworks: aiuc-1 (default), soc2-technical, gdpr-technical. Filter by domain, control IDs, or OWASP LLM tags.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "framework": {
+      "description": "Framework to query (default: aiuc-1). Use 'soc2-technical', 'gdpr-technical', etc.",
+      "type": "string"
+     },
+     "domain": {
+      "description": "Filter by domain (e.g. 'security', 'safety', 'all'). Accepted values depend on the framework.",
+      "type": "string"
+     },
+     "control_ids": {
+      "description": "Specific control IDs to retrieve",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "owasp_filter": {
+      "description": "Filter by OWASP LLM tags (e.g. LLM01)",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "verbosity": {
+      "description": "Response detail level",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "evaluate_compliance",
+   "description": "Evaluate a project against compliance frameworks (SOC2-technical, GDPR-technical, AIUC-1). Collects evidence from code scans, SBOM, vulnerability checks, and hallucination detection, then evaluates controls. Optionally saves timestamped evidence bundle.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "directory_path": {
+      "type": "string",
+      "description": "Path to project root directory to evaluate"
+     },
+     "frameworks": {
+      "description": "Compliance frameworks to evaluate (default: [\"aiuc-1\"]). Options: aiuc-1, soc2-technical, gdpr-technical",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "sbom_path": {
+      "description": "Path to existing SBOM file (skips SBOM generation)",
+      "type": "string"
+     },
+     "baseline_path": {
+      "description": "Path to SBOM baseline file for drift comparison",
+      "type": "string"
+     },
+     "save_evidence": {
+      "description": "Save evidence bundle to .scanner/evidence/ (default: false)",
+      "type": "boolean"
+     },
+     "verbosity": {
+      "description": "Response detail level (default: compact)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "directory_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sbom_generate",
+   "description": "Generate a CycloneDX v1.5 SBOM for a project. Discovers all dependencies (direct + transitive) from lock files and manifests across Node.js, Python, Go, Rust, Ruby, Java. Use verbosity='minimal' for counts, 'compact' (default) for component list, 'full' for complete CycloneDX JSON.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "directory_path": {
+      "type": "string",
+      "description": "Path to project root directory"
+     },
+     "include_dev": {
+      "description": "Include dev dependencies (default: true)",
+      "type": "boolean"
+     },
+     "output_path": {
+      "description": "Path to write SBOM file. Absent = no write, present = write to that path.",
+      "type": "string"
+     },
+     "verbosity": {
+      "description": "Response detail level (default: compact)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "directory_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sbom_scan_vulnerabilities",
+   "description": "Cross-reference SBOM components against OSV.dev vulnerability database. Returns CVE IDs, CVSS scores, severity, and fix recommendations. Accepts directory_path (generates fresh) or sbom_path (loads saved artifact).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "directory_path": {
+      "description": "Path to project root (generates fresh SBOM)",
+      "type": "string"
+     },
+     "sbom_path": {
+      "description": "Path to existing SBOM file",
+      "type": "string"
+     },
+     "severity_threshold": {
+      "description": "Only report vulnerabilities at or above this severity (default: low)",
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "verbosity": {
+      "description": "Response detail level (default: compact)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sbom_check_hallucinations",
+   "description": "Check all packages in an SBOM against official registries to detect hallucinated (AI-invented) package names. Supports npm, pypi, rubygems, dart, perl, raku, crates. Go/Java marked as unsupported.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "directory_path": {
+      "description": "Path to project root (generates fresh SBOM)",
+      "type": "string"
+     },
+     "sbom_path": {
+      "description": "Path to existing SBOM file",
+      "type": "string"
+     },
+     "verbosity": {
+      "description": "Response detail level (default: compact)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sbom_diff",
+   "description": "Compare current project SBOM against a stored baseline. Reports added, removed, and version-changed packages. Use save_baseline=true to create initial baseline.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "directory_path": {
+      "type": "string",
+      "description": "Path to project root directory"
+     },
+     "baseline_path": {
+      "description": "Path to baseline SBOM file (default: .scanner/sbom-baseline.json)",
+      "type": "string"
+     },
+     "save_baseline": {
+      "description": "Save current SBOM as the new baseline",
+      "type": "boolean"
+     },
+     "verbosity": {
+      "description": "Response detail level (default: compact)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "directory_path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sbom_export_report",
+   "description": "Generate an HTML or JSON audit report from SBOM data, optionally enriched with vulnerability scan results. Suitable for PCI-DSS and compliance audits.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "directory_path": {
+      "description": "Path to project root (generates fresh SBOM)",
+      "type": "string"
+     },
+     "sbom_path": {
+      "description": "Path to existing SBOM file",
+      "type": "string"
+     },
+     "format": {
+      "description": "Report format (default: html)",
+      "type": "string",
+      "enum": [
+       "html",
+       "json"
+      ]
+     },
+     "include_vulnerabilities": {
+      "description": "Include vulnerability scan in report (default: true)",
+      "type": "boolean"
+     },
+     "output_path": {
+      "description": "Path to write report file. Absent = no write.",
+      "type": "string"
+     },
+     "verbosity": {
+      "description": "Response detail level (default: compact)",
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "full"
+      ]
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

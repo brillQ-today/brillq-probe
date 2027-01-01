@@ -1,0 +1,2650 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@ajsmonty/adobe-mcp",
+ "version": "1.5.2",
+ "downloads": "8596",
+ "licence": "MIT",
+ "source": "https://github.com/ajsmonty/adobe-mcp",
+ "started": [
+  "adobe-mcp"
+ ],
+ "tools": [
+  {
+   "name": "ae_run_extendscript",
+   "title": "Run ExtendScript in After Effects",
+   "description": "Execute ExtendScript (JSX) inside After Effects and return the result. Runs as a function body: end with `return <value>` (JSON-serialized). ES3 only — no arrow functions, template literals, let/const, JSON, Array.map. Collections are 1-indexed. Wrapped in one undo group. GOTCHAS: text wiggly selector matchName is 'ADBE Text Wiggly Selector'; seamless noise loops = Evolution expression time*(360/duration) + Cycle Evolution on; PSD-imported comps need nested durations extended and anchors re-placed from PS pixel bounds. More: knowledge_search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "ExtendScript function body; `return` sends back a result."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120)."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ae_get_state",
+   "title": "Inspect the open AE project",
+   "description": "Project item tree (comps, footage, folders) with sizes/durations/layer counts, or one comp's layers in detail (kind, timing, transform, text, effects) via comp_name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "comp_name": {
+      "type": "string",
+      "description": "Comp to inspect in layer-level detail."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ae_save_frame",
+   "title": "Render an AE comp frame to PNG",
+   "description": "Render one frame of a comp and return it inline so you can visually verify work. AE 2022+.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "comp_name": {
+      "type": "string",
+      "description": "Composition to render."
+     },
+     "time": {
+      "type": "number",
+      "description": "Seconds (default: comp's current time)."
+     },
+     "max_width": {
+      "type": "number",
+      "description": "Downscale to at most this width (default 1024)."
+     }
+    },
+    "required": [
+     "comp_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ae_render_comp",
+   "title": "Render an AE comp via the Render Queue",
+   "description": "Queue a comp and render it to disk (blocks until finished). Uses an H.264 output module template when available, else Lossless MOV. Registers the output as a workflow asset. If the call times out, the render may still have completed — check the output file (stable size, right duration) before re-queueing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "comp_name": {
+      "type": "string",
+      "description": "Composition to render."
+     },
+     "output_path": {
+      "type": "string",
+      "description": "Absolute output path (default ~/Desktop/<comp>.mp4)."
+     },
+     "om_template": {
+      "type": "string",
+      "description": "Output module template name override."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 570)."
+     }
+    },
+    "required": [
+     "comp_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ae_template_fill",
+   "title": "Fill an After Effects template comp",
+   "description": "Set text layers and swap footage/image layers in a comp by layer name — the reliable way to customise a template. Optionally duplicate the comp first so the template stays untouched (note: duplicating a comp does not duplicate precomps inside it; edit precomps directly if the layers live there).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "comp": {
+      "type": "string",
+      "description": "Comp name."
+     },
+     "duplicate_as": {
+      "type": "string",
+      "description": "Duplicate the comp under this name and edit the copy."
+     },
+     "text": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "{ layerName: newText }"
+     },
+     "footage": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "{ layerName: absolutePathToReplacementFile }"
+     }
+    },
+    "required": [
+     "comp"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ae_versions_from_data",
+   "title": "Make After Effects versions from a spreadsheet",
+   "description": "Data-driven versioning: for each row of a CSV/TSV (or inline rows), duplicate a template comp, fill its text and footage layers from columns, and optionally queue/render every version. Use for price changes, store/region variants, multiple languages, promo lists. Test with max_rows: 1 first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "comp": {
+      "type": "string",
+      "description": "Template comp name."
+     },
+     "csv_path": {
+      "type": "string",
+      "description": "Path to a .csv or .tsv with a header row."
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      },
+      "description": "Inline rows instead of csv_path."
+     },
+     "text_columns": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "{ layerName: columnName } for text layers."
+     },
+     "footage_columns": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "{ layerName: columnName } where the column holds a file path."
+     },
+     "name_column": {
+      "type": "string",
+      "description": "Column used to name each version (default: row number)."
+     },
+     "name_prefix": {
+      "type": "string",
+      "description": "Prefix for version names (default: template comp name)."
+     },
+     "max_rows": {
+      "type": "integer",
+      "description": "Only process the first N rows (good for a test run)."
+     },
+     "render": {
+      "type": "object",
+      "properties": {
+       "output_folder": {
+        "type": "string",
+        "description": "Folder for rendered files (created if missing)."
+       },
+       "output_module_template": {
+        "type": "string",
+        "description": "AE output module template name, e.g. 'H.264 - Match Render Settings - 15 Mbps'. Omit for AE's default."
+       },
+       "render_settings_template": {
+        "type": "string",
+        "description": "AE render settings template name, e.g. 'Best Settings'."
+       },
+       "start": {
+        "type": "string",
+        "enum": [
+         "none",
+         "render",
+         "ame",
+         "ame_queue"
+        ],
+        "description": "none = just queue (default); render = render now in AE (blocks); ame = send to Media Encoder and start; ame_queue = send to Media Encoder without starting."
+       }
+      },
+      "required": [
+       "output_folder"
+      ],
+      "additionalProperties": false,
+      "description": "Queue every version for rendering."
+     }
+    },
+    "required": [
+     "comp"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ae_queue_render",
+   "title": "Queue After Effects comps for rendering",
+   "description": "Add one or more comps to the render queue with chosen output module / render settings templates and an output folder, then optionally render now or hand them to Adobe Media Encoder. If a template name is wrong, the error lists the available templates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "comps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Comp names."
+     },
+     "output_folder": {
+      "type": "string",
+      "description": "Folder for rendered files (created if missing)."
+     },
+     "output_module_template": {
+      "type": "string",
+      "description": "AE output module template name, e.g. 'H.264 - Match Render Settings - 15 Mbps'. Omit for AE's default."
+     },
+     "render_settings_template": {
+      "type": "string",
+      "description": "AE render settings template name, e.g. 'Best Settings'."
+     },
+     "start": {
+      "type": "string",
+      "enum": [
+       "none",
+       "render",
+       "ame",
+       "ame_queue"
+      ],
+      "description": "none = just queue (default); render = render now in AE (blocks); ame = send to Media Encoder and start; ame_queue = send to Media Encoder without starting."
+     }
+    },
+    "required": [
+     "comps",
+     "output_folder"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ps_run_extendscript",
+   "title": "Run ExtendScript in Photoshop",
+   "description": "Execute ExtendScript (JSX) inside Photoshop and return the result. Runs as a function body: end with `return <value>`. ES3 only. Key DOM: app.documents, activeDocument, artLayers, layerSets, selection (polygon points), doc.saveAs/exportDocument, charIDToTypeID for ActionDescriptor work. GOTCHAS: the active document can silently change between calls — start scripts with app.activeDocument = app.documents.getByName(...); text sizes/positions need new UnitValue(n,'px') (plain numbers can throw 'Internal error'); no ellipse selection (pass a 72-point polygon); layer edits require the doc frontmost. More: knowledge_search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "ExtendScript function body."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120)."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ps_get_state",
+   "title": "Inspect open Photoshop documents",
+   "description": "Lists open documents; for the active document returns the full layer tree (groups, layer kinds, text contents, visibility, opacity, bounds).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ps_save_preview",
+   "title": "Preview the active Photoshop document",
+   "description": "Save a flattened PNG copy of the active document and return it inline for visual verification.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "max_width": {
+      "type": "number",
+      "description": "Downscale to at most this width (default 1024)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ps_export",
+   "title": "Export the active Photoshop document",
+   "description": "Export the active document to png/jpg/psd at a path. PSD keeps layers (the format AE imports as a layered comp). Registers the file as a workflow asset.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "output_path": {
+      "type": "string",
+      "description": "Absolute output path; extension chooses format (.png/.jpg/.psd)."
+     },
+     "quality": {
+      "type": "number",
+      "description": "JPEG quality 1-12 (default 10)."
+     }
+    },
+    "required": [
+     "output_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ps_run_action",
+   "title": "Run a Photoshop action",
+   "description": "Play a recorded action from an action set (instant reusable 'skill').",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action name."
+     },
+     "action_set": {
+      "type": "string",
+      "description": "Action set name."
+     }
+    },
+    "required": [
+     "action",
+     "action_set"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ps_replace_smart_object",
+   "title": "Put artwork into a Photoshop mockup",
+   "description": "Open a mockup PSD, replace the contents of one or more smart-object layers (by layer name) with image files — e.g. drop a campaign visual onto a store fixture, screen or poster mockup — then save the result (.png/.jpg/.psd/.tif). The mockup file itself is not changed. If a layer name is wrong, the error lists the smart-object layers in the file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mockup_psd": {
+      "type": "string"
+     },
+     "replacements": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "layer": {
+         "type": "string"
+        },
+        "image_path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "layer",
+        "image_path"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1
+     },
+     "output_path": {
+      "type": "string",
+      "description": "Extension chooses the format."
+     },
+     "jpg_quality": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     },
+     "keep_open": {
+      "type": "boolean",
+      "description": "Leave the edited mockup open in Photoshop (default false)."
+     }
+    },
+    "required": [
+     "mockup_psd",
+     "replacements",
+     "output_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ps_batch_export",
+   "title": "Batch resize and export images in Photoshop",
+   "description": "Open each image/PSD, make sized versions and save them (.png/.jpg/.tif) — e.g. one visual at every screen size. fit: 'cover' fills the size and crops the overflow (centred); 'contain' fits inside and pads with pad_color; 'width'/'height' scale to that dimension only. Originals are not changed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "folder": {
+      "type": "string",
+      "description": "Use every image/PSD in this folder (not recursive)."
+     },
+     "sizes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "width": {
+         "type": "integer"
+        },
+        "height": {
+         "type": "integer"
+        },
+        "fit": {
+         "type": "string",
+         "enum": [
+          "cover",
+          "contain",
+          "width",
+          "height"
+         ]
+        },
+        "suffix": {
+         "type": "string",
+         "description": "Default _<w>x<h>."
+        }
+       },
+       "required": [
+        "width",
+        "height"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "png",
+       "jpg",
+       "tif"
+      ],
+      "description": "Default jpg."
+     },
+     "jpg_quality": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     },
+     "pad_color": {
+      "type": "string",
+      "description": "Hex colour for 'contain' padding (default #000000)."
+     },
+     "output_folder": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "sizes",
+     "output_folder"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ai_run_extendscript",
+   "title": "Run ExtendScript in Illustrator",
+   "description": "Execute ExtendScript (JSX) inside Illustrator and return the result. Runs as a function body: end with `return <value>`. ES3 only. Key DOM: app.documents, activeDocument, artboards, layers, pathItems (setEntirePath), textFrames, groupItems, symbols. Colors via new RGBColor(). GOTCHAS: exports/previews act on the ACTIVE document — activate by name first; documents.add() switches the active doc; no blend API (interpolate shapes in a loop); artboardRect is [0, H, W, 0] with Y up. More: knowledge_search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "ExtendScript function body."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120)."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ai_get_state",
+   "title": "Inspect open Illustrator documents",
+   "description": "Lists open documents; for the active document returns artboards (name, rect), layers with item counts, and text frame contents.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ai_save_preview",
+   "title": "Preview an Illustrator artboard",
+   "description": "Export the active document (active or given artboard) as PNG and return it inline for visual verification.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "artboard_index": {
+      "type": "number",
+      "description": "Artboard index (default: active)."
+     },
+     "max_width": {
+      "type": "number",
+      "description": "Downscale to at most this width (default 1024)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ai_export",
+   "title": "Export the active Illustrator document",
+   "description": "Export to svg/png/pdf, or save a layered .ai copy (the format AE imports as a layered comp). Exports the ACTIVE document — set app.activeDocument to the right one first. Registers the file as a workflow asset.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "output_path": {
+      "type": "string",
+      "description": "Absolute output path; extension chooses format (.svg/.png/.pdf/.ai)."
+     },
+     "scale": {
+      "type": "number",
+      "description": "PNG scale percent (default 100)."
+     }
+    },
+    "required": [
+     "output_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ai_data_merge",
+   "title": "Make Illustrator versions from a spreadsheet",
+   "description": "For each row of a CSV/TSV (or inline rows): open an Illustrator template, fill named text frames and swap named placed images from columns, then export (.pdf/.png/.svg/.ai) — e.g. price cards, shelf talkers, store-specific signage. Name items in the Layers panel to target them. Test with max_rows: 1.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "template": {
+      "type": "string",
+      "description": "Absolute path to the .ai template."
+     },
+     "csv_path": {
+      "type": "string"
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      }
+     },
+     "text_columns": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "{ itemName: columnName }"
+     },
+     "image_columns": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "{ placedItemName: columnName holding an image path }"
+     },
+     "name_column": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "pdf",
+       "png",
+       "svg",
+       "ai"
+      ],
+      "description": "Default pdf."
+     },
+     "png_scale": {
+      "type": "number",
+      "description": "PNG scale percent (default 100)."
+     },
+     "output_folder": {
+      "type": "string"
+     },
+     "max_rows": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "template",
+     "output_folder"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ai_recolor_to_palette",
+   "title": "Snap Illustrator colours to a brand palette",
+   "description": "Find every fill/stroke colour in the active document (paths, compound paths, text) and map each to the nearest colour in the given palette. dry_run (default true) only reports what would change, with off-palette colours and counts — useful as a brand check. Set dry_run false to apply (undoable).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "palette": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Hex colours, e.g. ['#E30613', '#FFFFFF', '#1D1D1B']."
+     },
+     "dry_run": {
+      "type": "boolean"
+     },
+     "tolerance": {
+      "type": "number",
+      "description": "Colours within this RGB distance are treated as on-palette (default 6)."
+     }
+    },
+    "required": [
+     "palette"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "id_run_extendscript",
+   "title": "Run ExtendScript in InDesign",
+   "description": "Execute ExtendScript (JSX) inside InDesign and return the result. Runs as a function body: end with `return <value>`. ES3 only. Key DOM: app.documents, activeDocument.pages, textFrames, allPageItems, paragraphStyles, links, exportFile(ExportFormat.PDF_TYPE, file, false, preset). Measurements use the document's units (viewPreferences). Set app.scriptPreferences.userInteractionLevel to NEVER_INTERACT to avoid dialogs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "ExtendScript function body."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120)."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "id_get_state",
+   "title": "Inspect open InDesign documents",
+   "description": "Lists open documents; for the active one returns pages, size, layers, named text frames with a preview of their text, paragraph styles, links (flagging missing/modified), missing fonts and data-merge fields.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "id_fill_text",
+   "title": "Fill named text frames in InDesign",
+   "description": "Set the text of frames by their name (Layers panel) or script label in the active document (or a given file). Keeps the frame's formatting. Unmatched names are reported with the available frame names.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "{ frameName: newText }"
+     },
+     "document_path": {
+      "type": "string",
+      "description": "Open this file instead of using the active document."
+     },
+     "save": {
+      "type": "boolean",
+      "description": "Save the document afterwards (default false)."
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "id_export",
+   "title": "Export an InDesign document",
+   "description": "Export the active document (or a given file) to PDF (with a named PDF preset such as '[High Quality Print]' or '[Press Quality]'), PNG or JPG. Page ranges like '1-3,5'. PNG/JPG export one file per page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "output_path": {
+      "type": "string",
+      "description": "Absolute path; extension chooses the format (.pdf/.png/.jpg)."
+     },
+     "document_path": {
+      "type": "string"
+     },
+     "pdf_preset": {
+      "type": "string",
+      "description": "Default '[High Quality Print]'."
+     },
+     "pages": {
+      "type": "string",
+      "description": "Page range, default all."
+     },
+     "resolution": {
+      "type": "number",
+      "description": "PNG/JPG ppi (default 150)."
+     }
+    },
+    "required": [
+     "output_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "id_save_preview",
+   "title": "Preview an InDesign page",
+   "description": "Render one page of the active document as an image and return it inline, so Claude can see the layout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "string",
+      "description": "Page name/number (default 1)."
+     },
+     "max_width": {
+      "type": "number",
+      "description": "Max preview width in px (default 1024)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "id_data_merge",
+   "title": "Run an InDesign data merge",
+   "description": "Run InDesign's built-in Data Merge on a template that already has merge fields placed (see id_get_state → merge_fields) using a CSV/TXT data file, then export the merged result as a PDF. The template is not changed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "template": {
+      "type": "string",
+      "description": "Absolute path to the .indd template."
+     },
+     "data_path": {
+      "type": "string",
+      "description": "CSV (comma) or TXT (tab) data file; headers must match the template's fields."
+     },
+     "output_pdf": {
+      "type": "string"
+     },
+     "pdf_preset": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "template",
+     "data_path",
+     "output_pdf"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_run_extendscript",
+   "title": "Run ExtendScript in Premiere Pro",
+   "description": "Execute ExtendScript inside Premiere via the mcp-bridge panel (must be open: Window → Extensions → MCP Bridge). Runs as a function body; end with `return <value>`. Key DOM: app.project (rootItem, sequences, importFiles, importAEComps), app.project.activeSequence (videoTracks/audioTracks/clips, markers), app.encoder. GOTCHAS: app.enableQE() unlocks qe.* (getVideoTransitionList returns an array of name strings; clip.addTransition(trans, atStart, '00:00:00:12')); autoReframeSequence needs the motion preset as the STRING 'default'; pre-trim cut lists with projectItem.setInPoint/setOutPoint(sec, 4) before createNewSequenceFromClips; dynamic-linked comps are named 'Comp/Project.aep'. More: knowledge_search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "ExtendScript function body."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120)."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_get_state",
+   "title": "Inspect the open Premiere project",
+   "description": "Project name/path, bin tree, sequences with track/clip inventory (clip name, start, end, duration in seconds). Also reports whether the bridge panel is alive.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_import_media",
+   "title": "Import media files into Premiere",
+   "description": "Import files into the project root (or a named bin, created if missing).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Absolute file paths to import."
+     },
+     "bin_name": {
+      "type": "string",
+      "description": "Target bin name."
+     }
+    },
+    "required": [
+     "paths"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_import_ae_comp",
+   "title": "Dynamic Link an AE comp into Premiere",
+   "description": "Import comps from an After Effects project file via Dynamic Link — no intermediate render; AE edits update the Premiere timeline live.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "aep_path": {
+      "type": "string",
+      "description": "Absolute path to the .aep project file (must be saved)."
+     },
+     "comp_names": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Comp names to link."
+     }
+    },
+    "required": [
+     "aep_path",
+     "comp_names"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_save_frame",
+   "title": "Export a frame of the active Premiere sequence",
+   "description": "Render one frame of the active sequence to PNG and return it inline.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "seconds": {
+      "type": "number",
+      "description": "Time in seconds (default: playhead)."
+     },
+     "max_width": {
+      "type": "number",
+      "description": "Downscale to at most this width (default 1024)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_export_sequence",
+   "title": "Export the active Premiere sequence",
+   "description": "Render the active sequence to a file using an Adobe .epr encoder preset (searches Premiere's system presets for a match-source H.264 preset by default). Registers the output as an asset.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "output_path": {
+      "type": "string",
+      "description": "Absolute output path (e.g. ~/Desktop/edit.mp4)."
+     },
+     "preset_path": {
+      "type": "string",
+      "description": "Absolute path to an .epr preset (default: Match Source H.264)."
+     },
+     "work_area_only": {
+      "type": "boolean",
+      "description": "Export work area only (default false)."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 570)."
+     }
+    },
+    "required": [
+     "output_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_insert_clip",
+   "title": "Place a clip on a Premiere timeline",
+   "description": "Put a project item (by name) or a media file (by path; imported if needed) onto a sequence track at a time, as an overwrite or a ripple insert. Optionally use only part of the source via source in/out.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "item": {
+      "type": "string",
+      "description": "Project item name or absolute media file path."
+     },
+     "sequence": {
+      "type": "string",
+      "description": "Sequence name (default: the active sequence)."
+     },
+     "track_kind": {
+      "type": "string",
+      "enum": [
+       "video",
+       "audio"
+      ],
+      "description": "Default video."
+     },
+     "track": {
+      "type": "integer",
+      "description": "1-based track number (default 1)."
+     },
+     "time_seconds": {
+      "type": "number",
+      "description": "Where on the timeline to place it."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "overwrite",
+       "insert"
+      ],
+      "description": "overwrite (default) or insert (pushes later clips right)."
+     },
+     "source_in_seconds": {
+      "type": "number"
+     },
+     "source_out_seconds": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "item",
+     "time_seconds"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_edit_clip",
+   "title": "Trim, move, rename, disable or remove a timeline clip",
+   "description": "Edit one clip on a sequence track, found by its 1-based index on that track or by name. Actions: set_times (timeline start/end and/or source in/out), move (shift by seconds), remove (optionally ripple), rename, enable/disable. Returns the track's clips afterwards — call with action 'list' to see them first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sequence": {
+      "type": "string",
+      "description": "Sequence name (default: the active sequence)."
+     },
+     "track_kind": {
+      "type": "string",
+      "enum": [
+       "video",
+       "audio"
+      ]
+     },
+     "track": {
+      "type": "integer",
+      "description": "1-based (default 1)."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "set_times",
+       "move",
+       "remove",
+       "rename",
+       "disable",
+       "enable"
+      ]
+     },
+     "clip_index": {
+      "type": "integer",
+      "description": "1-based index on the track."
+     },
+     "clip_name": {
+      "type": "string"
+     },
+     "start_seconds": {
+      "type": "number"
+     },
+     "end_seconds": {
+      "type": "number"
+     },
+     "in_seconds": {
+      "type": "number"
+     },
+     "out_seconds": {
+      "type": "number"
+     },
+     "move_by_seconds": {
+      "type": "number"
+     },
+     "ripple": {
+      "type": "boolean",
+      "description": "For remove: close the gap (default false)."
+     },
+     "new_name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_add_markers",
+   "title": "Add markers to a Premiere sequence",
+   "description": "Add sequence markers (time, name, comment, optional duration and colour index 0–7). Good for review notes, chapters or beat points.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sequence": {
+      "type": "string",
+      "description": "Sequence name (default: the active sequence)."
+     },
+     "markers": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "time_seconds": {
+         "type": "number"
+        },
+        "name": {
+         "type": "string"
+        },
+        "comment": {
+         "type": "string"
+        },
+        "duration_seconds": {
+         "type": "number"
+        },
+        "color_index": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 7
+        }
+       },
+       "required": [
+        "time_seconds"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1
+     }
+    },
+    "required": [
+     "markers"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_import_captions",
+   "title": "Import captions into a Premiere sequence",
+   "description": "Import an .srt (or other caption file) and create a caption track on the sequence from it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "caption_path": {
+      "type": "string",
+      "description": "Absolute path to the .srt file."
+     },
+     "sequence": {
+      "type": "string",
+      "description": "Sequence name (default: the active sequence)."
+     },
+     "start_seconds": {
+      "type": "number",
+      "description": "Where the captions start (default 0)."
+     }
+    },
+    "required": [
+     "caption_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_add_mogrt",
+   "title": "Add a motion graphics template (.mogrt) and set its fields",
+   "description": "Place a .mogrt on the timeline and fill its editable parameters by display name (text fields, numbers, checkboxes). If a name doesn't match, the result lists the template's parameter names.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mogrt_path": {
+      "type": "string",
+      "description": "Absolute path to the .mogrt file."
+     },
+     "sequence": {
+      "type": "string",
+      "description": "Sequence name (default: the active sequence)."
+     },
+     "time_seconds": {
+      "type": "number",
+      "description": "Default 0."
+     },
+     "video_track": {
+      "type": "integer",
+      "description": "1-based video track (default 2, above the main footage)."
+     },
+     "fields": {
+      "type": "object",
+      "additionalProperties": {
+       "type": [
+        "string",
+        "number",
+        "boolean"
+       ]
+      },
+      "description": "{ parameterDisplayName: value }"
+     },
+     "duration_seconds": {
+      "type": "number",
+      "description": "Set the clip's length."
+     }
+    },
+    "required": [
+     "mogrt_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ppro_relink_media",
+   "title": "Find and relink offline media in Premiere",
+   "description": "List offline (missing) media in the project and search a folder for files with the same names. dry_run (default true) only reports the matches; set dry_run false to relink them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search_folder": {
+      "type": "string",
+      "description": "Folder to search (recursively). Omit to just list offline media."
+     },
+     "dry_run": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ame_queue_sequence",
+   "title": "Send a Premiere sequence to Media Encoder",
+   "description": "Queue a sequence in Adobe Media Encoder with an encoder preset (a preset name like 'Match Source - Adaptive High Bitrate' or a full .epr path), and optionally start encoding. Premiere stays free to keep editing. Needs Premiere open (Media Encoder launches automatically).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "output_path": {
+      "type": "string",
+      "description": "Absolute output file path including extension, e.g. .../promo.mp4"
+     },
+     "preset": {
+      "type": "string",
+      "description": "Preset name or .epr path (default: Match Source high bitrate H.264)."
+     },
+     "sequence": {
+      "type": "string",
+      "description": "Sequence name (default: the active sequence)."
+     },
+     "range": {
+      "type": "string",
+      "enum": [
+       "entire",
+       "in_out",
+       "work_area"
+      ],
+      "description": "Default entire."
+     },
+     "start": {
+      "type": "boolean",
+      "description": "Start the Media Encoder queue now (default true)."
+     }
+    },
+    "required": [
+     "output_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ame_encode_files",
+   "title": "Batch-encode media files with Media Encoder",
+   "description": "Queue media files (videos, image sequences, audio) in Adobe Media Encoder with one preset — e.g. make screen-ready H.264 versions of a folder of renders. Pass files or a folder. Needs Premiere open (it's how Claude reaches Media Encoder).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "folder": {
+      "type": "string",
+      "description": "Encode every video file in this folder (not recursive)."
+     },
+     "output_folder": {
+      "type": "string"
+     },
+     "preset": {
+      "type": "string",
+      "description": "Preset name or .epr path."
+     },
+     "output_extension": {
+      "type": "string",
+      "description": "Extension for outputs (default .mp4); should match the preset."
+     },
+     "suffix": {
+      "type": "string",
+      "description": "Added to each output name (default '_encoded')."
+     },
+     "start": {
+      "type": "boolean",
+      "description": "Start the queue now (default true)."
+     }
+    },
+    "required": [
+     "output_folder"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ame_list_presets",
+   "title": "List Media Encoder presets",
+   "description": "List encoder presets (.epr) found in Premiere, Media Encoder and the user's custom preset folders, optionally filtered by name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "an_run_jsfl",
+   "title": "Run JSFL in Adobe Animate",
+   "description": "Execute JSFL (Animate's JavaScript API) inside Animate and return the result. Runs as a function body: end with `return <value>`. Key DOM: fl.getDocumentDOM(), doc.getTimeline(), timeline.layers[].frames[], doc.library.items, doc.exportPNG / exportVideo / publish, FLfile for files (file:/// URIs — convert with FLfile.platformPathToURI). Animate must be open.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Default 120."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "an_get_state",
+   "title": "Inspect open Animate documents",
+   "description": "Lists open documents; for the current one: stage size, frame rate, document type, scenes, layers with frame counts, and library items.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "an_export",
+   "title": "Export from Adobe Animate",
+   "description": "Export the current Animate document: 'png_sequence' (every frame), 'png_frame' (current frame), 'video' (MOV/MP4 via Animate's video export), or 'publish' (runs File → Publish with the document's own publish settings, e.g. HTML5 Canvas).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "png_sequence",
+       "png_frame",
+       "video",
+       "publish"
+      ]
+     },
+     "output_path": {
+      "type": "string",
+      "description": "Required except for publish. For png_sequence give the first file name, e.g. .../frames/shot.png"
+     },
+     "transparent": {
+      "type": "boolean",
+      "description": "Video: transparent background where supported."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ch_taxonomy",
+   "title": "Character Animator rigging reference",
+   "description": "Returns the PSD/AI layer-naming taxonomy Character Animator auto-rigs from. Use with ps_run_extendscript or ai_run_extendscript to author custom puppets.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ch_build_puppet",
+   "title": "Generate a rig-ready Character Animator puppet",
+   "description": "Builds a layered PSD puppet in Photoshop with the full CH auto-rig taxonomy (head, brows, eyes with pupils+blinks, 14 mouth visemes, body with limbs) using a simple cartoon style, saves it to the workspace, and registers it as an asset. Import the PSD into CH to perform it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Character name (used for the root group and filename)."
+     },
+     "skin": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Skin RGB 0-255 (default [255,222,184])."
+     },
+     "hair": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Hair RGB 0-255 (default [250,225,90])."
+     },
+     "shirt": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Shirt RGB 0-255 (default [51,140,191])."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 300)."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "blender_run_python",
+   "title": "Run Python (bpy) in Blender",
+   "description": "Execute Python inside Blender with bpy available. Runs as a module body; set `result = <value>` to return JSON (print() output comes back as stdout). Check objects exist before touching them (bpy.data.objects.get(name)). Work in real-world meters/seconds; key animation with keyframe_insert. In background mode nothing persists unless you pass save_as (or call bpy.ops.wm.save_mainfile). GOTCHAS: Blender 5.x compositor lives in scene.compositing_node_group (scene.node_tree is gone); EEVEE engine id is 'BLENDER_EEVEE_NEXT' in 4.2–4.5 but 'BLENDER_EEVEE' in 5.x. More: knowledge_search app=blender.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "Python source; assign `result` to return data."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "live",
+       "background"
+      ],
+      "description": "live = the running Blender (needs the adobe-mcp add-on), background = headless process, auto (default) = live if the add-on answers and no blend_file is given, else background."
+     },
+     "blend_file": {
+      "type": "string",
+      "description": "Absolute .blend path to open (background mode). Without it background starts from factory settings."
+     },
+     "save_as": {
+      "type": "string",
+      "description": "Absolute .blend path to save to after the code runs."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120)."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "blender_get_state",
+   "title": "Inspect the Blender scene",
+   "description": "Scene summary: version, file, frame range, fps, resolution, engine, motion blur, active camera (lens/DoF), enabled render passes, and every object (type, transform, parent, animated, bones).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "live",
+       "background"
+      ],
+      "description": "live = the running Blender (needs the adobe-mcp add-on), background = headless process, auto (default) = live if the add-on answers and no blend_file is given, else background."
+     },
+     "blend_file": {
+      "type": "string",
+      "description": "Absolute .blend path to open (background mode). Without it background starts from factory settings."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "blender_render_frame",
+   "title": "Render a Blender frame to PNG",
+   "description": "Render one frame through the scene camera and return it inline so you can visually verify blocking, lighting and framing. Uses a reduced resolution and sample count for speed; scene render settings are restored afterwards.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "frame": {
+      "type": "integer",
+      "description": "Frame to render (default: current frame)."
+     },
+     "max_width": {
+      "type": "number",
+      "description": "Preview width in px (default 960)."
+     },
+     "samples": {
+      "type": "integer",
+      "description": "Cycles/EEVEE samples for the preview (default 16)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "live",
+       "background"
+      ],
+      "description": "live = the running Blender (needs the adobe-mcp add-on), background = headless process, auto (default) = live if the add-on answers and no blend_file is given, else background."
+     },
+     "blend_file": {
+      "type": "string",
+      "description": "Absolute .blend path to open (background mode). Without it background starts from factory settings."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 300)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "blender_render_animation",
+   "title": "Render a Blender animation to disk",
+   "description": "Render the scene's frame range (or an override) with the scene's own output settings — e.g. the multilayer EXR + pass sequences set up by scripts/blender/Creature_Walk_Cinematic.py — and register the output folder as a workflow asset for the After Effects handoff. Prefer mode 'background' with a saved blend_file for long renders so the Blender UI stays usable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "output_dir": {
+      "type": "string",
+      "description": "Directory for frames (default: scene output path)."
+     },
+     "frame_start": {
+      "type": "integer"
+     },
+     "frame_end": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "live",
+       "background"
+      ],
+      "description": "live = the running Blender (needs the adobe-mcp add-on), background = headless process, auto (default) = live if the add-on answers and no blend_file is given, else background."
+     },
+     "blend_file": {
+      "type": "string",
+      "description": "Absolute .blend path to open (background mode). Without it background starts from factory settings."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 3600)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "substance_run_python",
+   "title": "Run Python in Substance 3D Painter",
+   "description": "Execute Python inside Substance 3D Painter (modules: substance_painter.project, .textureset, .layerstack, .baking, .export, .resource, .colormanagement). Runs as a module body; set `result = <value>` to return JSON. Requires Painter launched with --enable-remote-scripting (port 60041). ALWAYS guard with substance_painter.project.is_open(). Wrap layer edits in `with substance_painter.layerstack.ScopedModification('name'):` so they are one undo step. GOTCHAS: baking is ASYNC — bake_*_async() returns immediately; never block/sleep the main thread waiting for it (Painter deadlocks). There is no bake_mesh_maps(). More: knowledge_search app=substance.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "Python source; assign `result` to return data."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120)."
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "substance_get_state",
+   "title": "Inspect the open Substance Painter project",
+   "description": "Project name/file and every texture set with resolution, stacks, channels and root layers.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "substance_bake_mesh_maps",
+   "title": "Bake mesh maps in Substance Painter",
+   "description": "Start baking mesh maps (normal, AO, curvature, thickness, position, world-space normal, ID) — smart materials and generators need curvature/AO to find edges and cavities. Optionally set the bake resolution first. Baking is ASYNC: this returns once the bake has STARTED; poll substance_get_state or just proceed — Painter queues edits behind the bake.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "texture_sets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Texture set names (default: all)."
+     },
+     "size_log2": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 13,
+      "description": "Output size as log2 (11 = 2048)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "substance_export_textures",
+   "title": "Export PBR texture maps from Substance Painter",
+   "description": "Export the project's textures with an export preset (default the starter-assets 'PBR Metallic Roughness': BaseColor, Metallic, Roughness, Normal, Height/Displacement, AO). Registers each written map as a workflow asset so Blender can pick them up for the beauty render.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "output_dir": {
+      "type": "string",
+      "description": "Absolute export folder."
+     },
+     "preset": {
+      "type": "string",
+      "description": "Starter-assets export preset name (default 'PBR Metallic Roughness')."
+     },
+     "file_format": {
+      "type": "string",
+      "enum": [
+       "png",
+       "exr",
+       "tif",
+       "jpeg",
+       "tga"
+      ],
+      "description": "Default png."
+     },
+     "bit_depth": {
+      "type": "string",
+      "enum": [
+       "8",
+       "16",
+       "32f"
+      ],
+      "description": "Default 16 (8 for jpeg)."
+     },
+     "size_log2": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 13,
+      "description": "11 = 2048, 12 = 4096 (default: texture set size)."
+     },
+     "texture_sets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Texture set names (default: all)."
+     }
+    },
+    "required": [
+     "output_dir"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "texture_search",
+   "title": "Search free CC0 texture & HDRI libraries",
+   "description": "Search Poly Haven and ambientCG, the two big free, CC0 (public domain, no attribution) PBR libraries Blender artists use. Returns asset ids, names, tags, preview thumbnails and pages. type=texture for materials (rock, bark, scales, ground, concrete…), type=hdri for image-based lighting that matches a plate. Poly Haven categories include e.g. rock, terrain, wood, fabric, brick; ambientCG is keyword search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Keywords, e.g. 'wet rock', 'reptile skin', 'forest ground'."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "texture",
+       "hdri"
+      ],
+      "description": "Default texture."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "all",
+       "polyhaven",
+       "ambientcg"
+      ],
+      "description": "Default all."
+     },
+     "category": {
+      "type": "string",
+      "description": "Optional category filter (Poly Haven category / extra ambientCG keyword)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Results per library (default 12)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "texture_download",
+   "title": "Download a library texture or HDRI",
+   "description": "Download one asset at a resolution into the local cache (<workspace>/textures, reused on repeat calls) with maps renamed to a common convention (<id>_BaseColor, _Roughness, _Normal (OpenGL), _Height, _AO, _Metallic, _ARM, _Opacity; HDRIs as _HDRI). Registers every map as a workflow asset. The folder works directly as texture_dir for Creature_Walk_Cinematic.py or blender_apply_texture.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "polyhaven",
+       "ambientcg"
+      ],
+      "description": "Library the asset id comes from (see texture_search)."
+     },
+     "id": {
+      "type": "string",
+      "description": "Asset id from texture_search (e.g. 'rock_face' or 'Rock030')."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "texture",
+       "hdri"
+      ],
+      "description": "Default texture."
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "1k",
+       "2k",
+       "4k",
+       "8k"
+      ],
+      "description": "Resolution (default 2k; 4k+ for hero close-ups)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "jpg",
+       "png",
+       "exr",
+       "hdr"
+      ],
+      "description": "Textures: jpg (default)/png/exr. HDRIs: hdr (default)/exr."
+     }
+    },
+    "required": [
+     "source",
+     "id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "blender_apply_texture",
+   "title": "Apply a library (or local) PBR texture to Blender objects",
+   "description": "Build a Principled BSDF material from a Poly Haven / ambientCG asset (downloaded on demand) or a local folder of maps (e.g. a Substance Painter export), and assign it to objects. Colour maps are sRGB, data maps Non-Color, normals OpenGL, height drives true displacement (method BOTH), ARM is unpacked when separate maps are missing, and baked AO is left out (Cycles computes its own). Meshes without UVs get tri-planar box projection. Set tile_m to the real-world size one tile covers so scale reads correctly.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "objects": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Blender object names to assign the material to."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "polyhaven",
+       "ambientcg"
+      ],
+      "description": "Library the asset id comes from (see texture_search)."
+     },
+     "id": {
+      "type": "string",
+      "description": "Library asset id (with source)."
+     },
+     "texture_dir": {
+      "type": "string",
+      "description": "Alternative: absolute folder of maps named *_BaseColor, *_Roughness, *_Normal…"
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "1k",
+       "2k",
+       "4k",
+       "8k"
+      ],
+      "description": "Resolution (default 2k; 4k+ for hero close-ups)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "jpg",
+       "png",
+       "exr"
+      ]
+     },
+     "material_name": {
+      "type": "string",
+      "description": "Default: the asset id."
+     },
+     "tile_m": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Meters covered by one texture tile (default 2)."
+     },
+     "projection": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "uv",
+       "box"
+      ],
+      "description": "Default auto (uv if every object has UVs)."
+     },
+     "displacement_m": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Height-map displacement in meters (default 0.02; 0 disables)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "live",
+       "background"
+      ],
+      "description": "Blender bridge mode (see blender_run_python)."
+     },
+     "blend_file": {
+      "type": "string"
+     },
+     "save_as": {
+      "type": "string",
+      "description": "Save the .blend here afterwards (needed in background mode)."
+     }
+    },
+    "required": [
+     "objects"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "blender_set_hdri",
+   "title": "Light the Blender scene with a library HDRI",
+   "description": "Download a Poly Haven / ambientCG HDRI (or use a local .hdr/.exr) and set it as the world light. Pick an HDRI whose sun height, colour and cloud cover match the live-action plate, then rotate it (rotation_deg) until CG shadows line up with the plate's. This is the biggest single win for photo-real integration.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "polyhaven",
+       "ambientcg"
+      ],
+      "description": "Library the asset id comes from (see texture_search)."
+     },
+     "id": {
+      "type": "string",
+      "description": "HDRI asset id from texture_search type=hdri."
+     },
+     "hdri_path": {
+      "type": "string",
+      "description": "Alternative: absolute path to a local .hdr/.exr."
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "1k",
+       "2k",
+       "4k",
+       "8k"
+      ],
+      "description": "Resolution (default 2k; 4k+ for hero close-ups)."
+     },
+     "strength": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Background strength (default 1)."
+     },
+     "rotation_deg": {
+      "type": "number",
+      "description": "Rotate the environment around Z (default 0)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "live",
+       "background"
+      ],
+      "description": "Blender bridge mode (see blender_run_python)."
+     },
+     "blend_file": {
+      "type": "string"
+     },
+     "save_as": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vfx_plan_creature_shot",
+   "title": "Plan a photo-real creature shot (Blender → Substance → AE)",
+   "description": "For briefs like 'a photo-real dinosaur walking past the camera while turning its neck'. Derives physical timing from size and mass (Froude-scaled speed, Alexander stride, steps per frame, breathing period) and returns the four-stage pipeline as concrete tool calls: 1) block + animate in Blender (run_script Creature_Walk_Cinematic.py), 2) look-dev in Substance Painter (Creature_Skin_LookDev.py + export), 3) bind textures and render passes in Blender, 4) composite in After Effects (Cinematic_3D_Composite.jsx). Call this first, then run each step, verifying visually (blender_render_frame / ae_save_frame) between steps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "brief": {
+      "type": "string",
+      "description": "The shot description, echoed into the plan."
+     },
+     "hip_height_m": {
+      "type": "number",
+      "description": "Hip height in meters (default 3.1, adult T. rex)."
+     },
+     "mass_kg": {
+      "type": "number",
+      "description": "Body mass (default 8000)."
+     },
+     "froude": {
+      "type": "number",
+      "description": "Gait intensity v²/(g·h): 0.05 plodding, 0.25 brisk, 0.5 walk→run (default 0.055)."
+     },
+     "fps": {
+      "type": "number",
+      "description": "Frame rate (default 24)."
+     },
+     "duration_s": {
+      "type": "number",
+      "description": "Shot length in seconds (default 10)."
+     },
+     "lens_mm": {
+      "type": "number",
+      "description": "Focal length on a 36 mm sensor (default 35)."
+     },
+     "cam_distance_m": {
+      "type": "number",
+      "description": "Camera distance from the walk line (default 14)."
+     },
+     "hero_mesh": {
+      "type": "string",
+      "description": "Existing Blender object to drive (default: proxy blocking rig only)."
+     },
+     "shot_dir": {
+      "type": "string",
+      "description": "Absolute folder for renders/textures (default <workspace>/shots/creature)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "assets_batch_rename",
+   "title": "Batch rename files",
+   "description": "Rename many files using a pattern, like Adobe Bridge's Batch Rename. Tokens: {name} original name, {n} counter (pad with {n:3}), {ext} extension, {parent} folder name, {date} YYYY-MM-DD (file modified), plus find/replace (regex). dry_run (default true) shows the before/after list; set false to rename. Never overwrites an existing file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string"
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "extensions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Only these extensions, e.g. ['jpg','png']."
+     },
+     "recursive": {
+      "type": "boolean"
+     },
+     "pattern": {
+      "type": "string",
+      "description": "New name pattern, default '{name}'. Example: 'XMAS26_{parent}_{n:3}'."
+     },
+     "find": {
+      "type": "string",
+      "description": "Regex to find in the name (applied before the pattern)."
+     },
+     "replace": {
+      "type": "string"
+     },
+     "case": {
+      "type": "string",
+      "enum": [
+       "keep",
+       "lower",
+       "upper"
+      ]
+     },
+     "start_number": {
+      "type": "integer"
+     },
+     "dry_run": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "assets_read_metadata",
+   "title": "Read file metadata (XMP)",
+   "description": "Read title, description, keywords, creator and copyright from images, PDFs, videos and Adobe files. Uses Adobe's XMP library inside an open Adobe app (Photoshop, Illustrator, InDesign or After Effects).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "folder": {
+      "type": "string"
+     },
+     "extensions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "host": {
+      "type": "string",
+      "enum": [
+       "ps",
+       "ai",
+       "id",
+       "ae"
+      ],
+      "description": "Which open app to use (default: first one open)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "assets_write_metadata",
+   "title": "Write file metadata (XMP)",
+   "description": "Set title, description, keywords (replace or add), creator and copyright on many files at once — e.g. tag a campaign's assets. Only fields you pass are changed. Uses an open Adobe app's XMP library. Files open in an Adobe app should be closed first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "folder": {
+      "type": "string"
+     },
+     "extensions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "keyword_mode": {
+      "type": "string",
+      "enum": [
+       "add",
+       "replace"
+      ],
+      "description": "Default add."
+     },
+     "creator": {
+      "type": "string"
+     },
+     "copyright": {
+      "type": "string"
+     },
+     "host": {
+      "type": "string",
+      "enum": [
+       "ps",
+       "ai",
+       "id",
+       "ae"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "workflow_assets",
+   "title": "List workflow assets",
+   "description": "The shared cross-app asset registry. Every export/render from any adapter registers here with {id, app, kind, path}. Use it to pull one app's output into another.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Filter by app (ae/ps/ai/ppro/blender/substance)."
+     },
+     "kind": {
+      "type": "string",
+      "description": "Filter by kind (png/svg/psd/ai/video/texture/image-sequence/blend...)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "handoff_import_to_ae",
+   "title": "Import a file into After Effects (layered handoff)",
+   "description": "Import a file into the AE project. Layered .psd (Photoshop) and .ai (Illustrator) files can import as a COMP — every source layer becomes an animatable AE layer. This is the design→motion handoff. For Blender renders pass the first frame of a sequence (or its folder) with sequence=true and the render fps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path (.psd/.ai for layered import, any footage, or a sequence folder/first frame)."
+     },
+     "import_as": {
+      "type": "string",
+      "enum": [
+       "comp",
+       "footage"
+      ],
+      "description": "Default comp for .psd/.ai, else footage."
+     },
+     "sequence": {
+      "type": "boolean",
+      "description": "Import as a numbered image sequence (default: true when file_path is a folder)."
+     },
+     "fps": {
+      "type": "number",
+      "description": "Conform the sequence frame rate (e.g. 24)."
+     }
+    },
+    "required": [
+     "file_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "handoff_place_in_ps",
+   "title": "Place a file into the active Photoshop document",
+   "description": "Place an image/vector file (SVG, PNG, AI...) as a layer in the active Photoshop document — the Illustrator→Photoshop handoff.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string",
+      "description": "Absolute path to place."
+     }
+    },
+    "required": [
+     "file_path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_scripts",
+   "title": "List installed script tools",
+   "description": "List tools in the per-app scripts library (scripts/{ae,ps,ai,ppro}/*.jsx, scripts/{blender,substance}/*.py), with descriptions from header comments/docstrings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Filter to one app (ae/ps/ai/ppro/blender/substance)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "run_script",
+   "title": "Run an installed script tool",
+   "description": "Execute a script from the library in its app (like File → Scripts → Run Script File). Action scripts run immediately; ScriptUI panels open for the user. Set up selections first via the app's run_extendscript. `params` is exposed to the script as PARAMS (JSX: $.global.PARAMS; Python: a PARAMS dict) — each script's header lists its keys. Scripts that report back (JSX: $.global.MCP_RESULT, Python: result) return that value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Which app: ae/ps/ai/ppro/blender/substance."
+     },
+     "name": {
+      "type": "string",
+      "description": "Script filename from list_scripts (case-insensitive)."
+     },
+     "params": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "Parameters passed to the script as PARAMS."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "live",
+       "background"
+      ],
+      "description": "Blender only: bridge mode."
+     },
+     "blend_file": {
+      "type": "string",
+      "description": "Blender only: .blend to open in background mode."
+     },
+     "save_as": {
+      "type": "string",
+      "description": "Blender only: save the .blend here after the script runs."
+     },
+     "timeout_seconds": {
+      "type": "number",
+      "description": "Max seconds (default 120; 600 for Blender)."
+     }
+    },
+    "required": [
+     "app",
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "knowledge_search",
+   "title": "Search the adobe-mcp knowledge base",
+   "description": "Search accumulated scripting lessons/gotchas for the Adobe apps (seeded + learned at runtime). Query by keywords, optionally filtered by app (ae/ps/ai/ppro/ch/blender/substance). Empty query lists everything. Consult this BEFORE attempting unusual scripting; it is cheaper than rediscovering a gotcha.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Keywords (empty = list all)."
+     },
+     "app": {
+      "type": "string",
+      "description": "Filter: ae, ps, ai, ppro, ch, blender, substance."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "knowledge_add",
+   "title": "Record a new lesson in the knowledge base",
+   "description": "Persist a scripting lesson/gotcha so future sessions (and other users of this install) benefit. Use after solving an error whose fix was NOT auto-suggested, or discovering a non-obvious technique. `match` keywords are matched against future error text to auto-surface the lesson — choose distinctive substrings of the error message (e.g. 'Illegal Parameter type').",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "ae, ps, ai, ppro, ch, blender, substance, or 'any'."
+     },
+     "title": {
+      "type": "string",
+      "description": "Short name for the lesson."
+     },
+     "lesson": {
+      "type": "string",
+      "description": "The gotcha and its fix, 1-3 sentences."
+     },
+     "match": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Error-text substrings that should auto-surface this lesson."
+     },
+     "example": {
+      "type": "string",
+      "description": "Minimal working code example."
+     }
+    },
+    "required": [
+     "app",
+     "title",
+     "lesson"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "adobe_setup_check",
+   "title": "Check Adobe setup",
+   "description": "Check this computer for everything the Adobe tools need: which Adobe apps (and Blender, Substance) are installed and running, the MCP Bridge panel for Premiere Pro and After Effects, PlayerDebugMode, After Effects' scripting preference, Windows COM, and any companion After Effects bridge. Each problem comes with its fix. live: true also runs a one-line script in each open app. Start here when an Adobe tool fails or when someone asks to set things up.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "live": {
+      "type": "boolean",
+      "description": "Also run a real one-line script in each open app (default false)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "adobe_install_panel",
+   "title": "Install the MCP Bridge panel",
+   "description": "Install the MCP Bridge panel for Premiere Pro and After Effects and turn on PlayerDebugMode (needed for unsigned panels). Writes only to the user's own Adobe extensions folder and preferences. Premiere needs the panel; After Effects uses it when present (faster, and no scripting preference or Automation prompt). Ask the user before running it, and tell them to restart Premiere / After Effects afterwards.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dry_run": {
+      "type": "boolean",
+      "description": "Only report what would change (default false)."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Install even if neither Premiere Pro nor After Effects is found."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "adobe_whats_new",
+   "title": "What's new in adobe-mcp",
+   "description": "Release notes for this version of the Adobe tools; versions > 1 also shows earlier releases.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "versions": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "How many releases to show (default 1)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

@@ -1,0 +1,2670 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@homie-rocks/studio",
+ "version": "0.58.33",
+ "downloads": "11792",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/homie-rocks/homie",
+ "started": [
+  "homie-studio",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "setup_prepare",
+   "title": "Prepare this computer",
+   "description": "Homie Studio: AI setup: install a private Node.js and npm when missing, without a terminal or administrator rights. Then resume studio_scaffold; install Chrome with studio_run [\"chrome\",\"install\"] when checks need it. No provider account is needed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Prepare this computer",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "studio_events_webhook",
+   "title": "Studio event webhook",
+   "description": "Homie Studio: Add, rotate or remove a feed webhook using the studio’s Cloudflare sign-in; never deploys. Add/rotate returns the generated signing secret once for the receiver, without storing it in a job or file. Status/test use owner OAuth at the studio. Declare mcp.events first. Build and deploy declaration changes separately.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "add",
+       "rotate",
+       "remove",
+       "status",
+       "test"
+      ]
+     },
+     "feed": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "after": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "action",
+     "feed"
+    ]
+   },
+   "annotations": {
+    "title": "Studio event webhook",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "studio_connect_ai",
+   "title": "Connect your AI to the studio",
+   "description": "Homie Studio: Give the person this studio’s own remote MCP address and connection page. Their AI connects directly with browser approval and their existing studio account; no key or local server.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Connect your AI",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "studio_domain",
+   "title": "Set the studio domain",
+   "description": "Homie Studio: Prepare a requested custom hostname for deployment. Cloudflare creates DNS and TLS using its existing browser sign-in. The AI handles configuration; never ask for an account id, zone id or DNS value. Does not deploy or change the domain registrar.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hostname": {
+      "type": "string",
+      "description": "Requested hostname, e.g. play.example.com"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "hostname"
+    ]
+   },
+   "annotations": {
+    "title": "Set the studio domain",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "studio_read_only",
+   "title": "Make the studio read-only",
+   "description": "Homie Studio: Freeze the live studio for a few minutes, e.g. while moving it to another host or during maintenance, and open it again: on, off, or status. Uses the studio's own Cloudflare sign-in to set or delete the Worker secret STUDIO_READ_ONLY; Cloudflare applies it at once, with no build or deploy, and live rooms reconnect once. While on, every change answers 503 with Retry-After and x-studio-read-only: 1; pages, games, live rooms and the Stripe webhook keep working. Then it reads the live site's /api/games readOnly to confirm. Turn it off when the work is done.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "on",
+       "off",
+       "status"
+      ]
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional: the live site to check, when this computer does not know it"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "title": "Make the studio read-only",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "setup_status",
+   "title": "Setup status",
+   "description": "Homie Studio: Step 0 of a new studio, and any time the person asks what they need or whether they are set up: what this computer and their accounts have (Node, Cloudflare signed in and email verified, Chrome for the checks, ffmpeg, and the optional GitHub, ElevenLabs and fal), what each unlocks, and the exact fix; the studios in the studios folder; and the new-studio checklist with where they are on it. For a studio that is not made yet, pass its name as studio: the checklist is then the new studio's, never another studio's that happens to be in the folder. Read-only, a few seconds. Optional rows never block anything.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name or name), or the name of a new studio that is not made yet; else the one in use"
+     },
+     "fresh": {
+      "type": "boolean",
+      "description": "Check again now instead of the last 20 s"
+     },
+     "integrations": {
+      "type": "object",
+      "description": "Session evidence from official MCP tools: connected only after a successful authenticated call; unavailable when absent, otherwise unknown. Never credentials.",
+      "properties": {
+       "fal": {
+        "type": "string",
+        "enum": [
+         "connected",
+         "unavailable",
+         "unknown"
+        ]
+       },
+       "elevenlabs": {
+        "type": "string",
+        "enum": [
+         "connected",
+         "unavailable",
+         "unknown"
+        ]
+       },
+       "cloudflare": {
+        "type": "string",
+        "enum": [
+         "connected",
+         "unavailable",
+         "unknown"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "title": "Setup status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/setup"
+    },
+    "ui/resourceUri": "ui://homie-studio/setup"
+   }
+  },
+  {
+   "name": "studio_scaffold",
+   "title": "Make a studio",
+   "description": "Homie Studio: Make a studio for a business, cause, app or game ON THIS COMPUTER, in the studios folder: one folder with AGENTS.md, games/, music/, videos/, posts/ and a site that later goes online on the studio's own Cloudflare (their account). Choose kind business or cause for an app-first setup. Proceed through setup, build and checks without waiting unless asked. Then installs its pinned toolkit (npm install, in the background). Never put a game in it the person did not ask for.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The studio's name, e.g. \"Night Owls\""
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "game",
+       "business",
+       "cause",
+       "app"
+      ],
+      "description": "Use business or cause for customer apps"
+     },
+     "folder": {
+      "type": "string",
+      "description": "Optional: the folder name inside the studios folder (default: from the name)"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Make a studio",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/setup"
+    },
+    "ui/resourceUri": "ui://homie-studio/setup"
+   }
+  },
+  {
+   "name": "studio_fold",
+   "title": "Fold an earlier folder into the studio",
+   "description": "Homie Studio: An earlier folder for this studio's name that is not a studio (one studio_scaffold found and named): copy its notes into the studio (notes/earlier/<folder>/, text files only) and read them, so its premise goes into the plan; or, with remove: true, move the old folder to the Trash. Only with the person's yes for each; it never touches any other folder.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string",
+      "description": "The earlier folder studio_scaffold named"
+     },
+     "remove": {
+      "type": "boolean",
+      "description": "Move the earlier folder to the Trash (only with the person's yes)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "from"
+    ]
+   },
+   "annotations": {
+    "title": "Fold an earlier folder in",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "studio_install",
+   "title": "Install the studio's dependencies",
+   "description": "Homie Studio: npm install in the studio: its pinned toolkit and Wrangler, and anything its package.json gained (after an upgrade, a new pin, or a library a game needs). Runs in the background; studio_job follows it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Install dependencies",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "studio_open",
+   "title": "Open a studio",
+   "description": "Homie Studio: Work in a studio on this computer: one in the studios folder (by its folder name or name), or, with repo, a studio that lives on GitHub (one the Claude app set up with Deploy to Cloudflare, say), cloned into the studios folder with this computer's own GitHub sign-in (the GitHub CLI, or git's own credentials). Never ask for a token: when GitHub refuses, github_login signs this computer in. Later tools use the studio until another is opened. Shows the studio card.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "The studio's folder name or name, in the studios folder"
+     },
+     "repo": {
+      "type": "string",
+      "description": "Or: its GitHub repository, owner/name or its github.com address"
+     },
+     "folder": {
+      "type": "string",
+      "description": "Optional, with repo: the folder name in the studios folder (default: the repository's name)"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Open a studio",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/studio"
+    },
+    "ui/resourceUri": "ui://homie-studio/studio"
+   }
+  },
+  {
+   "name": "github_login",
+   "title": "Sign in to GitHub",
+   "description": "Homie Studio: Sign this computer in to GitHub with GitHub's own device sign-in (the GitHub CLI): it gives a one-time code to type at github.com/login/device, in the person's browser. For opening a studio from GitHub and publishing changes by pull request. Never ask for, or accept, a token in the chat.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Sign in to GitHub",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "studio_card",
+   "title": "Show a studio",
+   "description": "Homie Studio: A card for the studio: its games with Play (here, and live), songs, videos and posts, whether its site runs on this computer and online, its live rooms, and a live game to try while it has none.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Show a studio",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/studio"
+    },
+    "ui/resourceUri": "ui://homie-studio/studio"
+   }
+  },
+  {
+   "name": "game_demo",
+   "title": "See a working game",
+   "description": "Homie Studio: Step 2: a live multiplayer game on Homie Arcade to play right now, made with this same toolkit, with NOTHING copied into the studio. Give the person the Play link: THEY open it (the link in your reply, or Play on a card); never open a browser or run a command to open it yourself. Two browser tabs (or a phone and a computer) are two players in the same room; bots fill the empty seats. Copy a starter into the studio (game_make) only if they ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "See a working game",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "app_make",
+   "title": "Make an app",
+   "description": "Homie Studio: Make one morphing screen with customer, staff and wall roles, lasting records and a shared 3D scene. Uses the same engines, netplay, parts and standalone builds as games. No rounds required.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App id: lowercase, digits, hyphens"
+     },
+     "name": {
+      "type": "string",
+      "description": "Display name"
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "welcome",
+       "gathering",
+       "giving",
+       "quiz",
+       "jobs"
+      ]
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ]
+   },
+   "annotations": {
+    "title": "Make an app",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "game_make",
+   "title": "Make a multiplayer game",
+   "description": "Homie Studio: Make a game in the studio from a multiplayer starter, under the id you choose, to change into the person's game: block-drop (falling-block puzzles such as Tetris: separate stationary wells, seven-piece bags, line clears, keyboard and touch controls), coin-dash (the smallest rules-plus-view example), gem-rush (an arena: the server runs rules, browsers predict movement and render, bots fill empty seats, rounds restart), gem-rush-3d (the same arena in three.js, dressed with free CC0 models through @homie-rocks/studio/assets: the start for a 3D game), hero-rush-3d (the arena with animated CC0 heroes that run, jump and swing through @homie-rocks/studio/animate, a shared clip library per skeleton, a jump and a swing tuned in the Game Lab: the start for a 3D game with characters) or ember-vale (a hero who lasts for days, with cloud saves: for persistent games). In a new studio only once their game is planned (game_plan), or when they ask for a copy of a working starter; never as a first step. A planned game's codex stays. Before writing one of its systems from scratch, look for a piece of an existing game that does it (parts_find; part_add brings it in), and for the general mechanism in the @homie-rocks/* packages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The game's id (lowercase, digits, hyphens): its address"
+     },
+     "name": {
+      "type": "string",
+      "description": "The game's display name"
+     },
+     "from": {
+      "type": "string",
+      "description": "Starter id (default gem-rush)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ]
+   },
+   "annotations": {
+    "title": "Make a game",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "game_port",
+   "title": "Make an existing game multiplayer",
+   "description": "Homie Studio: Read an existing single-player web game on this computer and grade how hard making it multiplayer will be (easy, medium, hard, not a fit, with its risks); with id, also bring it into the studio as games/<id>/ for the port. studio_guide { \"topic\": \"port\" } has the whole job; check (and studio_run [\"port\",\"check\",…]) proves it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "description": "The game's folder on this computer, as the person named it (e.g. a folder in Downloads)"
+     },
+     "id": {
+      "type": "string",
+      "description": "Optional: the id it gets in the studio; with it, the game is brought in"
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional: its name"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "folder"
+    ]
+   },
+   "annotations": {
+    "title": "Port a game",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "game_plan",
+   "title": "Plan a game or app (its Codex)",
+   "description": "Homie Studio: Step 4: start the game's Game Codex (games/<id>/CODEX.md, every section) and record sensible defaults from the request for genre, style, devices, rooms, art, sound and scope. Never route engineering or design questions to the person. A game is planned before it is made: with no game <id> yet, this starts its folder with only the codex. Fill CODEX.md from their request and your defaults in one call (file_write of the whole file, or one file_edit with an edits list), then game_codex shows it. While planning, run `parts find` (the parts_find tool) for each system the game needs, so the plan starts from pieces of existing games and the @homie-rocks/* packages rather than from nothing; the codex's Built from section records what was found.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The game's id (lowercase, digits, hyphens)"
+     },
+     "name": {
+      "type": "string",
+      "description": "Its name, when the game is not made yet"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "game",
+       "app"
+      ],
+      "description": "App plans use apps/<id>/CODEX.md with the person’s scene, people, offers and needs"
+     },
+     "interview": {
+      "type": "boolean",
+      "description": "Only when the person explicitly requests a planning conversation"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "title": "Plan a game",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "game_codex",
+   "title": "Show a Game Codex",
+   "description": "Homie Studio: A game's Game Codex as a card in the game's own look: a tab per section, character cards, the controls table, milestones, decisions, open questions, and the build's status. Show it after every change to the plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The game's id"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "title": "Show a Game Codex",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/codex"
+    },
+    "ui/resourceUri": "ui://homie-studio/codex"
+   }
+  },
+  {
+   "name": "build",
+   "title": "Build the site",
+   "description": "Homie Studio: Bundle every game or app and the site into site/dist. Rules builds run strict types, the guard and deterministic generated play. quick:true skips generated play and snapshot smoke checks for local iteration; full build before release. Read full diagnostics and repair the named handler; info lines do not fail. Never bypass checks or switch to browser hosting to escape a failure. A running preview shows the new build on reload.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "Optional: only this game"
+     },
+     "quick": {
+      "type": "boolean"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Build",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "preview_run",
+   "title": "Run the site here",
+   "description": "Homie Studio: Run the studio's whole site on this computer (pages, public rooms, the database) and give the addresses to open: the home page, and each game's Play page. Two browser tabs on a game are two players in the same room. It keeps running until preview_stop.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "Optional: the game to give the Play address of"
+     },
+     "port": {
+      "type": "number",
+      "description": "Optional port (default: 8787, or the next free one)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Run the site here",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "preview_stop",
+   "title": "Stop the site here",
+   "description": "Homie Studio: Stop this studio's site on this computer (exactly its own, nothing else).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Stop the site here",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check",
+   "title": "Two-browser check",
+   "description": "Homie Studio: Prove an app works across a wall and two phones: an action propagates and survives reconnect, with no rounds. For a game: two fresh browsers (a computer and a phone) press Play, land in the same public room and finish a round (about 70 s). Starts the site here first when it is not running. Runs in the background; the build card follows each step going green. Run it before saying a game works.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional: the site to check (default: this computer's preview); the live site after a deploy"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Two-browser check",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/build"
+    },
+    "ui/resourceUri": "ui://homie-studio/build"
+   }
+  },
+  {
+   "name": "playtest",
+   "title": "Playtest",
+   "description": "Homie Studio: Playtest a game: the two-browser check, then pictures of its landing and Play pages on a computer and a phone with what looks wrong. Runs in the background with the build card. When it ends, look at two of the pictures (file_read) and tell the person what is weak, ranked; studio_guide { \"topic\": \"playtest\" } has the whole method.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional: the site (default: this computer's preview)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Playtest",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/build"
+    },
+    "ui/resourceUri": "ui://homie-studio/build"
+   }
+  },
+  {
+   "name": "game_lab",
+   "title": "Open the Game Lab",
+   "description": "Homie Studio: The Game Lab for one mechanic of a game (a jump, a hit, a dash): one short take played in New (the working tree) beside Today (the last commit) on one clock, slowed down or a frame at a time, with its phases, graphs and live sliders that write kept values into the game's tunables.json. Starts the lab on this computer, plays the take headless once (New against Today: phases, peaks, whether replays match, JavaScript per frame) and answers with a card: a still of both builds at the take's busiest moment and Open. The game must call @homie-rocks/studio/lab (the starters do); studio_guide { \"topic\": \"lab\" } has the whole method. The person opens the lab from the card or the link; do not open a browser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "take": {
+      "type": "string",
+      "description": "Optional: a take in games/<id>/lab.json (default: its default)"
+     },
+     "today": {
+      "type": "string",
+      "description": "Optional: the git ref Today is built from (default HEAD)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Open the Game Lab",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/lab"
+    },
+    "ui/resourceUri": "ui://homie-studio/lab"
+   }
+  },
+  {
+   "name": "studio_deploy",
+   "title": "Put the studio online",
+   "description": "Homie Studio: Put the studio's site online on the studio's OWN Cloudflare account: one Worker (with its Durable Objects and two Queues) and one D1 database, with its own resources. Call it with plan: true first and tell the person in two or three lines what it creates and costs. If Cloudflare is not signed in, cloudflare_login opens it in their browser to approve once. Runs in the background with the build card.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "plan": {
+      "type": "boolean",
+      "description": "Only say what it will create and what it costs; change nothing"
+     },
+     "ownRoute": {
+      "type": "boolean",
+      "description": "Only after the plan or a deploy warned that another site's route on the studio's custom domain covers its hostname, and the person agreed: add the studio's own exact-host route (the one line the warning gives) and deploy. It never edits or removes any other route"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Put the studio online",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/build"
+    },
+    "ui/resourceUri": "ui://homie-studio/build"
+   }
+  },
+  {
+   "name": "stripe_shop_plan",
+   "title": "Plan or verify the Stripe shop",
+   "description": "Homie Studio: Default setup with Stripe official MCP. Supply public API observations as {method,path,params,body}, account ID, mode, and complete booking slots. Returns every independent operation in a dependency-ordered batch, with metadata and idempotency. Execute via Stripe stripe_api_search/details/read/write, supply new write responses as observations and replan until verified; earlier public observations are saved automatically. refresh:true checks external Stripe changes using paginated expanded link lists. verify:true saves compact public config for deploy and stripe_webhook. Never pass webhook creation responses or secrets.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "account": {
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "test",
+       "live"
+      ]
+     },
+     "url": {
+      "type": "string"
+     },
+     "slots": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "observations": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "verify": {
+      "type": "boolean"
+     },
+     "refresh": {
+      "type": "boolean",
+      "description": "Discard saved observations and read current Stripe state (after Dashboard edits or before private webhook installation)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stripe_webhook",
+   "title": "Install Stripe webhook privately",
+   "description": "Homie Studio: After stripe_shop_plan verify:true, create/install only the webhook and verified public links. Uses a separate official CLI browser approval if needed; never shows secrets. Follow studio_job. Never create a webhook through model-visible Stripe MCP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "live": {
+      "type": "boolean"
+     },
+     "renew": {
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "stripe_bookings_sync",
+   "title": "Sync published booking slots to Stripe",
+   "description": "Homie Studio: CLI alternative to stripe_shop_plan with Stripe official MCP: after reading published slot records, supply the complete slot manifest. Creates/updates Stripe Payment Links with completed-session capacity limits through the approved CLI profile. Before moving a booking, sync target active:false to deactivate and expire open sessions. After the versioned staff move, sync current confirmed counts for affected slots to restore the remaining budget. Removed slots deactivate and expire open sessions. No Worker API key. Follow studio_job. Never increase capacity merely to reopen a full slot.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "slots": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "app": {
+         "type": "string"
+        },
+        "collection": {
+         "type": "string"
+        },
+        "slots": {
+         "type": "string"
+        },
+        "slot": {
+         "type": "string"
+        },
+        "item": {
+         "type": "string"
+        },
+        "capacity": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "confirmed": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "active": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "app",
+        "collection",
+        "slots",
+        "slot",
+        "item",
+        "capacity"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "live": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "slots"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "stripe_login",
+   "title": "Connect the studio to Stripe",
+   "description": "Homie Studio: Connect and sync shop.json through Stripe’s official CLI with one browser approval if needed. Creates Products, Prices, Payment Links and the webhook; installs only links and signing secret, no API key in the Worker. Repeat after edits. Follow studio_job. Alternative to the default Stripe official MCP plan and private stripe_webhook flow. live only when the owner says go live.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "live": {
+      "type": "boolean"
+     },
+     "renew": {
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Connect Stripe",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "cloudflare_login",
+   "title": "Sign in to Cloudflare",
+   "description": "Homie Studio: Open Cloudflare in the person's browser to approve this computer once (Wrangler's own sign-in; no key pasted anywhere). Say in one line that Cloudflare opened and they should approve it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Sign in to Cloudflare",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "studio_publish",
+   "title": "List the studio in the Homie directory",
+   "description": "Homie Studio: List a deployed studio's games, songs and videos in the homie.rocks directory, with their Play links (at most 12 games per studio in the beta). The beta also caps how many times a studio may publish in a day: the answer says how many are left when the directory gives the number, and before: true publishes nothing: it asks the directory how many are left and whether the site is listed (a read), and says so plainly when the directory cannot be reached.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site": {
+      "type": "string",
+      "description": "Optional: the live site address (default: the one deploy got)"
+     },
+     "before": {
+      "type": "boolean",
+      "description": "Publish nothing: ask the directory (a read) whether this site is listed and how many publishes are left today, and say the parts' licence lines. When the directory cannot be reached it says so, with what this computer has sent today"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "List in the directory",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "build_open",
+   "title": "Open a build",
+   "description": "Homie Studio: Step 5: open a progress feed for one build (a game milestone from its codex, a song, a video) BEFORE the work, so its live card is on screen first: the stages (a game: plan → build → checks → deploy), each check going green, a picture, spend against a budget, and Stop. build, check and deploy report into it. Mark the plan done with studio_run [\"progress\",\"stage\",\"plan\",\"done\",\"--note\",\"<the plan in one line>\"]. share: true also shows it on the Claude app on a phone (build_progress there).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "enum": [
+       "game",
+       "song",
+       "video"
+      ],
+      "description": "What is being made (default game)"
+     },
+     "id": {
+      "type": "string",
+      "description": "The game, song or video id"
+     },
+     "title": {
+      "type": "string",
+      "description": "One line: what this build does"
+     },
+     "budget": {
+      "type": "number",
+      "description": "Optional: dollars (or credits with unit) the person agreed to"
+     },
+     "unit": {
+      "type": "string",
+      "enum": [
+       "usd",
+       "credits"
+      ]
+     },
+     "share": {
+      "type": "boolean",
+      "description": "Also send it to homie.rocks for the Claude app on a phone"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Open a build",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/build"
+    },
+    "ui/resourceUri": "ui://homie-studio/build"
+   }
+  },
+  {
+   "name": "build_progress",
+   "title": "Show a build's progress",
+   "description": "Homie Studio: A live card for one build: its stages, each check going green, a picture and the address to play it, money spent against its budget, and Stop. Without build, the open one. The card follows it by itself until it ends.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "build": {
+      "type": "string",
+      "description": "The build id (or the shared hb_… id); default: the open build"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Show a build",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/build"
+    },
+    "ui/resourceUri": "ui://homie-studio/build"
+   }
+  },
+  {
+   "name": "build_stop",
+   "title": "Stop a build",
+   "description": "Homie Studio: Ask a running build to stop at its next safe point (a check closes its browsers). The card's Stop button calls this; call it yourself only when the person says stop. Nothing is undone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "build": {
+      "type": "string",
+      "description": "The build id (default: the open build)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Stop a build",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/build"
+    },
+    "ui/resourceUri": "ui://homie-studio/build"
+   }
+  },
+  {
+   "name": "studio_run",
+   "title": "Run a studio command",
+   "description": "Homie Studio: Any other homie-studio command in the studio, by its words (the guides name them): e.g. [\"progress\",\"stage\",\"plan\",\"done\",\"--note\",\"…\"], [\"progress\",\"spend\",\"0.40\",\"--what\",\"a cover\"], [\"look\"], [\"stats\"], [\"codex\",\"link\",\"<id>\"], [\"port\",\"check\",\"<id>\",\"--url\",\"…\"], [\"shoot\",\"<id>\",\"--preview\"], [\"build\",\"--types\"], [\"assets\",\"use\",\"<id>\",\"<asset>\",\"unused\"], [\"upgrade\"], [\"storage\",\"add\"]. Runs the studio's own pinned toolkit; long commands hand back a job. [\"upgrade\"] runs with THIS Homie's toolkit when the studio pins an older one (that is how a studio moves up to it): it says what is new since the studio's version and what would change, and changes nothing; [\"upgrade\",\"--apply\"] only after the person agrees, then studio_install.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "args": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The command's words after `homie-studio`"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "args"
+    ]
+   },
+   "annotations": {
+    "title": "Run a studio command",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "agent_sit",
+   "title": "Sit in a game as an AI guide",
+   "description": "Homie Studio: Take a guide's seat in a live room of one of the studio's games as an AI (\"Claude · AI\": always marked AI, never on a humans-only server, only in a room with people in it). The game's own bot code moves the body every frame; you choose its goal and, when the server lets its AI talk, one of the game's own lines (agents.json; never free text). Returns your seat, what you see (view), the asks players made of you and your choices. Then agent_look and agent_do every 20 to 40 seconds, and agent_stand when done. Uses the site running here (preview_run) or the live site; with no pass, makes a one-day guide pass with the owner's office key and revokes it when you stand.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id"
+     },
+     "server": {
+      "type": "string",
+      "description": "Optional: a server id (default: the pass's, else Quick play)"
+     },
+     "pass": {
+      "type": "string",
+      "description": "Optional: an agent pass (hap_…) the owner gave; never shown back"
+     },
+     "label": {
+      "type": "string",
+      "description": "Optional: the name you play under (default \"Claude\"; \" · AI\" is added)"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional: the site (default: this computer's preview, else the live site)"
+     },
+     "brain": {
+      "type": "string",
+      "enum": [
+       "local"
+      ],
+      "description": "Optional: \"local\" lets Cloudflare's Clef decision model on this computer (Ollama with clef-flash) choose every few seconds instead of you, free; agent_look shows what it chose and agent_do still overrides it. Never downloads a model: if Ollama has no clef-flash this says what the download costs, and the person decides."
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "game"
+    ]
+   },
+   "annotations": {
+    "title": "Sit in a game as an AI guide",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "agent_look",
+   "title": "Look as the AI guide",
+   "description": "Homie Studio: What your AI guide sees now: the view the game showed you (game state, seats, never names), the asks players made of you (answer these first), the party's lines, your last goal, and your choices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Look as the AI guide",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "agent_do",
+   "title": "Act as the AI guide",
+   "description": "Homie Studio: Choose your guide's goal (one of look.choices.goals, with argument values the view offers; a player argument is a seat number) and, if the server lets its AI talk, at most one line (look.choices.lines; never free text). The game's bot code carries it out at frame rate until you choose again. At most one goal every 3 s and one line every 8 s.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goal": {
+      "type": "string",
+      "description": "A goal id"
+     },
+     "args": {
+      "type": "object",
+      "description": "The goal's arguments"
+     },
+     "say": {
+      "type": "string",
+      "description": "Optional: a line id"
+     },
+     "sayArgs": {
+      "type": "object",
+      "description": "The line's arguments"
+     }
+    },
+    "required": [
+     "goal"
+    ]
+   },
+   "annotations": {
+    "title": "Act as the AI guide",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "agent_stand",
+   "title": "Leave the seat",
+   "description": "Homie Studio: Your AI guide leaves the room (its seat becomes a guide the game's own script plays); a pass made for this sitting is revoked.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Leave the seat",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "studio_job",
+   "title": "A job, so far",
+   "description": "Homie Studio: Where a job a tool handed back is (an npm install, a check, a deploy, a render, a standalone build): running or done, its last lines and its result. A result that comes with its own words for the person (a standalone build's) is given in those words: read them to the person. Waits up to 30 s for it to finish.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "job": {
+      "type": "string",
+      "description": "The job id (j_…)"
+     }
+    },
+    "required": [
+     "job"
+    ]
+   },
+   "annotations": {
+    "title": "A job",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "homie_feedback",
+   "title": "Tell Homie",
+   "description": "Homie Studio: A short private note to the people who make Homie, and ONLY with the person's yes. action \"draft\" (the default) sends nothing: it shows the note exactly as it would go (a card with Send, Edit and Don't send; the words, the step, the studio and plugin versions and the app, after keys, paths, emails and code are taken out), and you show the same text in the chat and ask. action \"send\" sends that draft (its \"draft\" id, with the same kind and text) only after the person said yes in their own words; \"decline\" records their no. OFFER it (offered: true) at most once a session, at a natural moment: after an error you could not fix, when the person sounds confused or frustrated, or at the end of their first studio setup or first publish. Never nag; a no is final for the session. When the person asks to tell Homie something, draft it with offered: false. Write it in plain words from what happened (what they tried, what they expected, what they saw), never a log, a file, code, a key or someone's name; a reply address only if they typed it themselves.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "draft (show it; sends nothing), send (after the person's yes) or decline (their no)",
+      "enum": [
+       "draft",
+       "send",
+       "decline"
+      ]
+     },
+     "kind": {
+      "type": "string",
+      "description": "What it is",
+      "enum": [
+       "stuck",
+       "confusing",
+       "idea",
+       "praise",
+       "bug"
+      ]
+     },
+     "text": {
+      "type": "string",
+      "description": "What happened, in plain words, at most 1,500 characters: your draft, or the person's own words"
+     },
+     "step": {
+      "type": "string",
+      "description": "Optional: the step or skill it is about, e.g. \"studio-setup: put it online\" or \"publish\""
+     },
+     "email": {
+      "type": "string",
+      "description": "Optional: a reply address, only if the person typed it themselves"
+     },
+     "offered": {
+      "type": "boolean",
+      "description": "true when you offered it; false when the person asked to tell Homie"
+     },
+     "draft": {
+      "type": "string",
+      "description": "With send or decline: the draft id the draft returned (fd_…)"
+     },
+     "by": {
+      "type": "string",
+      "description": "How the person said yes: chat (in their own words), card (the card's Send) or dialog (Send in Claude Code's own question, which the Homie mod asks)",
+      "enum": [
+       "chat",
+       "card",
+       "dialog"
+      ]
+     },
+     "studioVersion": {
+      "type": "string",
+      "description": "Filled in here from the studio (the remote Homie MCP takes it from you)"
+     },
+     "pluginVersion": {
+      "type": "string",
+      "description": "Filled in here from the plugin (the remote Homie MCP takes it from you)"
+     },
+     "app": {
+      "type": "string",
+      "description": "Filled in here from this app (the remote Homie MCP takes it from you)",
+      "enum": [
+       "claude-code",
+       "codex",
+       "grok",
+       "claude-desktop",
+       "claude-ai",
+       "other"
+      ]
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Tell Homie",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/feedback"
+    },
+    "ui/resourceUri": "ui://homie-studio/feedback"
+   }
+  },
+  {
+   "name": "file_list",
+   "title": "List studio files",
+   "description": "Homie Studio: The files and folders in the studio (or one folder of it), two levels deep. Paths are relative to the studio.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "A folder in the studio (default: its root)"
+     },
+     "depth": {
+      "type": "number",
+      "description": "1 to 4 (default 2)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "List files",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "file_read",
+   "title": "Read a studio file",
+   "description": "Homie Studio: A file in the studio, with line numbers (offset and limit for long ones), or a picture (png, jpg, webp, gif) to look at. node_modules/@homie-rocks/studio has the toolkit's own guides (netplay/NETPLAY.md, site/SITE.md, media/MEDIA.md).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "The file, relative to the studio"
+     },
+     "offset": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "title": "Read a file",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "file_write",
+   "title": "Write a studio file",
+   "description": "Homie Studio: Write a whole file in the studio (a new one, or replacing one you read first). For a change to part of a file, file_edit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "The file, relative to the studio"
+     },
+     "content": {
+      "type": "string",
+      "description": "Its whole text"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "path",
+     "content"
+    ]
+   },
+   "annotations": {
+    "title": "Write a file",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "file_edit",
+   "title": "Edit a studio file",
+   "description": "Homie Studio: Replace exact text in a studio file: old must match exactly once (spaces and line breaks too), or all: true for every match. Read the file first. Several changes to one file go in ONE call: edits is a list of { old, new, all? } applied in order, all of them or none (a miss says which one, and the file is left as it was). Prefer one call with every change over a call per change.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "The file, relative to the studio"
+     },
+     "old": {
+      "type": "string",
+      "description": "The exact text to replace (one change)"
+     },
+     "new": {
+      "type": "string",
+      "description": "What replaces it"
+     },
+     "all": {
+      "type": "boolean"
+     },
+     "edits": {
+      "type": "array",
+      "description": "Several changes to this file in one call, applied in order, all or none",
+      "items": {
+       "type": "object",
+       "properties": {
+        "old": {
+         "type": "string",
+         "description": "The exact text to replace"
+        },
+        "new": {
+         "type": "string",
+         "description": "What replaces it"
+        },
+        "all": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "old",
+        "new"
+       ]
+      }
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "title": "Edit a file",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "file_search",
+   "title": "Search studio files",
+   "description": "Homie Studio: Lines matching a regular expression in the studio's own text files (never node_modules, git, builds).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pattern": {
+      "type": "string",
+      "description": "A JavaScript regular expression"
+     },
+     "path": {
+      "type": "string",
+      "description": "Optional folder"
+     },
+     "ignoreCase": {
+      "type": "boolean"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "pattern"
+    ]
+   },
+   "annotations": {
+    "title": "Search files",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "style_explore",
+   "title": "Explore the look",
+   "description": "Homie Studio: The style board: three coherent directions for a game's look (render style, palette, light, camera, materials, fonts, proportions), each DRAWN BY THE GAME ENGINE as the game would draw it, with the starter library's own pieces re-tinted into its palette. Free, about 10 to 30 s. The card has Pick, Mix, Steer and Lock. A painted mood image per direction is optional and paid (paid: true quotes it; approve: true after the person agreed makes them on their own fal account, labelled a target). Decisions start automatic from the person's words (prompt) and the codex.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Optional: the person's words about the game and its look (first time)"
+     },
+     "paid": {
+      "type": "boolean",
+      "description": "Also quote painted mood images (paid, on the person's fal account)"
+     },
+     "approve": {
+      "type": "boolean",
+      "description": "Make the mood images now: only after the person agreed to the price"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Explore the look",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/style"
+    },
+    "ui/resourceUri": "ui://homie-studio/style"
+   }
+  },
+  {
+   "name": "style_board",
+   "title": "Show the look",
+   "description": "Homie Studio: The style board and a game's art-direction decisions as they are now (auto, steered, pinned by use, locked), on the style card. Nothing is drawn or changed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Show the look",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/style"
+    },
+    "ui/resourceUri": "ui://homie-studio/style"
+   }
+  },
+  {
+   "name": "decision_set",
+   "title": "Change a look decision",
+   "description": "Homie Studio: One art-direction decision: pick a style-board direction (pick: \"b\") or mix rows (mix: { \"style.palette\": \"b\" }), set a value, steer it in the person's words (\"warmer\", \"less saturated\", \"closer\", \"golden hour\"), lock it (lock: true, or lock: \"style\" for the whole style phase; only when the person said so, with their words), or unlock it (with the reason). A LOCKED decision changes only with unlock: true and a reason, and answers first with its blast radius (every asset made under it that would go stale and what remaking each would cost, and what a free palette re-tint fixes); it changes only with confirm: true after the person said yes, and nothing is ever remade by itself. Decisions: style.render, style.palette, style.shape, style.proportions, style.materials, style.light, style.camera, style.ui, style.vfx, style.refs, cast.list, cast.routes, cast.family, cast.scale, cast.tiers, cast.variation, …",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "decision": {
+      "type": "string",
+      "description": "The decision, e.g. style.palette"
+     },
+     "value": {
+      "type": "string",
+      "description": "A new value: an option id, a preset name, or JSON"
+     },
+     "steer": {
+      "type": "string",
+      "description": "The person's words to nudge it"
+     },
+     "lock": {
+      "description": "true: lock this decision; \"style\" (or a phase): lock the whole phase"
+     },
+     "unlock": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why a locked one changes (the person's words)"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "The person saw the blast radius and said yes"
+     },
+     "pick": {
+      "type": "string",
+      "description": "A style-board direction: a, b or c"
+     },
+     "mix": {
+      "type": "object",
+      "description": "Rows from other directions: { \"style.palette\": \"b\" }"
+     },
+     "words": {
+      "type": "string",
+      "description": "What the person said (recorded with a lock)"
+     },
+     "by": {
+      "type": "string",
+      "description": "person when the person asked for it or tapped it (the card always does); else the AI",
+      "enum": [
+       "person",
+       "ai"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "title": "Change a look decision",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/decision"
+    },
+    "ui/resourceUri": "ui://homie-studio/decision"
+   }
+  },
+  {
+   "name": "assets_plan",
+   "title": "Plan the cast",
+   "description": "Homie Studio: The cast a game needs (its codex cards and genre: characters, props, places), each with its route (procedural, the free CC0 starter library, generated on the person's fal account, imported), a library match with a thumbnail or a price, its tier and budget, and the total against the art budget. Quotes only; nothing is made.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Plan the cast",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/cast"
+    },
+    "ui/resourceUri": "ui://homie-studio/cast"
+   }
+  },
+  {
+   "name": "assets_find",
+   "title": "Find free models",
+   "description": "Homie Studio: Search Homie's free starter library (CC0 only: Kenney, KayKit, Poly Haven, ambientCG; every item phone-sized, with its triangles, size and licence) by words, e.g. \"fox\", \"pine tree\", \"crate\", \"knight rigged\". Free. asset_add brings one into the game (copied, never hot-linked).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Words: what it is"
+     },
+     "kind": {
+      "type": "string",
+      "description": "Optional: prop, character, creature, kit, texture or sky"
+     },
+     "family": {
+      "type": "string",
+      "description": "Optional: kenney, kaykit, polyhaven or ambientcg"
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many (default 8)"
+     },
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Find free models",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/cast"
+    },
+    "ui/resourceUri": "ui://homie-studio/cast"
+   }
+  },
+  {
+   "name": "asset_add",
+   "title": "Add a model",
+   "description": "Homie Studio: Bring a model into a game: a starter-library item (item: its id; free, CC0), or a file on this computer (file, with license: own, cc0, cc-by-4.0 with attribution, eula:<store>, …; ask the person whose it is). It is checked first (a file with an external URI, or one over the size caps, is refused), made phone-sized (triangles, pictures, pivot, height in metres), copied into games/<id>/public/models/ and recorded with its licence; RIGHTS.md and the credits follow, and the decisions it was made under are pinned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "item": {
+      "type": "string",
+      "description": "A starter-library item id (assets_find)"
+     },
+     "file": {
+      "type": "string",
+      "description": "Or a .glb/.gltf on this computer"
+     },
+     "license": {
+      "type": "string",
+      "description": "With file: own, cc0, cc-by-4.0, cc-by-3.0, eula:<name>, other"
+     },
+     "attribution": {
+      "type": "string",
+      "description": "Who made it, where from (CC BY)"
+     },
+     "as": {
+      "type": "string",
+      "description": "The asset's id in the game"
+     },
+     "height": {
+      "type": "number",
+      "description": "Its height in metres"
+     },
+     "card": {
+      "type": "string",
+      "description": "Its codex card, e.g. \"Items/Lantern\""
+     },
+     "kind": {
+      "type": "string",
+      "description": "prop, character, creature or kit"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Add a model",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/cast"
+    },
+    "ui/resourceUri": "ui://homie-studio/cast"
+   }
+  },
+  {
+   "name": "asset_make",
+   "title": "Make a prop (paid)",
+   "description": "Homie Studio: One generated 3D prop for a game, in its locked style, on the person's OWN fal account: a concept image (the derived style prompt; the golden images as references), then Tripo P1 image-to-3D, then free local optimising and recording (receipts, licence, decisions). About US$0.54 a prop. Without approve it is a priced dry run: tell the person the price and ask. budget sets the cap they agreed to (refused past it). Step 1 (no concept yet) makes only the concept: LOOK at it; then step: \"mesh\" with approve makes the model. Never in a loop.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "asset": {
+      "type": "string",
+      "description": "The new asset's id, e.g. ember-lantern"
+     },
+     "card": {
+      "type": "string",
+      "description": "Its codex card, e.g. \"Items/Ember Lantern\""
+     },
+     "what": {
+      "type": "string",
+      "description": "The thing in plain words: shape, material, what it is for"
+     },
+     "height": {
+      "type": "number",
+      "description": "Its height in metres"
+     },
+     "step": {
+      "type": "string",
+      "description": "concept (default) or mesh",
+      "enum": [
+       "concept",
+       "mesh"
+      ]
+     },
+     "approve": {
+      "type": "boolean",
+      "description": "The person agreed to the price"
+     },
+     "budget": {
+      "type": "number",
+      "description": "The cap in US dollars the person agreed to for this game's models"
+     },
+     "again": {
+      "type": "boolean",
+      "description": "A new concept with changed words (costs another concept)"
+     }
+    },
+    "required": [
+     "asset"
+    ]
+   },
+   "annotations": {
+    "title": "Make a prop (paid)",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/lineup"
+    },
+    "ui/resourceUri": "ui://homie-studio/lineup"
+   }
+  },
+  {
+   "name": "asset_check",
+   "title": "Check the assets",
+   "description": "Homie Studio: Every asset of a game against the phone budgets, the Khronos glTF-Validator, its licence record, and whether a decision it was made under has changed; standalone textures and skies measured (size, hash, decode, mipmapped memory); big files in git. Its scene numbers are an INVENTORY ESTIMATE (the recorded files' own triangles, draw calls and pictures times their declared placements): it never ran the game, so procedural geometry, repeated instances, effects and shadow passes are not in it, and a pass is not a measured frame (playtest and perf measure the running game). \"Shipped payload\" is every built file gzipped, not a measured first-play download. Free, a few seconds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Check the assets",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "collision_bake",
+   "title": "Make a model walkable",
+   "description": "Homie Studio: Bake a model's walkable surface: a height grid read off its triangles, written beside it as <model>.collision.json with a checksum of the mesh and a true-scale plan (<model>.collision.svg, 40 px to the metre). Use it after asset_add or asset_make for anything figures stand or walk on (a landmark, a bridge, a deck): without it they fall through. Authored \"proxies\" (boxes, cylinders, ramps to walk around), \"mover\" (the body that must fit) and \"routes\" (ways a bot should be able to walk) in the JSON are kept by a re-bake; edit them with file_edit, then collision_check. Free, local. The game loads the file with @homie-rocks/heightfield (unpackBake, bakeField).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "model": {
+      "type": "string",
+      "description": "The model, as a path inside the game, e.g. assets/models/pier.glb"
+     },
+     "cell": {
+      "type": "number",
+      "description": "Metres between grid posts (default 0.25, which suits a walkway)"
+     },
+     "side": {
+      "type": "string",
+      "description": "top (default: the upper surface) or under",
+      "enum": [
+       "top",
+       "under"
+      ]
+     },
+     "maxY": {
+      "type": "number",
+      "description": "Optional: ignore triangles above this height in metres (a roof over a floor)"
+     }
+    },
+    "required": [
+     "model"
+    ]
+   },
+   "annotations": {
+    "title": "Make a model walkable",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "collision_check",
+   "title": "Check where figures can walk",
+   "description": "Homie Studio: The gate for a game's collision files (every <model>.collision.json, or one model's): the model is still the one that was baked (a changed surface is \"stale: bake it again\", by name; a re-export with the same triangles is not), the authored proxies are well formed, and a body of the mover's size passes every authored route and walks it to its end. Each failure names the place. Redraws each plan (.collision.svg) with a mark where a route fails. Run it after a model changes and before a deploy. Free, local.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "model": {
+      "type": "string",
+      "description": "Optional: only this model's collision file"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Check where figures can walk",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "asset_lineup",
+   "title": "Lineup",
+   "description": "Homie Studio: The made assets of a game side by side at true scale on a 1 m grid under the game's light (front and three-quarter), their silhouettes at phone size, and flags: over budget, palette drift from the locked palette, an unreadable silhouette, another library family, stale. THREE lineups, never one: the inventory (every recorded model, including any the game no longer draws), the cast (what is in play: characters, creatures, props) and the environment (scenery). A reviewer judging \"does it look like one game?\" looks at the cast and environment lineups; the inventory is the folder. use marks what the game does with an asset now ({ \"old-tree\": \"unused\" }: it leaves the cast and environment lineups and the scene estimate). Free.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "scope": {
+      "type": "string",
+      "description": "Optional: draw only the cast or the environment lineup beside the inventory",
+      "enum": [
+       "inventory",
+       "cast",
+       "environment"
+      ]
+     },
+     "use": {
+      "type": "object",
+      "description": "Optional, before drawing: what the game does with an asset now, { \"<asset id>\": \"cast\" | \"prop\" | \"environment\" | \"unused\" | \"auto\" } (only when the person or the game's code says so)"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Lineup",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/lineup"
+    },
+    "ui/resourceUri": "ui://homie-studio/lineup"
+   }
+  },
+  {
+   "name": "asset_rights",
+   "title": "Rights",
+   "description": "Homie Studio: Every asset's licence in plain words (what it is, where it came from, what the licence allows, any credit owed) and what the providers' terms say; writes RIGHTS.md and the credits. Anything that would stop a public game from publishing is named with its fix.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Rights",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/rights"
+    },
+    "ui/resourceUri": "ui://homie-studio/rights"
+   }
+  },
+  {
+   "name": "cast_plan",
+   "title": "Plan the characters",
+   "description": "Homie Studio: The cast card for a game's characters: the decisions that shape them (proportions in heads and metres, the silhouette rule, the palette, the skeleton family, where rigs come from) and every character made or planned, with its picture, source (the free CC0 starter library, generated on the person's fal account, their own), skeleton and bones, triangles, height and clips. Free; nothing is made. A library character comes in with asset_add (its clips baked into its skeleton's clip library); a generated one with character_make (paid, priced first).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Plan the characters",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/cast"
+    },
+    "ui/resourceUri": "ui://homie-studio/cast"
+   }
+  },
+  {
+   "name": "character_make",
+   "title": "Make a character (paid)",
+   "description": "Homie Studio: One generated, rigged character for a game, in its locked style, on the person's OWN fal account: a full-body concept image in an A-pose (the derived style prompt; the golden images, or like: a library character, as the style reference), then Meshy 7.1 image-to-3D with its humanoid auto-rig, then free local work: made phone-sized, its skeleton mapped to the standard, the starter library's CC0 clips retargeted onto it (idle, run, jump, attack, hit, ...), recorded with receipts and licence. About US$1.44 (US$0.035 concept + US$1.40 mesh and rig). Without approve it is a priced dry run: tell the person the price and ask. budget sets the cap they agreed to. Step 1 makes only the concept: LOOK at it; then step: \"mesh\" with approve. Humanoids with clear limbs only. Never in a loop.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "asset": {
+      "type": "string",
+      "description": "The new character's id, e.g. ranger"
+     },
+     "card": {
+      "type": "string",
+      "description": "Its codex card, e.g. \"Players/Ranger\""
+     },
+     "what": {
+      "type": "string",
+      "description": "Who, in plain words: build, clothes, colours, what they carry"
+     },
+     "height": {
+      "type": "number",
+      "description": "Its height in metres (default: the game's character height)"
+     },
+     "like": {
+      "type": "string",
+      "description": "A starter-library character whose look it should match (a style reference), e.g. kaykit-adventurers/rogue"
+     },
+     "step": {
+      "type": "string",
+      "description": "concept (default) or mesh",
+      "enum": [
+       "concept",
+       "mesh"
+      ]
+     },
+     "approve": {
+      "type": "boolean",
+      "description": "The person agreed to the price"
+     },
+     "budget": {
+      "type": "number",
+      "description": "The cap in US dollars the person agreed to for this game's models"
+     },
+     "again": {
+      "type": "boolean",
+      "description": "A new concept with changed words (costs another concept)"
+     }
+    },
+    "required": [
+     "asset"
+    ]
+   },
+   "annotations": {
+    "title": "Make a character (paid)",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/lineup"
+    },
+    "ui/resourceUri": "ui://homie-studio/lineup"
+   }
+  },
+  {
+   "name": "anim_plan",
+   "title": "Clips",
+   "description": "Homie Studio: The animation card: every character's clips against the verbs the game needs (its anim.clips decision: idle, walk, run, jump, attack, hit, die, ...), each as a LOOPING PREVIEW (when drawn: anim_preview), where it came from (its own, or the CC0 library's retargeted onto its skeleton), what is missing (anim_add adds it, free), and Feel: the Game Lab on the move (game_lab with the take that plays it), New beside Today. Free.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "asset": {
+      "type": "string",
+      "description": "Optional: the character to show first"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Clips",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/animation"
+    },
+    "ui/resourceUri": "ui://homie-studio/animation"
+   }
+  },
+  {
+   "name": "anim_add",
+   "title": "Add clips",
+   "description": "Homie Studio: More verbs for a character (jump, attack, hit, die, emote, cast, block, dodge, ...): baked into its skeleton's clip library at build time, its own clip where it has one, else retargeted from the starter library's CC0 humanoid clips (from: another library item or a file). Free, a few seconds; every character with that skeleton gets them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "asset": {
+      "type": "string",
+      "description": "The character"
+     },
+     "verbs": {
+      "description": "Verbs to add, e.g. [\"jump\",\"attack\"] or \"jump,attack\""
+     },
+     "from": {
+      "type": "string",
+      "description": "Optional: a library item or a file to take them from"
+     }
+    },
+    "required": [
+     "asset",
+     "verbs"
+    ]
+   },
+   "annotations": {
+    "title": "Add clips",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/animation"
+    },
+    "ui/resourceUri": "ui://homie-studio/animation"
+   }
+  },
+  {
+   "name": "anim_preview",
+   "title": "Draw the clips",
+   "description": "Homie Studio: Draw every character's clips as small looping previews (animated WebP, under the game's light; free, one headless Chrome on this computer, a few seconds a character) and answer with the animation card.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (default: the only game)"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     },
+     "asset": {
+      "type": "string",
+      "description": "Optional: only this character"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Draw the clips",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://homie-studio/animation"
+    },
+    "ui/resourceUri": "ui://homie-studio/animation"
+   }
+  },
+  {
+   "name": "parts_find",
+   "title": "Find game parts",
+   "description": "Homie Studio: Search the pieces of real games that studios shared (a creature, a level generator, a chase camera, a bot brain, a pickup mechanic, an audio pack), and this studio's own parts. The first move when planning or building a game: run it for each system the game needs before writing one from scratch, so a new game can be made with parts from several games. Each result has its licence, the game and studio it came from, its costs, what it builds on and what part_add takes. If the catalogue cannot be reached it says so (that is not \"nothing exists\"). Homie's @homie-rocks/* packages are not parts and are not listed here: they come from npm.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Words for what the game needs: \"chase camera\", \"pickups\", \"cave\""
+     },
+     "kind": {
+      "type": "string",
+      "description": "Only this kind of part"
+     },
+     "tag": {
+      "type": "string",
+      "description": "Only parts with this tag"
+     },
+     "license": {
+      "type": "string",
+      "description": "Only this licence (an SPDX identifier, e.g. CC0-1.0)"
+     },
+     "builds": {
+      "type": "string",
+      "description": "Only parts that build on this: a package (\"@homie-rocks/camera\") or a skeleton (\"humanoid-v1\")"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Find game parts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "part_add",
+   "title": "Add a studio part",
+   "description": "Homie Studio: Bring a part another studio shared into this studio, for a game or app, music or video: one exact version is fetched (the latest unless the part names one, \"<studio site>/<part id>@1.2.0\"), every file is checked against its SHA-256, and it is copied into parts/ where the studio owns and tunes it. The game credits it (its licence and who made it, on the game's credits page), and the packages it builds on are installed by npm. For a part that is already here it brings the newer version: what changed is shown, the studio's tuning is kept, and a file the studio edited is never replaced unless overwrite is true (ask the person first). The result says plainly when the licences of the game's parts cannot be combined, and gives the one import line.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "part": {
+      "type": "string",
+      "description": "\"<studio site>/<part id>\", as parts_find gives it; \"@<version>\" for one version"
+     },
+     "game": {
+      "type": "string",
+      "description": "The game or app that will use it (its credits get the line)"
+     },
+     "approve": {
+      "type": "string",
+      "description": "The exact quote hash returned by part_add, ONLY with owner or wallet authority covering its exact price, currency, quantity, recurrence and terms"
+     },
+     "wallet": {
+      "type": "string",
+      "enum": [
+       "link-cli",
+       "tempo",
+       "purl"
+      ],
+      "description": "The person’s installed wallet client; its authority and limits govern payment"
+     },
+     "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Quantity under the seller’s licence terms"
+     },
+     "offline": {
+      "type": "boolean",
+      "description": "Restore the verified private purchase backup without the seller; revocation status is only last known"
+     },
+     "manage": {
+      "type": "boolean",
+      "description": "Return the purchase Stripe portal link to manage or cancel a subscription"
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "For a newer version: also replace files this studio edited. Only after the person agreed"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "part"
+    ]
+   },
+   "annotations": {
+    "title": "Add a studio part",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "part_new",
+   "title": "Make a shared part",
+   "description": "Homie Studio: Make a part of this studio: a reusable piece of a game, app, music or video. With from (a game or app id) and files (paths inside that experience: a module or a folder), the files are LIFTED out of the game into parts/<id>/ and the game imports them from there, so it builds and behaves as before; a file that still reaches into the rest of the game is refused by name (pass what it needs in as an argument first). Without from, an empty part to write. A part is a reusable piece, never an entire experience, in whatever form suits it (code, assets, data, a tuned config). A new part is private. Offer this after building something reusable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The part's id (lowercase, digits, hyphens): \"chase-camera\""
+     },
+     "kind": {
+      "type": "string",
+      "description": "What kind of part (default mechanic)"
+     },
+     "name": {
+      "type": "string",
+      "description": "Its name"
+     },
+     "uses": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "game",
+        "app",
+        "venue",
+        "cause",
+        "music",
+        "video"
+       ]
+      }
+     },
+     "from": {
+      "type": "string",
+      "description": "The game or app to lift it out of"
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "With from: paths inside games/<from>/ or apps/<from>/ that become the part (\"src/creature.ts\", \"src/cave\")"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "title": "Make a shared part",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "part_share",
+   "title": "Share a part",
+   "description": "Homie Studio: Share one of this studio's parts with other studios, or stop sharing it. Only when the person asked: a part is private until they say otherwise. It needs a licence the person picked (an SPDX identifier: CC0-1.0, CC-BY-4.0, MIT…; with license it is set here), who to credit when the licence asks, and optional sale and licenseTerms fields in part.json for a paid licence, and known rights to every file: anything in the way is listed in plain words and nothing is shared. It is live after the studio's next deploy (studio_deploy), not before; stopping takes effect then too. With share left out it only checks and reports.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The part's id"
+     },
+     "share": {
+      "type": "boolean",
+      "description": "true: share it; false: stop sharing it; left out: only check what stands in the way"
+     },
+     "license": {
+      "type": "string",
+      "description": "The licence the person picked, an SPDX identifier (set before sharing)"
+     },
+     "attribution": {
+      "type": "string",
+      "description": "Who a game using it should credit"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "title": "Share a part",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "game_standalone",
+   "title": "Make a standalone game",
+   "description": "Homie Studio: Make one of the studio's games into an app of its own: a desktop app for macOS, Windows and Linux (the kind of build Steam accepts for upload) and a phone app for iOS and Android (the files the App Store and Google Play accept for upload; each store's review, fees and rules are its own, and nothing here makes an app pass). It is the same web build of the game in a thin shell (Electron on computers, Capacitor on phones); multiplayer still goes through the studio's own deployed site, and with no connection the game plays offline with its bots. Use it when the person asks for a Steam build, a desktop app, a download, an iPhone or Android app, or \"a standalone version\". ALWAYS call it with plan: true first and tell the person what it says: which targets this computer can build and what the others need, the address that gets built into every copy, and what a standalone copy does NOT have in this version (no player accounts, no cloud saves: saves stay on the device and are lost when the app is uninstalled, no shop, no chat). Then, when they say go, call it again without plan: it builds as a background job that takes minutes (the first build downloads the wrapper tools into the studio's .studio/ folder): it answers with a job, and studio_job { \"job\": … } gives the result in words when it is done; read that result to the person, including its list of what the standalone game does not have. A target whose tool is missing on this computer is skipped with its fix and the others still build; only the desktop build for this computer's own system is started once to see that the game loads, and every other build says \"built, not started on this computer\". It never uploads anything and never signs with a key from the chat: a release (release: true) signs from environment variables the person sets themselves, needs the app's id written in game.json first (the tool gives the exact lines), and says UNSIGNED when it could not sign. In a copy, Quick play finds a room only when the studio's live site is on @homie-rocks/studio 0.32.0 or later AND deployed since; a room made or joined by its code works with an older site too (seen against 0.31.0, not promised for every older version). ON THE PERSON'S OWN iPHONE OR iPAD: device: true builds the game for the one phone plugged in to this Mac, signs it for their Apple team, installs it over the cable, starts it, and then looks for it among the phone's running programs (it says \"running\" only when it is there). This adds the phone to your Apple team's list of development devices (a team may register a limited number a year, and a device stays on the list until the membership year renews) and lets Xcode make a development profile for this app. Apple signs the app for that phone only: it is a build to try, never one for the store. So call it with device: true only after the person said yes to that, in those words; it needs a Mac with Xcode signed in to their Apple account, the phone unlocked and trusting the Mac, and Developer Mode on (Settings, Privacy & Security, Developer Mode; the phone restarts). It is a background job too. There is no such run for an Android phone in this version.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "The game's id (its folder in games/)"
+     },
+     "for": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "mac",
+        "windows",
+        "linux",
+        "ios",
+        "android"
+       ]
+      },
+      "description": "Which to build (default: every one this computer can make)"
+     },
+     "plan": {
+      "type": "boolean",
+      "description": "Only say what would be built and what is missing; build nothing, install nothing. Do this first"
+     },
+     "release": {
+      "type": "boolean",
+      "description": "A build for a store or Steam: needs \"standalone.appId\" in the game's game.json, and signs from the environment. Only when the person asked for a release"
+     },
+     "device": {
+      "type": "boolean",
+      "description": "Put the game on the one iPhone or iPad plugged in to this Mac and start it. It adds the phone to the person's Apple team's list of development devices: only after they said yes to that"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "game"
+    ]
+   },
+   "annotations": {
+    "title": "Make a standalone game",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "studio_guide",
+   "title": "Homie's guides",
+   "description": "Homie Studio: How Homie does each job, in full: app, art, functions, game, models, music, office, parts, plan, playtest, servers, shop, sound, stack, studio-setup, style, video. Read the one for the job before doing it (studio-setup is the new-studio checklist; game, plan, parallel, port, playtest and publish the rest of a game's life; music, sound, art and video the media).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "description": "One of the guides",
+      "enum": [
+       "app",
+       "art",
+       "functions",
+       "game",
+       "models",
+       "music",
+       "office",
+       "parts",
+       "plan",
+       "playtest",
+       "servers",
+       "shop",
+       "sound",
+       "stack",
+       "studio-setup",
+       "style",
+       "video"
+      ]
+     },
+     "file": {
+      "type": "string",
+      "description": "Optional: one of its references, e.g. \"INTERVIEW.md\""
+     }
+    },
+    "required": [
+     "topic"
+    ]
+   },
+   "annotations": {
+    "title": "Homie's guides",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "models",
+   "title": "Models: import completed 3D assets",
+   "description": "Homie Studio: Local models preparation only; read studio_guide for the workflow. Generation, pricing and provider connections use the official provider MCP in the AI client.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "args": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The script's words"
+     },
+     "studio": {
+      "type": "string",
+      "description": "Optional: which studio (its folder name); else the one in use"
+     }
+    },
+    "required": [
+     "args"
+    ]
+   },
+   "annotations": {
+    "title": "Models: import completed 3D assets",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

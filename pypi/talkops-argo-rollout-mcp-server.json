@@ -1,0 +1,393 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "talkops-argo-rollout-mcp-server",
+ "version": "0.2.1",
+ "downloads": "",
+ "licence": "Apache Software License",
+ "source": "https://github.com/talkops-ai/talkops-mcp",
+ "started": [
+  "argo-rollout-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "argo_compare_canary_metrics",
+   "title": "Compare Canary vs Stable Metrics",
+   "description": "Compare live Prometheus HTTP error rate, latency (P95/P99), and RPS between stable and canary Services.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "rollout_name": {
+      "description": "Rollout name",
+      "minLength": 1,
+      "type": "string"
+     },
+     "namespace": {
+      "default": "default",
+      "description": "Kubernetes namespace",
+      "type": "string"
+     },
+     "window": {
+      "default": "5m",
+      "description": "Prometheus rate window (e.g., '1m', '5m', '15m')",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rollout_name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Server-side Prometheus comparison between stable and canary services (N-to-1 tool).",
+    "properties": {
+     "rollout_name": {
+      "description": "Rollout name.",
+      "type": "string"
+     },
+     "namespace": {
+      "default": "default",
+      "description": "Kubernetes namespace.",
+      "type": "string"
+     },
+     "window": {
+      "default": "5m",
+      "description": "PromQL rate window.",
+      "type": "string"
+     },
+     "prometheus_reachable": {
+      "default": true,
+      "description": "Whether Prometheus responded.",
+      "type": "boolean"
+     },
+     "stable_service": {
+      "description": "Stable Service name.",
+      "type": "string"
+     },
+     "canary_service": {
+      "description": "Canary Service name.",
+      "type": "string"
+     },
+     "stable": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Stable service metrics.",
+      "type": "object"
+     },
+     "canary": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Canary service metrics.",
+      "type": "object"
+     },
+     "delta": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Canary minus stable metric deltas.",
+      "type": "object"
+     },
+     "recommendation": {
+      "default": "promote",
+      "description": "Automated recommendation based on error rate and latency deltas.",
+      "enum": [
+       "promote",
+       "hold",
+       "abort"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "rollout_name",
+     "stable_service",
+     "canary_service"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Compare Canary vs Stable Metrics",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "argo_validate_deployment_readiness",
+   "title": "Validate Deployment Readiness for Argo Rollouts",
+   "description": "Validate whether a live Kubernetes Deployment is ready for Argo Rollouts migration.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "deployment_name": {
+      "description": "Kubernetes Deployment name",
+      "minLength": 1,
+      "type": "string"
+     },
+     "namespace": {
+      "default": "default",
+      "description": "Kubernetes namespace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "deployment_name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Concise readiness report returned by argo_validate_deployment_readiness.",
+    "properties": {
+     "ready": {
+      "description": "True when zero blocking issues prevent Rollout conversion.",
+      "type": "boolean"
+     },
+     "score": {
+      "description": "Readiness score from 0 to 100.",
+      "type": "integer"
+     },
+     "summary": {
+      "default": "",
+      "description": "Concise summary of readiness state and detected container port.",
+      "type": "string"
+     },
+     "app_name": {
+      "default": "",
+      "description": "Deployment name.",
+      "type": "string"
+     },
+     "namespace": {
+      "default": "default",
+      "description": "Kubernetes namespace.",
+      "type": "string"
+     },
+     "replicas": {
+      "default": 1,
+      "description": "Configured replica count.",
+      "type": "integer"
+     },
+     "containers_count": {
+      "default": 1,
+      "description": "Number of containers in pod template.",
+      "type": "integer"
+     },
+     "detected_container_port": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 80,
+      "description": "Auto-detected containerPort."
+     },
+     "issues": {
+      "description": "Blocking structural or Service selector issues that must be fixed before conversion.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "warnings": {
+      "description": "Non-blocking Kubernetes best-practice warnings (probes, resources, replicas).",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "recommendations": {
+      "description": "Actionable improvement recommendations.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "service_checks": {
+      "additionalProperties": true,
+      "description": "Service selector compatibility checks.",
+      "type": "object"
+     }
+    },
+    "required": [
+     "ready",
+     "score"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Validate Deployment Readiness for Argo Rollouts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "argo_diagnose_rollout",
+   "title": "Diagnose Argo Rollout",
+   "description": "Collect a single-call diagnostic report with deterministic diagnosis codes for a Rollout.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "description": "Rollout name",
+      "minLength": 1,
+      "type": "string"
+     },
+     "namespace": {
+      "default": "default",
+      "description": "Kubernetes namespace",
+      "type": "string"
+     },
+     "include_events": {
+      "default": true,
+      "description": "Include Warning Kubernetes events for the Rollout and its pods",
+      "type": "boolean"
+     },
+     "include_analysis": {
+      "default": true,
+      "description": "Include recent AnalysisRuns and failing metric measurements",
+      "type": "boolean"
+     },
+     "include_pods": {
+      "default": false,
+      "description": "Include per-pod status, restart counts, and container waiting reasons",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Correlated diagnostic summary returned by argo_diagnose_rollout (N-to-1 tool).",
+    "properties": {
+     "name": {
+      "default": "",
+      "description": "Rollout name.",
+      "type": "string"
+     },
+     "namespace": {
+      "default": "default",
+      "description": "Kubernetes namespace.",
+      "type": "string"
+     },
+     "phase": {
+      "description": "Current Rollout phase (Healthy, Progressing, Paused, Degraded, Unknown).",
+      "type": "string"
+     },
+     "strategy": {
+      "default": "canary",
+      "description": "Rollout strategy (canary, bluegreen, unknown).",
+      "type": "string"
+     },
+     "summary": {
+      "description": "Concise root-cause and progression summary.",
+      "type": "string"
+     },
+     "diagnosis_codes": {
+      "description": "Standardized diagnostic codes mapping to troubleshooting-argo-rollouts error catalog.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "current_step": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Current canary step index."
+     },
+     "canary_weight": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Current canary traffic weight percentage."
+     },
+     "replicas": {
+      "additionalProperties": true,
+      "description": "Replica counts (desired, ready, available, updated).",
+      "type": "object"
+     },
+     "conditions": {
+      "description": "Rollout status conditions.",
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "failing_metrics": {
+      "description": "Failing AnalysisRun metrics.",
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "warning_events": {
+      "description": "Recent Warning Kubernetes events.",
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "pods": {
+      "description": "Pod status snapshot when include_pods=True.",
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "phase",
+     "summary"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Diagnose Argo Rollout",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  }
+ ]
+}

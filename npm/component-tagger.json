@@ -1,0 +1,326 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "component-tagger",
+ "version": "5.3.1",
+ "downloads": "12539",
+ "licence": "MIT",
+ "source": "https://github.com/meepcastana/component-tagger",
+ "started": [
+  "component-tagger",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_tabs",
+   "description": "List browser tabs currently connected to the dev server (id, url, title, focus, error/warning/failure counts, selected component). Call first when several tabs may be open; pass the id as `tab` to other tools.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_errors",
+   "description": "Console errors, uncaught exceptions and unhandled promise rejections from the live page, deduplicated into groups with occurrence counts, loop/burst detection (e.g. 400× in 2s, still firing) and the top user stack frames. Also includes the current Vite build error if any. Start here for any bug report.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Max items to return (default 20)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_warnings",
+   "description": "Console warnings from the live page, deduplicated with counts and loop/burst detection (warning spam from render loops, intervals, deprecated APIs) plus top stack frames.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Max items to return (default 20)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_network_failures",
+   "description": "Failed fetch requests (HTTP >= 400 or network errors) from the live page, newest first: method, URL, status, duration, initiating code frame, request headers/body and response body. Auth headers, cookies, URL tokens, JWTs and emails are redacted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Max items to return (default 20)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_network_summary",
+   "description": "Successful requests from the live page grouped by method + templated URL (ids collapsed), with call counts and average latency, sorted by count. Use to spot request waterfalls, duplicate fetching or slow endpoints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Max items to return (default 30)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_selected_component",
+   "description": "The component the user selected in the browser (Alt+Click, or the panel's pick button): componentId (file:line:col), component chain from root, source snippet, React props/state/hooks, computed layout styles and bounding box. If nothing is selected, ask the user to Alt+Click the element they mean.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_component_source",
+   "description": "Read source code around a component from disk (served by the dev server, confined to the project root). componentId is \"file:line:col\" as found in data-component-id attributes, selections and the click trace (e.g. src/App.jsx:21:6). Omit componentId to use the currently selected component. No browser round-trip.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "componentId": {
+      "type": "string",
+      "description": "file:line[:col], e.g. src/App.jsx:21:6. Defaults to the selected component."
+     },
+     "context": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99,
+      "description": "Lines of context before/after the target line (default 15)."
+     },
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_performance",
+   "description": "Web Vitals and performance attribution from the live page: TTFB, FCP, LCP (element, phase breakdown), CLS (top shifting elements), INP (event, input/processing/presentation split), long tasks with the responsible script/function, slow and render-blocking resources, JS heap and page weight by type. Use for \"slow\", \"janky\", \"laggy\" reports.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_build_errors",
+   "description": "Current Vite build / transform / HMR error (the red error overlay): message, file, plugin and code frame. Seen by the dev server itself and by the browser overlay; works even when the page failed to render.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_interaction_trace",
+   "description": "The user's recent clicks in the page (oldest → newest), each with the clicked component's componentId (file:line:col); consecutive repeats are collapsed. Use to reconstruct reproduction steps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Max items to return (default 20)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_custom_context",
+   "description": "Key/value context the app attached via window.__componentTagger.attach(key, value) — e.g. current user role, feature flags, environment, A/B variant.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "run_audit",
+   "description": "Run Lighthouse-style audits inside the user's live page (their real browser and dev session): performance, accessibility, SEO, best practices, reliability (layout overflow, clipped text, hydration mismatches). Returns a 0–100 score per category and findings (id, severity, title, how to fix, count, savings) whose items carry componentId (file:line:col) → pass to get_component_source. Use for quality reviews, \"is this page OK\", or before shipping. Dev-mode caveat: size checks exclude Vite dev modules (use `vite preview` for real bundle numbers).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "categories": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "performance",
+        "accessibility",
+        "seo",
+        "best-practices",
+        "reliability"
+       ]
+      },
+      "description": "Categories to run (default all)."
+     },
+     "maxItems": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Max items per finding (default 10)."
+     },
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_react_renders",
+   "description": "React re-render hotspots in the live page: per component (with componentId file:line:col) render count, renders/sec, causes (props / state / parent / context), wasted renders (nothing changed by value), unstable props (new function/object identity every render, e.g. inline callbacks), self render time and a fix hint. Use for \"slow / janky UI\" and \"why does X re-render\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Max items to return (default 10)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_runtime_insights",
+   "description": "Runtime signals from the live page: route history (SPA navigations + time on each route), CSP violations, memory trend (JS heap + DOM node growth with a leak verdict), storage summary (localStorage/sessionStorage/cookie names and sizes, IndexedDB, caches, service workers — names and sizes only, never values), realtime connections (WebSocket / EventSource state, reconnect loops) and page lifecycle (hidden/offline periods, bfcache restores). Use for stale state, reconnects, leaks and navigation questions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sections": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "routes",
+        "csp",
+        "memory",
+        "storage",
+        "realtime",
+        "lifecycle"
+       ]
+      },
+      "description": "Only these sections (default all)."
+     },
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_context_bundle",
+   "description": "The full human-readable context bundle (the same text the in-page \"Copy for AI\" button produces), already redacted and size-capped. scope: full (default), console, network, related (selected component + errors whose stacks mention its file), performance. Prefer the specific get_* tools for structured data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "enum": [
+       "full",
+       "console",
+       "network",
+       "related",
+       "performance"
+      ],
+      "description": "Which sections to include (default full)."
+     },
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "clear",
+   "description": "Clear the tab's captured buffer (console, network, clicks, perf entries) and selection. Use after applying a fix, then ask the user to reproduce and re-read to verify.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tab": {
+      "type": "string",
+      "description": "Tab id from list_tabs (or a unique prefix). Default: the focused/most recently active tab."
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ ]
+}

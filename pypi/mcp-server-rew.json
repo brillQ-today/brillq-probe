@@ -1,0 +1,270 @@
+{
+ "list": "second",
+ "registry": "pypi",
+ "package": "mcp-server-rew",
+ "version": "0.1.0",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/sdnick484/mcp-server-rew",
+ "started": [
+  "mcp-server-rew"
+ ],
+ "tools": [
+  {
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "The state of everything a session needs: the config file, the audio output and input devices, whether the DSP answers and whether its owned settings are on record, whether REW answers (optional), and the current session with its seats and rounds. Call this first. `hint` says what to do about anything that is missing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "status",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Start a placement round: one layout of the subs, measured at every seat. Creates the session on first use. The seats are fixed once any measurement exists, so give them with the first round.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "label": {
+      "description": "The sub layout, e.g. 'A front left corner, B rear wall center'.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "notes": {
+      "default": "",
+      "description": "Free-text notes about the layout.",
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "seats": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 12,
+      "type": "array",
+      "description": "Seat labels, main listening seat first. Needed once, for the first round of a session; later rounds reuse them."
+     }
+    },
+    "required": [
+     "label"
+    ]
+   },
+   "name": "start_round",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Start a round"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Capture every sub, one at a time, at one seat of a round. The user must already have put the mic at that seat and the room must be quiet: ask them first. Takes a minute or two (sweeps play through the system; the DSP is put back as it was afterwards). Raises a clear error if a capture is rejected; fix the cause and call again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "seat": {
+      "description": "The seat number, 1 for the main seat.",
+      "maximum": 12,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "round": {
+      "minimum": 1,
+      "type": "integer",
+      "description": "Round number; omit for the latest."
+     }
+    },
+    "required": [
+     "seat"
+    ]
+   },
+   "name": "measure_seat",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Measure one seat"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Compute the best delay, gain, polarity, and EQ for a measured round, and write its report and plots. The same measurements always give the same answer. Returns the scores against the unoptimized baseline, the settings per sub, the efficiency (output lost to cancellation between the subs: 0 dB is none, and `efficiency_drop_db` is how far it fell below the baseline's), and the plot paths. Nothing is written to the DSP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "round": {
+      "minimum": 1,
+      "type": "integer",
+      "description": "Round number; omit for the latest."
+     }
+    }
+   },
+   "name": "optimize",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Optimize a round"
+  },
+  {
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "List the optimized rounds, best sub placement first, by ranking score (lower is better), with each round's seat spread, worst null, cut, and efficiency. Refuses, naming why, when the rounds are not comparable (different seats, AVR volume, or scoring settings).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "rank_rounds",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Rank rounds"
+  },
+  {
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Show, without writing anything, how an optimized round's settings differ from what the DSP holds now, one line per changed setting, and every reason the round cannot be applied (`problems`). Show the lines to the user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "round": {
+      "minimum": 1,
+      "type": "integer",
+      "description": "Round number; omit for the latest optimized round."
+     }
+    }
+   },
+   "name": "propose_apply",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Show what apply would change"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Write an optimized round's settings to the DSP. Refused unless confirm=true. The settings it replaces are saved to a backup file first (returned as `backup`), the write is checked, and it is logged. Never call this without the user's agreement to the changes propose_apply showed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "round": {
+      "description": "The round to apply.",
+      "minimum": 1,
+      "type": "integer"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Must be true. Only after the user has seen propose_apply's changes and agreed.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "round"
+    ]
+   },
+   "name": "apply",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Apply a round to the DSP"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Re-measure one seat with both subs playing, after apply, and compare it with the prediction. One seat per call: each result says which seat to do next and what to ask the user to move; the last seat's result carries the pass or fail for the round, the seats and frequencies that are off, and the plot. Nothing is written to the DSP, and a fail never restores by itself: tell the user what is off and offer the backup.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "seat": {
+      "maximum": 12,
+      "minimum": 1,
+      "type": "integer",
+      "description": "The seat to measure; omit for the next one (seat 1 starts a run)."
+     },
+     "round": {
+      "minimum": 1,
+      "type": "integer",
+      "description": "Round number; omit for the latest applied."
+     }
+    }
+   },
+   "name": "verify",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Verify an applied round"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Put a saved DSP backup back. Refused unless confirm=true; without it the refusal lists what the restore would change, so the user can see it. The settings it replaces are saved beside the backup first, and the write is logged. Only backups inside this tool's own data directory are accepted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "backup": {
+      "description": "Absolute path of a backup file apply or verify named.",
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Must be true. Only after the user has asked for the restore and seen what it changes.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "backup"
+    ]
+   },
+   "name": "restore",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Restore a DSP backup"
+  }
+ ]
+}

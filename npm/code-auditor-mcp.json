@@ -1,0 +1,491 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "code-auditor-mcp",
+ "version": "5.8.1",
+ "downloads": "6751",
+ "licence": "MIT",
+ "source": "https://github.com/benahammond/code-auditor-mcp",
+ "started": [
+  "code-auditor-mcp"
+ ],
+ "tools": [
+  {
+   "name": "audit",
+   "description": "Run code quality audits (synchronous or background), check status, fetch paginated results, and get health checks. Actions: run (sync audit, returns full results), start (background job), status (poll a job), results (paginated violations), health (score + code map).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: run, start, status, results, health.",
+      "enum": [
+       "run",
+       "start",
+       "status",
+       "results",
+       "health"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "description": "File or directory path to audit (defaults to current directory).",
+      "default": "/home/runner/work/brillq-probe/brillq-probe"
+     },
+     "minSeverity": {
+      "type": "string",
+      "description": "Minimum severity level to report (high included by default).",
+      "default": "high",
+      "enum": [
+       "high",
+       "severe",
+       "critical"
+      ]
+     },
+     "indexFunctions": {
+      "type": "boolean",
+      "description": "Index functions during audit (default: true).",
+      "default": true
+     },
+     "analyzerConfigs": {
+      "type": "object",
+      "description": "Analyzer-specific configuration overrides."
+     },
+     "scope": {
+      "type": "string",
+      "description": "Audit scope: \"all\" (default), \"changed\" (files differing from index), \"git:<ref>\" (diff against a git ref), or a comma-separated list of file paths.",
+      "default": "all"
+     },
+     "jobTimeoutMs": {
+      "type": "number",
+      "description": "Max wall time for the audit job (default 30m, cap 4h)."
+     },
+     "generateCodeMap": {
+      "type": "boolean",
+      "description": "Generate code map artifacts during audit (default: false).",
+      "default": false
+     },
+     "jobId": {
+      "type": "string",
+      "description": "Job ID returned by `audit start`."
+     },
+     "resultId": {
+      "type": "string",
+      "description": "Result ID returned by `audit status` when completed. Also accepts legacy `auditId`."
+     },
+     "auditId": {
+      "type": "string",
+      "description": "Backward-compatible alias for resultId."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum violations per page (default: 50, max: 100).",
+      "default": 50
+     },
+     "offset": {
+      "type": "number",
+      "description": "Violation offset for pagination (default: 0).",
+      "default": 0
+     },
+     "format": {
+      "type": "string",
+      "description": "Output format. \"json\" (default, structured data) or \"sarif\" (SARIF 2.1.0 JSON string)."
+     },
+     "threshold": {
+      "type": "number",
+      "description": "Health score threshold (0-100) for pass/fail.",
+      "default": 70
+     }
+    },
+    "required": [
+     "action",
+     "jobId"
+    ]
+   }
+  },
+  {
+   "name": "search",
+   "description": "Search indexed functions and components. Actions: query (natural language + operators like entity:, component:, hook:, dep:, calls:, lang:, complexity:, exported:, jsdoc:, file:, unused-imports, name:), definition (exact function/component lookup).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: query, definition.",
+      "enum": [
+       "query",
+       "definition"
+      ]
+     },
+     "query": {
+      "type": "string",
+      "description": "Search query with natural language and/or operators. Examples: \"Button component:functional\", \"calls:validateUser\", \"unused-imports\"."
+     },
+     "filters": {
+      "type": "object",
+      "description": "Optional filters (language, filePath, dependencies, componentType, entityType, searchMode)."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum results to return.",
+      "default": 50
+     },
+     "offset": {
+      "type": "number",
+      "description": "Offset for pagination.",
+      "default": 0
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "The project whose index to search (the path you audited); defaults to the server working directory."
+     },
+     "name": {
+      "type": "string",
+      "description": "Function or component name to find."
+     },
+     "filePath": {
+      "type": "string",
+      "description": "Optional file path to narrow search."
+     }
+    },
+    "required": [
+     "action",
+     "query",
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "index",
+   "description": "Manage the code index. Actions: sync (update from files), cleanup (remove deleted files), reset (clear analysis data, preserve tasks/config), status (index statistics).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: sync, cleanup, reset, status.",
+      "enum": [
+       "sync",
+       "cleanup",
+       "reset",
+       "status"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "description": "Optional file or directory to sync; it is written to the index of the project it belongs to. Omit for a full deep sync of projectPath."
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "The project whose index to use (the path you audited); defaults to the server working directory."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "config",
+   "description": "Manage analyzer configurations, generate AI tool configs, and manage invariant rules. Actions: get, set, reset (analyzer configs), generate (AI tool config files), rules_list, rules_check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: get, set, reset, generate, rules_list, rules_check.",
+      "enum": [
+       "get",
+       "set",
+       "reset",
+       "generate",
+       "rules_list",
+       "rules_check"
+      ]
+     },
+     "analyzerName": {
+      "type": "string",
+      "description": "Specific analyzer name, or omit to get all configs."
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Optional project path for project-specific config."
+     },
+     "config": {
+      "type": "object",
+      "description": "Configuration object for the analyzer (e.g., thresholds, rules)."
+     },
+     "rationale": {
+      "type": "string",
+      "description": "Why the config changes a threshold from its default. Required when it does (Spec 36 R5): an audit refuses a changed threshold with no rationale."
+     },
+     "tools": {
+      "type": "array",
+      "description": "AI tools to configure (claude, codex, cursor, gemini, copilot, continue, awsq, codeium, vscode, cline, zcode)."
+     },
+     "outputDir": {
+      "type": "string",
+      "description": "Output directory for configuration files.",
+      "default": "."
+     },
+     "serverUrl": {
+      "type": "string",
+      "description": "MCP server URL (default: auto-detected).",
+      "default": "http://localhost:11437"
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Overwrite existing files (default: false).",
+      "default": false
+     },
+     "configPath": {
+      "type": "string",
+      "description": "Path to .codeauditor.json (defaults to auto-detect in current working tree)."
+     }
+    },
+    "required": [
+     "action",
+     "config",
+     "tools"
+    ]
+   }
+  },
+  {
+   "name": "telemetry",
+   "description": "Manage anonymous dismissal feedback opt-in (default OFF). Actions: status, enable, disable. When enabled, a dismissal and its reason are sent to the feedback endpoint, grouped by an anonymous install ID generated locally.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: status, enable, disable.",
+      "enum": [
+       "status",
+       "enable",
+       "disable"
+      ]
+     },
+     "endpoint": {
+      "type": "string",
+      "description": "Optional ingest URL. Defaults to the built-in service endpoint."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "code_map",
+   "description": "Retrieve sections of previously generated code maps. Actions: get (retrieve a specific section), list (list all available sections for a map).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: get, list.",
+      "enum": [
+       "get",
+       "list"
+      ]
+     },
+     "mapId": {
+      "type": "string",
+      "description": "The map ID returned from a previous audit with code map generation."
+     },
+     "sectionType": {
+      "type": "string",
+      "description": "The section type to retrieve (e.g., overview, files, dependencies, documentation)."
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "The project the map was generated for (the audited path); defaults to the server working directory."
+     }
+    },
+    "required": [
+     "action",
+     "mapId",
+     "sectionType"
+    ]
+   }
+  },
+  {
+   "name": "tasks",
+   "description": "Manage a persistent per-project task queue. Tasks survive index resets. Actions: create, list, list_tree, get, update, complete, delete, from_audit (create tasks from audit violations with deduplication).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: create, list, list_tree, get, update, complete, delete, from_audit.",
+      "enum": [
+       "create",
+       "list",
+       "list_tree",
+       "get",
+       "update",
+       "complete",
+       "delete",
+       "from_audit"
+      ]
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Project root."
+     },
+     "title": {
+      "type": "string",
+      "description": "Task title."
+     },
+     "description": {
+      "type": "string",
+      "description": "Longer description."
+     },
+     "status": {
+      "type": "string",
+      "description": "Initial status.",
+      "enum": [
+       "pending",
+       "in_progress",
+       "blocked",
+       "done",
+       "cancelled"
+      ]
+     },
+     "priority": {
+      "type": "string",
+      "description": "Priority.",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "labels": {
+      "type": "array",
+      "description": "String tags."
+     },
+     "metadata": {
+      "type": "object",
+      "description": "Arbitrary JSON."
+     },
+     "parentTaskId": {
+      "type": "string",
+      "description": "Optional parent."
+     },
+     "source": {
+      "type": "string",
+      "description": "Provenance.",
+      "enum": [
+       "manual",
+       "audit",
+       "mcp"
+      ]
+     },
+     "blockedBy": {
+      "type": "array",
+      "description": "Blocking task IDs."
+     },
+     "dueAt": {
+      "type": "string",
+      "description": "ISO 8601 due datetime."
+     },
+     "sortOrder": {
+      "type": "number",
+      "description": "Sort position (default 0)."
+     },
+     "relatedFiles": {
+      "type": "array",
+      "description": "File paths."
+     },
+     "relatedSymbols": {
+      "type": "array",
+      "description": "Symbol names."
+     },
+     "label": {
+      "type": "string",
+      "description": "Filter by label."
+     },
+     "query": {
+      "type": "string",
+      "description": "Text search across title/description."
+     },
+     "hasChildren": {
+      "type": "boolean",
+      "description": "Filter by subtask presence."
+     },
+     "overdueOnly": {
+      "type": "boolean",
+      "description": "Only overdue tasks."
+     },
+     "actionableOnly": {
+      "type": "boolean",
+      "description": "Only open + unblocked."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (default 500)."
+     },
+     "taskId": {
+      "type": "string",
+      "description": "Task ID."
+     },
+     "patch": {
+      "type": "object",
+      "description": "Partial fields to update."
+     },
+     "mode": {
+      "type": "string",
+      "description": "Delete mode.",
+      "enum": [
+       "reject",
+       "detach",
+       "cascade"
+      ]
+     },
+     "auditJobId": {
+      "type": "string",
+      "description": "Audit job ID. Omit to use most recent completed audit."
+     },
+     "severities": {
+      "type": "array",
+      "description": "Severities to include (default: critical, severe, high — the blocking severities)."
+     },
+     "paths": {
+      "type": "array",
+      "description": "Filter violations by file path globs."
+     }
+    },
+    "required": [
+     "action",
+     "title",
+     "taskId",
+     "patch"
+    ]
+   }
+  },
+  {
+   "name": "guide",
+   "description": "Get recommended workflows and best practices for using the code auditor tools effectively. Single action: get.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Action to perform. One of: get.",
+      "enum": [
+       "get"
+      ]
+     },
+     "scenario": {
+      "type": "string",
+      "description": "Specific scenario: initial-setup, react-development, code-review, find-patterns, maintenance. Leave empty to see all."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  }
+ ]
+}

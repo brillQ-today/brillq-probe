@@ -1,0 +1,902 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "pulsar",
+ "version": "2.13.0",
+ "downloads": "7773",
+ "licence": "MIT",
+ "source": "https://github.com/yocontra/pulsar",
+ "started": [
+  "pulsar",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_agents",
+   "title": "List agents",
+   "description": "Find existing agents before launching one. selector: 'select:*' (default), 'select:project=x', or 'agent:<id>'. view: agents, fleet, overlaps, limits, or rooms. question: lookup; wakes nobody.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "selector": {
+      "type": "string",
+      "description": "'select:*' (default), 'select:<terms>', or 'agent:<name-or-id>'."
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "agents",
+       "fleet",
+       "overlaps",
+       "limits",
+       "rooms"
+      ],
+      "description": "agents (default), fleet (machine load & summaries), overlaps (active file collisions), limits (quotas), or rooms (bus rooms & swarm boards)."
+     },
+     "include_gone": {
+      "type": "boolean",
+      "description": "Also show agents that left in the last hour (or archived rooms when view=rooms)."
+     },
+     "question": {
+      "type": "string",
+      "description": "e.g. 'who is editing src/x.ts'."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "inspect_agent",
+   "title": "Read agent, group or task context",
+   "description": "Read state without waking anyone. target: agent:<id>, room:<slug> or lane:<slug>. view: summary, turns (1-10), brief, files, instructions (note=...). Use search/offset/limit (file=transcript|diff) or since=.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical address: agent:<name-or-id>, room:<slug> or lane:<slug>."
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "turns",
+       "brief",
+       "instructions",
+       "files",
+       "checkpoints"
+      ],
+      "description": "What to show (default summary)."
+     },
+     "turns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "view=turns: how many recent turns (default 3)."
+     },
+     "since": {
+      "type": "string",
+      "description": "A cursor from an earlier answer: show only newer events."
+     },
+     "refresh": {
+      "type": "boolean",
+      "description": "view=files: make new files even when recent ones exist."
+     },
+     "note": {
+      "type": "string",
+      "description": "view=instructions: a note for the agent that takes over."
+     },
+     "file": {
+      "type": "string",
+      "enum": [
+       "transcript",
+       "diff"
+      ],
+      "description": "With search or offset: which document to read (default transcript)."
+     },
+     "search": {
+      "type": "string",
+      "description": "Case-insensitive search in transcript or diff."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based starting line to read from transcript or diff."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Lines to return with offset (default 100, max 200)."
+     }
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "send",
+   "title": "Send a message",
+   "description": "Send one request to agent:<id> or operator. Use await_reply=true for an answer. select:<terms> sends separate messages. room:<slug> shares history and creates the group if missing.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "to": {
+      "type": "string",
+      "minLength": 1,
+      "description": "agent:<name-or-id>, operator, select:<terms>, or room:<slug>."
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The message. Plain text."
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "urgent",
+       "normal",
+       "fyi"
+      ],
+      "description": "urgent: mid-turn where supported. normal (default): next turn; wakes idle push agents. fyi: inbox only, wakes no one."
+     },
+     "expect_reply": {
+      "type": "boolean",
+      "description": "Tell recipients you are waiting for an answer."
+     },
+     "await_reply": {
+      "type": "boolean",
+      "description": "Wait for the first reply and return it (expect_reply, urgent)."
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 1800,
+      "description": "With await_reply: how long to wait. Default 120."
+     },
+     "title": {
+      "type": "string",
+      "description": "room:<slug> only: optional title."
+     },
+     "goal": {
+      "type": "string",
+      "description": "room:<slug> only: shared goal shown on the board."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "room",
+       "swarm",
+       "committee"
+      ],
+      "description": "room:<slug> only: 'room' (default), 'swarm' (mention-woken board), or 'committee'."
+     },
+     "members": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "room:<slug> only: member addresses (agent:<...> or select:<...>) to join."
+     },
+     "pinned": {
+      "type": "boolean",
+      "description": "room:<slug> only: pin this message/brief to the board."
+     },
+     "wake": {
+      "type": "boolean",
+      "description": "room:<slug> only: wake live room members even in swarm rooms."
+     },
+     "choices_json": {
+      "type": "string",
+      "description": "Optional HITL choices JSON array or {title?,options,multi?,allowCustom?}."
+     },
+     "visual_kind": {
+      "type": "string",
+      "enum": [
+       "html",
+       "svg",
+       "markdown"
+      ],
+      "description": "Optional sandboxed visual payload format."
+     },
+     "visual_content": {
+      "type": "string",
+      "description": "HTML, SVG, or Markdown content for visual payload."
+     },
+     "visual_title": {
+      "type": "string",
+      "description": "Optional title for visual card."
+     },
+     "secret_name": {
+      "type": "string",
+      "description": "operator only: request a 0600 temporary secret file."
+     },
+     "secret_reason": {
+      "type": "string",
+      "description": "Why the secret is needed."
+     },
+     "secret_env": {
+      "type": "string",
+      "description": "Optional suggested env var name (e.g. OPENAI_API_KEY)."
+     },
+     "secret_ttl_sec": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 900,
+      "description": "Secret file TTL in seconds (30-900, default 300)."
+     }
+    },
+    "required": [
+     "to",
+     "body"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "respond",
+   "title": "Respond to a message",
+   "description": "Answer or update the sender of a message (your operator too). state: working (started; call again on long work, or it is redelivered after 30 quiet minutes), reply (text: the answer), done (text: optional outcome), declined (text: the reason; retry=true to get it again later).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "message_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id shown on the message, e.g. m_..."
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "working",
+       "reply",
+       "done",
+       "declined"
+      ],
+      "description": "working | reply | done | declined"
+     },
+     "text": {
+      "type": "string",
+      "description": "The answer, outcome or reason ('' for working)."
+     },
+     "choice_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional selected choice ids for structured replies."
+     },
+     "retry": {
+      "type": "boolean",
+      "description": "declined only: deliver it to you again later."
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "urgent",
+       "normal",
+       "fyi"
+      ],
+      "description": "urgent: mid-turn where supported. normal (default): next turn; wakes idle push agents. fyi: inbox only, wakes no one."
+     }
+    },
+    "required": [
+     "message_id",
+     "state"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "inbox",
+   "title": "Read inbox, history, or room",
+   "description": "Read unread messages (marks read unless mark_read=false), or pass target='room:<slug>' for a room thread. query/message_id/thread_id: search history or show thread.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "Optional room:<slug> to read messages from a bus room."
+     },
+     "since_seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "With target='room:<slug>': only messages after this sequence number."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "mark_read": {
+      "type": "boolean"
+     },
+     "query": {
+      "type": "string",
+      "description": "Search your history; an id (m_...) shows that message."
+     },
+     "message_id": {
+      "type": "string",
+      "description": "Show this message's thread and receipts."
+     },
+     "thread_id": {
+      "type": "string",
+      "description": "Show this whole thread."
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "wait",
+   "title": "Wait for a message, room, lane, or agent",
+   "description": "Block until an event, instead of sleep. for: 'message' (default), 'room:<slug>' (future posts by default), 'lane:<slug>[:ready|done]', 'idle:agent:<id>', or 'reply:<msg>'.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "for": {
+      "type": "string",
+      "description": "'message' (default), 'room:<slug>', 'lane:<slug>', 'lane:<slug>:ready', 'lane:<slug>:done', 'idle:agent:<name-or-id>', or 'reply:<message_id>'."
+     },
+     "since_seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "With for='room:<slug>': return immediately if an unread message after this sequence number exists."
+     },
+     "after_now": {
+      "type": "boolean",
+      "description": "With for='room:<slug>': ignore messages posted before wait started (default true when since_seq is omitted)."
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1800,
+      "description": "Default 60."
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "set_identity",
+   "title": "Say what you are doing",
+   "description": "Say what you work on so others can find you: activity ('reviewing PR #1402') and tags_add (['pr:1402', 'role:reviewer']). Harness, model, project, branch and PR are tagged already. inherit_from='agent:<name-or-id>' claims a handoff. No arguments: show your identity.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "activity": {
+      "type": "string",
+      "description": "One line; '' clears it."
+     },
+     "tags_add": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. ['pr:1402', 'role:reviewer']"
+     },
+     "tags_remove": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "name": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string",
+      "description": "If Pulsar shows it wrong or missing."
+     },
+     "summary": {
+      "type": "string",
+      "description": "Old name for activity."
+     },
+     "inbound": {
+      "type": "string",
+      "enum": [
+       "accept",
+       "replies",
+       "hold",
+       "refuse"
+      ]
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Your new folder or worktree, if you moved (absolute)."
+     },
+     "inherit_from": {
+      "type": "string",
+      "description": "Claim handoff: copy activity/tags from this agent:<name-or-id>."
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "manage_agent",
+   "title": "Manage agent lifecycle",
+   "description": "Control agents (policy-gated): spawn, fork (optionally from checkpoint ref=), handoff, stop, mode, resume, archive/unarchive, checkpoint, or restore workspace files to a checkpoint ref=.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "spawn",
+       "fork",
+       "handoff",
+       "stop",
+       "mode",
+       "resume",
+       "archive",
+       "unarchive",
+       "checkpoint",
+       "restore"
+      ],
+      "description": "Lifecycle action to perform."
+     },
+     "target": {
+      "type": "string",
+      "description": "agent:<name-or-id> target (required for fork, handoff, stop, mode, resume, archive, unarchive, checkpoint, restore)."
+     },
+     "harness": {
+      "type": "string",
+      "description": "Harness id (e.g. claude, codex, opencode, pi, omp)."
+     },
+     "profile": {
+      "type": "string",
+      "description": "Saved AgentProfile id or name for spawn/fork defaults."
+     },
+     "machine": {
+      "type": "string",
+      "description": "Machine name, id, or \"auto\" (least-loaded online host)."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Absolute workspace folder path."
+     },
+     "worktree": {
+      "type": "boolean",
+      "description": "Start in an isolated git worktree."
+     },
+     "branch": {
+      "type": "string",
+      "description": "Branch name for a new worktree."
+     },
+     "base": {
+      "type": "string",
+      "description": "Base ref for a new worktree."
+     },
+     "copy_env": {
+      "type": "boolean",
+      "description": "Copy detected .env* files into a new worktree."
+     },
+     "model": {
+      "type": "string",
+      "description": "Explicit model id for managed launches."
+     },
+     "effort": {
+      "type": "string",
+      "description": "Explicit reasoning effort."
+     },
+     "mode": {
+      "type": "string",
+      "description": "Target mode id (for action=mode)."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Initial prompt for spawn, fork, or handoff."
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional Pulsar agent display name."
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional tags for the new agent."
+     },
+     "ref": {
+      "type": "string",
+      "description": "Checkpoint id/ref (required for restore; optional for fork from checkpoint)."
+     },
+     "label": {
+      "type": "string",
+      "description": "Optional human label (for action=checkpoint)."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "lane",
+   "title": "Coordinate dependent tasks",
+   "description": "Use lane:<slug> for claims, deps, retries, or host workflows (get, claim, heartbeat, complete, fail, release, block).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "get",
+       "status",
+       "create",
+       "add_tasks",
+       "claim",
+       "heartbeat",
+       "complete",
+       "fail",
+       "release",
+       "block",
+       "unblock",
+       "reopen",
+       "requeue",
+       "cancel",
+       "workflows",
+       "run_workflow"
+      ]
+     },
+     "slug": {
+      "type": "string",
+      "description": "Lane address (lane:<slug> or slug)."
+     },
+     "title": {
+      "type": "string",
+      "description": "Lane title (for create) or single task title (for add_tasks)."
+     },
+     "goal": {
+      "type": "string",
+      "description": "Optional lane goal statement."
+     },
+     "room": {
+      "type": "string",
+      "description": "Optional linked room:<slug> for automatic task notifications."
+     },
+     "contract": {
+      "type": "string",
+      "description": "Optional architectural contract to post & pin in the linked swarm room on create (delivered to workers on claim)."
+     },
+     "task_id": {
+      "type": "string",
+      "description": "Task id (e.g. t_abc123)."
+     },
+     "description": {
+      "type": "string",
+      "description": "Single task instructions or details."
+     },
+     "deps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Upstream task ids that must complete first."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Owned file globs or paths assigned to the task."
+     },
+     "priority": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 100
+     },
+     "max_attempts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "tasks_json": {
+      "type": "string",
+      "description": "Optional JSON array of tasks: [{\"id\":\"t1\",\"title\":\"...\",\"deps\":[],\"files\":[],\"priority\":10}]"
+     },
+     "lease_sec": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 86400
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 300,
+      "description": "With action=claim: block up to N seconds for a task to become ready (or return at once if lane completes)."
+     },
+     "result": {
+      "type": "string",
+      "description": "Completion summary / PR or commit ref."
+     },
+     "commit_sha": {
+      "type": "string",
+      "description": "With action=complete: optional git commit SHA passed cleanly to downstream dependents."
+     },
+     "branch": {
+      "type": "string",
+      "description": "With action=complete: optional git branch name passed cleanly to downstream dependents."
+     },
+     "claim_next": {
+      "type": "boolean",
+      "description": "When true on complete, atomically claim the next ready task in the same lane."
+     },
+     "error": {
+      "type": "string",
+      "description": "Failure reason when action=fail."
+     },
+     "reason": {
+      "type": "string",
+      "description": "Reason when action=block."
+     },
+     "blocked_kind": {
+      "type": "string",
+      "description": "Kind when action=block (\"needs_input\", \"awaiting_approval\", \"edited\")."
+     },
+     "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Claim fencing epoch returned by action=claim."
+     },
+     "token": {
+      "type": "string",
+      "description": "Claim fencing token returned once by action=claim."
+     },
+     "labels_json": {
+      "type": "string",
+      "description": "Optional JSON object of task labels (e.g. {\"kind\":\"build\"})."
+     },
+     "label_json": {
+      "type": "string",
+      "description": "With action=claim: optional JSON object label filter (e.g. {\"kind\":\"build\"})."
+     },
+     "from": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "With action=claim: optional list of trusted task creator ids."
+     },
+     "workflow": {
+      "type": "string",
+      "description": "Workflow name (for run_workflow, e.g. release-check)."
+     },
+     "args_json": {
+      "type": "string",
+      "description": "Optional JSON object passed as PULSAR_WORKFLOW_ARGS."
+     },
+     "include_archived": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "schedule",
+   "title": "Manage recurring work",
+   "description": "Only for requested recurrence. Manage cron or interval checks (schedule:<id>). Use wait for one result.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "get",
+       "create",
+       "update",
+       "pause",
+       "resume",
+       "trigger",
+       "delete",
+       "runs"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "description": "Schedule address (schedule:<id> or id)."
+     },
+     "name": {
+      "type": "string",
+      "description": "Short schedule name."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "cron",
+       "heartbeat"
+      ]
+     },
+     "expr": {
+      "type": "string",
+      "description": "Cron expression (e.g. \"*/5 * * * *\", \"@hourly\", \"@every 5m\")."
+     },
+     "interval_sec": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 86400,
+      "description": "Heartbeat interval in seconds."
+     },
+     "target": {
+      "type": "string",
+      "description": "agent:<id>, select:<terms>, room:<slug>, lane:<slug>, or workflow:<name>."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Prompt or check instruction delivered on each run."
+     },
+     "skip_if_busy": {
+      "type": "boolean",
+      "description": "Skip single-agent heartbeats while the target is busy/needs-you (default true)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "watcher",
+   "title": "Manage event watchers",
+   "description": "Manage declarative event watchers and runs.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "get",
+       "create",
+       "update",
+       "pause",
+       "resume",
+       "delete",
+       "runs"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "description": "Watcher id."
+     },
+     "name": {
+      "type": "string",
+      "description": "Watcher name."
+     },
+     "filter_json": {
+      "type": "string",
+      "description": "JSON filter object: {\"event\":\"room|lane|agent:status|message\",\"room\":\"...\",\"lane\":\"...\",\"status\":\"...\",\"labels\":{},\"mention\":\"...\",\"source\":\"...\"}"
+     },
+     "target": {
+      "type": "string",
+      "description": "Target address to notify or run."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Prompt template for watcher runs."
+     },
+     "cooldown_sec": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "room",
+   "title": "Post to room with concurrency checks",
+   "description": "Post to a room with after_seq and idempotency_key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "post"
+      ]
+     },
+     "slug": {
+      "type": "string",
+      "description": "Room address (room:<slug> or slug)."
+     },
+     "body": {
+      "type": "string",
+      "description": "Message body."
+     },
+     "reply_to": {
+      "type": "string",
+      "description": "Optional parent message id."
+     },
+     "pinned": {
+      "type": "boolean",
+      "description": "Pin message."
+     },
+     "after_seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Fail with conflict/newer_message if newer messages exist after this seq."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional idempotency key scoped to room and sender."
+     }
+    },
+    "required": [
+     "action",
+     "slug"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

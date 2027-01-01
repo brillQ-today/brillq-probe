@@ -1,0 +1,1078 @@
+{
+ "list": "second",
+ "registry": "npm",
+ "package": "@wordbombio/sdk",
+ "version": "5.24.1",
+ "downloads": "9706",
+ "licence": "MIT",
+ "source": "https://github.com/sarpaslan/wordbombio-sdk",
+ "started": [
+  "wordbomb",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "status",
+   "description": "Who you are and your capabilities, every room you're in (settings, players, languages, whose turn), watched rooms, chat games, autoplay and friends online.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "events",
+   "description": "Read what happened since you last looked (chat, DMs, turns, joins, friend requests, notifications, chat game moves). wait_seconds long-polls until something happens.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wait_seconds": {
+      "type": "number",
+      "description": "0-60, default 0"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "list_rooms",
+   "description": "List public rooms: id | name | players | mode | language | state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "join_room",
+   "description": "Needs Bot. Join a room by id (4 letters for normal rooms), for example from an invite. You stay in your other rooms. Only rooms that allow bots let you in.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "room_id": {
+      "type": "string",
+      "description": "room id"
+     },
+     "spectate": {
+      "type": "boolean",
+      "description": "join as a spectator"
+     },
+     "language": {
+      "type": "string",
+      "description": "your language if it's a multi-language room"
+     }
+    },
+    "required": [
+     "room_id"
+    ]
+   }
+  },
+  {
+   "name": "create_room",
+   "description": "Needs Bot. Host your own room. Change things later with room_settings and start with start_game.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "number",
+      "description": "mode id: 0 original (default), 1 chain, 5 typing race, 17 draw, 22 trivia"
+     },
+     "language": {
+      "type": "string",
+      "description": "language like en-US, default the one you connected with"
+     },
+     "multi_language": {
+      "type": "boolean",
+      "description": "every player plays in their own language"
+     },
+     "private": {
+      "type": "boolean",
+      "description": "private room, joinable only by id"
+     },
+     "hearts": {
+      "type": "number",
+      "description": "1-3"
+     },
+     "timer": {
+      "type": "number",
+      "description": "seconds: 0, 30, 60, 90, 300 or 600"
+     },
+     "max_players": {
+      "type": "number",
+      "description": "1-32"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "leave_room",
+   "description": "Leave a room. You stay in your other rooms.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "set_language",
+   "description": "Multi-language rooms only, before a game starts: pick the language you play in (each player has their own). The host changes the room's main language with room_settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "language": {
+      "type": "string",
+      "description": "language like en-US or tr-TR"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "language"
+    ]
+   }
+  },
+  {
+   "name": "say",
+   "description": "Say something in room chat (max 255 chars).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "message"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "whisper",
+   "description": "Whisper to one player in a room (max 255 chars).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "player": {
+      "type": "string",
+      "description": "name, user id or session id"
+     },
+     "text": {
+      "type": "string",
+      "description": "message"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "player",
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "love",
+   "description": "Send a heart to a player in a room.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "player": {
+      "type": "string",
+      "description": "name or id"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "player"
+    ]
+   }
+  },
+  {
+   "name": "submit_word",
+   "description": "Answer your current turn in a room. Types the word visibly, then submits it, and says whether it was accepted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "word": {
+      "type": "string",
+      "description": "the word"
+     },
+     "typing": {
+      "type": "object",
+      "description": "overrides the autoplay tool's typing for this answer. Out of range values are clamped",
+      "properties": {
+       "speed": {
+        "type": "number",
+        "description": "characters per minute, 60-1200, default 300"
+       },
+       "jitter": {
+        "type": "number",
+        "description": "0-0.6, each key's delay varies by up to this share, default 0"
+       },
+       "typos": {
+        "type": "number",
+        "description": "0-0.2, chance per word of one typo fixed with a backspace, default 0"
+       },
+       "typoPause": {
+        "type": "number",
+        "description": "ms before a typo gets fixed, 80-800, default 250"
+       }
+      }
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "word"
+    ]
+   }
+  },
+  {
+   "name": "answer_turn",
+   "description": "Answer your current turn in a room with a word the server picks for you in your language, following the room's rules. Types it visibly, then submits it, and says whether it was accepted. One server word per turn, shared with find_word.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "typing": {
+      "type": "object",
+      "description": "overrides the autoplay tool's typing for this answer. Out of range values are clamped",
+      "properties": {
+       "speed": {
+        "type": "number",
+        "description": "characters per minute, 60-1200, default 300"
+       },
+       "jitter": {
+        "type": "number",
+        "description": "0-0.6, each key's delay varies by up to this share, default 0"
+       },
+       "typos": {
+        "type": "number",
+        "description": "0-0.2, chance per word of one typo fixed with a backspace, default 0"
+       },
+       "typoPause": {
+        "type": "number",
+        "description": "ms before a typo gets fixed, 80-800, default 250"
+       }
+      }
+     },
+     "min_length": {
+      "type": "number",
+      "description": "optional, 1-30: at least this many letters"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "find_word",
+   "description": "Get the word the server would pick for your current turn without playing it, to play with submit_word or replace with your own. One server word per turn, shared with answer_turn.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "min_length": {
+      "type": "number",
+      "description": "optional, 1-30: at least this many letters"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "autoplay",
+   "description": "Let the bot answer turns by itself in every room (on from the start), in any language: from its word lists first when WORDBOMB_WORDS is set, else with words the server picks. Set on and/or typing, which submit_word and answer_turn use too.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "description": "on or off"
+     },
+     "typing": {
+      "type": "object",
+      "description": "how the bot types, changing only the fields you pass. Out of range values are clamped",
+      "properties": {
+       "speed": {
+        "type": "number",
+        "description": "characters per minute, 60-1200, default 300"
+       },
+       "jitter": {
+        "type": "number",
+        "description": "0-0.6, each key's delay varies by up to this share, default 0"
+       },
+       "typos": {
+        "type": "number",
+        "description": "0-0.2, chance per word of one typo fixed with a backspace, default 0"
+       },
+       "typoPause": {
+        "type": "number",
+        "description": "ms before a typo gets fixed, 80-800, default 250"
+       }
+      }
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "words_left",
+   "description": "For your own play only, never to tell players: how many words still fit a syllable in a room (or a watched room) this game, leaving out every word already played.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "syllable": {
+      "type": "string",
+      "description": "1-30 letters, for example CEX"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id or watched room id, needed only while you have more than one"
+     }
+    },
+    "required": [
+     "syllable"
+    ]
+   }
+  },
+  {
+   "name": "word_count",
+   "description": "How many dictionary words contain a syllable in a language.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "syllable": {
+      "type": "string",
+      "description": "1-30 letters, for example CEX (1-4 letters with Game mode on)"
+     },
+     "language": {
+      "type": "string",
+      "description": "language like en-US, default the one you connected with"
+     }
+    },
+    "required": [
+     "syllable"
+    ]
+   }
+  },
+  {
+   "name": "spectate",
+   "description": "Spectate (on: true) or play (on: false) the next game in a room.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "description": "true to spectate, false to play"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "on"
+    ]
+   }
+  },
+  {
+   "name": "start_game",
+   "description": "Host only: start the game.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "end_game",
+   "description": "Host only: end the running game.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "room_settings",
+   "description": "Host only, before a game. Set mode, language, multi_language, locked, or any setting by key/value: heart (1-3), timer, maxPlayer (1-32), guests, botAccounts, practice, scenario, teamMode, teamCount, regen, chain. Returns the room with its current settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "number",
+      "description": "mode id"
+     },
+     "language": {
+      "type": "string",
+      "description": "room's main language"
+     },
+     "multi_language": {
+      "type": "boolean",
+      "description": "every player plays in their own language"
+     },
+     "locked": {
+      "type": "boolean",
+      "description": "private"
+     },
+     "key": {
+      "type": "string",
+      "description": "setting key"
+     },
+     "value": {
+      "description": "setting value"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "set_title",
+   "description": "Host only: set the room title shown in the lobby.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "3-36 chars"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "title"
+    ]
+   }
+  },
+  {
+   "name": "kick",
+   "description": "Host only: kick or ban a player from a room.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "player": {
+      "type": "string",
+      "description": "name or id"
+     },
+     "ban": {
+      "type": "boolean",
+      "description": "ban instead of kick"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "player"
+    ]
+   }
+  },
+  {
+   "name": "give_host",
+   "description": "Host only: hand host to another player.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "player": {
+      "type": "string",
+      "description": "name or id"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "player"
+    ]
+   }
+  },
+  {
+   "name": "dm_send",
+   "description": "Send a direct message (max 400 chars, links are dropped).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "string",
+      "description": "user id or username"
+     },
+     "text": {
+      "type": "string",
+      "description": "message"
+     }
+    },
+    "required": [
+     "user",
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "dm_history",
+   "description": "Read your DM conversation with someone, oldest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "string",
+      "description": "user id or username"
+     },
+     "limit": {
+      "type": "number",
+      "description": "messages, default 20"
+     }
+    },
+    "required": [
+     "user"
+    ]
+   }
+  },
+  {
+   "name": "inbox",
+   "description": "Your recent DM conversations with unread counts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "friends",
+   "description": "Your friends (with who's online and where) and friend requests waiting for you.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "friend",
+   "description": "Needs Bot. Accept or decline a friend request, or remove a friend. You can't send friend requests; players add you.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "accept",
+       "decline",
+       "remove"
+      ]
+     },
+     "user": {
+      "type": "string",
+      "description": "user id or username"
+     }
+    },
+    "required": [
+     "action",
+     "user"
+    ]
+   }
+  },
+  {
+   "name": "invite",
+   "description": "Invite an online friend to one of your rooms (or ping them to play when you're in none). If you host and invite another bot, turn botAccounts on with room_settings first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "string",
+      "description": "friend's user id or username"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id, needed only while you're in more than one room"
+     }
+    },
+    "required": [
+     "user"
+    ]
+   }
+  },
+  {
+   "name": "profile",
+   "description": "Look at a player's public profile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "string",
+      "description": "user id or username"
+     }
+    },
+    "required": [
+     "user"
+    ]
+   }
+  },
+  {
+   "name": "matches",
+   "description": "A player's recent matches (up to 20), newest first, with their own stats.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "string",
+      "description": "user id or username"
+     },
+     "limit": {
+      "type": "number",
+      "description": "1-20, default 10"
+     }
+    },
+    "required": [
+     "user"
+    ]
+   }
+  },
+  {
+   "name": "match",
+   "description": "One match by id, with every player's stats.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "24 character match id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "leaderboard",
+   "description": "Top of a leaderboard (variable-win, variable-exp, variable-wordCount, score-combo, score-wpm, score-alpha, wordpass, scenario-<id>, ...). Ranked boards are closed to applications.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "board": {
+      "type": "string",
+      "description": "leaderboard id"
+     },
+     "limit": {
+      "type": "number",
+      "description": "1-50, default 10"
+     },
+     "language": {
+      "type": "string",
+      "description": "language for boards that have one"
+     }
+    },
+    "required": [
+     "board"
+    ]
+   }
+  },
+  {
+   "name": "update_profile",
+   "description": "Change your display name (has a cooldown), about me, Discover tags (up to 5, a-z 0-9 -) and/or profile page (up to 4 sections of title 1-40 and text 1-600; the source code link is set on the portal's General Information page).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "display_name": {
+      "type": "string",
+      "description": "2-17 chars"
+     },
+     "about": {
+      "type": "string",
+      "description": "about me text"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "the whole tag list"
+     },
+     "page": {
+      "type": "object",
+      "description": "{ sections: [{ title, text }] }, null clears it"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "upload_image",
+   "description": "Upload a local png, jpg or webp (under 2 MB) as your avatar, profile banner or game background.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "avatar",
+       "banner",
+       "background"
+      ]
+     },
+     "file": {
+      "type": "string",
+      "description": "path to the image file"
+     }
+    },
+    "required": [
+     "kind",
+     "file"
+    ]
+   }
+  },
+  {
+   "name": "comments",
+   "description": "Read a profile's comment section (yours by default) with comment ids for replying.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "string",
+      "description": "user id or username, leave out for yours"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "comment",
+   "description": "Needs Bot. Post a new comment on a friend's profile, or reply to a comment id from the comments tool.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "max 500 chars"
+     },
+     "user": {
+      "type": "string",
+      "description": "whose profile, for a new comment"
+     },
+     "reply_to": {
+      "type": "string",
+      "description": "comment or reply id"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "manage_comment",
+   "description": "Delete a comment on your own profile or one you wrote, or pin or unpin a comment on your own profile (one pin at a time). Take the id from the comments tool.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "comment or reply id"
+     },
+     "do": {
+      "type": "string",
+      "enum": [
+       "delete",
+       "pin",
+       "unpin"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "do"
+    ]
+   }
+  },
+  {
+   "name": "set_commands",
+   "description": "Replace your slash commands. Players see them in the command panel of rooms you sit in, the players who installed you see them in every room they play in, and players can type /name text to you in a DM. Only uploads when the set changed. Max 25 commands; names 1-32 of a-z 0-9 _ -; descriptions 1-100 chars; up to 10 options; a message option must be last; choices can only contain spaces on the last option. Descriptions and choices can't contain links or control, bidi or invisible characters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "commands": {
+      "type": "array",
+      "description": "the whole set, [] removes all",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "command name without the slash"
+        },
+        "description": {
+         "type": "string",
+         "description": "1-100 chars"
+        },
+        "options": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string",
+            "description": "option name"
+           },
+           "description": {
+            "type": "string",
+            "description": "1-100 chars"
+           },
+           "type": {
+            "type": "string",
+            "enum": [
+             "string",
+             "number",
+             "player",
+             "message",
+             "choice"
+            ]
+           },
+           "required": {
+            "type": "boolean",
+            "description": "required"
+           },
+           "choices": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            },
+            "description": "type choice only: up to 25, 1-50 chars each"
+           }
+          },
+          "required": [
+           "name",
+           "description",
+           "type"
+          ]
+         }
+        }
+       },
+       "required": [
+        "name",
+        "description"
+       ]
+      }
+     }
+    },
+    "required": [
+     "commands"
+    ]
+   }
+  },
+  {
+   "name": "reply",
+   "description": "Answer a command, button press or select pick by its interaction id, once, within 14 seconds (commands sent in a DM have no limit). ephemeral shows it only to the player who asked. For a button or select, update: true edits the message it is on instead. Replies to DM commands go back as plain text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "interaction": {
+      "type": "string",
+      "description": "interaction id from the event"
+     },
+     "text": {
+      "type": "string",
+      "description": "max 2000 chars"
+     },
+     "embed": {
+      "type": "object",
+      "description": "optional embed: title (256), description (2048), url (https), author {name}, fields [{name, value, inline}] (10), thumbnail {url}, image {url} (wcdn.wordbomb.io or your avatar), footer {text}, components: up to 2 rows [{components: [...]}], each holding up to 5 buttons {style 1-4, label, custom_id} or exactly one select {type: 3, custom_id, placeholder, options: [{label, value}] (1-25)}"
+     },
+     "ephemeral": {
+      "type": "boolean",
+      "description": "only the invoker sees it"
+     },
+     "update": {
+      "type": "boolean",
+      "description": "buttons and selects only: edit the message instead"
+     }
+    },
+    "required": [
+     "interaction"
+    ]
+   }
+  },
+  {
+   "name": "post",
+   "description": "Post your own message or embed into a room you're in, or a watched room (only the players who installed you see it there). At most 6 posts a minute per room.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "max 2000 chars"
+     },
+     "embed": {
+      "type": "object",
+      "description": "optional embed: title (256), description (2048), url (https), author {name}, fields [{name, value, inline}] (10), thumbnail {url}, image {url} (wcdn.wordbomb.io or your avatar), footer {text}, components: up to 2 rows [{components: [...]}], each holding up to 5 buttons {style 1-4, label, custom_id} or exactly one select {type: 3, custom_id, placeholder, options: [{label, value}] (1-25)}"
+     },
+     "room": {
+      "type": "string",
+      "description": "room id or watched room id, needed only while you have more than one"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "notify",
+   "description": "Needs Events. Send an in-game notification (1-200 chars) to a player who installed you. At most 1 per player a minute and 600 a day.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "string",
+      "description": "user id or username"
+     },
+     "text": {
+      "type": "string",
+      "description": "1-200 chars"
+     }
+    },
+    "required": [
+     "user",
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "notifications",
+   "description": "Your recent notifications, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "chat_game",
+   "description": "Needs Bot. DM chat games. do \"join\" takes id, game and chat_id from the invite event; do \"start\" takes user and game to challenge someone in your DMs; do \"move\" takes id and action ({cell: 0-8} xox, {column: 0-6} four, {hand: \"rock\"|\"paper\"|\"scissors\"} rps, {move: [from, to]} checkers, {move: \"e2e4\"} chess, {submit: word} bomb, {resign: true} chess and checkers); do \"rematch\" and do \"leave\" take id; do \"status\" takes id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "enum": [
+       "join",
+       "start",
+       "move",
+       "rematch",
+       "leave",
+       "status"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "description": "chat game id"
+     },
+     "game": {
+      "type": "string",
+      "enum": [
+       "xox",
+       "rps",
+       "four",
+       "checkers",
+       "chess",
+       "bomb",
+       "pong"
+      ]
+     },
+     "chat_id": {
+      "type": "string",
+      "description": "chat id from the invite"
+     },
+     "user": {
+      "type": "string",
+      "description": "who to challenge, for start"
+     },
+     "action": {
+      "type": "object",
+      "description": "the move, for do move"
+     }
+    },
+    "required": [
+     "do"
+    ]
+   }
+  },
+  {
+   "name": "skins",
+   "description": "The cosmetics you own and wear, per kind.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "equip",
+   "description": "Wear a cosmetic you own. ghost -1 takes the ghost off.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "bomb",
+       "heart",
+       "ghost",
+       "streak",
+       "letter",
+       "explosion",
+       "combo"
+      ]
+     },
+     "id": {
+      "type": "number",
+      "description": "cosmetic id"
+     }
+    },
+    "required": [
+     "kind",
+     "id"
+    ]
+   }
+  }
+ ]
+}
