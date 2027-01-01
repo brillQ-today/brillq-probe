@@ -10,12 +10,13 @@ import os
 import re
 import statistics
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from . import checks
-from .checks import readable, scan_listing, scan_text, tokens, visible
+from .checks import readable, scan_listing, scan_text, visible
 from .client import (
     LEGACY,
     MODERN,
@@ -28,10 +29,13 @@ from .client import (
 )
 from .jsonschema import Validator, _type_ok, validate_apart
 from .steering import between_servers
+from .tokens import ESTIMATE, TokenCounter, token_counter
 from .words import Finding, is_destructive, one_spelling, only_reads, properties
 
 LOCK_FORMAT = "brillq-probe-lock/1"
 AREAS = ("security", "protocol", "tools", "behaviour")
+KINDS = {"security": "Security findings", "formal": "Formal errors", "quality": "Advice"}
+LEVELS = ("error", "warning", "info")
 WEIGHTS = {"security": 0.35, "protocol": 0.25, "tools": 0.25, "behaviour": 0.15}
 PENALTY = {"error": 25, "warning": 8, "info": 0}
 CONTENT_TYPES = {"text", "image", "audio", "resource_link", "resource"}
@@ -63,6 +67,7 @@ class Report:
     pages: int = 0
     stderr_tail: list[str] = field(default_factory=list)
     connected: bool = False
+    counter: TokenCounter = ESTIMATE
 
     def add(self, level: str, area: str, code: str, message: str, tool: str = "") -> None:
         self.findings.append(Finding(level, area, code, message, tool))
@@ -75,12 +80,17 @@ class Report:
     def warnings(self) -> int:
         return sum(f.level == "warning" for f in self.findings)
 
+    def of_kind(self, kind: str) -> list[Finding]:
+        """The findings of one kind (``security``, ``formal`` or ``quality``), the gravest first."""
+        return sorted((f for f in self.findings if f.kind == kind),
+                      key=lambda f: (LEVELS.index(f.level), AREAS.index(f.area), f.tool))
+
     def tool_tokens(self) -> list[tuple[str, int]]:
-        return sorted(((str(t.get("name", "")), tokens(t)) for t in self.tools), key=lambda x: -x[1])
+        return sorted(((str(t.get("name", "")), self.counter.of(t)) for t in self.tools), key=lambda x: -x[1])
 
     @property
     def definition_tokens(self) -> int:
-        return tokens(self.tools) if self.tools else 0
+        return self.counter.of(self.tools) if self.tools else 0
 
     def scores(self) -> dict[str, int | None]:
         """Area scores from 0 to 100. Tools and behaviour average over the tools they concern;
@@ -93,7 +103,7 @@ class Report:
             if area == "behaviour" and not called:
                 out[area] = None
                 continue
-            if area == "protocol" and self.session is None and self.connected is False and not found:
+            if area == "protocol" and self.session is None and not found:
                 out[area] = None
                 continue
             if area in ("tools", "behaviour"):
@@ -134,10 +144,13 @@ class Report:
             "score": self.score,
             "scores": self.scores(),
             "counts": {"tools": len(self.tools), "resources": len(self.resources), "prompts": len(self.prompts),
+                       **{kind: len(self.of_kind(kind)) for kind in KINDS},
                        "errors": self.errors, "warnings": self.warnings,
                        "notes": sum(f.level == "info" for f in self.findings)},
             "definition_tokens": self.definition_tokens,
             "tool_tokens": dict(self.tool_tokens()),
+            "tokens_method": self.counter.name,
+            "tokens_models": list(self.counter.models),
             "timings_ms": {k: round(v * 1000, 1) for k, v in self.timings.items()},
             "calls": [vars(c) | {"seconds": round(c.seconds, 3)} for c in self.calls],
             "findings": [f.to_dict() for f in self.findings],
@@ -154,18 +167,20 @@ class Report:
                          f"{len(self.resources)} resources, {len(self.prompts)} prompts")
         if self.tools:
             top = ", ".join(f"{visible(n)} {t:,}" for n, t in self.tool_tokens()[:3])
-            lines.append(f"Tool definitions: about {self.definition_tokens:,} tokens in every request "
-                         f"(largest: {top})")
+            lines.append(f"Tool definitions: {self.counter.told(self.definition_tokens, ' in every request')} (largest: {top})")
+            if models := self.counter.models:
+                lines.append(f"These counts are right for {', '.join(models[:6])}"
+                             + (f" and {len(models) - 6} more models" if len(models) > 6 else ""))
         scores = self.scores()
         parts = ", ".join(f"{k} {v}" for k, v in scores.items() if v is not None)
         lines.append(f"Score {self.score}/100 ({parts})")
         return lines
 
     def to_text(self) -> str:
-        lines = [f"brillq-probe: {visible(self.target)}", *self._summary_lines(), ""]
-        order = {"error": 0, "warning": 1, "info": 2}
-        for f in sorted(self.findings, key=lambda f: (order[f.level], AREAS.index(f.area), f.tool)):
-            lines.append(visible(str(f)))
+        lines = [f"brillq-probe: {visible(self.target)}", *self._summary_lines()]
+        for kind, title in KINDS.items():
+            found = self.of_kind(kind)
+            lines += ["", f"{title}: {len(found) or 'none'}", *(visible(str(f)) for f in found)]
         notes = sum(f.level == "info" for f in self.findings)
         lines += ["", f"{_count(self.errors, 'error')}, {_count(self.warnings, 'warning')}, {_count(notes, 'note')}"]
         return "\n".join(lines)
@@ -173,10 +188,9 @@ class Report:
     def to_markdown(self) -> str:
         lines = [f"## brillq-probe: `{visible(self.target)}`", ""]
         lines += [f"- {_cell(line)}" for line in self._summary_lines()]
-        lines += ["", "| Level | Area | Check | Tool | Finding |", "|---|---|---|---|---|"]
-        order = {"error": 0, "warning": 1, "info": 2}
-        for f in sorted(self.findings, key=lambda f: (order[f.level], AREAS.index(f.area), f.tool)):
-            lines.append(f"| {f.level} | {f.area} | {f.code} | {_cell(f.tool)} | {_cell(f.message)} |")
+        lines += ["", "| Kind | Level | Area | Check | Tool | Finding |", "|---|---|---|---|---|---|"]
+        lines += [f"| {kind} | {f.level} | {f.area} | {f.code} | {_cell(f.tool)} | {_cell(f.message)} |"
+                  for kind in KINDS for f in self.of_kind(kind)]
         return "\n".join(lines) + "\n"
 
 
@@ -330,8 +344,8 @@ def _strings(value: Any) -> list[str]:
     return out
 
 
-def _result_tokens(result: dict[str, Any]) -> int:
-    """Tokens of a result without its pictures, sound and files, which do not reach the model as text."""
+def _as_text(result: dict[str, Any]) -> dict[str, Any]:
+    """A result without its pictures, sound and files, which do not reach the model as text."""
     def slim(block: Any) -> Any:
         if not isinstance(block, dict):
             return block
@@ -341,7 +355,7 @@ def _result_tokens(result: dict[str, Any]) -> int:
         return out
 
     content = result.get("content")
-    return tokens({**result, "content": [slim(b) for b in content]} if isinstance(content, list) else result)
+    return {**result, "content": [slim(b) for b in content]} if isinstance(content, list) else result
 
 
 _BY_FORMAT = {"date": "2026-01-15", "date-time": "2026-01-15T10:00:00Z", "time": "10:00:00Z", "email": "probe@example.com",
@@ -521,13 +535,13 @@ class _Prober:
             r.add("info", "behaviour", "input-required", f"a call with {label} asked for more input", name)
             return
         elif not payload.get("isError"):
-            r.calls.append(CallRecord(name, kind, "success", seconds, _text_of(payload)[:200], _result_tokens(payload)))
+            r.calls.append(CallRecord(name, kind, "success", seconds, _text_of(payload)[:200], self.size(payload)))
             r.add("warning", "behaviour", "accepts-invalid-input", f"a call with {label} was reported as a success",
                   name)
             return
         else:
             text = _text_of(payload)
-            r.calls.append(CallRecord(name, kind, "tool-error", seconds, text[:200], _result_tokens(payload)))
+            r.calls.append(CallRecord(name, kind, "tool-error", seconds, text[:200], self.size(payload)))
         if not text.strip():
             r.add("warning", "behaviour", "empty-error", f"the error for {label} has no message", name)
         elif names and not any(n.lower() in text.lower() for n in [*names, *arguments]):
@@ -535,6 +549,9 @@ class _Prober:
                   f"the error for {label} does not name the parameter ({', '.join(names[:3])}), so the agent "
                   "has to guess what to fix", name)
         self.scan_result(text, name, "the error text")
+
+    def size(self, result: dict[str, Any]) -> int:
+        return self.report.counter.of(_as_text(result))
 
     def scan_result(self, text: str, name: str, where: str) -> None:
         known = {(f.code, f.message) for f in self.report.findings if f.tool == name}
@@ -577,7 +594,7 @@ class _Prober:
             r.calls.append(CallRecord(name, "sample", "input-required", seconds))
             r.add("info", "behaviour", "input-required", "a sample call asked for more input", name)
             return
-        size = _result_tokens(payload)
+        size = self.size(payload)
         outcome = "tool-error" if payload.get("isError") else "success"
         r.calls.append(CallRecord(name, "sample", outcome, seconds, _text_of(payload)[:200], size))
         if payload.get("isError") and not sample.get("expect_error"):
@@ -602,8 +619,7 @@ class _Prober:
             else:
                 self.check_output(payload["structuredContent"], output, name)
         if size > result_tokens_warn:
-            r.add("warning", "behaviour", "large-result",
-                  f"the result takes about {size:,} tokens of the agent's context", name)
+            r.add("warning", "behaviour", "large-result", "the result takes " + r.counter.told(size, " of the agent's context"), name)
         if seconds > 10:
             r.add("warning", "behaviour", "slow", f"the sample call took {seconds:.1f} s", name)
         text = "\n".join([_text_of(payload), *_strings(payload.get("structuredContent"))])
@@ -626,20 +642,22 @@ def probe(target: str | list[str] | dict[str, Any] | Transport, *, call: str = "
           samples: dict[str, list[dict[str, Any]]] | None = None, lock: dict[str, Any] | None = None,
           timeout: float = 15.0, discover_timeout: float = 5.0, env: dict[str, str] | None = None,
           cwd: str | None = None, headers: dict[str, str] | None = None, result_tokens_warn: int = 10000,
-          label: str | None = None) -> Report:
+          label: str | None = None, tokens: str | Callable[[str], int] | TokenCounter = ESTIMATE) -> Report:
     """Probe one server. ``target`` is a command (string or list), an http(s) URL, a configuration entry
     or a transport. ``call`` is "none", "safe" (invalid-argument calls to tools that look read-only)
     or "all" (invalid-argument calls to every tool). ``samples`` maps tool names to example calls
-    ({"arguments": {...}, "expect_error": false}); these are sent as they are."""
+    ({"arguments": {...}, "expect_error": false}); these are sent as they are. ``tokens`` is the way to
+    count tokens: "estimate", or what ``token_counter`` takes."""
     if call not in ("none", "safe", "all"):
         raise ValueError("call must be none, safe or all")
+    counter = token_counter(tokens)
     try:
         transport, name = transport_for(target, env=env, cwd=cwd, headers=headers)
     except (ProtocolError, OSError) as error:
-        report = Report(label or str(target))
+        report = Report(label or str(target), counter=counter)
         report.add("error", "protocol", "connect", f"cannot start or reach the server: {error}")
         return report
-    report = Report(label or name)
+    report = Report(label or name, counter=counter)
     client = Client(transport, timeout=timeout, discover_timeout=discover_timeout)
     try:
         _run(client, report, call, samples or {}, lock, timeout, result_tokens_warn)
@@ -708,7 +726,7 @@ def _run(client: Client, report: Report, call: str, samples: dict[str, list[dict
                            "two tools/list calls in a row returned different definitions")
         except ProtocolError:
             pass
-        report.findings += checks.definitions(report.tools)
+        report.findings += checks.definitions(report.tools, version=session.version, tokens=report.counter)
     for kind, method, key in (("resource", "resources/list", "resources"),
                               ("resource template", "resources/templates/list", "resourceTemplates"),
                               ("prompt", "prompts/list", "prompts")):
@@ -757,16 +775,17 @@ def _run(client: Client, report: Report, call: str, samples: dict[str, list[dict
         report.findings += compare_lock(lock, report.tools)
 
 
-def lint(data: Any, label: str = "tools") -> Report:
-    """Check saved tool definitions (a tools/list result, a JSON-RPC reply holding one, or a list)."""
+def lint(data: Any, label: str = "tools", *, tokens: str | Callable[[str], int] | TokenCounter = ESTIMATE) -> Report:
+    """Check saved tool definitions (a tools/list result, a JSON-RPC reply holding one, or a list). ``tokens`` is the
+    way to count tokens, as in ``probe``."""
     if isinstance(data, dict) and "result" in data:
         data = data["result"]
     tools = data.get("tools") if isinstance(data, dict) else data
     if not isinstance(tools, list) or not all(isinstance(t, dict) for t in tools):
         raise ValueError(f"{label} holds no tool definitions; a tools/list result or a list of tools is expected")
     tools, cut = readable(tools)
-    report = Report(label, tools=tools, findings=cut)
-    report.findings += checks.definitions(report.tools)
+    report = Report(label, tools=tools, findings=cut, counter=token_counter(tokens))
+    report.findings += checks.definitions(report.tools, tokens=report.counter)
     return report
 
 

@@ -28,12 +28,12 @@ In every brillQ library also: a report page that runs a script or loads somethin
 
 | | |
 |---|---|
-| Network | only the address that you give for a server over HTTP; nothing is reported to anyone |
+| Network | only the address that you give for a server over HTTP; nothing is reported to anyone. With `--tokens` and the name of an encoding or a model, the package `tiktoken` downloads the table of the encoding once from OpenAI; it sends no text |
 | Files | reads the configuration, sample and lock files you name; writes the report, the badge and the lock file you ask for |
 | Programs | the command that starts the server you name, as your user and with your environment variables; `${NAME}` in a configuration file is filled in from them |
 | Environment | `NO_COLOR`, `FORCE_COLOR`, `CLICOLOR_FORCE` and `TERM` for the colours, `BRILLQ_DEBUG` to show full errors |
 | Data run as code | never: no `eval`, `exec` or `pickle` |
-| Other packages | none at run time |
+| Other packages | none, unless you ask for a tokenizer with `--tokens`: then `tiktoken` or `tokenizers` |
 
 ## Known limits
 

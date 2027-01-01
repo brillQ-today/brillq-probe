@@ -93,13 +93,13 @@ def test_patterns_follow_ecmascript():
     assert problems("2024", {"pattern": r"^(?<year>\d{4})$"}) == []
     assert problems("b", {"pattern": r"(?<!a)b"}) == []
     assert problems("x", {"pattern": r"^\p{L}+$"}) == []  # Python cannot express it, so nothing is claimed
-    assert problems({"ab": 1}, {"patternProperties": {"^a": {"type": "string"}}}) == [".ab: expected string, got int"]
+    assert problems({"ab": 1}, {"patternProperties": {"^a": {"type": "string"}}}) == [".ab: expected string, got integer"]
 
 
 def test_references():
     schema = {"$ref": "#/$defs/a%20b", "$defs": {"a b": {"type": "string"}, "x~y/z": {"type": "integer"},
                                                  "n": {"$anchor": "named", "type": "null"}}}
-    assert problems(1, schema) == ["$: expected string, got int"]
+    assert problems(1, schema) == ["$: expected string, got integer"]
     resolver = Validator(schema)
     assert resolver.resolve("#/$defs/x~0y~1z") == {"type": "integer"}
     assert resolver.resolve("#named")["type"] == "null"
@@ -121,7 +121,7 @@ def test_recursive_schemas_end():
 def test_draft_07_forms():
     pair = {"items": [{"type": "integer"}, {"type": "string"}], "additionalItems": False}
     assert problems([1, "a"], pair) == []
-    assert problems([1, 2, 3], pair) == ["[1]: expected string, got int", "[2]: no value is allowed here"]
+    assert problems([1, 2, 3], pair) == ["[1]: expected string, got integer", "[2]: no value is allowed here"]
     needs = {"dependencies": {"a": ["b"], "b": {"required": ["c"]}}}
     assert problems({"a": 1}, needs) == [".b: is required when a is present"]
     assert problems({"b": 1}, needs) == [".c: is required"]
@@ -149,12 +149,12 @@ def test_types():
             assert (problems(value, {"type": kind}) == []) == (kind == other), (kind, other)
     assert problems(1.0, {"type": "integer"}) == [] and problems(1.5, {"type": "integer"})
     assert problems(1.5, {"type": "number"}) == [] and problems(True, {"type": "number"})
-    assert problems(1, {"type": ["string", "null"]}) == ["$: expected string or null, got int"]
+    assert problems(1, {"type": ["string", "null"]}) == ["$: expected string or null, got integer"]
 
 
 def test_combinations():
     number, text = {"type": "integer"}, {"type": "string"}
-    assert problems(1, {"allOf": [number, text]}) == ["$: expected string, got int (allOf #1)"]
+    assert problems(1, {"allOf": [number, text]}) == ["$: expected string, got integer (allOf #1)"]
     assert problems(None, {"anyOf": [number, text]}) == ["$: matches none of the anyOf options"]
     assert problems(1, {"oneOf": [number, {"minimum": 0}]}) == ["$: matches 2 of the oneOf options instead of exactly one"]
     assert problems(1, {"not": number}) == ["$: matches a schema it must not match"]
@@ -168,7 +168,7 @@ def test_objects():
     schema = {"properties": {"a": {}}, "propertyNames": {"maxLength": 2}, "additionalProperties": {"type": "integer"}}
     assert problems({"a": "x", "b": 1}, schema) == []
     assert problems({"abc": 1}, schema) == [".abc: property name must have at most 2 characters"]
-    assert problems({"b": "x"}, schema) == [".b: expected integer, got str"]
+    assert problems({"b": "x"}, schema) == [".b: expected integer, got string"]
     assert problems({"b": 1}, {"additionalProperties": False}) == [".b: is not an allowed property"]
     assert problems({"a": 1}, {"dependentRequired": {"a": ["b"]}}) == [".b: is required when a is present"]
 

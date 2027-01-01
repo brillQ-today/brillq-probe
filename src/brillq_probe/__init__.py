@@ -12,6 +12,7 @@ from .probe import (
     make_lock,
     probe,
 )
+from .tokens import TokenCounter, token_counter
 from .words import Finding
 
 __version__ = "0.1.0"
@@ -24,6 +25,7 @@ __all__ = [
     "Report",
     "Session",
     "StdioTransport",
+    "TokenCounter",
     "Transport",
     "__version__",
     "compare_lock",
@@ -35,4 +37,5 @@ __all__ = [
     "make_lock",
     "probe",
     "scan_text",
+    "token_counter",
 ]

@@ -141,7 +141,7 @@ def test_config_and_cli(tmp_path, monkeypatch, capsys):
     assert main(["view", "--", *demo()]) == 0
     assert "get_forecast" in capsys.readouterr().out
     tools = tmp_path / "tools.json"
-    tools.write_text(json.dumps({"tools": [{"name": "x", "inputSchema": {"type": "object"}}]}), encoding="utf-8")
+    tools.write_text(json.dumps({"tools": [{"name": "x", "inputSchema": {"type": "object", "required": "a"}}]}), encoding="utf-8")
     assert main(["lint", str(tools)]) == 1
 
 

@@ -155,6 +155,12 @@ def _type_ok(expected: str, value: Any) -> bool:
     return True
 
 
+def _kind(value: Any) -> str:
+    """The name that JSON Schema has for the type of a value."""
+    return next((name for name in ("null", "boolean", "integer", "number", "string", "array", "object") if _type_ok(name, value)),
+                type(value).__name__)
+
+
 def _identity(value: Any) -> Any:
     """A hashable stand-in: two JSON values are equal when theirs are (1 and 1.0 are, 1 and true are not)."""
     if isinstance(value, bool) or value is None:
@@ -180,9 +186,18 @@ _MISSING: Any = object()
 
 
 class Validator:
-    def __init__(self, schema: Mapping[str, Any]) -> None:
+    """Checks values against one schema. With an ``effort`` it is safe to use on the schema of a stranger: it raises
+    ValueError after that many steps, and where a pattern would have to be tried, which can take for ever."""
+
+    def __init__(self, schema: Mapping[str, Any], effort: int | None = None) -> None:
         self.root = schema
+        self.effort = effort
         self._following: set[tuple[str, int]] = set()
+
+    def _matches(self, pattern: str, value: str) -> bool:
+        if self.effort is not None:
+            raise ValueError("a pattern decides here")
+        return _matches(pattern, value)
 
     def _anchor(self, name: str) -> Any:
         stack: list[Any] = [self.root]
@@ -212,17 +227,21 @@ class Validator:
         return node
 
     def _reference(self, value: Any, ref: str, path: str) -> Iterator[Error]:
-        step = (ref, id(value))
+        target, step = self.resolve(ref), (ref, id(value))
         if step in self._following:
             raise ValueError(f"{ref} refers to itself without end")
         self._following.add(step)
         try:
-            yield from self.errors(value, self.resolve(ref), path)
+            yield from self.errors(value, target, path)
         finally:
             self._following.discard(step)
 
     def errors(self, value: Any, schema: Any = _MISSING, path: str = "") -> Iterator[Error]:
         schema = self.root if schema is _MISSING else schema
+        if self.effort is not None:
+            self.effort -= 1
+            if self.effort < 0:
+                raise ValueError("this takes too many steps")
         if schema is True or schema == {}:
             return
         if schema is False:
@@ -235,7 +254,7 @@ class Validator:
         if "type" in schema:
             types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
             if not any(_type_ok(t, value) for t in types):
-                yield Error(path, f"expected {' or '.join(map(str, types))}, got {type(value).__name__}", "type")
+                yield Error(path, f"expected {' or '.join(map(str, types))}, got {_kind(value)}", "type")
                 return
         if "enum" in schema and not any(_equal(value, option) for option in schema["enum"]):
             yield Error(path, f"must be one of {schema['enum']}", "enum")
@@ -274,7 +293,7 @@ class Validator:
             yield Error(path, f"must have at least {schema['minLength']} characters", "minLength")
         if "maxLength" in schema and length > schema["maxLength"]:
             yield Error(path, f"must have at most {schema['maxLength']} characters", "maxLength")
-        if "pattern" in schema and not _matches(schema["pattern"], value):
+        if "pattern" in schema and not self._matches(schema["pattern"], value):
             yield Error(path, f"must match the pattern {schema['pattern']}", "pattern")
         if "format" in schema and not _check_format(schema["format"], value):
             yield Error(path, f"is not a valid {schema['format']}", "format")
@@ -358,7 +377,7 @@ class Validator:
                 matched = True
                 yield from self.errors(item, properties[name], child)
             for pattern, sub in patterns.items():
-                if _matches(pattern, name):
+                if self._matches(pattern, name):
                     matched = True
                     yield from self.errors(item, sub, child)
             if not matched and "additionalProperties" in schema:

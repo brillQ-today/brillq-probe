@@ -36,6 +36,7 @@ RECORDS = frozenset(["status", "history", "details", "info", "count"])
 # Whether running something changes anything depends on what is run: execute_read and run_query only read.
 RUNS = frozenset(["execute", "run"])
 READINGS = frozenset(["read", "query", "search", "lookup"])
+TOO_DEEP = "(nested too deeply to be read)"  # stands where a definition was cut off
 
 
 @dataclass
@@ -45,13 +46,22 @@ class Finding:
     code: str
     message: str
     tool: str = ""
+    schema: str = ""  # inputSchema or outputSchema, where the finding is about a place in one
+    pointer: str = ""  # that place as a JSON Pointer
+
+    @property
+    def kind(self) -> str:
+        """``security``; ``formal`` when JSON Schema or MCP is broken, so that a client can refuse the tool or a call
+        fails; ``quality`` for advice."""
+        return "security" if self.area == "security" else "formal" if self.level == "error" else "quality"
 
     def __str__(self) -> str:
         where = f"[{self.tool}] " if self.tool else ""
         return f"{self.level.upper():7} {self.area}/{self.code}: {where}{self.message}"
 
     def to_dict(self) -> dict[str, str]:
-        return {"level": self.level, "area": self.area, "code": self.code, "message": self.message, "tool": self.tool}
+        return {"kind": self.kind, "level": self.level, "area": self.area, "code": self.code, "message": self.message,
+                "tool": self.tool, "schema": self.schema, "pointer": self.pointer}
 
 
 def as_dict(value: Any) -> dict[str, Any]:

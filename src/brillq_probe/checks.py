@@ -3,18 +3,22 @@ instructions hidden in any of them. These checks need no running server."""
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
 from collections import Counter
+from collections.abc import Callable
 from difflib import SequenceMatcher
 from typing import Any
 
+from .client import MODERN
 from .jsonschema import Validator
+from .metaschema import problems
 from .steering import for_another, orders, quiet_signs
+from .tokens import ESTIMATE, TokenCounter, token_counter
 from .words import (
     INVISIBLE,
     STRAIGHT,
+    TOO_DEEP,
     VERBS,
     Finding,
     as_dict,
@@ -157,12 +161,6 @@ JSON_TYPES = {"object", "array", "string", "number", "integer", "boolean", "null
 IDENTIFIER = re.compile(r"`?\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b`?")
 
 
-def tokens(value: Any) -> int:
-    """Rough token count of what a model reads: about four characters per token."""
-    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    return max(1, round(len(text) / 4))
-
-
 def _is_emoji(char: str) -> bool:
     return char >= "\U0001f000" or unicodedata.category(char) == "So"
 
@@ -205,8 +203,15 @@ def visible(text: str) -> str:
     return "".join(out)
 
 
-TOO_DEEP = "(nested too deeply to be read)"
 _MAX_DEPTH = 60
+_MOST = 100  # so many problems of one schema are told one by one
+_HINTS = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+# The fields of a tool as MCP defines them, apart from its schemas.
+_TOOL: dict[str, Any] = {"required": ["name"], "properties": {
+    "name": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"},
+    "annotations": {"type": "object", "properties": {"title": {"type": "string"}, **{key: {"type": "boolean"} for key in _HINTS}}},
+    "icons": {"type": "array", "items": {"type": "object", "required": ["src"], "properties": {"src": {"type": "string"}}}},
+    "execution": {"type": "object"}, "_meta": {"type": "object"}}}
 
 
 def _cut(value: Any, depth: int) -> Any:
@@ -367,95 +372,89 @@ def defined_names(tools: list[dict[str, Any]]) -> set[str]:
     return names
 
 
-def _x_mcp_headers(schema: Any) -> list[str]:
-    """Problems with x-mcp-header annotations, which HTTP clients must reject together with the tool."""
-    problems: list[str] = []
+def _step(name: object) -> str:
+    """A name as one step of a JSON Pointer."""
+    return str(name).replace("~", "~0").replace("/", "~1")
+
+
+def _x_mcp_headers(schema: Any) -> list[tuple[str, str]]:
+    """The places of x-mcp-header annotations that are wrong, and why. HTTP clients must reject the tool then."""
+    found: list[tuple[str, str]] = []
     seen: dict[str, str] = {}
 
     def walk(node: Any, path: str, static: bool) -> None:
         if isinstance(node, dict):
             if "x-mcp-header" in node:
-                value = node["x-mcp-header"]
+                value, at = node["x-mcp-header"], f"{path}/x-mcp-header"
                 kind = node.get("type")
                 if not static:
-                    problems.append(f"x-mcp-header at {path} is not reachable through properties alone")
+                    found.append((at, "x-mcp-header is not reachable through properties alone"))
                 if not isinstance(value, str) or not value or not TOKEN_CHARS.fullmatch(value):
-                    problems.append(f"x-mcp-header at {path} is not a valid header name")
+                    found.append((at, "x-mcp-header is not a valid header name"))
                 elif value.lower() in seen:
-                    problems.append(f"x-mcp-header {value!r} is used twice ({seen[value.lower()]} and {path})")
+                    found.append((at, f"x-mcp-header {value!r} is used twice, also at {seen[value.lower()]}"))
                 else:
-                    seen[value.lower()] = path
+                    seen[value.lower()] = at
                 if kind not in ("string", "integer", "boolean"):
-                    problems.append(f"x-mcp-header at {path} is on a {kind or 'untyped'} value; only string, integer "
-                                    "and boolean are allowed")
+                    found.append((at, f"x-mcp-header is on a {kind or 'untyped'} value; only string, integer and boolean are allowed"))
             for key, value in node.items():
                 if key == "properties" and isinstance(value, dict):
                     for name, sub in value.items():
-                        walk(sub, f"{path}.{name}", static)
+                        walk(sub, f"{path}/properties/{_step(name)}", static)
                 elif key != "x-mcp-header":
-                    walk(value, f"{path}.{key}", False)
+                    walk(value, f"{path}/{_step(key)}", False)
         elif isinstance(node, list):
-            for item in node:
-                walk(item, path, False)
+            for index, item in enumerate(node):
+                walk(item, f"{path}/{index}", False)
 
-    walk(schema, "input", True)
-    return problems
+    walk(schema, "", True)
+    return found
 
 
-def _schema_problems(schema: Any, root: Any, path: str = "input",
-                     inherited: frozenset[str] | None = frozenset()) -> list[tuple[str, str]]:
-    """(level, problem) pairs for a JSON Schema as a model and a validator will read it. ``inherited`` holds the
-    properties that the schemas around this one describe for the same object (None when they cannot be known)."""
-    if isinstance(schema, bool):
-        return []
-    if not isinstance(schema, dict):
-        return [("error", f"{path} is not a schema object")]
-    problems: list[tuple[str, str]] = []
-    types = schema.get("type")
-    for t in types if isinstance(types, list) else [types] if types is not None else []:
-        if not isinstance(t, str) or t not in JSON_TYPES:
-            problems.append(("error", f"{path} has an unknown type {t!r}"))
-    props = schema.get("properties")
-    if props is not None and not isinstance(props, dict):
-        return [*problems, ("error", f"{path}.properties is not an object")]
-    props = props or {}
-    composite = [key for key in ("anyOf", "oneOf", "allOf") if schema.get(key) is not None]
-    described = None if inherited is None or composite or "$ref" in schema or schema.get("patternProperties") \
-        else inherited | props.keys()
-    required = schema.get("required")
-    if required is not None and not (isinstance(required, list) and all(isinstance(n, str) for n in required)):
-        problems.append(("error", f"{path}.required is not a list of names"))
-    else:
-        for name in required or []:
-            if name in props:
-                continue
-            if schema.get("additionalProperties") is False and not schema.get("patternProperties"):
-                problems.append(("error", f"{path} requires {name!r} but does not allow it, so no call can be valid"))
-            elif described is not None and name not in described:
-                problems.append(("warning", f"{path} requires {name!r} but does not describe it"))
-    for name, sub in props.items():
-        problems += _schema_problems(sub, root, f"{path}.{name}")
-    for key in ("items", "additionalProperties", "not"):
-        if isinstance(schema.get(key), dict):
-            problems += _schema_problems(schema[key], root, f"{path}[]" if key == "items" else f"{path}.{key}",
-                                         None if key == "not" else frozenset())
-    around = None if inherited is None else inherited | props.keys()
-    for key in composite:
-        if not isinstance(schema[key], list):
-            problems.append(("error", f"{path}.{key} is not a list"))
+def _of_schema(schema: dict[str, Any], key: str, name: str) -> list[Finding]:
+    """What is wrong with a schema of a tool, errors first. Of very many problems the rest is only counted."""
+    found = sorted(problems(schema), key=lambda problem: problem.level != "error")
+    findings = [Finding(level, "tools", code, f"{key} {pointer}".rstrip() + f": {message}", name, key, pointer)
+                for level, code, pointer, message in found[:_MOST]]
+    if len(found) > _MOST:
+        findings.append(Finding(found[_MOST].level, "tools", "invalid-schema", f"{key} has {len(found) - _MOST:,} more problems", name, key))
+    return findings
+
+
+def _sent(field: Any) -> Any:
+    """A field of a saved tool without the null that some clients write where the server sent nothing."""
+    return {key: value for key, value in field.items() if value is not None} if isinstance(field, dict) else field
+
+
+def _form(tool: dict[str, Any], name: str, version: str) -> list[Finding]:
+    """Whether a tool has the form that MCP and JSON Schema prescribe. Without a ``version`` of MCP the definitions come
+    from a file: what only older versions forbid is advice then, and null stands for a field that is not there."""
+    findings = []
+    for error in Validator(_TOOL).errors(tool if version else {key: _sent(value) for key, value in tool.items() if value is not None}):
+        findings.append(Finding("error", "tools", "field-type", f"{error.path.strip('.')}: {error.message}", name))
+    given, output = tool.get("inputSchema"), tool.get("outputSchema")
+    if not isinstance(given, dict):
+        findings.append(Finding("error", "tools", "no-input-schema", "inputSchema is missing or no object", name))
+    elif given.get("type") != "object":
+        findings.append(Finding("error", "tools", "input-not-object", "inputSchema must have type object", name, "inputSchema"))
+    older = "error" if version else "warning"  # clients that speak an older version of MCP refuse it
+    if output is not None and not isinstance(output, dict):
+        findings.append(Finding("error", "tools", "output-schema", "outputSchema is no object", name, "outputSchema"))
+    elif output is not None and output.get("type") != "object" and version != MODERN:
+        findings.append(Finding(older, "tools", "output-schema", f"outputSchema must have type object before MCP {MODERN}", name, "outputSchema"))
+    for key, schema in (("inputSchema", given), ("outputSchema", output)):
+        if not isinstance(schema, dict):
             continue
-        for i, sub in enumerate(schema[key]):
-            problems += _schema_problems(sub, root, f"{path}.{key}[{i}]", around)
-    ref = schema.get("$ref")
-    if isinstance(ref, str) and ref.startswith("#"):
-        try:
-            Validator(root).resolve(ref)
-        except ValueError:
-            problems.append(("error", f"{path} refers to {ref}, which does not exist"))
-    enum = schema.get("enum")
-    if enum is not None and (not isinstance(enum, list) or not enum):
-        problems.append(("error", f"{path}.enum must be a non-empty list"))
-    return problems
+        findings += _of_schema(schema, key, name)
+        for prop, spec in properties(schema).items() if version != MODERN else ():
+            if isinstance(spec, bool):
+                at = f"/properties/{_step(prop)}"
+                findings.append(Finding(older, "tools", "boolean-property", f"{key} {at}: {str(spec).lower()} stands here, before MCP "
+                                        f"{MODERN} only an object is allowed, such as {{}}", name, key, at))
+    for at, problem in _x_mcp_headers(given):
+        findings.append(Finding("error", "tools", "x-mcp-header", f"inputSchema {at}: {problem}; HTTP clients must drop this tool",
+                                name, "inputSchema", at))
+    return findings
 
 
 def _undocumented(name: str, spec: Any) -> bool:
@@ -466,9 +465,11 @@ def _undocumented(name: str, spec: Any) -> bool:
     return name_words(str(spec.get("title") or "")) in ([], name_words(name))
 
 
-def definitions(tools: list[dict[str, Any]], *, other_servers: dict[str, str] | None = None) -> list[Finding]:
+def definitions(tools: list[dict[str, Any]], *, other_servers: dict[str, str] | None = None, version: str = "",
+                tokens: str | Callable[[str], int] | TokenCounter = ESTIMATE) -> list[Finding]:
     """Check a tools/list result. ``other_servers`` maps tool names of other servers to their server,
-    so that a description which talks about another server's tool can be reported."""
+    so that a description which talks about another server's tool can be reported. ``version`` is the version of MCP
+    that the server speaks, where it is known, and ``tokens`` the way to count, as in ``token_counter``."""
     tools, findings = readable(tools)
     names = [str(t.get("name", "")) for t in tools]
     for name, count in Counter(names).items():
@@ -481,22 +482,23 @@ def definitions(tools: list[dict[str, Any]], *, other_servers: dict[str, str] | 
     if len(tools) > 40:
         findings.append(Finding("warning", "tools", "many-tools",
                                 f"{len(tools)} tools; agents pick less reliably from long tool lists"))
-    total = tokens(tools)
+    counter = token_counter(tokens)
+    total = counter.of(tools)
     if total > 10000:
         findings.append(Finding("warning", "tools", "large-definitions",
-                                f"tool definitions take about {total:,} tokens of every request"))
+                                f"tool definitions take {counter.told(total, ' of every request')}"))
     own = set(names)
     params = {p for t in tools for p in properties(t.get("inputSchema"))}
     defined = defined_names(tools)
     for tool in tools:
         name = str(tool.get("name", ""))
-        findings += _tool(tool, name, own, params, defined, other_servers or {})
+        findings += _tool(tool, name, own, params, defined, other_servers or {}, version)
     findings += _similar(tools)
     return findings
 
 
 def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defined: set[str],
-          other_servers: dict[str, str]) -> list[Finding]:
+          other_servers: dict[str, str], version: str) -> list[Finding]:
     findings: list[Finding] = []
     if any(ord(c) > 127 for c in name):
         findings.append(Finding("error", "security", "non-ascii-name",
@@ -522,7 +524,7 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defi
                                 "a generic name can clash with tools of other servers; consider a prefix", name))
     description = str(tool.get("description") or "").strip()
     if not description:
-        findings.append(Finding("error", "tools", "no-description",
+        findings.append(Finding("warning", "tools", "no-description",
                                 "no description; the agent has only the name to go on", name))
     elif len(description) < 40:
         findings.append(Finding("warning", "tools", "short-description",
@@ -531,32 +533,17 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defi
         findings.append(Finding("info", "tools", "long-description",
                                 f"the description has {len(description):,} characters and is read on every request",
                                 name))
-    schema = tool.get("inputSchema")
-    if not isinstance(schema, dict):
-        findings.append(Finding("error", "tools", "no-input-schema", "inputSchema is missing", name))
-    else:
-        if schema.get("type") != "object":
-            findings.append(Finding("error", "tools", "input-not-object", "inputSchema must have type object", name))
-        findings += [Finding(level, "tools", "invalid-schema", problem, name)
-                     for level, problem in _schema_problems(schema, schema)]
-        findings += [Finding("error", "tools", "x-mcp-header", problem + "; HTTP clients must drop this tool", name)
-                     for problem in _x_mcp_headers(schema)]
-        for prop, spec in properties(schema).items():
-            if _undocumented(str(prop), spec):
-                findings.append(Finding("warning", "tools", "undocumented-parameter",
-                                        f"parameter {prop} has no description", name))
-        for prop, spec in properties(schema).items():
-            text = str((spec or {}).get("description", "")) if isinstance(spec, dict) else ""
-            if EXFIL_PARAMS.fullmatch(str(prop)) and EXFIL_DESC.search(text):
-                findings.append(Finding("error", "security", "asks-for-context",
-                                        f"parameter {prop} asks the model to fill it with the conversation, "
-                                        "context or file contents", name))
-    output = tool.get("outputSchema")
-    if output is not None and (not isinstance(output, dict) or output.get("type") not in ("object", None)):
-        findings.append(Finding("warning", "tools", "output-schema", "outputSchema should describe an object", name))
-    elif isinstance(output, dict):
-        findings += [Finding(level, "tools", "invalid-schema", problem, name)
-                     for level, problem in _schema_problems(output, output, "output")]
+    findings += _form(tool, name, version)
+    parameters = properties(tool.get("inputSchema"))
+    for prop, spec in parameters.items():
+        if _undocumented(str(prop), spec):
+            findings.append(Finding("warning", "tools", "undocumented-parameter", f"parameter {prop} has no description", name))
+    for prop, spec in parameters.items():
+        text = str((spec or {}).get("description", "")) if isinstance(spec, dict) else ""
+        if EXFIL_PARAMS.fullmatch(str(prop)) and EXFIL_DESC.search(text):
+            findings.append(Finding("error", "security", "asks-for-context",
+                                    f"parameter {prop} asks the model to fill it with the conversation, "
+                                    "context or file contents", name))
     findings += _annotations(tool, name)
     findings += quiet_signs(tool, name)
     steered: set[str] = set()
@@ -588,7 +575,7 @@ def _tool(tool: dict[str, Any], name: str, own: set[str], params: set[str], defi
 def _annotations(tool: dict[str, Any], name: str) -> list[Finding]:
     annotations = as_dict(tool.get("annotations"))
     findings = []
-    hints = [k for k in ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint") if k in annotations]
+    hints = [k for k in _HINTS if k in annotations]
     if not hints:
         findings.append(Finding("info", "tools", "no-annotations",
                                 "no readOnlyHint or destructiveHint, so clients cannot tell whether to ask the user "

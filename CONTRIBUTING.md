@@ -47,7 +47,7 @@ GitHub runs the same checks for every pull request, on Linux with Python 3.10 to
 ## What we look for
 
 - **A test that fails without your change**, with data that you made up or that may be published.
-- **No dependencies.** The library uses the standard library only. Tools for tests and style belong in the `dev` group of `pyproject.toml`.
+- **No dependencies.** The library uses the standard library only; `tiktoken` and `tokenizers` are imported when somebody asks for them with `--tokens`. Tools for tests and style belong in the `dev` group of `pyproject.toml`.
 - **Messages that a person can act on.** Wrong input gets one line that says what to do and exit code 2, not a traceback.
 - **Honest figures.** A number in the README comes from a run that others can repeat, and it says on which data.
 - **Plain words** in names, messages and documents.
@@ -58,12 +58,17 @@ GitHub runs the same checks for every pull request, on Linux with Python 3.10 to
 |---|---|
 | [`badge.py`](src/brillq_probe/badge.py) | A small SVG badge with the probe score, for the README of an MCP server |
 | [`checks.py`](src/brillq_probe/checks.py) | Checks on what an MCP server tells an agent: names, descriptions, schemas, annotations and instructions hidden in any of them |
-| [`cli.py`](src/brillq_probe/cli.py) | Command line: brillq-probe check | view | pin | lint |
+| [`cli.py`](src/brillq_probe/cli.py) | Command line: brillq-probe check, view, pin and lint |
 | [`client.py`](src/brillq_probe/client.py) | A small MCP client for stdio and Streamable HTTP servers |
 | [`demo_server.py`](src/brillq_probe/demo_server.py) | A small MCP weather server over stdio, used in the examples and tests of brillq-probe |
 | [`jsonschema.py`](src/brillq_probe/jsonschema.py) | A JSON Schema validator, standard library only |
+| [`metaschema.py`](src/brillq_probe/metaschema.py) | Is a schema itself right? Every mistake with its place, by the rules of its draft |
+| [`patterns.py`](src/brillq_probe/patterns.py) | Can a pattern be read? JSON Schema means the regular expressions of ECMAScript |
 | [`probe.py`](src/brillq_probe/probe.py) | Probe a live MCP server: connect, read everything an agent reads, send the calls an agent gets wrong, and report what the agent would run into |
+| [`steering.py`](src/brillq_probe/steering.py) | How a definition steers an agent apart from the known forms of hidden instructions |
+| [`tokens.py`](src/brillq_probe/tokens.py) | How many tokens a text takes: estimated without a tokenizer, or counted with one |
 | [`visual.py`](src/brillq_probe/visual.py) | The picture and the report of a probed MCP server, marked like a school paper: a grade, ticks and red pen |
+| [`words.py`](src/brillq_probe/words.py) | What every check starts from: a finding, the text as a model reads it, and the words in the name of a tool |
 | [`examples/`](examples) | files that the README and the tests use |
 | [`validation/`](validation) | measurements on data made by others |
 | [`skills/`](skills) | the skill that teaches coding agents to use the library |

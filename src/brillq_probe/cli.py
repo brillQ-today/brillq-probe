@@ -11,8 +11,9 @@ from typing import Any
 from . import __version__
 from ._console import echo, report_option, run_cli, save_report
 from .badge import badge_svg
-from .checks import tokens, visible
+from .checks import visible
 from .probe import LOCK_FORMAT, Report, cross_server, lint, load_config, make_lock, probe, read_json
+from .tokens import ESTIMATE, TokenCounter, token_counter
 from .words import properties
 
 HELP = """Test an MCP server the way an agent experiences it.
@@ -43,6 +44,12 @@ def _target_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--discover-timeout", type=float, default=5.0,
                         help="seconds to wait for server/discover before falling back to initialize (default 5)")
     parser.add_argument("command", nargs=argparse.REMAINDER, help="server command, after --")
+
+
+def _tokens_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--tokens", metavar="METHOD", default=ESTIMATE.name,
+                        help="how to count tokens: estimate (default), an encoding or a model that the package tiktoken knows, "
+                             "such as o200k_base or gpt-4o, or the path of a tokenizer.json")
 
 
 def _targets(args: argparse.Namespace) -> list[tuple[str, Any]]:
@@ -145,13 +152,13 @@ def _exit_code(reports: list[Report], fail_on: str, min_score: int | None) -> in
     return 1 if failed else 0
 
 
-def render_tool(tool: dict[str, Any]) -> str:
+def render_tool(tool: dict[str, Any], counter: TokenCounter = ESTIMATE) -> str:
     """A tool as a model reads it: name, description, parameters and hints."""
     annotations = tool["annotations"] if isinstance(tool.get("annotations"), dict) else {}
     hints = [label for key, label in (("readOnlyHint", "read-only"), ("destructiveHint", "destructive"),
                                        ("idempotentHint", "idempotent"), ("openWorldHint", "open world"))
              if annotations.get(key) is True]
-    head = f"{visible(str(tool.get('name')))}  ({tokens(tool):,} tokens{', ' + ', '.join(hints) if hints else ''})"
+    head = f"{visible(str(tool.get('name')))}  ({counter.told(counter.of(tool))}{'; ' + ', '.join(hints) if hints else ''})"
     lines = [head]
     description = " ".join(str(tool.get("description") or "(no description)").split())
     lines.append(f"  {visible(description)}")
@@ -191,6 +198,7 @@ def _main(argv: list[str] | None = None) -> int:
     check.add_argument("--samples", help="JSON file with example calls to send as they are")
     check.add_argument("--lock", help="lock file from brillq-probe pin; report changed definitions")
     check.add_argument("--max-result-tokens", type=int, default=10000, help="warn above this result size")
+    _tokens_option(check)
     fmt = check.add_mutually_exclusive_group()
     fmt.add_argument("--json", action="store_true")
     fmt.add_argument("--markdown", action="store_true")
@@ -201,6 +209,7 @@ def _main(argv: list[str] | None = None) -> int:
     _target_options(check)
 
     view = sub.add_parser("view", help="print the tools as a model reads them, with token counts")
+    _tokens_option(view)
     _target_options(view)
 
     pin = sub.add_parser("pin", help="write a lock file with a hash of every tool definition")
@@ -213,19 +222,21 @@ def _main(argv: list[str] | None = None) -> int:
     lfmt.add_argument("--json", action="store_true")
     lfmt.add_argument("--markdown", action="store_true")
     report_option(lint_parser)
+    _tokens_option(lint_parser)
     lint_parser.add_argument("--fail-on", choices=["error", "warning", "never"], default="error")
 
     args = parser.parse_args(argv)
 
     if args.cmd == "lint":
-        report = lint(read_json(args.file), args.file)
+        report = lint(read_json(args.file), args.file, tokens=args.tokens)
         report.connected = True
         _emit([report], "json" if args.json else "markdown" if args.markdown else "text")
         _save(args.report, [report])
         return _exit_code([report], args.fail_on, None)
 
     targets = _targets(args)
-    common = _common(args)
+    counter = ESTIMATE if args.cmd == "pin" else token_counter(args.tokens)
+    common = {**_common(args), "tokens": counter}
     if args.cmd == "check":
         samples = _samples(args.samples)
         lock = read_json(args.lock) if args.lock else None
@@ -252,12 +263,12 @@ def _main(argv: list[str] | None = None) -> int:
             code = 2
             continue
         if args.cmd == "view":
-            echo(f"# {visible(name)}: {len(report.tools)} tools, about {report.definition_tokens:,} tokens in every request")
+            echo(f"# {visible(name)}: {len(report.tools)} tools, {counter.told(report.definition_tokens, ' in every request')}")
             if report.session and report.session.instructions:
                 echo(f"\nServer instructions:\n  {visible(' '.join(report.session.instructions.split()))}")
             for tool in report.tools:
                 echo()
-                echo(render_tool(tool))
+                echo(render_tool(tool, counter))
         else:
             locks[name] = make_lock(report)
     if args.cmd == "pin" and locks:

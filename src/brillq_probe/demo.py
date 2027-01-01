@@ -57,7 +57,7 @@ def run(report: str | None = None) -> int:
         return 1
     _scores(good)
     version = good.session.version if good.session else "the current protocol"
-    ok(f"speaks MCP {version}; {len(good.tools)} tools cost about {good.definition_tokens} tokens in every request")
+    ok(f"speaks MCP {version}; {len(good.tools)} tools cost {good.counter.told(good.definition_tokens, ' in every request')}")
     for finding in [f for f in good.findings if f.level == "warning"][:2]:
         warn(f"{finding.tool}: {finding.message}")
     lock = make_lock(good)

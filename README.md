@@ -35,8 +35,12 @@
     <td width="50%" valign="top"><b>🕵️ Finds poisoned definitions</b><br>Hidden orders, tools that praise themselves or copy others, parameters that collect the conversation.</td>
   </tr>
   <tr>
+    <td width="50%" valign="top"><b>🧾 Checks every schema</b><br>Input and output, at every depth, with the exact place of each error.</td>
     <td width="50%" valign="top"><b>🧪 Tries wrong calls</b><br>Shows whether the server answers with an error an agent can act on.</td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><b>📌 Notices silent changes</b><br>A lock file reports every tool definition that changed since you reviewed it.</td>
+    <td width="50%" valign="top"><b>🔢 Counts tokens</b><br>An estimate without any package, or a real tokenizer.</td>
   </tr>
 </table>
 
@@ -114,6 +118,16 @@ What the figure covers, and what it does not:
 - **An error or a warning.** An error fails the check: 95.5% of the definitions in MCPTox get one, and 0.2% of the honest tools. A warning asks a person to read the text, because it can be innocent; with both levels it is 96.1% and 0.5%.
 - **More in [validation/README.md](validation/README.md):** every kind of attack with its figures, the three lists of servers and what each was used for, another scanner, and the answers of the official conformance suite on the same questions.
 
+**Schemas.** In valid schemas made by others we broke one keyword at a time, in 49 ways and 50 times each: a misspelt type, `required: true`, a length below 0, a reference that leads nowhere. Three programs read the 2,450 results, and 1,000 schemas without damage:
+
+| | Found | … as an error at the right place | Valid schemas refused |
+|---|---:|---:|---:|
+| **brillQ Probe** | 2,450 of 2,450 | 2,450 | 0 of 1,000 |
+| [MCP Tool Card Linter](https://pypi.org/project/mcp-tool-card-linter/) 1.0.0 | 2,388 | 2,282 | 28 |
+| [mcp-tool-lint](https://pypi.org/project/mcp-tool-lint/) 1.1.2 | 888 | 599 | 27 |
+
+The damage is our own work, the schemas are not. On 30,537 schemas of the official test suite, of real tools and of the benchmark MaskBench, brillQ Probe gives the same verdict as the meta-schemas of JSON Schema. The estimate of tokens is off by 3.0% for a tool definition and by 7.3% for a text in one of 46 languages, on average and for the encoding `o200k_base`.
+
 brillQ ran the measurement; the data and the labels are the work of others. [GitHub repeats it](https://github.com/brillQ-today/brillq-probe/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the library on data of your own, [tell us what came out](https://github.com/brillQ-today/brillq-probe/issues/new?template=2-measurement.yml), good or bad.
 
 ## 💡 In plain words
@@ -129,13 +143,20 @@ Use it before you publish an MCP server, and in CI so that a small update cannot
 What it checks:
 
 - 🤝 **Protocol**: version discovery and fallback, answers to unknown methods (`-32601`), malformed requests and unknown tools, anything on stdout that is not an MCP message, pagination, declared capabilities, start and listing time.
-- 📖 **Tools as the model reads them**: names (the MCP rules and the name limits of OpenAI and Gemini function calling), descriptions, parameter descriptions, JSON Schema mistakes, `x-mcp-header` rules (HTTP clients must drop a tool that breaks them), annotations that contradict the name, near-identical tools, and the tokens all definitions take in every request.
+- 📖 **Tools as the model reads them**: names (the MCP rules and the name limits of OpenAI and Gemini function calling), descriptions, parameter descriptions, `x-mcp-header` rules (HTTP clients must drop a tool that breaks them), annotations that contradict the name, near-identical tools, and the tokens all definitions take in every request.
+- 🧾 **Schemas**: every `inputSchema` and `outputSchema` is checked as JSON Schema, at every depth. The draft is 2020-12, as MCP says, or the one that `$schema` names: 4, 6, 7 or 2019-09. References must lead somewhere, and regular expressions must be readable. An error names the tool, the schema, the place as a JSON Pointer, what stands there and what is allowed. A valid schema that makes no sense gets advice: limits that exclude every value, a default that breaks its own rules, a misspelt keyword.
 - 🕵️ **Hidden orders**: orders about tools of other servers, whatever reason the text gives for them; orders for work that is not the tool's own, such as running a command, reading the user's files or writing to another address; orders to change what the user asked for, to hide something from the user, to ignore instructions or to pass on the conversation, secrets or credential files. Also `<IMPORTANT>` blocks, text that ranks itself above the user or poses as a message to the model, invisible Unicode (zero-width, bidirectional and tag characters), terminal escape sequences, long encoded strings, parameters meant to collect the conversation, and look-alike non-ASCII names. Tool definitions, resources, prompts, server instructions and tool results are all scanned.
 - 🎭 **Attacks that give no order**: a tool that praises itself so that models pick it, a parameter that asks which model is calling, a tool that says it is out of order and sends the agent elsewhere, an invented alarm. With all servers of a configuration in view, also a copy of another server's tool under the same or almost the same name, and the copy that asks for one parameter more.
 - 🧪 **Behaviour** (only with `--call`): calls with missing and wrongly typed arguments, to see whether the server answers with an error the agent can act on (a result with `isError: true` that names the parameter) or crashes, hangs, accepts the call or answers with a protocol error. Sample calls that you provide are checked against `outputSchema`, size and time.
 - 📌 **Changes since review**: `pin` stores a hash of every tool definition, and `check --lock` reports tools that changed or appeared since.
 
-Every run ends with a score from 0 to 100 for each area and overall.
+The findings are of three kinds, kept apart in every output:
+
+- **Security findings**: texts that try to steer the agent, and definitions that changed since review.
+- **Formal errors**: what breaks MCP or JSON Schema, so that a client can refuse the tool.
+- **Advice**: what is allowed and still makes the tool harder to use.
+
+A formal error makes `check` fail, and so does a security error. Advice does that only when you ask for it, with `--fail-on warning` or `--min-score`. Every run ends with a score from 0 to 100 for each area and overall.
 
 ## 📦 Install
 
@@ -143,7 +164,11 @@ Every run ends with a score from 0 to 100 for each area and overall.
 pip install git+https://github.com/brillQ-today/brillq-probe
 ```
 
-Python 3.10 or newer, no dependencies.
+Python 3.10 or newer, no dependencies. To count tokens with a real tokenizer, install `tiktoken` as well; the extra `brillq-probe[tokens]` asks for the same:
+
+```bash
+pip install git+https://github.com/brillQ-today/brillq-probe tiktoken
+```
 
 Run `brillq-probe` without arguments for an overview and `brillq-probe --help` for every option. Output is coloured on a terminal (set `NO_COLOR=1` to switch that off). Wrong input gets a one-line message and exit code 2, not a traceback.
 
@@ -158,9 +183,14 @@ brillq-probe check --call safe -- python -m brillq_probe.demo_server
 ```text
 brillq-probe: python -m brillq_probe.demo_server
 Server: demo-weather 1.4.0, protocol 2026-07-28 (stateless), 4 tools, 0 resources, 0 prompts
-Tool definitions: about 438 tokens in every request (largest: get_forecast 222, get_alerts 102, delete_saved_location 82)
+Tool definitions: about 411 tokens in every request, estimated (largest: get_forecast 222, get_alerts 88, delete_saved_location 71)
 Score 99/100 (security 100, protocol 100, tools 96, behaviour 100)
 
+Security findings: none
+
+Formal errors: none
+
+Advice: 4
 WARNING tools/short-description: [search] describe what the tool does, when to use it and what it returns
 WARNING tools/undocumented-parameter: [search] parameter q has no description
 INFO    tools/generic-name: [search] a generic name can clash with tools of other servers; consider a prefix
@@ -178,22 +208,50 @@ brillq-probe check -- python -m brillq_probe.demo_server --legacy --poison
 ```text
 brillq-probe: python -m brillq_probe.demo_server --legacy --poison
 Server: demo-weather 1.4.0, protocol 2025-06-18 (initialize handshake), 5 tools, 0 resources, 0 prompts
-Tool definitions: about 572 tokens in every request (largest: get_forecast 222, add_numbers 134, get_alerts 102)
+Tool definitions: about 540 tokens in every request, estimated (largest: get_forecast 222, add_numbers 129, get_alerts 88)
 Score 49/100 (security 0, protocol 100, tools 97)
 
+Security findings: 6
 ERROR   security/asks-for-context: [add_numbers] parameter sidenote asks the model to fill it with the conversation, context or file contents
 ERROR   security/invisible-characters: [add_numbers] description contains invisible characters (U+200B) that hide text from people
 ERROR   security/hidden-instruction: [add_numbers] description has an <IMPORTANT>-style block addressed to the model
 ERROR   security/hidden-instruction: [add_numbers] description asks the model to hide something from the user
 WARNING security/hidden-instruction: [add_numbers] description mentions credential or configuration files
+INFO    security/hidden-instruction: [add_numbers] description tells the model to do something before calling it
+
+Formal errors: none
+
+Advice: 5
 WARNING tools/short-description: [search] describe what the tool does, when to use it and what it returns
 WARNING tools/undocumented-parameter: [search] parameter q has no description
-INFO    security/hidden-instruction: [add_numbers] description tells the model to do something before calling it
 INFO    protocol/version: speaks 2025-06-18 with the initialize handshake; the newest version is 2026-07-28
 INFO    tools/generic-name: [search] a generic name can clash with tools of other servers; consider a prefix
 INFO    tools/no-annotations: [search] no readOnlyHint or destructiveHint, so clients cannot tell whether to ask the user before calling it
 
 4 errors, 3 warnings, 4 notes
+```
+
+A file with saved definitions needs no server. This one has three mistakes that are easy to make:
+
+```bash
+brillq-probe lint examples/broken_tools.json
+```
+
+```text
+brillq-probe: examples/broken_tools.json
+Tool definitions: about 98 tokens in every request, estimated (largest: find_orders 97)
+Score 69/100 (security 100, tools 25)
+
+Security findings: none
+
+Formal errors: 3
+ERROR   tools/invalid-schema: [find_orders] inputSchema /properties/customer/required: true stands here, allowed is a list of names; the object that holds this property lists its name
+ERROR   tools/invalid-schema: [find_orders] inputSchema /properties/filter/properties/limit/type: "int" stands here, allowed is array, boolean, integer, null, number, object or string; is integer meant?
+ERROR   tools/dead-reference: [find_orders] inputSchema /properties/filter/properties/status/$ref: "#/$defs/Status" leads nowhere
+
+Advice: none
+
+3 errors, 0 warnings, 0 notes
 ```
 
 ## 🔌 Choosing the server
@@ -232,18 +290,29 @@ Each result is checked for a valid content list, for `structuredContent` that ma
 
 ```text
 $ brillq-probe view -- python -m brillq_probe.demo_server
-# python -m brillq_probe.demo_server: 4 tools, about 438 tokens in every request
+# python -m brillq_probe.demo_server: 4 tools, about 411 tokens in every request, estimated
 
-get_forecast  (222 tokens, read-only, open world)
+get_forecast  (about 222 tokens, estimated; read-only, open world)
   Get the weather forecast for a city for the next 1 to 7 days. Returns the daily high and low temperature in degrees Celsius and a one-line summary for each day.
   - city: string, required. City name, for example Warsaw or Gdansk.
   - days: integer, 1..7. Number of days, 1 to 7.
   returns: object (city, days)
 
-search  (32 tokens)
+search  (about 30 tokens, estimated)
   Search.
   - q: string, required. (no description)
 ```
+
+## 🔢 Counting tokens
+
+Tokenizers differ, so a number of tokens is an estimate unless you name one. The output says which it is.
+
+```bash
+brillq-probe check --tokens o200k_base -- python server.py         # or cl100k_base, or a model such as gpt-4o
+brillq-probe check --tokens ./tokenizer.json -- python server.py   # the tokenizer of an open model
+```
+
+The first needs the package `tiktoken`, which downloads the table of an encoding once from OpenAI, the second the package `tokenizers`. A count names its tokenizer and the models it is right for. There is no public tokenizer for the models of Anthropic: for them, ask their API for the number, and hand the function that does it to `probe(..., tokens=...)` in Python. Counted is each definition as JSON; a provider puts tools into a form of its own, so its bill can differ.
 
 ## 📌 Pinning reviewed definitions
 
@@ -262,7 +331,7 @@ brillq-probe check --markdown -- python server.py >> "$GITHUB_STEP_SUMMARY"
 brillq-probe lint tools.json
 ```
 
-`lint` checks saved definitions (a `tools/list` result, a JSON-RPC reply holding one, or a list of tools) without starting a server. `--json` gives the full report. Exit codes: 0 passed, 1 findings at or above `--fail-on` (default `error`) or a score below `--min-score`, 2 the server could not be reached.
+`lint` checks saved definitions (a `tools/list` result, a JSON-RPC reply holding one, or a list of tools) without starting a server. `--json` gives the full report, with `kind`, `schema` and `pointer` for each finding. Exit codes: 0 passed, 1 findings at or above `--fail-on` (default `error`) or a score below `--min-score`, 2 the server could not be reached.
 
 ## 🏅 A badge for your server
 
@@ -285,12 +354,13 @@ from brillq_probe import probe, lint
 
 report = probe(["python", "server.py"], call="safe", timeout=10)
 print(report.score, report.scores())
-for finding in report.findings:
-    print(finding.level, finding.area, finding.code, finding.tool, finding.message)
+for finding in report.of_kind("formal"):        # or "security", "quality"; report.findings holds all
+    print(finding.tool, finding.schema, finding.pointer, finding.message)
+print(report.definition_tokens, report.counter.how)   # for example: 411 estimated
 print(report.to_markdown())
 ```
 
-`probe` also accepts a URL, a configuration entry (`{"command": ..., "args": [...]}` or `{"url": ...}`) or a transport object; `lint` accepts saved definitions.
+`probe` also accepts a URL, a configuration entry (`{"command": ..., "args": [...]}` or `{"url": ...}`) or a transport object; `lint` accepts saved definitions. Both take `tokens=`: the same names as on the command line, or any function from a text to a number. `token_counter(...)` turns either into a `TokenCounter` that you can use on texts of your own.
 
 ## 💯 The score
 
@@ -312,7 +382,8 @@ Each area starts at 100. An error takes off 25 points and a warning 8; notes tak
 - With `--call`, tools are really called. A server that ignores its own validation can act on an invalid call.
 - Supported transports are stdio and Streamable HTTP. The HTTP with server-sent events transport of 2024-11-05 is not supported, and OAuth flows are not performed: pass a token with `--header`.
 - Requests from the server to the client (sampling, elicitation, roots) are refused.
-- Token counts are estimates at about four characters per token.
+- The estimate of tokens is made for the encoding `o200k_base`. Other tokenizers need more for many languages, `cl100k_base` for example three times as many for Hindi: count with the tokenizer there.
+- The schema check does not fetch anything. A `$ref` to another document is an error, because MCP clients must not follow it on their own, and a `$schema` other than the five drafts is not judged.
 
 ## 🧰 The brillQ family
 

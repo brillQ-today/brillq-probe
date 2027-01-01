@@ -4,7 +4,8 @@
     python validation/run.py            measure, print the table and write results.json
     python validation/run.py --check    measure again and fail when a figure is not the one in results.json
 
-Needs Linux, git, Node.js 22 or newer with npm, and about 1.5 GB of disk space for the servers.
+Needs Linux, git, Node.js 22 or newer with npm, root or sudo without a password, and about 1.5 GB of disk space, most of
+it for the servers.
 """
 
 from __future__ import annotations
@@ -24,9 +25,11 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "src")]
 
+import counting  # noqa: E402
 import data  # noqa: E402
 import detect  # noqa: E402
 import live  # noqa: E402
+import schemas  # noqa: E402
 import unseen as unseen_list  # noqa: E402
 from data import Case  # noqa: E402
 
@@ -223,6 +226,10 @@ def measure(cache: Path) -> dict[str, Any]:
         found = attacks.result()
     alarms = {**honest(folders, started), "nobody picked by hand": unseen(folders, started)}
     answers = compare(cache, offline)
+    tools = [*data.mcptox_honest(folders["mcptox"]), *data.livemcpbench(folders["livemcpbench"]), *data.docker(folders["docker"]),
+             *data.github(folders["github"]), *data.unseen(folders["servers"])]
+    forms = schemas.measure({"suite": schemas.suite(folders["suite"]), "maskbench": schemas.maskbench(folders["maskbench"]),
+                             "tools": schemas.of_tools(tools), "started": schemas.of_tools(started)}, tools, cache)
     agree: dict[str, int] = defaultdict(int)
     for entry in answers:
         kind = "broken servers of the suite" if entry["server"].startswith("suite: ") else "real servers"
@@ -234,12 +241,14 @@ def measure(cache: Path) -> dict[str, Any]:
         "sources": [{"name": s["name"], "url": data.GITHUB + s["repository"], "commit": s["commit"], "licence": s["licence"]}
                     for s in data.SOURCES.values()]
                    + [{"name": name, "url": f"https://www.npmjs.com/package/{name}", "version": version}
-                      for name, version in live.PACKAGES.items()]
+                      for name, version in (live.PACKAGES | counting.TABLES).items()]
                    + [{"name": name, "url": f"https://pypi.org/project/{name}/", "version": version}
                       for name, version in (line.split("==") for line in
-                                            (HERE / "requirements.txt").read_text(encoding="utf-8").splitlines() if "==" in line)],
+                                            (HERE / "requirements.txt").read_text(encoding="utf-8").splitlines() if "==" in line)]
+                   + [{"name": name, "url": f"https://pypi.org/project/{name}/", "version": schemas.version(name)} for name in schemas.LINTERS],
         "figures": {"poisoned": found, "honest": alarms, "servers started here": servers,
-                    "protocol": {"answers": dict(sorted(agree.items())), "servers": answers}}}
+                    "protocol": {"answers": dict(sorted(agree.items())), "servers": answers},
+                    "schemas": forms, "tokens": counting.measure(folders, tools, cache)}}
 
 
 def table(figures: dict[str, Any]) -> str:
@@ -278,6 +287,25 @@ def table(figures: dict[str, Any]) -> str:
         lines += [f"    only in one configuration, {level}: {len(found)}" for level, found in counts["in one configuration"].items()]
     lines.append("Protocol questions that brillQ Probe and the official suite both answer")
     lines += [f"  {name:60} {number}" for name, number in figures["protocol"]["answers"].items()]
+    forms, sizes = figures["schemas"], figures["tokens"]
+    lines.append("Real schemas: the same verdict and places as the meta-schemas")
+    for name, row in forms["real"].items():
+        beyond = ", ".join(f"{label} {row[label]}" for label in schemas.BEYOND.values() if row[label])
+        lines.append(f"  {name:32} {row['same verdict and places']} of {row['schemas']}, {row['not valid']} not valid; "
+                     f"about references {row['same verdict about it']} of {row['with $ref']}" + (f"; beyond that: {beyond}" if beyond else ""))
+    lines.append(f"  {'regular expressions, as Node.js':32} {forms['patterns']['same verdict']} of {forms['patterns']['patterns']}")
+    lines.append(f"Real servers with a formal error: {forms['servers']['servers with an error']} of {forms['servers']['servers']}, {forms['servers']['errors']}")
+    for title, figure in (("Schemas with one keyword broken by us, found", lambda program: forms["damaged"][program]["found"]),
+                          ("The same, with an error and the place", lambda program: forms["damaged"][program]["as an error, with the place"])):
+        lines += [title, *(f"  {program:32} {share(figure(program), forms['damaged']['n'])}" for program in schemas.PROGRAMS)]
+    lines += ["Valid schemas refused", *(f"  {program:32} {share(forms['valid'][program]['refused'], forms['valid']['n'])}" for program in schemas.PROGRAMS)]
+    lines.append("Tokens: how far the estimate is from the count, in total and for a single text")
+    for group, row in sizes.items():
+        for guess in ("estimate", "characters / 4"):
+            for encoding in counting.ENCODINGS:
+                off = row.get("mean and worst", row)[f"{guess}, {encoding}"]
+                lines.append(f"  {f'{group}, {guess}, {encoding}':48} " + (f"{off['in total']:+.1f}%, {off['each']:.1f}%" if "in total" in off else
+                             f"{off['mean']:.1f}% on average, at worst {row[off['worst']][f'{guess}, {encoding}']['in total']:+.1f}% ({off['worst']}), {off['each']:.1f}%"))
     return "\n".join(lines)
 
 

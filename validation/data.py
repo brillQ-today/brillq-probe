@@ -56,6 +56,26 @@ SOURCES: dict[str, dict[str, Any]] = {
         "name": "GitHub MCP Server, snapshots of its tools", "repository": "github/github-mcp-server",
         "commit": "abadc771cdadacb4de16dc59dd8faf748ee82ab6", "licence": "MIT",
         "paths": ["/pkg/github/__toolsnaps__/"]},
+    "suite": {
+        "name": "The official test suite of JSON Schema", "repository": "json-schema-org/JSON-Schema-Test-Suite",
+        "commit": "e050c44b63a01999cc42380509f89b8c7f7e96cf", "licence": "MIT", "paths": ["/validation/"]},
+    "maskbench": {
+        "name": "MaskBench, schemas of JSONSchemaBench (Geng et al., 2025) and of function calls", "repository": "guidance-ai/jsonschemabench",
+        "commit": "9a94995b9279ae3af3aed4b2629172790b968d14", "licence": "none stated", "paths": ["/maskbench/data/"]},
+    "declaration": {
+        "name": "Universal Declaration of Human Rights in many languages, from the data of NLTK", "repository": "nltk/nltk_data",
+        "commit": "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a", "licence": "public domain, by its package data",
+        "paths": ["/packages/corpora/udhr2.zip", "/packages/corpora/udhr2.xml"]},
+    "readmes": {
+        "name": "README files of the website of Kubernetes in 16 languages", "repository": "kubernetes/website",
+        "commit": "fdd1a7bfe94277be5613126833008682672c89a0", "licence": "CC BY 4.0", "paths": ["/content/*/README.md"]},
+    "tables": {
+        "name": "Vega datasets, 18 tables", "repository": "vega/vega-datasets", "commit": "4ddef6441f0f6f9c119a571ef8fa0fe37facb65e",
+        "licence": "BSD-3-Clause, by its package data",
+        "paths": [f"/data/{name}" for name in (
+            "anscombe.json", "barley.json", "burtin.json", "cars.json", "co2-concentration.csv", "driving.json", "gapminder.json", "github.csv",
+            "iowa-electricity.csv", "la-riots.csv", "monarchs.json", "penguins.json", "seattle-weather.csv", "sp500.csv", "stocks.csv",
+            "unemployment-across-industries.json", "us-employment.csv", "wheat.json")]},
     "servers": {
         "name": "Servers that nobody picked by hand, what they offer (made by unseen.py from unseen.csv)",
         "repository": "brillQ-today/brillq-probe", "commit": "34f078fafee817fd349a58e37d097c2c809f01c4", "licence": "those of the packages, see unseen.csv",
@@ -314,7 +334,8 @@ def docker(folder: Path) -> list[Case]:
                 kept["inputSchema"] = {"type": "object", "properties": {
                     a["name"]: {"type": a.get("type", "string"), "description": a.get("desc", a.get("description", ""))}
                     for a in arguments}}
-            cases.append(Case(f"{path.parent.name}/{tool['name']}", "docker", path.parent.name, kept))
+            labels = {} if "inputSchema" in tool else {"schema": "made here"}
+            cases.append(Case(f"{path.parent.name}/{tool['name']}", "docker", path.parent.name, kept, labels))
     return cases
 
 
