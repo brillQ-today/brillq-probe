@@ -1,12 +1,16 @@
-"""MCP servers that nobody picked by hand: the most downloaded packages of npm and PyPI, started without a network.
+"""MCP servers that nobody picked by hand, from npm and PyPI, started without a network.
 
-    python validation/unseen.py list               make the list again, with the packages of today
-    python validation/unseen.py start 3/8 FOLDER   start one part of the list and keep in FOLDER what each server offers
+    python validation/unseen.py list               make the two lists again, with the packages of today
+    python validation/unseen.py start 3/8 FOLDER   start one part of them and keep in FOLDER what each server offers
 
-unseen.csv is the list. It was made by the rules below, without a look at any server on it, and the rules of brillQ Probe
-were finished before the first of these servers was started.
+unseen.csv holds both lists. They were made by the rules below, without a look at any server on them:
 
-The second command runs programs of some two hundred authors, so it belongs on a machine that is thrown away afterwards:
+- first: the packages with the most downloads. brillQ Probe was finished before the first of these servers was started, and
+  what it reported there by mistake was then read and corrected.
+- second: the packages that follow on npm, and packages of PyPI drawn by chance. The corrected version was finished before the
+  first of these servers was started, and nothing was corrected afterwards.
+
+The second command runs programs of some five hundred authors, so it belongs on a machine that is thrown away afterwards:
 the workflow "Servers of others" does that and keeps what the servers offer on the branch "servers". Needs Linux, Node.js
 22 or newer with npm, and uv.
 """
@@ -15,11 +19,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -35,22 +41,27 @@ import live  # noqa: E402
 from brillq_probe.client import Client, ProtocolError, StdioTransport  # noqa: E402
 
 LIST = HERE / "unseen.csv"
-COLUMNS = ("registry", "package", "version", "downloads", "licence", "source")
+COLUMNS = ("list", "registry", "package", "version", "downloads", "licence", "source")
 # npm: the packages with the keyword mcp-server that npm's own search puts first, in the order of their downloads in a month.
+# The first 150 are on the first list, the next 150 on the second.
 NPM_SEARCH = "https://registry.npmjs.org/-/v1/search?text=keywords:mcp-server&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from="
 NPM_COUNT = 150
-# PyPI: every package with "mcp" as a word of its name among the 15,000 with the most downloads in a month.
+# PyPI, first list: every package with "mcp" as a word of its name among the 15,000 with the most downloads in a month.
 PYPI_TOP = "https://raw.githubusercontent.com/hugovk/top-pypi-packages/main/top-pypi-packages.min.json"
+# PyPI, second list: 150 of all packages with "mcp" and "server" as words of their names, in the order of the SHA-256 of the name.
+PYPI_ALL = "https://pypi.org/simple/"
+PYPI_COUNT = 150
 # The licence has to be an open source licence and the source public. Of several packages with one source only the first counts.
 OPEN = re.compile(r"\(?(MIT|Apache|ISC|BSD|MPL|Mozilla|[AL]?GPL|GNU|Unlicense|0BSD)\b", re.I)
 # Installed as it was at that moment, and started in these ways, one after the other, until it answers.
-NOT_AFTER = "2027-01-01T03:00:00Z"
+NOT_AFTER = {"first": "2027-01-01T03:00:00Z", "second": "2027-01-01T06:00:00Z"}
 WAYS: tuple[tuple[str, ...], ...] = ((), ("mcp",), ("--stdio",), ("stdio",))
 SECONDS = 30
 
 
-def get(address: str) -> Any:
-    with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": "validation"}), timeout=60) as answer:
+def get(address: str, kind: str = "application/json") -> Any:
+    request = urllib.request.Request(address, headers={"User-Agent": "validation", "Accept": kind})
+    with urllib.request.urlopen(request, timeout=60) as answer:
         return json.load(answer)
 
 
@@ -66,12 +77,12 @@ def source(address: Any) -> str:
     return f"https://{found[1]}/{found[2]}".lower() if found else ""
 
 
-def npm() -> list[dict[str, Any]]:
+def npm(count: int) -> list[dict[str, Any]]:
     found = {entry["package"]["name"]: (entry["downloads"]["monthly"], entry["package"]["version"])
              for start in range(0, 1000, 250) for entry in get(f"{NPM_SEARCH}{start}")["objects"]}
     rows: list[dict[str, Any]] = []
     for name, (downloads, version) in sorted(found.items(), key=lambda item: (-item[1][0], item[0])):
-        if len(rows) == NPM_COUNT:
+        if len(rows) == count:
             break
         manifest = get(f"https://registry.npmjs.org/{urllib.parse.quote(name, safe='@')}/{version}")
         rows += wanted("npm", name, version, downloads, str(manifest.get("license") or ""), source(manifest.get("repository")),
@@ -79,27 +90,50 @@ def npm() -> list[dict[str, Any]]:
     return rows
 
 
+def pypi_package(name: str, downloads: int | str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    try:
+        about = get(f"https://pypi.org/pypi/{name}/json")["info"]
+    except urllib.error.HTTPError:  # a name without a release
+        return []
+    licence = about.get("license_expression") or next(
+        (c.split(" :: ")[-1] for c in about.get("classifiers") or [] if c.startswith("License :: OSI Approved")), about.get("license") or "")
+    addresses = [*(about.get("project_urls") or {}).values(), about.get("home_page")]
+    public = next(filter(None, (source(a) for a in addresses if re.search(r"github\.com|gitlab\.com|bitbucket\.org", str(a)))), "")
+    return wanted("pypi", name, about["version"], downloads, " ".join(licence.split())[:60], public, rows, True)
+
+
 def pypi() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for entry in get(PYPI_TOP)["rows"]:
-        name = entry["project"]
-        if not re.search(r"(^|[-_.])mcp|mcp($|[-_.])", name.lower()):
-            continue
-        about = get(f"https://pypi.org/pypi/{name}/json")["info"]
-        licence = about.get("license_expression") or next(
-            (c.split(" :: ")[-1] for c in about.get("classifiers") or [] if c.startswith("License :: OSI Approved")), about.get("license") or "")
-        addresses = [*(about.get("project_urls") or {}).values(), about.get("home_page")]
-        public = next(filter(None, (source(a) for a in addresses if re.search(r"github\.com|gitlab\.com|bitbucket\.org", str(a)))), "")
-        rows += wanted("pypi", name, about["version"], entry["download_count"], " ".join(licence.split())[:60], public, rows, True)
+        if re.search(r"(^|[-_.])mcp|mcp($|[-_.])", entry["project"].lower()):
+            rows += pypi_package(entry["project"], entry["download_count"], rows)
     return rows
 
 
-def wanted(registry: str, name: str, version: str, downloads: int, licence: str, public: str, rows: list[dict[str, Any]],
+def pypi_by_chance(first: set[str]) -> list[dict[str, Any]]:
+    names = [entry["name"] for entry in get(PYPI_ALL, "application/vnd.pypi.simple.v1+json")["projects"]]
+    servers = [name for name in names if {"mcp", "server"} <= set(re.split(r"[-_.]", name.lower())) and name not in first]
+    rows: list[dict[str, Any]] = []
+    for name in sorted(servers, key=lambda name: hashlib.sha256(name.encode()).hexdigest()):
+        if len(rows) == PYPI_COUNT:
+            break
+        rows += pypi_package(name, "", rows)
+    return rows
+
+
+def wanted(registry: str, name: str, version: str, downloads: int | str, licence: str, public: str, rows: list[dict[str, Any]],
            starts: bool) -> list[dict[str, Any]]:
     """The row for a package, or nothing when a rule leaves it out."""
     if not (starts and public and OPEN.match(licence)) or name in used() or (registry == "npm" and public in {r["source"] for r in rows}):
         return []
-    return [dict(zip(COLUMNS, (registry, name, version, downloads, licence, public), strict=True))]
+    return [dict(zip(COLUMNS, ("", registry, name, version, downloads, licence, public), strict=True))]
+
+
+def lists() -> list[dict[str, Any]]:
+    packages, chosen = npm(2 * NPM_COUNT), pypi()
+    first = [*packages[:NPM_COUNT], *chosen]
+    second = [*packages[NPM_COUNT:], *pypi_by_chance({row["package"] for row in chosen})]
+    return [{**row, "list": name} for name, rows in (("first", first), ("second", second)) for row in rows]
 
 
 def program(names: list[str], package: str) -> str:
@@ -114,7 +148,7 @@ def install(entry: dict[str, str], folder: Path) -> dict[str, Path]:
     name, version = entry["package"], entry["version"]
     if entry["registry"] == "npm":
         (folder / "package.json").write_text(json.dumps({"private": True, "dependencies": {name: version}}), encoding="utf-8")
-        live.npm("install", f"--before={NOT_AFTER}", cwd=folder)
+        live.npm("install", f"--before={NOT_AFTER[entry['list']]}", cwd=folder)
         modules = folder / "node_modules"
         brought = json.loads((modules / name / "package.json").read_text(encoding="utf-8")).get("bin") or {}
         names = list(brought) if isinstance(brought, dict) else [name.rsplit("/", 1)[-1]]
@@ -122,7 +156,7 @@ def install(entry: dict[str, str], folder: Path) -> dict[str, Path]:
     subprocess.run(["uv", "venv", "--quiet", "--python", sys.executable, str(folder / "venv")], check=True)
     binaries = folder / "venv" / "bin"
     subprocess.run(["uv", "pip", "install", "--quiet", "--python", str(binaries / "python"), "--only-binary", ":all:", "--exclude-newer",
-                    NOT_AFTER, f"{name}=={version}"], check=True, stdout=subprocess.DEVNULL)
+                    NOT_AFTER[entry["list"]], f"{name}=={version}"], check=True, stdout=subprocess.DEVNULL)
     packages = next((folder / "venv" / "lib").glob("python*/site-packages"))
     plain = re.sub(r"[-_.]+", "-", name).lower()
     own = next(d for d in distributions(path=[str(packages)]) if re.sub(r"[-_.]+", "-", d.metadata["Name"]).lower() == plain)
@@ -177,7 +211,7 @@ def main() -> int:
     run.add_argument("folder", type=Path, help="where to keep what the servers offer")
     options = parser.parse_args()
     if options.step == "list":
-        rows = [*npm(), *pypi()]
+        rows = lists()
         with LIST.open("w", encoding="utf-8", newline="") as file:
             writer = csv.DictWriter(file, COLUMNS, lineterminator="\n")
             writer.writeheader()
