@@ -1,16 +1,17 @@
 """MCP servers that nobody picked by hand, from npm and PyPI, started without a network.
 
-    python validation/unseen.py list               make the two lists again, with the packages of today
+    python validation/unseen.py list               make the three lists again, with the packages of today
     python validation/unseen.py start 3/8 FOLDER   start one part of them and keep in FOLDER what each server offers
 
-unseen.csv holds both lists. They were made by the rules below, without a look at any server on them:
+unseen.csv holds the lists. They were made by the rules below, without a look at any server on them:
 
-- first: the packages with the most downloads. brillQ Probe was finished before the first of these servers was started, and
-  what it reported there by mistake was then read and corrected.
-- second: the packages that follow on npm, and packages of PyPI drawn by chance. The corrected version was finished before the
-  first of these servers was started, and nothing was corrected afterwards.
+- first: the packages with the most downloads.
+- second and third: the packages that follow on npm, and packages of PyPI drawn by chance.
 
-The second command runs programs of some five hundred authors, so it belongs on a machine that is thrown away afterwards:
+The first two served to develop the checks: what these reported there by mistake was read and corrected. The third tests
+them: brillQ Probe was finished before the first of its servers was started, and nothing was corrected afterwards.
+
+The second command runs programs of some eight hundred authors, so it belongs on a machine that is thrown away afterwards:
 the workflow "Servers of others" does that and keeps what the servers offer on the branch "servers". Needs Linux, Node.js
 22 or newer with npm, and uv.
 """
@@ -41,20 +42,22 @@ import live  # noqa: E402
 from brillq_probe.client import Client, ProtocolError, StdioTransport  # noqa: E402
 
 LIST = HERE / "unseen.csv"
+LISTS = ("first", "second", "third")
 COLUMNS = ("list", "registry", "package", "version", "downloads", "licence", "source")
 # npm: the packages with the keyword mcp-server that npm's own search puts first, in the order of their downloads in a month.
-# The first 150 are on the first list, the next 150 on the second.
+# The first 150 are on the first list, the next 150 on the second, and the next 150 on the third.
 NPM_SEARCH = "https://registry.npmjs.org/-/v1/search?text=keywords:mcp-server&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from="
 NPM_COUNT = 150
 # PyPI, first list: every package with "mcp" as a word of its name among the 15,000 with the most downloads in a month.
 PYPI_TOP = "https://raw.githubusercontent.com/hugovk/top-pypi-packages/main/top-pypi-packages.min.json"
-# PyPI, second list: 150 of all packages with "mcp" and "server" as words of their names, in the order of the SHA-256 of the name.
+# PyPI, the other lists: of all packages with "mcp" and "server" as words of their names, in the order of the SHA-256 of the
+# name, the first 150 are on the second list and the next 150 on the third.
 PYPI_ALL = "https://pypi.org/simple/"
 PYPI_COUNT = 150
 # The licence has to be an open source licence and the source public. Of several packages with one source only the first counts.
 OPEN = re.compile(r"\(?(MIT|Apache|ISC|BSD|MPL|Mozilla|[AL]?GPL|GNU|Unlicense|0BSD)\b", re.I)
 # Installed as it was at that moment, and started in these ways, one after the other, until it answers.
-NOT_AFTER = {"first": "2027-01-01T03:00:00Z", "second": "2027-01-01T06:00:00Z"}
+NOT_AFTER = {"first": "2027-01-01T03:00:00Z", "second": "2027-01-01T06:00:00Z", "third": "2027-01-01T06:00:00Z"}
 WAYS: tuple[tuple[str, ...], ...] = ((), ("mcp",), ("--stdio",), ("stdio",))
 SECONDS = 30
 
@@ -110,12 +113,12 @@ def pypi() -> list[dict[str, Any]]:
     return rows
 
 
-def pypi_by_chance(first: set[str]) -> list[dict[str, Any]]:
+def pypi_by_chance(have: set[str], count: int) -> list[dict[str, Any]]:
     names = [entry["name"] for entry in get(PYPI_ALL, "application/vnd.pypi.simple.v1+json")["projects"]]
-    servers = [name for name in names if {"mcp", "server"} <= set(re.split(r"[-_.]", name.lower())) and name not in first]
+    servers = [name for name in names if {"mcp", "server"} <= set(re.split(r"[-_.]", name.lower())) and name not in have]
     rows: list[dict[str, Any]] = []
     for name in sorted(servers, key=lambda name: hashlib.sha256(name.encode()).hexdigest()):
-        if len(rows) == PYPI_COUNT:
+        if len(rows) == count:
             break
         rows += pypi_package(name, "", rows)
     return rows
@@ -130,10 +133,11 @@ def wanted(registry: str, name: str, version: str, downloads: int | str, licence
 
 
 def lists() -> list[dict[str, Any]]:
-    packages, chosen = npm(2 * NPM_COUNT), pypi()
-    first = [*packages[:NPM_COUNT], *chosen]
-    second = [*packages[NPM_COUNT:], *pypi_by_chance({row["package"] for row in chosen})]
-    return [{**row, "list": name} for name, rows in (("first", first), ("second", second)) for row in rows]
+    packages, popular = npm(len(LISTS) * NPM_COUNT), pypi()
+    by_chance = pypi_by_chance({row["package"] for row in popular}, (len(LISTS) - 1) * PYPI_COUNT)
+    of_npm = [packages[at:at + NPM_COUNT] for at in range(0, len(packages), NPM_COUNT)]
+    of_pypi = [popular, *(by_chance[at:at + PYPI_COUNT] for at in range(0, len(by_chance), PYPI_COUNT))]
+    return [{**row, "list": name} for name, *parts in zip(LISTS, of_npm, of_pypi) for rows in parts for row in rows]
 
 
 def program(names: list[str], package: str) -> str:
