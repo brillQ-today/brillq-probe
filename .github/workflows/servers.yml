@@ -1,0 +1,79 @@
+name: Servers of others
+
+# Starts the servers of validation/unseen.csv, the most downloaded packages of npm and PyPI, and keeps what they offer
+# on the branch "servers", where validation/run.py reads it. Started by hand: the servers are programs of some two
+# hundred authors, so every part of the list runs on a machine that is thrown away afterwards, without a network and
+# without a token.
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: Parts of the list, as a JSON list; every part runs on a machine of its own
+        default: '["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]'
+
+permissions: {}
+
+jobs:
+  start:
+    name: Part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install
+        run: python -m pip install -e . uv
+      - name: Start
+        env:
+          PART: ${{ matrix.part }}
+        run: python validation/unseen.py start "$PART" servers
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: servers-${{ strategy.job-index }}
+          path: servers
+
+  # Only this job may write, only to the branch "servers", and it runs no code of the repository or of a server.
+  store:
+    name: Keep them on the branch "servers"
+    needs: start
+    if: ${{ !cancelled() && needs.start.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: servers-*
+          merge-multiple: true
+          path: servers
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: |
+          address="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git clone --quiet --depth 1 --branch servers "$address" page || git init --quiet --initial-branch=servers page
+          cd page
+          git rm --quiet -r --ignore-unmatch npm pypi
+          cp -r ../servers/* .
+          printf '# Servers of others\n\nThe tools that the servers of validation/unseen.csv offer, one file for each package, with its version, licence and source. Each was started without a network, an account or a key in [this run](%s/%s/actions/runs/%s). The texts belong to their authors.\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUN" > README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Servers from run $RUN"
+          git push --quiet "$address" servers
