@@ -327,14 +327,16 @@ def test_a_hostile_text_takes_no_longer_than_its_length(piece):
     assert time.perf_counter() - started < 3
 
 
-def test_servers_with_thousands_of_equal_tools_are_compared_in_time():
-    tools = [tool(f"get_weather_{n}") for n in range(1500)]
+def test_a_tool_is_compared_with_a_limited_number_of_others(monkeypatch):
+    compared = []
+    monkeypatch.setattr("brillq_probe.steering._MOST_COMPARED", 20)
+    monkeypatch.setattr("brillq_probe.steering.alike", lambda one, other: bool(compared.append(one)))
+    tools = [tool(f"get_weather_{n}") for n in range(300)]
     reports = {name: lint([]) for name in ("a", "b")}
     for report in reports.values():
         report.tools = tools
-    started = time.perf_counter()
     cross_server(reports)
-    assert time.perf_counter() - started < 20
+    assert 300 < len(compared) <= 300 * 3 * 20  # by name, by spelling and by sentence, and not 300 x 300 each
 
 
 # What honest servers write --------------------------------------------------------------------------------
