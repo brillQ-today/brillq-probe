@@ -1,0 +1,4220 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@fouradata/mcp",
+ "version": "0.12.9",
+ "downloads": "5041",
+ "licence": "MIT",
+ "source": "https://github.com/fouradata/mcp",
+ "started": [
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "foura_single",
+   "title": "Single HTTP request",
+   "description": "Send one HTTP request and return the response. Use it for static pages, JSON APIs, and server-rendered HTML, with your own headers and cookies. Set browser, os, or version when a target refuses the default Chrome. Pass a proxy id returned by foura_proxy to leave from that same exit. validate decides what counts as success, so a response it rejects comes back as a failure instead of as content; the timeouts nest, with timeout_ms bounding the whole request and the connect, accept and server_response ones bounding stages inside it. Switch to foura_proxy when the response is blocked or the exit country matters, and to foura_browser when the page needs JavaScript. One 4A API key authenticates every call, the result reports the credits it spent, and a refusal by your own plan arrives as a plan_limit_ code with retryAfter rather than as a block by the target.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "description": "GET (default), HEAD or OPTIONS. To send data with POST, PUT, PATCH or DELETE use foura_send.",
+      "type": "string",
+      "enum": [
+       "GET",
+       "HEAD",
+       "OPTIONS"
+      ]
+     },
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Public target URL. Private or reserved targets return `ssrf_blocked`. Use {ts} in the URL to insert the current Unix timestamp. Example: https://api.example.com/v1/users."
+     },
+     "headers": {
+      "description": "Custom HTTP headers as [name, value] tuples. Example: [[\"Accept\", \"application/json\"], [\"Referer\", \"https://google.com/\"]]",
+      "type": "array",
+      "items": {
+       "minItems": 2,
+       "maxItems": 2,
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "unblocker": {
+      "description": "Send a full browser header set, including User-Agent and Sec-Ch-Ua. Default true. Set false for a plain HTTP request; profile selection needs it on and errors when it is off.",
+      "type": "boolean"
+     },
+     "profile": {
+      "description": "Exact profile id from the public catalogue at https://api.foura.ai/api/profiles. Use browser/os/version when you do not have an id.",
+      "type": "string"
+     },
+     "browser": {
+      "description": "Browser to present: Chrome, Edge, Safari, Firefox, or Tor. Omit every profile field and the request presents the latest Google Chrome.",
+      "type": "string"
+     },
+     "os": {
+      "description": "Operating system to present: Windows, macOS, Android, or iOS. A family name accepts any of its versions.",
+      "type": "string"
+     },
+     "version": {
+      "description": "Browser version to present, as listed in the catalogue. The newest match wins when several fit. An impossible combination returns an error listing what is available; no other browser is substituted.",
+      "type": "string"
+     },
+     "proxy": {
+      "description": "Optional proxy. Two forms: (1) URL `http://host:port` or `socks5://host:port`; (2) base36 ID from foura_proxy (e.g. `4DZ3VE`) to reuse the same exit. For rotation, use foura_proxy.",
+      "type": "string"
+     },
+     "timeout_ms": {
+      "description": "Overall request timeout in ms (max 120000, default 15000)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120000
+     },
+     "connect_timeout_ms": {
+      "description": "Timeout in ms for establishing the TCP/TLS connection (0-120000). Omit to use the default.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120000
+     },
+     "accept_timeout_ms": {
+      "description": "Timeout in ms to receive the first response byte after the request is sent (0-120000). Omit for the default.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120000
+     },
+     "server_response_timeout_ms": {
+      "description": "Timeout in ms for the server to send the complete response (0-120000). Omit for the default.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120000
+     },
+     "dns_cache_timeout_sec": {
+      "description": "How long (seconds) to cache the target's resolved DNS (0-240). Omit for the default.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 240
+     },
+     "followRedirects": {
+      "description": "Max number of redirects to follow (0-20). Omit to disable redirect following.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+     },
+     "tryJsonData": {
+      "description": "If true, attempt JSON.parse on the response body. On success, `data` is the parsed value (typically object or array). On parse failure, `data` silently stays as the original string - no error, no warning. Set false (or omit) when you need to detect parse failures explicitly.",
+      "type": "boolean"
+     },
+     "returnBuffer": {
+      "description": "Return raw bytes as a serialized Buffer JSON shape (`{type:\"Buffer\", data:[byte, ...]}`, bytes 0-255) instead of decoded string. Use for binary responses (images, protobuf). Reconstruct: `Buffer.from(data.data)` in Node, `new Uint8Array(data.data)` elsewhere.",
+      "type": "boolean"
+     },
+     "validate": {
+      "description": "Post-fetch response validation. When the response fails these checks the tool returns an error envelope.",
+      "type": "object",
+      "properties": {
+       "status": {
+        "description": "Status-code validation: which HTTP status codes count as success (accept) or failure (fail).",
+        "type": "object",
+        "properties": {
+         "accept": {
+          "description": "HTTP status codes to treat as success",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          }
+         },
+         "fail": {
+          "description": "HTTP status codes to treat as failure",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          }
+         }
+        }
+       },
+       "headers": {
+        "description": "Header validation: pass when an accepted header matches, fail when a blocklisted header matches.",
+        "type": "object",
+        "properties": {
+         "accept": {
+          "description": "Case-insensitive header substring rules. The response passes when at least one name/value pair matches across the redirect chain.",
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
+         "fail": {
+          "description": "Case-insensitive header substring rules that reject the response when any name/value pair matches.",
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "type": "string"
+          }
+         }
+        }
+       },
+       "data": {
+        "description": "Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail).",
+        "type": "object",
+        "properties": {
+         "accept": {
+          "description": "Substrings the raw response body must contain. Matched in the raw HTML, not the markdown or text you are shown: words that look adjacent on the page are often in separate tags there, so give one distinctive word per entry, not a phrase.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "fail": {
+          "description": "Substrings the raw response body must not contain",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "format": {
+      "description": "markdown (default): the page without menus or scripts, in parts of up to 40,000 characters; text; html: the raw body.",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "offload_large": {
+      "description": "Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "anthropic/maxResultSizeChars": 100000
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "total_chars": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next": {
+      "description": "More follows: pass to foura_next_part, free.",
+      "type": "object",
+      "properties": {
+       "payload_id": {
+        "type": "string"
+       },
+       "start": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "payload_id",
+       "start"
+      ],
+      "additionalProperties": false
+     },
+     "note": {
+      "description": "Why the body is empty or not converted.",
+      "type": "string"
+     },
+     "reason": {
+      "description": "The plan limit that refused the call, the same value as code.",
+      "type": "string"
+     },
+     "documentation": {
+      "type": "string"
+     },
+     "used": {
+      "type": "number"
+     },
+     "allowance": {
+      "type": "number"
+     },
+     "retry_after_seconds": {
+      "type": "number"
+     },
+     "resets_at": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "in_flight": {
+      "type": "number"
+     },
+     "limit_per_minute": {
+      "type": "number"
+     },
+     "current_rate": {
+      "type": "number"
+     },
+     "refused_last_minute": {
+      "type": "number"
+     },
+     "cooldown": {
+      "type": "boolean"
+     },
+     "limit_per_day": {
+      "type": "number"
+     },
+     "used_today": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hard_stop": {
+      "type": "number"
+     },
+     "used_bytes": {
+      "type": "number"
+     },
+     "limit_bytes": {
+      "type": "number"
+     },
+     "backend_status": {
+      "type": "number"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "details": {
+      "type": "string"
+     },
+     "status": {
+      "description": "HTTP status code from the target. `0` indicates the request failed before any HTTP response (DNS failure, connection refused, timeout) - check the `error` field for the underlying reason.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "headers": {
+      "description": "Response headers per redirect hop, as an array of objects. Each entry has `result.{version, code, reason}` plus arbitrary header-name keys whose values are strings (or arrays of strings for multi-value headers like Set-Cookie / Link). Last array entry is the final response.",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "result": {
+           "type": "object",
+           "properties": {
+            "version": {
+             "type": "string"
+            },
+            "code": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "reason": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "additionalProperties": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       }
+      ]
+     },
+     "data": {
+      "description": "Decoded response body. String by default; object when tryJsonData=true and the body parsed as JSON; serialized Buffer JSON shape (`{type:\"Buffer\", data:[byte, ...]}`, bytes 0-255) when returnBuffer=true - reconstruct with `Buffer.from(data.data)` in Node, `new Uint8Array(data.data)` elsewhere. Omitted when offloaded."
+     },
+     "total_time": {
+      "description": "Wall-clock request duration in seconds. Number when present; string in some variants; null when the request never started.",
+      "type": [
+       "number",
+       "string",
+       "null"
+      ]
+     },
+     "defense": {
+      "description": "Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_proxy or foura_browser.",
+      "type": "object",
+      "properties": {
+       "vendor": {
+        "type": "string"
+       },
+       "solved": {
+        "description": "True when the check was met and `data` is the real page.",
+        "type": "boolean"
+       },
+       "retry": {
+        "type": "string"
+       },
+       "present": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "cookie": {
+        "type": "string"
+       },
+       "ms": {
+        "type": "number"
+       },
+       "hashes": {
+        "type": "number"
+       },
+       "complexity": {
+        "type": "number"
+       },
+       "answers": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "proxy": {
+      "description": "The exit the request used, when one was given.",
+      "type": "string"
+     },
+     "offloaded_resource_uri": {
+      "description": "foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body.",
+      "type": "string"
+     },
+     "size_bytes": {
+      "description": "Total offloaded body size in bytes",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "error": {
+      "description": "Human-readable error message",
+      "type": "string"
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "single",
+       "proxy",
+       "browser",
+       "api"
+      ]
+     },
+     "retryAfter": {
+      "description": "Seconds to wait before retrying (429/503)",
+      "type": "number"
+     },
+     "current": {
+      "description": "Caller's current usage at error time",
+      "type": "object",
+      "properties": {
+       "concurrency": {
+        "type": "number"
+       },
+       "rpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "limits": {
+      "description": "Per-service limits at error time",
+      "type": "object",
+      "properties": {
+       "maxConcurrency": {
+        "type": "number"
+       },
+       "maxRpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "exitClass": {
+      "description": "`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto.",
+      "type": "string",
+      "enum": [
+       "standard",
+       "premium"
+      ]
+     },
+     "credits": {
+      "description": "Credits this call spent. Reported on failures too: the work was done either way.",
+      "type": "number"
+     },
+     "request_id": {
+      "description": "4A's id for this call, for a support request.",
+      "type": "string"
+     },
+     "code": {
+      "description": "Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "foura_proxy",
+   "title": "Request via rotating proxies",
+   "description": "Route an HTTP request through rotating proxies, retrying on another exit until one delivers. Use it when foura_single is blocked, and whenever the exit itself matters: this is the only tool that takes a strict exit-country allowlist (exitCountries, which never falls back to another country), presents a named browser family per attempt, excludes exits you already know are dead (ignoreProxies), and may escalate to a premium exit (exitClass, an allowance rather than an instruction). maxTries bounds how many exits are tried and timeout_ms bounds the whole rotation, so a short timeout can end it before maxTries is reached; protected targets often need 25 to 30. validate decides what counts as delivered, and an attempt it rejects is retried on the next exit. The response returns the id of the exit that succeeded: pass that returned id to foura_single.proxy or foura_browser.proxy to send the next request from the same exit. A failed rotation returns attemptReport, which separates exits that never answered from exits a bot check refused from pages your own rule threw away. Use foura_browser when the page needs JavaScript. Rotation costs several times a single request. One 4A API key authenticates every call, the result reports the credits it spent, and a refusal by your own plan arrives as a plan_limit_ code with retryAfter rather than as a block by the target.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "method": {
+        "description": "GET (default), HEAD or OPTIONS. To send data with POST, PUT, PATCH or DELETE use foura_send.",
+        "type": "string",
+        "enum": [
+         "GET",
+         "HEAD",
+         "OPTIONS"
+        ]
+       },
+       "url": {
+        "type": "string",
+        "format": "uri",
+        "description": "Public target URL. Private or reserved targets return `ssrf_blocked`. Use {ts} in the URL to insert the current Unix timestamp. Example: https://shop.example.com/pricing."
+       },
+       "headers": {
+        "description": "Custom HTTP headers as [name, value] tuples. Example: [[\"Accept\", \"application/json\"]]",
+        "type": "array",
+        "items": {
+         "minItems": 2,
+         "maxItems": 2,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "unblocker": {
+        "description": "Send a full browser header set, including User-Agent and Sec-Ch-Ua. Default true. Set false for a plain HTTP request; profile selection needs it on and errors when it is off.",
+        "type": "boolean"
+       },
+       "profile": {
+        "description": "Exact profile id from the public catalogue at https://api.foura.ai/api/profiles. Use browser/os/version when you do not have an id.",
+        "type": "string"
+       },
+       "browser": {
+        "description": "Browser to present: Chrome, Edge, Safari, Firefox, or Tor. Omit every profile field and the request presents the latest Google Chrome.",
+        "type": "string"
+       },
+       "os": {
+        "description": "Operating system to present: Windows, macOS, Android, or iOS. A family name accepts any of its versions.",
+        "type": "string"
+       },
+       "version": {
+        "description": "Browser version to present, as listed in the catalogue. The newest match wins when several fit. An impossible combination returns an error listing what is available; no other browser is substituted.",
+        "type": "string"
+       },
+       "timeout_ms": {
+        "description": "Per-attempt timeout in ms",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120000
+       },
+       "connect_timeout_ms": {
+        "description": "Timeout in ms for establishing the connection to the target through the proxy (0-120000). Omit for the default.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120000
+       },
+       "accept_timeout_ms": {
+        "description": "Timeout in ms to receive the first response byte after the request is sent (0-120000). Omit for the default.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120000
+       },
+       "server_response_timeout_ms": {
+        "description": "Timeout in ms for the server to send the complete response (0-120000). Omit for the default.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120000
+       },
+       "dns_cache_timeout_sec": {
+        "description": "How long (seconds) to cache the target's resolved DNS (0-240). Omit for the default.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 240
+       },
+       "followRedirects": {
+        "description": "Max number of redirects to follow (0-20). Omit to disable redirect following.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20
+       },
+       "tryJsonData": {
+        "description": "If true, attempt JSON.parse on the response body; on success `data` is the parsed value, otherwise it stays the original string. Omit to keep the body as-is.",
+        "type": "boolean"
+       },
+       "returnBuffer": {
+        "description": "Return raw bytes as a serialized Buffer JSON shape ({type:\"Buffer\", data:[byte, ...]}) instead of a decoded string. Use for binary responses (images, protobuf).",
+        "type": "boolean"
+       },
+       "validate": {
+        "description": "Per-attempt response validation. A proxy attempt that fails these checks is treated as failed and the next proxy is tried.",
+        "type": "object",
+        "properties": {
+         "status": {
+          "description": "Status-code validation: which HTTP status codes count as success (accept) or failure (fail).",
+          "type": "object",
+          "properties": {
+           "accept": {
+            "description": "HTTP status codes to treat as success",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            }
+           },
+           "fail": {
+            "description": "HTTP status codes to treat as failure",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            }
+           }
+          }
+         },
+         "headers": {
+          "description": "Header validation: pass when an accepted header matches, fail when a blocklisted header matches.",
+          "type": "object",
+          "properties": {
+           "accept": {
+            "description": "Case-insensitive header substring rules. The response passes when at least one name/value pair matches across the redirect chain.",
+            "type": "object",
+            "propertyNames": {
+             "type": "string"
+            },
+            "additionalProperties": {
+             "type": "string"
+            }
+           },
+           "fail": {
+            "description": "Case-insensitive header substring rules that reject the response when any name/value pair matches.",
+            "type": "object",
+            "propertyNames": {
+             "type": "string"
+            },
+            "additionalProperties": {
+             "type": "string"
+            }
+           }
+          }
+         },
+         "data": {
+          "description": "Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail).",
+          "type": "object",
+          "properties": {
+           "accept": {
+            "description": "Substrings the raw response body must contain to pass. Matched in the raw HTML, not the markdown or text you are shown: words that look adjacent on the page are often in separate tags there, so give one distinctive word per entry, not a phrase.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "fail": {
+            "description": "Substrings that, if present in the raw body, mark the response as failed.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "required": [
+       "url"
+      ],
+      "description": "The inner HTTP request to send through each proxy attempt. Validation rules here determine when a proxy is treated as failed and retried."
+     },
+     "maxTries": {
+      "description": "Maximum rotation attempts before giving up (default 5, max 90). Difficult protected targets may need 25-30. Use exitCountries for country scope.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90
+     },
+     "timeout_ms": {
+      "description": "Overall timeout across all rotation attempts in ms (default 45000, max 120000). Must be positive.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 120000
+     },
+     "ignoreProxies": {
+      "description": "Encoded proxy IDs (base36 strings like \"4DZ3VE\") or proxy URLs to exclude from rotation.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "exitCountries": {
+      "description": "Optional target-visible proxy countries as two-letter provider codes, for example [\"CZ\", \"GB\"]. Use codes supplied by the user or target requirements. When geography matters, do not guess codes or substitute unscoped rotation. Values are trimmed, uppercased, and deduplicated. Unknown exits are excluded and the request never falls back to another country.",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Z]{2}$"
+      }
+     },
+     "exitClass": {
+      "description": "Allow escalation to a premium exit for a target the standard pool cannot deliver. An allowance, not an instruction: the pool still races and usually wins, and the response reports which class served. `standard` forbids escalation. Without premium exits in the plan the call is refused with code plan_limit_premium.",
+      "type": "string",
+      "enum": [
+       "standard",
+       "premium"
+      ]
+     },
+     "format": {
+      "description": "markdown (default): the page without menus or scripts, in parts of up to 40,000 characters; text; html: the raw body.",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "offload_large": {
+      "description": "Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "anthropic/maxResultSizeChars": 100000
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "total_chars": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next": {
+      "description": "More follows: pass to foura_next_part, free.",
+      "type": "object",
+      "properties": {
+       "payload_id": {
+        "type": "string"
+       },
+       "start": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "payload_id",
+       "start"
+      ],
+      "additionalProperties": false
+     },
+     "note": {
+      "description": "Why the body is empty or not converted.",
+      "type": "string"
+     },
+     "reason": {
+      "description": "The plan limit that refused the call, the same value as code.",
+      "type": "string"
+     },
+     "documentation": {
+      "type": "string"
+     },
+     "used": {
+      "type": "number"
+     },
+     "allowance": {
+      "type": "number"
+     },
+     "retry_after_seconds": {
+      "type": "number"
+     },
+     "resets_at": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "in_flight": {
+      "type": "number"
+     },
+     "limit_per_minute": {
+      "type": "number"
+     },
+     "current_rate": {
+      "type": "number"
+     },
+     "refused_last_minute": {
+      "type": "number"
+     },
+     "cooldown": {
+      "type": "boolean"
+     },
+     "limit_per_day": {
+      "type": "number"
+     },
+     "used_today": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hard_stop": {
+      "type": "number"
+     },
+     "used_bytes": {
+      "type": "number"
+     },
+     "limit_bytes": {
+      "type": "number"
+     },
+     "backend_status": {
+      "type": "number"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "status": {
+      "description": "HTTP status code from the target (from the succeeding proxy attempt). `0` indicates every attempt failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "headers": {
+      "description": "Response headers per redirect hop, as an array of objects. Each entry has `result.{version, code, reason}` plus arbitrary header-name keys whose values are strings (or arrays of strings for multi-value headers like Set-Cookie / Link).",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "result": {
+           "type": "object",
+           "properties": {
+            "version": {
+             "type": "string"
+            },
+            "code": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "reason": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "additionalProperties": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       }
+      ]
+     },
+     "data": {
+      "description": "Decoded response body. Omitted when offloaded."
+     },
+     "total_time": {
+      "description": "Per-attempt wall-clock duration of the succeeding inner request",
+      "type": [
+       "number",
+       "string",
+       "null"
+      ]
+     },
+     "defense": {
+      "description": "Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_browser.",
+      "type": "object",
+      "properties": {
+       "vendor": {
+        "type": "string"
+       },
+       "solved": {
+        "description": "True when the check was met and `data` is the real page.",
+        "type": "boolean"
+       },
+       "retry": {
+        "type": "string"
+       },
+       "present": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "cookie": {
+        "type": "string"
+       },
+       "ms": {
+        "type": "number"
+       },
+       "hashes": {
+        "type": "number"
+       },
+       "complexity": {
+        "type": "number"
+       },
+       "answers": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "proxy": {
+      "description": "Base36 ID of the exit that succeeded (e.g. `4DZ3VE`). Pass it to foura_single.proxy or foura_browser.proxy to reuse that exit, or to foura_proxy.ignoreProxies to skip it on future rotations.",
+      "type": "string"
+     },
+     "proxyId": {
+      "description": "Numeric id of the same exit.",
+      "type": "number"
+     },
+     "exitCountry": {
+      "description": "Latest available two-letter target-visible exit-country code used for selection. Present on successful requests that use exitCountries.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+     },
+     "profile": {
+      "description": "The catalogue profile id the rotation moved to after the target refused the browser this request sent. Absent means it went out as written; when present, pass it as `profile` to present the same browser on the next call.",
+      "type": "string"
+     },
+     "exitClass": {
+      "description": "Which class delivered, when the request named exitClass. `standard` means the standard pool answered first, which is also the answer once the premium allowance is spent. Neither is an error.",
+      "type": "string",
+      "enum": [
+       "standard",
+       "premium"
+      ]
+     },
+     "attemptReport": {
+      "description": "Why a failed rotation ran out of tries. Read `summary` first. Counts over `total` attempts: noResponse (the exit never answered), defense (a bot check was recognised, named in `vendors`), contentRejected (HTTP 200, no bot check, rejected only by your validate.data), statusRejected (rejected by your validate.status), other. `profilesTried` lists the browsers sent, `default` meaning the request went out as written. High contentRejected means the pages arrived and your own rule threw them away: fetch once with foura_single and no validate, then rewrite it.",
+      "type": "object",
+      "properties": {
+       "total": {
+        "type": "number"
+       },
+       "noResponse": {
+        "type": "number"
+       },
+       "defense": {
+        "type": "number"
+       },
+       "contentRejected": {
+        "type": "number"
+       },
+       "statusRejected": {
+        "type": "number"
+       },
+       "other": {
+        "type": "number"
+       },
+       "vendors": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "summary": {
+        "type": "string"
+       },
+       "profilesTried": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "total": {
+      "description": "Outer total time in seconds (proxy selection + retries + the successful inner attempt). Float.",
+      "type": "number"
+     },
+     "offloaded_resource_uri": {
+      "description": "foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body.",
+      "type": "string"
+     },
+     "size_bytes": {
+      "description": "Total offloaded body size in bytes",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "error": {
+      "description": "Human-readable error message",
+      "type": "string"
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "single",
+       "proxy",
+       "browser",
+       "api"
+      ]
+     },
+     "retryAfter": {
+      "type": "number"
+     },
+     "current": {
+      "type": "object",
+      "properties": {
+       "concurrency": {
+        "type": "number"
+       },
+       "rpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "limits": {
+      "type": "object",
+      "properties": {
+       "maxConcurrency": {
+        "type": "number"
+       },
+       "maxRpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "request": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string"
+         },
+         "method": {
+          "type": "string"
+         },
+         "headers": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "data": {},
+         "proxy": {
+          "type": "string"
+         },
+         "proxyId": {
+          "type": "number"
+         },
+         "timeout_ms": {
+          "type": "number"
+         },
+         "connect_timeout_ms": {
+          "type": "number"
+         },
+         "accept_timeout_ms": {
+          "type": "number"
+         },
+         "server_response_timeout_ms": {
+          "type": "number"
+         },
+         "dns_cache_timeout_sec": {
+          "type": "number"
+         },
+         "followRedirects": {
+          "type": "number"
+         },
+         "tryJsonData": {
+          "type": "boolean"
+         },
+         "returnBuffer": {
+          "type": "boolean"
+         },
+         "chromeHeaders": {
+          "type": "boolean"
+         },
+         "unblocker": {
+          "type": "boolean"
+         },
+         "browser": {
+          "type": "string"
+         },
+         "os": {
+          "type": "string"
+         },
+         "version": {
+          "type": "string"
+         },
+         "profile": {
+          "type": "string"
+         },
+         "validate": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "object",
+            "properties": {
+             "accept": {
+              "type": "array",
+              "items": {
+               "type": "number"
+              }
+             },
+             "fail": {
+              "type": "array",
+              "items": {
+               "type": "number"
+              }
+             }
+            },
+            "additionalProperties": false
+           },
+           "headers": {
+            "type": "object",
+            "properties": {
+             "accept": {
+              "type": "object",
+              "propertyNames": {
+               "type": "string"
+              },
+              "additionalProperties": {
+               "type": "string"
+              }
+             },
+             "fail": {
+              "type": "object",
+              "propertyNames": {
+               "type": "string"
+              },
+              "additionalProperties": {
+               "type": "string"
+              }
+             }
+            },
+            "additionalProperties": false
+           },
+           "data": {
+            "type": "object",
+            "properties": {
+             "accept": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             },
+             "fail": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            },
+            "additionalProperties": false
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "additionalProperties": false
+       },
+       "maxTries": {
+        "type": "number"
+       },
+       "timeout_ms": {
+        "type": "number"
+       },
+       "exitCountries": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "exitClass": {
+        "type": "string"
+       },
+       "exitState": {
+        "type": "string"
+       },
+       "exitCity": {
+        "type": "string"
+       },
+       "exitAsn": {
+        "type": "string"
+       },
+       "exitOs": {
+        "type": "string"
+       },
+       "exitLifetimeMin": {
+        "type": "number"
+       },
+       "ignoreProxies": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "description": "The request as the rotation received it, on a failed call."
+     },
+     "details": {
+      "description": "Structured no_eligible_proxy context containing the normalized requested country scope. Preserve this scope and retry later. Do not propose or perform an unscoped fallback; change it only after the user explicitly changes the requirement.",
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "exitCountries": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "pattern": "^[A-Z]{2}$"
+          }
+         }
+        },
+        "required": [
+         "exitCountries"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "credits": {
+      "description": "Credits this call spent. Reported on failures too: the work was done either way.",
+      "type": "number"
+     },
+     "request_id": {
+      "description": "4A's id for this call, for a support request.",
+      "type": "string"
+     },
+     "code": {
+      "description": "Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. no_eligible_proxy means the strict exitCountries scope had no match. Keep that scope and retry later; do not propose or perform an unscoped fallback. A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "foura_browser",
+   "title": "Full browser navigation",
+   "description": "Load a public URL in a full browser session. JavaScript runs, the DOM renders, and cookies come back with the response. Use it for single-page apps, lazy-loaded content, or supported browser challenges. You can set your own headers, cookies and userAgent, and checkStatus or checkText turn a navigation that rendered the wrong page into a failure instead of returning it as content. For a protected page, call foura_proxy first and pass its returned proxy ID here to reuse that same exit, instead of starting a new selection here; with no proxy the session leaves from one fixed address. Set unblocker:false when you want the page exactly as it loads, challenge included. It is the most expensive and slowest way to fetch a page, so prefer foura_single or foura_proxy whenever the content is already in the HTML. One 4A API key authenticates every call, the result reports the credits it spent, and a refusal by your own plan arrives as a plan_limit_ code, including plan_limit_browser_daily when the daily browser allowance is spent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Public URL to load in a full browser session. Private or reserved targets return `ssrf_blocked`. Example: https://shop.example.com/product/123."
+     },
+     "headers": {
+      "description": "Custom HTTP headers as a key-value object rather than [name, value] tuples. Example: {\"Referer\": \"https://google.com/\"}",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "cookies": {
+      "description": "Cookies to set before navigation: [{ name, value, domain? }]",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Cookie name."
+        },
+        "value": {
+         "type": "string",
+         "description": "Cookie value."
+        },
+        "domain": {
+         "description": "Cookie domain (e.g. .example.com). Omit to scope it to the navigated URL's host.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "value"
+       ]
+      }
+     },
+     "userAgent": {
+      "description": "Override the browser's User-Agent string",
+      "type": "string"
+     },
+     "proxy": {
+      "description": "Optional proxy. Three forms: (1) URL `http://user:pass@host:port` or `socks5://host:port`; (2) base36 ID from foura_proxy (e.g. `4DZ3VE`) to reuse the same exit; (3) omit to use the default route.",
+      "type": "string"
+     },
+     "timeout_ms": {
+      "description": "Page load timeout in ms (default 30000, max 120000)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120000
+     },
+     "checkStatus": {
+      "description": "Expected HTTP status code. A different status returns an error envelope carrying the actual value. Example: 200 for a product page.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "checkText": {
+      "description": "Validate the rendered HTML once navigation completes. This is a substring check, not a waiter, and it doesn't poll. A missing substring returns an error envelope. Words that look adjacent on the page are often in separate tags in the HTML, so give one distinctive word, not a phrase. Example: \"Add\" or \"cart\" for a product page.",
+      "type": "string"
+     },
+     "unblocker": {
+      "description": "Handle supported anti-bot or captcha challenges during navigation. Default true. Set false to return the page exactly as it loads, including any challenge page.",
+      "type": "boolean"
+     },
+     "format": {
+      "description": "markdown (default): the page without menus or scripts, in parts of up to 40,000 characters; text; html: the raw body.",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "offload_large": {
+      "description": "Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "anthropic/maxResultSizeChars": 100000
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "total_chars": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next": {
+      "description": "More follows: pass to foura_next_part, free.",
+      "type": "object",
+      "properties": {
+       "payload_id": {
+        "type": "string"
+       },
+       "start": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "payload_id",
+       "start"
+      ],
+      "additionalProperties": false
+     },
+     "note": {
+      "description": "Why the body is empty or not converted.",
+      "type": "string"
+     },
+     "reason": {
+      "description": "The plan limit that refused the call, the same value as code.",
+      "type": "string"
+     },
+     "documentation": {
+      "type": "string"
+     },
+     "used": {
+      "type": "number"
+     },
+     "allowance": {
+      "type": "number"
+     },
+     "retry_after_seconds": {
+      "type": "number"
+     },
+     "resets_at": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "in_flight": {
+      "type": "number"
+     },
+     "limit_per_minute": {
+      "type": "number"
+     },
+     "current_rate": {
+      "type": "number"
+     },
+     "refused_last_minute": {
+      "type": "number"
+     },
+     "cooldown": {
+      "type": "boolean"
+     },
+     "limit_per_day": {
+      "type": "number"
+     },
+     "used_today": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hard_stop": {
+      "type": "number"
+     },
+     "used_bytes": {
+      "type": "number"
+     },
+     "limit_bytes": {
+      "type": "number"
+     },
+     "backend_status": {
+      "type": "number"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "details": {
+      "type": "string"
+     },
+     "status": {
+      "description": "HTTP status code from the target page. `0` indicates the navigation failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "headers": {
+      "description": "Response headers as a flat key-value object. Values are typically strings but may be arrays for repeated headers.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "body": {
+      "description": "Fully-rendered page content. String HTML when content-type is HTML; the parsed JSON value when the page returned JSON. Field is named `body`, not `data`. Omitted when offloaded."
+     },
+     "cookies": {
+      "description": "Full cookie objects collected after navigation, including name, value, domain, path, expiry, and same-site settings.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "value": {
+         "type": "string"
+        },
+        "domain": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        },
+        "expires": {
+         "type": "number"
+        },
+        "size": {
+         "type": "number"
+        },
+        "httpOnly": {
+         "type": "boolean"
+        },
+        "secure": {
+         "type": "boolean"
+        },
+        "session": {
+         "type": "boolean"
+        },
+        "sameSite": {
+         "type": "string"
+        },
+        "priority": {
+         "type": "string"
+        },
+        "sourceScheme": {
+         "type": "string"
+        },
+        "sourcePort": {
+         "type": "number"
+        },
+        "partitionKey": {
+         "type": "object",
+         "properties": {
+          "topLevelSite": {
+           "type": "string"
+          },
+          "hasCrossSiteAncestor": {
+           "type": "boolean"
+          }
+         },
+         "additionalProperties": false
+        },
+        "partitionKeyOpaque": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "name",
+        "value"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "userAgent": {
+      "description": "The User-Agent the browser session presented",
+      "type": "string"
+     },
+     "defenses": {
+      "description": "Anti-bot defenses seen on the page and those the browser cleared.",
+      "type": "object",
+      "properties": {
+       "present": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "cleared": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "present",
+       "cleared"
+      ],
+      "additionalProperties": false
+     },
+     "defenseSolved": {
+      "description": "True when the browser solved a defense; such a call costs more.",
+      "type": "boolean"
+     },
+     "proxy": {
+      "description": "The exit the session used, when one was given.",
+      "type": "string"
+     },
+     "recaptcha": {
+      "description": "How a reCAPTCHA on the page was handled.",
+      "type": "object",
+      "properties": {
+       "variant": {
+        "type": "string"
+       },
+       "outcome": {
+        "type": "string"
+       },
+       "ms": {
+        "type": "number"
+       },
+       "captchas": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "outcome": {
+           "type": "string"
+          },
+          "ms": {
+           "type": "number"
+          },
+          "presses": {
+           "type": "number"
+          },
+          "audio_rounds": {
+           "type": "number"
+          },
+          "more_asked": {
+           "type": "number"
+          },
+          "os_presses": {
+           "type": "number"
+          }
+         },
+         "additionalProperties": false
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "offloaded_resource_uri": {
+      "description": "foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body.",
+      "type": "string"
+     },
+     "size_bytes": {
+      "description": "Total offloaded body size in bytes",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "error": {
+      "description": "Human-readable error message",
+      "type": "string"
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "single",
+       "proxy",
+       "browser",
+       "api"
+      ]
+     },
+     "retryAfter": {
+      "type": "number"
+     },
+     "current": {
+      "type": "object",
+      "properties": {
+       "concurrency": {
+        "type": "number"
+       },
+       "rpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "limits": {
+      "type": "object",
+      "properties": {
+       "maxConcurrency": {
+        "type": "number"
+       },
+       "maxRpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "exitClass": {
+      "description": "`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto.",
+      "type": "string",
+      "enum": [
+       "standard",
+       "premium"
+      ]
+     },
+     "credits": {
+      "description": "Credits this call spent. Reported on failures too: the work was done either way.",
+      "type": "number"
+     },
+     "request_id": {
+      "description": "4A's id for this call, for a support request.",
+      "type": "string"
+     },
+     "code": {
+      "description": "Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "foura_auto",
+   "title": "Smart fetch",
+   "description": "Give it a public URL and get the content back. Use it when only the content matters and not how it is fetched: it escalates from a direct request to a rotating proxy to a full browser only as far as the target forces, and returns the session that worked so the next call can replay it. On protected targets, or whenever HTTP 200 may still be a challenge or an incomplete page, pass validate.data.accept with text unique to the real content; auto makes bounded attempts and returns either validated content or a failure, and cannot guarantee a match. It owns its own retry settings, so there is no maxTries here, and timeout_ms is the budget for every attempt together rather than for one. What it cannot do is the reason to reach for another tool: a strict exit country and a pinned exit live on foura_proxy (auto can only avoid exits, through ignoreProxies, or escalate to a premium exit with exitClass); choosing which browser is presented to the target lives on foura_single and foura_proxy; a scripted browser session lives on foura_browser. A request that names any of those belongs there rather than here. One 4A API key authenticates every call, the result reports the credits it spent, which is the sum of the attempts it made, and a refusal by your own plan arrives as a plan_limit_ code with retryAfter rather than as a block by the target.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Public target URL. Private or reserved targets return `ssrf_blocked`. Use {ts} in the URL to insert the current Unix timestamp. Example: https://example.com/page."
+     },
+     "method": {
+      "description": "GET (default), HEAD or OPTIONS. To send data with POST, PUT, PATCH or DELETE use foura_send.",
+      "type": "string",
+      "enum": [
+       "GET",
+       "HEAD",
+       "OPTIONS"
+      ]
+     },
+     "headers": {
+      "description": "Custom HTTP headers as [name, value] tuples. Example: [[\"Accept\", \"application/json\"], [\"Authorization\", \"Bearer ...\"]]",
+      "type": "array",
+      "items": {
+       "minItems": 2,
+       "maxItems": 2,
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "validate": {
+      "description": "Post-fetch response validation. When the response fails these checks foura_auto returns an error envelope.",
+      "type": "object",
+      "properties": {
+       "status": {
+        "description": "Status-code validation: which HTTP status codes count as success (accept) or failure (fail).",
+        "type": "object",
+        "properties": {
+         "accept": {
+          "description": "HTTP status codes to treat as success",
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          }
+         },
+         "fail": {
+          "description": "HTTP status codes to treat as failure",
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          }
+         }
+        }
+       },
+       "headers": {
+        "description": "Header validation: pass when an accepted header matches, fail when a blocklisted header matches.",
+        "type": "object",
+        "properties": {
+         "accept": {
+          "description": "Case-insensitive header substring rules. The response passes when at least one name/value pair matches.",
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
+         "fail": {
+          "description": "Case-insensitive header substring rules that reject the response when any name/value pair matches.",
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "type": "string"
+          }
+         }
+        }
+       },
+       "data": {
+        "description": "Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail).",
+        "type": "object",
+        "properties": {
+         "accept": {
+          "description": "Case-sensitive substrings the final raw body must contain. Matched in the raw HTML, not the markdown or text you are shown: words that look adjacent on the page are often in separate tags there, so give one distinctive word per entry, not a phrase. Use this on protected targets to distinguish the real page from a challenge page.",
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "fail": {
+          "description": "Substrings the final raw body must not contain. Auto already turns away the challenge pages it recognizes; do not list a vendor's script or path names here, as real pages load them too.",
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "returnSession": {
+      "description": "Return reusable {proxy, cookies, userAgent} values for follow-up calls. Default true. Send false for a leaner response when you only need the content.",
+      "type": "boolean"
+     },
+     "forceProxy": {
+      "description": "Require proxy routing for every target request. Default true. Send false to allow direct HTTP when suitable.",
+      "type": "boolean"
+     },
+     "timeout_ms": {
+      "description": "Total time budget in ms for the whole operation. Every attempt must fit inside it. Default 120000, max 180000.",
+      "type": "integer",
+      "minimum": 5000,
+      "maximum": 180000
+     },
+     "ignoreProxies": {
+      "description": "Exits to avoid - base36 proxy IDs (like \"4DZ3VE\") or proxy URLs. Use this to rotate away from an exit that was just blocked.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "followRedirects": {
+      "description": "Follow up to N redirects for HTTP and proxy requests. Default 5; 0 means don't follow. Browser navigation handles redirects itself.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+     },
+     "exitClass": {
+      "description": "Exit class the call may use, as on foura_proxy. premium lets auto escalate to a premium exit once the standard pool cannot reach the page; it needs a plan with premium exits, and the result's exitClass says which class delivered. standard never escalates; omit for no preference.",
+      "type": "string",
+      "enum": [
+       "standard",
+       "premium"
+      ]
+     },
+     "format": {
+      "description": "markdown (default): the page without menus or scripts, in parts of up to 40,000 characters; text; html: the raw body.",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "offload_large": {
+      "description": "Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "anthropic/maxResultSizeChars": 100000,
+    "anthropic/alwaysLoad": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "total_chars": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next": {
+      "description": "More follows: pass to foura_next_part, free.",
+      "type": "object",
+      "properties": {
+       "payload_id": {
+        "type": "string"
+       },
+       "start": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "payload_id",
+       "start"
+      ],
+      "additionalProperties": false
+     },
+     "note": {
+      "description": "Why the body is empty or not converted.",
+      "type": "string"
+     },
+     "reason": {
+      "description": "The plan limit that refused the call, the same value as code.",
+      "type": "string"
+     },
+     "documentation": {
+      "type": "string"
+     },
+     "used": {
+      "type": "number"
+     },
+     "allowance": {
+      "type": "number"
+     },
+     "retry_after_seconds": {
+      "type": "number"
+     },
+     "resets_at": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "in_flight": {
+      "type": "number"
+     },
+     "limit_per_minute": {
+      "type": "number"
+     },
+     "current_rate": {
+      "type": "number"
+     },
+     "refused_last_minute": {
+      "type": "number"
+     },
+     "cooldown": {
+      "type": "boolean"
+     },
+     "limit_per_day": {
+      "type": "number"
+     },
+     "used_today": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hard_stop": {
+      "type": "number"
+     },
+     "used_bytes": {
+      "type": "number"
+     },
+     "limit_bytes": {
+      "type": "number"
+     },
+     "backend_status": {
+      "type": "number"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "status": {
+      "description": "HTTP status code from the request that delivered the content. `0` means no HTTP response was received; check `error`.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "headers": {
+      "description": "Response headers from the successful request, as an array of objects. Each entry has `result.{version, code, reason}` plus header-name keys. The last entry is the final response.",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "result": {
+           "type": "object",
+           "properties": {
+            "version": {
+             "type": "string"
+            },
+            "code": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "reason": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "additionalProperties": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       }
+      ]
+     },
+     "data": {
+      "description": "Decoded response body of the delivered page. String by default; object when the body parsed as JSON. Omitted when offloaded."
+     },
+     "meta": {
+      "description": "Completion details: rung, solved, attempts, and credits. Always present.",
+      "type": "object",
+      "properties": {
+       "rung": {
+        "description": "Which method delivered the content (e.g. probe / proxy / browser / cache). `cache` means a reusable session was used.",
+        "type": "string"
+       },
+       "solved": {
+        "description": "True when a bot-defense was actively solved on the way to the content (vs. the target being open).",
+        "type": "boolean"
+       },
+       "attempts": {
+        "description": "Total fetch attempts made for this request.",
+        "type": "number"
+       },
+       "credits": {
+        "description": "Total credits spent across all attempts.",
+        "type": "number"
+       },
+       "attemptsByEngine": {
+        "type": "object",
+        "properties": {
+         "single": {
+          "type": "number"
+         },
+         "proxy": {
+          "type": "number"
+         },
+         "browser": {
+          "type": "number"
+         }
+        },
+        "additionalProperties": false
+       },
+       "browserRequests": {
+        "type": "number"
+       },
+       "exitClass": {
+        "type": "string",
+        "enum": [
+         "standard",
+         "premium"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     "exitClass": {
+      "description": "Which class of exit delivered, when the request named exitClass: premium or standard. `standard` means the standard pool delivered, which is also the answer once the premium allowance is spent. Neither is an error.",
+      "type": "string",
+      "enum": [
+       "standard",
+       "premium"
+      ]
+     },
+     "session": {
+      "description": "Reusable {proxy, cookies, userAgent} values for follow-up calls. For plain HTTP, call foura_single with session.proxy as proxy, session.userAgent as a User-Agent header, and session.cookies serialized as a Cookie header. To read an API the page itself calls, also send the page URL as a Referer header. For JavaScript, pass the three values to foura_browser fields. Present by default; send returnSession:false to omit.",
+      "type": "object",
+      "properties": {
+       "proxy": {
+        "description": "Opaque base36 exit id of the session (e.g. `4DZ3VE`) - pass it to foura_single.proxy or foura_browser.proxy to replay through the same exit. Never a raw IP.",
+        "type": "string"
+       },
+       "cookies": {
+        "description": "Cookie objects accumulated by the winning session. For foura_single, serialize their name/value pairs into a Cookie header; pass the array directly to foura_browser.cookies.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "value": {
+           "type": "string"
+          },
+          "domain": {
+           "type": "string"
+          },
+          "path": {
+           "type": "string"
+          },
+          "expires": {
+           "type": "number"
+          },
+          "size": {
+           "type": "number"
+          },
+          "httpOnly": {
+           "type": "boolean"
+          },
+          "secure": {
+           "type": "boolean"
+          },
+          "session": {
+           "type": "boolean"
+          },
+          "sameSite": {
+           "type": "string"
+          },
+          "priority": {
+           "type": "string"
+          },
+          "sourceScheme": {
+           "type": "string"
+          },
+          "sourcePort": {
+           "type": "number"
+          },
+          "partitionKey": {
+           "type": "object",
+           "properties": {
+            "topLevelSite": {
+             "type": "string"
+            },
+            "hasCrossSiteAncestor": {
+             "type": "boolean"
+            }
+           },
+           "additionalProperties": false
+          },
+          "partitionKeyOpaque": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "name",
+          "value"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "userAgent": {
+        "description": "User-Agent used by the winning session. Send it as a User-Agent header to foura_single or as foura_browser.userAgent.",
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "offloaded_resource_uri": {
+      "description": "foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body.",
+      "type": "string"
+     },
+     "size_bytes": {
+      "description": "Total offloaded body size in bytes",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "error": {
+      "description": "Human-readable error message when the request could not deliver content within the budget.",
+      "type": "string"
+     },
+     "attempts": {
+      "description": "Total attempts when the request failed (also present inside `meta`).",
+      "type": "number"
+     },
+     "attemptReport": {
+      "type": "object",
+      "properties": {
+       "total": {
+        "type": "number"
+       },
+       "noResponse": {
+        "type": "number"
+       },
+       "defense": {
+        "type": "number"
+       },
+       "contentRejected": {
+        "type": "number"
+       },
+       "statusRejected": {
+        "type": "number"
+       },
+       "other": {
+        "type": "number"
+       },
+       "vendors": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "summary": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "description": "Why a failed call ran out of tries. Read `summary` first. Counts over `total` attempts: noResponse, defense (a bot check, named in `vendors`), contentRejected (rejected only by your validate.data), statusRejected (by your validate.status), other."
+     },
+     "body": {},
+     "cookies": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "value": {
+         "type": "string"
+        },
+        "domain": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        },
+        "expires": {
+         "type": "number"
+        },
+        "size": {
+         "type": "number"
+        },
+        "httpOnly": {
+         "type": "boolean"
+        },
+        "secure": {
+         "type": "boolean"
+        },
+        "session": {
+         "type": "boolean"
+        },
+        "sameSite": {
+         "type": "string"
+        },
+        "priority": {
+         "type": "string"
+        },
+        "sourceScheme": {
+         "type": "string"
+        },
+        "sourcePort": {
+         "type": "number"
+        },
+        "partitionKey": {
+         "type": "object",
+         "properties": {
+          "topLevelSite": {
+           "type": "string"
+          },
+          "hasCrossSiteAncestor": {
+           "type": "boolean"
+          }
+         },
+         "additionalProperties": false
+        },
+        "partitionKeyOpaque": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "name",
+        "value"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "userAgent": {
+      "type": "string"
+     },
+     "defense": {
+      "type": "object",
+      "properties": {
+       "vendor": {
+        "type": "string"
+       },
+       "solved": {
+        "description": "True when the check was met and `data` is the real page.",
+        "type": "boolean"
+       },
+       "retry": {
+        "type": "string"
+       },
+       "present": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "cookie": {
+        "type": "string"
+       },
+       "ms": {
+        "type": "number"
+       },
+       "hashes": {
+        "type": "number"
+       },
+       "complexity": {
+        "type": "number"
+       },
+       "answers": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "defenses": {
+      "type": "object",
+      "properties": {
+       "present": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "cleared": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "present",
+       "cleared"
+      ],
+      "additionalProperties": false
+     },
+     "defenseSolved": {
+      "type": "boolean"
+     },
+     "recaptcha": {
+      "type": "object",
+      "properties": {
+       "variant": {
+        "type": "string"
+       },
+       "outcome": {
+        "type": "string"
+       },
+       "ms": {
+        "type": "number"
+       },
+       "captchas": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "outcome": {
+           "type": "string"
+          },
+          "ms": {
+           "type": "number"
+          },
+          "presses": {
+           "type": "number"
+          },
+          "audio_rounds": {
+           "type": "number"
+          },
+          "more_asked": {
+           "type": "number"
+          },
+          "os_presses": {
+           "type": "number"
+          }
+         },
+         "additionalProperties": false
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "proxy": {
+      "type": "string"
+     },
+     "total_time": {
+      "type": [
+       "number",
+       "string",
+       "null"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "request": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string"
+         },
+         "method": {
+          "type": "string"
+         },
+         "headers": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "data": {},
+         "proxy": {
+          "type": "string"
+         },
+         "proxyId": {
+          "type": "number"
+         },
+         "timeout_ms": {
+          "type": "number"
+         },
+         "connect_timeout_ms": {
+          "type": "number"
+         },
+         "accept_timeout_ms": {
+          "type": "number"
+         },
+         "server_response_timeout_ms": {
+          "type": "number"
+         },
+         "dns_cache_timeout_sec": {
+          "type": "number"
+         },
+         "followRedirects": {
+          "type": "number"
+         },
+         "tryJsonData": {
+          "type": "boolean"
+         },
+         "returnBuffer": {
+          "type": "boolean"
+         },
+         "chromeHeaders": {
+          "type": "boolean"
+         },
+         "unblocker": {
+          "type": "boolean"
+         },
+         "browser": {
+          "type": "string"
+         },
+         "os": {
+          "type": "string"
+         },
+         "version": {
+          "type": "string"
+         },
+         "profile": {
+          "type": "string"
+         },
+         "validate": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "object",
+            "properties": {
+             "accept": {
+              "type": "array",
+              "items": {
+               "type": "number"
+              }
+             },
+             "fail": {
+              "type": "array",
+              "items": {
+               "type": "number"
+              }
+             }
+            },
+            "additionalProperties": false
+           },
+           "headers": {
+            "type": "object",
+            "properties": {
+             "accept": {
+              "type": "object",
+              "propertyNames": {
+               "type": "string"
+              },
+              "additionalProperties": {
+               "type": "string"
+              }
+             },
+             "fail": {
+              "type": "object",
+              "propertyNames": {
+               "type": "string"
+              },
+              "additionalProperties": {
+               "type": "string"
+              }
+             }
+            },
+            "additionalProperties": false
+           },
+           "data": {
+            "type": "object",
+            "properties": {
+             "accept": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             },
+             "fail": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            },
+            "additionalProperties": false
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "additionalProperties": false
+       },
+       "maxTries": {
+        "type": "number"
+       },
+       "timeout_ms": {
+        "type": "number"
+       },
+       "exitCountries": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "exitClass": {
+        "type": "string"
+       },
+       "exitState": {
+        "type": "string"
+       },
+       "exitCity": {
+        "type": "string"
+       },
+       "exitAsn": {
+        "type": "string"
+       },
+       "exitOs": {
+        "type": "string"
+       },
+       "exitLifetimeMin": {
+        "type": "number"
+       },
+       "ignoreProxies": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "description": "The request as the rotation received it, on a failed call."
+     },
+     "details": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "exitCountries": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "pattern": "^[A-Z]{2}$"
+          }
+         }
+        },
+        "required": [
+         "exitCountries"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "single",
+       "proxy",
+       "browser",
+       "api",
+       "auto"
+      ]
+     },
+     "retryAfter": {
+      "description": "Seconds to wait before retrying a 429 or 503 response",
+      "type": "number"
+     },
+     "current": {
+      "description": "Caller's current usage at error time",
+      "type": "object",
+      "properties": {
+       "concurrency": {
+        "type": "number"
+       },
+       "rpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "limits": {
+      "description": "Per-service limits at error time",
+      "type": "object",
+      "properties": {
+       "maxConcurrency": {
+        "type": "number"
+       },
+       "maxRpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "credits": {
+      "description": "Credits this call spent. Reported on failures too: the work was done either way.",
+      "type": "number"
+     },
+     "request_id": {
+      "description": "4A's id for this call, for a support request.",
+      "type": "string"
+     },
+     "code": {
+      "description": "Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "foura_serp",
+   "title": "Google search results",
+   "description": "Search Google and get the result page as JSON: organic results with the addresses they lead to, Google's AI Overview, ads, related searches, people also ask and the other blocks. Use it to find pages, then read a page with foura_auto. country and language set where and in which language Google searches, freshness or tbs narrow by date, and page walks the results (search_information.next_page names the next one). A search takes tens of seconds, often 30 to 90: keep timeout_ms under your client's tool timeout, because a search your client abandons after it reached Google still counts. Your plan counts searches, not credits; boost 2 gets result addresses faster and counts as two. A failed search counts nothing, and a refusal by your own plan arrives as plan_limit_serp with retryAfter.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "The search as you would type it into Google, operators included (site:, quotes, after:)."
+     },
+     "country": {
+      "description": "Two-letter country code the search is made from, sent to Google as gl. Default us.",
+      "type": "string",
+      "pattern": "^[A-Za-z]{2}$"
+     },
+     "language": {
+      "description": "Language code sent to Google as hl, such as en, de or pt-BR. Default en.",
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$"
+     },
+     "page": {
+      "description": "Result page, 1 to 10. Default 1.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+     },
+     "freshness": {
+      "description": "Only results from the past hour, day, week, month or year.",
+      "type": "string",
+      "enum": [
+       "hour",
+       "day",
+       "week",
+       "month",
+       "year"
+      ]
+     },
+     "tbs": {
+      "description": "Google's own tbs codes, such as li:1 for the exact words or cdr:1,cd_min:1/1/2026,cd_max:1/31/2026 for a date range.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_:.,/-]{1,200}$"
+     },
+     "boost": {
+      "description": "2 gets the result addresses faster and counts as two searches. Default 1.",
+      "anyOf": [
+       {
+        "type": "number",
+        "const": 1
+       },
+       {
+        "type": "number",
+        "const": 2
+       }
+      ]
+     },
+     "ai_overview": {
+      "description": "Return Google's AI Overview when the page has one. Default true; false can save a few seconds.",
+      "type": "boolean"
+     },
+     "timeout_ms": {
+      "description": "Time budget for the whole search in ms, 30000 to 170000. Default 85000. Keep it under your client's tool timeout.",
+      "type": "integer",
+      "minimum": 30000,
+      "maximum": 170000
+     },
+     "offload_large": {
+      "description": "Claude gets a result of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "q"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "anthropic/maxResultSizeChars": 100000,
+    "anthropic/alwaysLoad": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "description": "The plan limit that refused the call, the same value as code.",
+      "type": "string"
+     },
+     "documentation": {
+      "type": "string"
+     },
+     "used": {
+      "type": "number"
+     },
+     "allowance": {
+      "type": "number"
+     },
+     "retry_after_seconds": {
+      "type": "number"
+     },
+     "resets_at": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "in_flight": {
+      "type": "number"
+     },
+     "limit_per_minute": {
+      "type": "number"
+     },
+     "current_rate": {
+      "type": "number"
+     },
+     "refused_last_minute": {
+      "type": "number"
+     },
+     "cooldown": {
+      "type": "boolean"
+     },
+     "limit_per_day": {
+      "type": "number"
+     },
+     "used_today": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hard_stop": {
+      "type": "number"
+     },
+     "used_bytes": {
+      "type": "number"
+     },
+     "limit_bytes": {
+      "type": "number"
+     },
+     "backend_status": {
+      "type": "number"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "details": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "single",
+       "proxy",
+       "browser",
+       "api",
+       "serp"
+      ]
+     },
+     "current": {
+      "type": "object",
+      "properties": {
+       "concurrency": {
+        "type": "number"
+       },
+       "rpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "limits": {
+      "type": "object",
+      "properties": {
+       "maxConcurrency": {
+        "type": "number"
+       },
+       "maxRpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "status": {
+      "description": "200 for an answer, otherwise the error's own status.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "search_parameters": {
+      "description": "The request as applied; boost is the value sent.",
+      "type": "object",
+      "properties": {
+       "q": {
+        "type": "string"
+       },
+       "country": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "page": {
+        "type": "number"
+       },
+       "filter": {
+        "type": "number"
+       },
+       "boost": {
+        "type": "number"
+       },
+       "freshness": {
+        "type": "string"
+       },
+       "verbatim": {
+        "type": "boolean"
+       },
+       "surface": {
+        "type": "string"
+       },
+       "ai_overview": {
+        "type": "boolean"
+       },
+       "exitState": {
+        "type": "string"
+       },
+       "exitCity": {
+        "type": "string"
+       },
+       "exitAsn": {
+        "type": "string"
+       },
+       "exitOs": {
+        "type": "string"
+       },
+       "tbs": {
+        "type": "string"
+       },
+       "udm": {
+        "type": "string"
+       },
+       "google_q": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "search_metadata": {
+      "description": "id (the request id), took_ms and google_url.",
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "took_ms": {
+        "type": "number"
+       },
+       "session": {
+        "type": "string"
+       },
+       "attempts": {
+        "type": "number"
+       },
+       "credits": {
+        "type": "number"
+       },
+       "google_url": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "search_information": {
+      "type": "object",
+      "properties": {
+       "organic_results_state": {
+        "type": "string"
+       },
+       "next_page": {
+        "description": "Pass it as page for the next results; null when there is none.",
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "google_has_next": {
+        "type": "boolean"
+       },
+       "end_reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "omitted_similar_results": {
+        "type": "boolean"
+       },
+       "organic_results_tab": {
+        "type": "string"
+       },
+       "links_unresolved": {
+        "type": "number"
+       },
+       "ai_overview_state": {
+        "type": "string"
+       },
+       "query_rewritten": {
+        "type": "boolean"
+       },
+       "answered_query": {
+        "type": "string"
+       },
+       "site_scope": {
+        "type": "object",
+        "properties": {
+         "sites": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "in_scope": {
+          "type": "number"
+         },
+         "out_of_scope": {
+          "type": "number"
+         },
+         "unknown": {
+          "type": "number"
+         },
+         "retried_on_fresh_session": {
+          "type": "boolean"
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "additionalProperties": false
+     },
+     "organic_results": {
+      "description": "The results, in Google's order.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "position": {
+         "type": "number"
+        },
+        "page_position": {
+         "type": "number"
+        },
+        "title": {
+         "type": "string"
+        },
+        "link": {
+         "description": "Where the result leads; null when it could not be resolved.",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "redirect_link": {
+         "type": "string"
+        },
+        "displayed_link": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "source": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "snippet": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "date": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "missing_terms": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "in_scope": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "rewritten_query_results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "position": {
+         "type": "number"
+        },
+        "page_position": {
+         "type": "number"
+        },
+        "title": {
+         "type": "string"
+        },
+        "link": {
+         "description": "Where the result leads; null when it could not be resolved.",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "redirect_link": {
+         "type": "string"
+        },
+        "displayed_link": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "source": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "snippet": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "date": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "missing_terms": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "in_scope": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "ai_overview": {
+      "type": "object",
+      "properties": {
+       "text_blocks": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string"
+          },
+          "text": {
+           "type": "string"
+          },
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "citations": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "source": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "link": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "redirect_link": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "more_sources": {
+              "type": "number"
+             },
+             "sources": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "source": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "title": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "snippet": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "link": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "redirect_link": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "cited": {
+                 "type": "boolean"
+                }
+               },
+               "additionalProperties": false
+              }
+             },
+             "sources_complete": {
+              "type": "boolean"
+             }
+            },
+            "additionalProperties": false
+           }
+          },
+          "item_citations": {
+           "type": "array",
+           "items": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "source": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "link": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "redirect_link": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "more_sources": {
+               "type": "number"
+              },
+              "sources": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "source": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "title": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "snippet": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "link": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "redirect_link": {
+                  "type": [
+                   "string",
+                   "null"
+                  ]
+                 },
+                 "cited": {
+                  "type": "boolean"
+                 }
+                },
+                "additionalProperties": false
+               }
+              },
+              "sources_complete": {
+               "type": "boolean"
+              }
+             },
+             "additionalProperties": false
+            }
+           }
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "sources": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "source": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "title": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "snippet": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "link": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "redirect_link": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "cited": {
+           "type": "boolean"
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "product_cards": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "source": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "title": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "snippet": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "citations_complete": {
+        "type": "boolean"
+       },
+       "truncated": {
+        "type": "boolean"
+       },
+       "loaded": {
+        "type": "string"
+       },
+       "links_unresolved": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "description": "Google's AI Overview: text_blocks with citations, and sources."
+     },
+     "ads": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "position": {
+         "type": "number"
+        },
+        "block": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "link": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "displayed_link": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "domain": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "advertiser": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "description": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "sitelinks": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "title": {
+            "type": "string"
+           },
+           "link": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "description": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "additionalProperties": false
+         }
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "shopping_ads": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "position": {
+         "type": "number"
+        },
+        "price": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "merchant": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "domain": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "related_searches": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "people_also_ask": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "local_results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "position": {
+         "type": "number"
+        },
+        "title": {
+         "type": "string"
+        },
+        "rating": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "reviews": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "place_id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "details": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "knowledge_graph": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "subtitle": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "description": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "attributes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "label": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "value": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false
+          }
+         }
+        },
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "top_stories": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "position": {
+         "type": "number"
+        },
+        "title": {
+         "type": "string"
+        },
+        "source": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "link": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "redirect_link": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "published_at": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "html": {
+      "type": "string"
+     },
+     "ai_overview_html": {
+      "type": "string"
+     },
+     "error": {
+      "type": "string"
+     },
+     "credits": {
+      "type": "number"
+     },
+     "request_id": {
+      "description": "4A's id for this call, for a support request.",
+      "type": "string"
+     },
+     "code": {
+      "description": "Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. plan_limit_serp means your plan's searches are spent: wait out retryAfter or buy more. rate_limited without it means Google refused this search: retry. Others: bad_request (400), upstream_error (500, 502, 504), service_unavailable (503).",
+      "type": "string"
+     },
+     "retryAfter": {
+      "type": "number"
+     },
+     "offloaded_resource_uri": {
+      "description": "foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded result.",
+      "type": "string"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "foura_send",
+   "title": "Send data to a site",
+   "description": "Send one HTTP request that carries data or changes something on the target: a form post, an API that takes a JSON body, an update or a delete. Put the body in data and your headers and cookies in headers, and pass a proxy id returned by foura_proxy to send from that same exit. The request leaves from one exit with no rotation and no fallback ladder; it is repeated once only when the target refuses it with 401, 403 or 429 and sets cookies, and then with those cookies. To read a page use foura_single, foura_proxy or foura_auto instead. One 4A API key authenticates every call, the result reports the credits it spent, and a refusal by your own plan arrives as a plan_limit_ code with retryAfter rather than as a block by the target.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "type": "string",
+      "enum": [
+       "POST",
+       "PUT",
+       "PATCH",
+       "DELETE"
+      ],
+      "description": "POST, PUT, PATCH or DELETE. To read a page use foura_single, foura_proxy or foura_auto."
+     },
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Public target URL. Private or reserved targets return `ssrf_blocked`. Use {ts} in the URL to insert the current Unix timestamp. Example: https://api.example.com/v1/users."
+     },
+     "headers": {
+      "description": "Custom HTTP headers as [name, value] tuples. Example: [[\"Accept\", \"application/json\"], [\"Referer\", \"https://google.com/\"]]",
+      "type": "array",
+      "items": {
+       "minItems": 2,
+       "maxItems": 2,
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "data": {
+      "description": "Request body. Strings sent as-is; objects auto-serialized to JSON. Example: {\"query\": \"hello\"}.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       }
+      ]
+     },
+     "unblocker": {
+      "description": "Send a full browser header set, including User-Agent and Sec-Ch-Ua. Default true. Set false for a plain HTTP request; profile selection needs it on and errors when it is off.",
+      "type": "boolean"
+     },
+     "browser": {
+      "description": "Browser to present: Chrome, Edge, Safari, Firefox, or Tor. Omit every profile field and the request presents the latest Google Chrome.",
+      "type": "string"
+     },
+     "proxy": {
+      "description": "Optional proxy. Two forms: (1) URL `http://host:port` or `socks5://host:port`; (2) base36 ID from foura_proxy (e.g. `4DZ3VE`) to reuse the same exit. For rotation, use foura_proxy.",
+      "type": "string"
+     },
+     "timeout_ms": {
+      "description": "Overall request timeout in ms (max 120000, default 15000)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120000
+     },
+     "followRedirects": {
+      "description": "Max number of redirects to follow (0-20). Omit to disable redirect following.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+     },
+     "tryJsonData": {
+      "description": "If true, attempt JSON.parse on the response body. On success, `data` is the parsed value (typically object or array). On parse failure, `data` silently stays as the original string - no error, no warning. Set false (or omit) when you need to detect parse failures explicitly.",
+      "type": "boolean"
+     },
+     "format": {
+      "description": "markdown (default): the page without menus or scripts, in parts of up to 40,000 characters; text; html: the raw body.",
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "offload_large": {
+      "description": "Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "method",
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "anthropic/maxResultSizeChars": 100000
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text",
+       "html"
+      ]
+     },
+     "total_chars": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next": {
+      "description": "More follows: pass to foura_next_part, free.",
+      "type": "object",
+      "properties": {
+       "payload_id": {
+        "type": "string"
+       },
+       "start": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "payload_id",
+       "start"
+      ],
+      "additionalProperties": false
+     },
+     "note": {
+      "description": "Why the body is empty or not converted.",
+      "type": "string"
+     },
+     "reason": {
+      "description": "The plan limit that refused the call, the same value as code.",
+      "type": "string"
+     },
+     "documentation": {
+      "type": "string"
+     },
+     "used": {
+      "type": "number"
+     },
+     "allowance": {
+      "type": "number"
+     },
+     "retry_after_seconds": {
+      "type": "number"
+     },
+     "resets_at": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "in_flight": {
+      "type": "number"
+     },
+     "limit_per_minute": {
+      "type": "number"
+     },
+     "current_rate": {
+      "type": "number"
+     },
+     "refused_last_minute": {
+      "type": "number"
+     },
+     "cooldown": {
+      "type": "boolean"
+     },
+     "limit_per_day": {
+      "type": "number"
+     },
+     "used_today": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hard_stop": {
+      "type": "number"
+     },
+     "used_bytes": {
+      "type": "number"
+     },
+     "limit_bytes": {
+      "type": "number"
+     },
+     "backend_status": {
+      "type": "number"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "details": {
+      "type": "string"
+     },
+     "status": {
+      "description": "HTTP status code from the target. `0` indicates the request failed before any HTTP response (DNS failure, connection refused, timeout) - check the `error` field for the underlying reason.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "headers": {
+      "description": "Response headers per redirect hop, as an array of objects. Each entry has `result.{version, code, reason}` plus arbitrary header-name keys whose values are strings (or arrays of strings for multi-value headers like Set-Cookie / Link). Last array entry is the final response.",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "result": {
+           "type": "object",
+           "properties": {
+            "version": {
+             "type": "string"
+            },
+            "code": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "reason": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "additionalProperties": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       }
+      ]
+     },
+     "data": {
+      "description": "Decoded response body. String by default; object when tryJsonData=true and the body parsed as JSON; serialized Buffer JSON shape (`{type:\"Buffer\", data:[byte, ...]}`, bytes 0-255) when returnBuffer=true - reconstruct with `Buffer.from(data.data)` in Node, `new Uint8Array(data.data)` elsewhere. Omitted when offloaded."
+     },
+     "total_time": {
+      "description": "Wall-clock request duration in seconds. Number when present; string in some variants; null when the request never started.",
+      "type": [
+       "number",
+       "string",
+       "null"
+      ]
+     },
+     "defense": {
+      "description": "Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_proxy or foura_browser.",
+      "type": "object",
+      "properties": {
+       "vendor": {
+        "type": "string"
+       },
+       "solved": {
+        "description": "True when the check was met and `data` is the real page.",
+        "type": "boolean"
+       },
+       "retry": {
+        "type": "string"
+       },
+       "present": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "cookie": {
+        "type": "string"
+       },
+       "ms": {
+        "type": "number"
+       },
+       "hashes": {
+        "type": "number"
+       },
+       "complexity": {
+        "type": "number"
+       },
+       "answers": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "proxy": {
+      "description": "The exit the request used, when one was given.",
+      "type": "string"
+     },
+     "offloaded_resource_uri": {
+      "description": "foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body.",
+      "type": "string"
+     },
+     "size_bytes": {
+      "description": "Total offloaded body size in bytes",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "error": {
+      "description": "Human-readable error message",
+      "type": "string"
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "single",
+       "proxy",
+       "browser",
+       "api"
+      ]
+     },
+     "retryAfter": {
+      "description": "Seconds to wait before retrying (429/503)",
+      "type": "number"
+     },
+     "current": {
+      "description": "Caller's current usage at error time",
+      "type": "object",
+      "properties": {
+       "concurrency": {
+        "type": "number"
+       },
+       "rpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "limits": {
+      "description": "Per-service limits at error time",
+      "type": "object",
+      "properties": {
+       "maxConcurrency": {
+        "type": "number"
+       },
+       "maxRpm": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "exitClass": {
+      "description": "`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto.",
+      "type": "string",
+      "enum": [
+       "standard",
+       "premium"
+      ]
+     },
+     "credits": {
+      "description": "Credits this call spent. Reported on failures too: the work was done either way.",
+      "type": "number"
+     },
+     "request_id": {
+      "description": "4A's id for this call, for a support request.",
+      "type": "string"
+     },
+     "code": {
+      "description": "Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "foura_next_part",
+   "title": "Next part of a page",
+   "description": "Read the next part of a page a 4A tool already fetched: pass its next.payload_id and next.start. Free, no new request; parts are kept one hour.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "payload_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f-]{36}$",
+      "description": "next.payload_id from the previous result."
+     },
+     "start": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "next.start from the previous result."
+     }
+    },
+    "required": [
+     "payload_id",
+     "start"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "anthropic/maxResultSizeChars": 100000
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "payload_id": {
+      "type": "string"
+     },
+     "start": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "data": {
+      "type": "string"
+     },
+     "total_chars": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next": {
+      "type": "object",
+      "properties": {
+       "payload_id": {
+        "type": "string"
+       },
+       "start": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "payload_id",
+       "start"
+      ],
+      "additionalProperties": false
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "text"
+      ]
+     },
+     "code": {
+      "type": "string"
+     },
+     "error": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ ]
+}

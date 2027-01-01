@@ -1,0 +1,1853 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@12ui/design",
+ "version": "0.2.143",
+ "downloads": "5539",
+ "licence": "MIT",
+ "source": "https://github.com/just-every/12ui-plugin",
+ "started": [
+  "12ui",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "design.workflow.prepare",
+   "description": "Prepare an idempotent local operation from a request or recipe. Imports referenced files and records the operation; does not dispatch model work. Use execute with the returned operation id.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable identity for this logical operation. Reuse when recovering preparation."
+     },
+     "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "capability": {
+        "enum": [
+         "text",
+         "image",
+         "image-edit",
+         "code",
+         "convert"
+        ]
+       },
+       "prompt": {
+        "type": "string",
+        "minLength": 1
+       },
+       "inputs": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1
+          },
+          "path": {
+           "type": "string",
+           "minLength": 1
+          },
+          "sha256": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{64}$"
+          },
+          "mediaType": {
+           "type": "string",
+           "minLength": 1
+          },
+          "bytes": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "width": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "height": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "role": {
+           "type": "string",
+           "minLength": 1
+          },
+          "relativePath": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "required": [
+          "id",
+          "path",
+          "sha256",
+          "mediaType",
+          "bytes"
+         ]
+        }
+       },
+       "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "kind": {
+          "enum": [
+           "json",
+           "image",
+           "html",
+           "project"
+          ]
+         },
+         "schema": {
+          "type": "object"
+         }
+        },
+        "required": [
+         "kind"
+        ]
+       },
+       "parameters": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "capability",
+       "prompt",
+       "inputs",
+       "output"
+      ]
+     },
+     "recipe": {
+      "enum": [
+       "draft",
+       "branch",
+       "edit",
+       "redesign",
+       "labels",
+       "review",
+       "convert",
+       "implement"
+      ]
+     },
+     "input": {
+      "type": "object",
+      "description": "Recipe inputs. File paths must be accessible on this machine."
+     }
+    },
+    "required": [
+     "workspace",
+     "key"
+    ],
+    "oneOf": [
+     {
+      "required": [
+       "request"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "recipe"
+         ]
+        },
+        {
+         "required": [
+          "input"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "required": [
+       "recipe",
+       "input"
+      ],
+      "not": {
+       "required": [
+        "request"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.execute",
+   "description": "Route a prepared operation. Image, image-edit and convert work runs only through the 12ui CLI's own providers (the 12ui API on the 12ui sign-in, or the OpenAI API for images when the user opts in with allowPaid), never a host session. Text and code may go to a declared session (a handoff to complete with host tools, then register), a local CLI, the 12ui API, or the OpenAI API under allowPaid. Ambiguous dispatched work is not retried on another provider.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "operationId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "providers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "enum": [
+        "session",
+        "codex",
+        "claude",
+        "openai",
+        "12ui"
+       ]
+      },
+      "description": "Provider preference order. A session is eligible only for explicitly declared capabilities."
+     },
+     "allowPaid": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "enum": [
+        "openai"
+       ]
+      },
+      "description": "The user's opt-in to spend on their own OpenAI API key; key presence is not that opt-in."
+     },
+     "sessionCapabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "enum": [
+        "text",
+        "code"
+       ]
+      },
+      "description": "What this host session can do itself: text or code. Images, image edits and conversion are always run by the 12ui CLI, never by a session."
+     },
+     "trustCodexConfig": {
+      "type": "boolean",
+      "description": "Explicitly trust the existing Codex CLI configuration, including configured tools and hooks, before child execution. Does not opt in to the OpenAI API."
+     }
+    },
+    "required": [
+     "workspace",
+     "operationId"
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.register",
+   "description": "Register the result of a dispatched host-session operation. Copies and hashes output files into the workspace and validates the saved output contract.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "operationId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "attemptNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Exact attempt number from the session handoff."
+     },
+     "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {},
+       "files": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "path": {
+           "type": "string",
+           "minLength": 1
+          },
+          "mediaType": {
+           "type": "string",
+           "minLength": 1
+          },
+          "role": {
+           "type": "string",
+           "minLength": 1
+          },
+          "relativePath": {
+           "type": "string",
+           "minLength": 1,
+           "description": "Logical POSIX path in the portable output bundle."
+          }
+         },
+         "required": [
+          "path",
+          "mediaType"
+         ]
+        }
+       },
+       "providerRequestId": {
+        "type": "string",
+        "minLength": 1
+       },
+       "usage": {
+        "type": "object"
+       }
+      },
+      "required": []
+     }
+    },
+    "required": [
+     "workspace",
+     "operationId",
+     "attemptNumber",
+     "result"
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.continue",
+   "description": "Continue a saved recipe by preparing its next dependent operations and reporting ready operation ids. Reads registered results; never executes or retries model work.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "operationId": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "workspace",
+     "operationId"
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.fail",
+   "description": "Record explicit failure evidence for a dispatched session operation. Permission denials and refusals are terminal-stop; uncertain outcomes are ambiguous. Neither permits automatic fallback. Do not infer safe retry from elapsed time.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "operationId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "attemptNumber": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Exact attempt number being reconciled; 0 only before dispatch."
+     },
+     "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "code": {
+        "type": "string",
+        "minLength": 1
+       },
+       "message": {
+        "type": "string",
+        "minLength": 1
+       },
+       "disposition": {
+        "enum": [
+         "not-dispatched",
+         "terminal-no-output",
+         "terminal-stop",
+         "ambiguous"
+        ]
+       }
+      },
+      "required": [
+       "code",
+       "message",
+       "disposition"
+      ]
+     }
+    },
+    "required": [
+     "workspace",
+     "operationId",
+     "attemptNumber",
+     "failure"
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.status",
+   "description": "Read one local workflow operation, or list the workspace operations. Does not authenticate, dispatch, or retry work.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "operationId": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "workspace"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "design.workflow.import",
+   "description": "Copy a local file into the workflow workspace and return its verified artifact identity for use in prepared operations.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "file": {
+      "type": "string",
+      "minLength": 1
+     },
+     "mediaType": {
+      "type": "string",
+      "minLength": 1
+     },
+     "role": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "workspace",
+     "file"
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.capabilities",
+   "description": "Inspect available execution providers without inference or account onboarding. Host-session capabilities must be explicitly declared; discovery does not authorize paid execution.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "sessionCapabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "enum": [
+        "text",
+        "code"
+       ]
+      },
+      "description": "What this host session can do itself: text or code. Images, image edits and conversion are always run by the 12ui CLI, never by a session."
+     },
+     "trustCodexConfig": {
+      "type": "boolean",
+      "description": "Explicitly trust the existing Codex CLI configuration, including configured tools and hooks, before child execution. Does not opt in to the OpenAI API."
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "design.workflow.export",
+   "description": "Export a completed local operation as a portable bundle with verified assets. Destination must be new, empty, or an identical prior export; existing files are not overwritten. No model or hosted account is used.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "operationId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "destination": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "workspace",
+     "operationId",
+     "destination"
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.capture",
+   "description": "Capture an explicit HTTP(S) URL with local Chromium into screenshot, DOM and manifest artifacts. Uses a fresh unauthenticated browser; does not run models or contact a hosted capture service.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "url": {
+      "type": "string",
+      "minLength": 1
+     },
+     "fullPage": {
+      "type": "boolean",
+      "default": false
+     },
+     "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "width": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "height": {
+        "type": "integer",
+        "minimum": 1
+       }
+      },
+      "required": [
+       "width",
+       "height"
+      ]
+     }
+    },
+    "required": [
+     "workspace",
+     "url"
+    ]
+   }
+  },
+  {
+   "name": "design.workflow.layerdoc",
+   "description": "Read a completed native LayerDoc with its verified artifactId-to-local-file mapping. Returns the canonical document and raster metadata from local custody; performs no HTTP requests, authentication, or inference. The sidecar bundle is not an upload contract for hosted conversion.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local persistent workflow workspace directory."
+     },
+     "operationId": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "workspace",
+     "operationId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "design.convert",
+   "description": "Convert one local image into LayerDoc, responsive HTML, fixed design files, or a versioned web/native source-project bundle; LayerDoc v2 JSON is accepted for every output, including canonical republishing. This may consume conversion quota.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "output"
+    ],
+    "properties": {
+     "imagePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute or working-directory-relative PNG, JPEG, or WebP path. An image over the service limits (8 megapixels, 8192 px a side, 20 MiB) is fitted before upload, and the result names the size sent as sourceFit."
+     },
+     "layerdocPath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute or working-directory-relative public LayerDoc v2 JSON path. Supports every output."
+     },
+     "output": {
+      "type": "string",
+      "enum": [
+       "layerdoc",
+       "html",
+       "html_fixed",
+       "svg",
+       "png",
+       "jpg",
+       "webp",
+       "pdf",
+       "psd",
+       "pptx",
+       "sketch",
+       "web_project",
+       "app_project"
+      ]
+     },
+     "model": {
+      "type": "string",
+      "enum": [
+       "fast",
+       "standard",
+       "pro"
+      ],
+      "default": "standard",
+      "description": "Image conversion model policy. Omit for standard; not accepted with layerdocPath."
+     },
+     "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "version",
+       "framework",
+       "styling",
+       "language",
+       "packaging"
+      ],
+      "properties": {
+       "version": {
+        "const": 1
+       },
+       "framework": {
+        "enum": [
+         "html",
+         "react",
+         "next",
+         "vue",
+         "nuxt",
+         "svelte",
+         "sveltekit",
+         "angular",
+         "astro",
+         "lit",
+         "expo",
+         "react_native",
+         "flutter",
+         "ionic_capacitor",
+         "swiftui",
+         "uikit",
+         "jetpack_compose",
+         "android_views",
+         "compose_multiplatform"
+        ]
+       },
+       "styling": {
+        "enum": [
+         "css",
+         "scss",
+         "css_modules",
+         "tailwind",
+         "bootstrap",
+         "mui",
+         "chakra",
+         "antd",
+         "shadcn",
+         "native",
+         "css"
+        ]
+       },
+       "language": {
+        "enum": [
+         "html",
+         "javascript",
+         "typescript",
+         "typescript",
+         "dart",
+         "swift",
+         "kotlin"
+        ]
+       },
+       "packaging": {
+        "enum": [
+         "component",
+         "page",
+         "project",
+         "screen",
+         "project"
+        ]
+       }
+      },
+      "description": "Required for web_project and app_project; forbidden for every other output."
+     },
+     "outFile": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional output path. Defaults beside the input file."
+     },
+     "timeoutMs": {
+      "type": "number",
+      "minimum": 1000
+     },
+     "idempotencyKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Optional stable key to reuse when safely retrying an ambiguous create request."
+     }
+    },
+    "oneOf": [
+     {
+      "required": [
+       "imagePath"
+      ],
+      "not": {
+       "required": [
+        "layerdocPath"
+       ]
+      }
+     },
+     {
+      "required": [
+       "layerdocPath"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "imagePath"
+         ]
+        },
+        {
+         "required": [
+          "model"
+         ]
+        }
+       ]
+      },
+      "properties": {
+       "output": {
+        "enum": [
+         "layerdoc",
+         "html",
+         "html_fixed",
+         "svg",
+         "png",
+         "jpg",
+         "webp",
+         "pdf",
+         "psd",
+         "pptx",
+         "sketch",
+         "web_project",
+         "app_project"
+        ]
+       }
+      }
+     }
+    ],
+    "allOf": [
+     {
+      "if": {
+       "required": [
+        "output"
+       ],
+       "properties": {
+        "output": {
+         "enum": [
+          "web_project",
+          "app_project"
+         ]
+        }
+       }
+      },
+      "then": {
+       "required": [
+        "profile"
+       ]
+      },
+      "else": {
+       "not": {
+        "required": [
+         "profile"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "design.convert.status",
+   "description": "Read the current durable status, progress, previews, result, and error for an existing 12ui conversion without creating or retrying work.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "conversionId"
+    ],
+    "properties": {
+     "conversionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+     }
+    }
+   }
+  },
+  {
+   "name": "design.corpus.status",
+   "description": "Read the current 12ui corpus release and idempotency capability without authentication or running a corpus query.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "design.corpus.inspire",
+   "description": "Retrieve and locally materialize a durable, diverse set of visual references from the 12ui corpus. Free without an account, subject to abuse limits; at most 24 references without credentials. Balanced is the default; explicit hedge requires an account for hosted planning. An attempt record is written before the request so ambiguous outcomes can be resumed safely.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "query",
+     "outDir"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1
+     },
+     "outDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "New directory in which to write attempt evidence, the manifest, and downloaded references."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "direct",
+       "balanced",
+       "adventurer",
+       "hedge"
+      ],
+      "default": "balanced"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 48,
+      "default": 4
+     },
+     "referenceImagePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional local PNG, JPEG, or WebP used to condition retrieval. Balanced is the default; explicit hedge cannot carry a reference image."
+     },
+     "idempotencyKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+     }
+    }
+   }
+  },
+  {
+   "name": "design.corpus.resume",
+   "description": "Resume one incomplete corpus retrieval from its durable attempt directory, reusing the recorded idempotency key to preserve the recorded retrieval identity.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "outDir"
+    ],
+    "properties": {
+     "outDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Existing corpus attempt directory."
+     }
+    }
+   }
+  },
+  {
+   "name": "design.draft.status",
+   "description": "Read the recorded hosted run and per-slot status of an existing 12ui draft, including local candidate paths, narrative, and the next action. This does not dispatch generation.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Existing 12ui draft run directory."
+     }
+    }
+   }
+  },
+  {
+   "name": "design.branch.status",
+   "description": "Read the durable local status of an existing 12ui branch run. By default the server also attempts one authenticated live refresh and falls back to disk if unavailable. This does not create, dispatch, resume, or retry branch work.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "outDir"
+    ],
+    "properties": {
+     "outDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Existing 12ui branch output directory or draft run directory."
+     },
+     "refresh": {
+      "type": "boolean",
+      "default": true
+     }
+    }
+   }
+  },
+  {
+   "name": "design.slate.show",
+   "title": "Show design workspace",
+   "description": "Show the 12ui Design workspace for a run directory: its options as an interactive card (one large image, the other options as thumbnails, and Select) the user opens into a workspace to design, edit, branch and convert. Returns the options, versions, rounds, the selection, the file paths and the continuation command as text too. Reads only. Omit runDir for the most recent finished run.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "schema",
+     "rev",
+     "stamp",
+     "local",
+     "rounds",
+     "candidates",
+     "versions",
+     "ops",
+     "pick",
+     "inspiration",
+     "references",
+     "handoffs"
+    ],
+    "properties": {
+     "schema": {
+      "type": "string",
+      "const": "12ui.slate.view/3"
+     },
+     "rev": {
+      "type": "integer"
+     },
+     "stamp": {
+      "type": "string"
+     },
+     "workspaceId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "runDir": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "brief": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "local": {
+      "type": "object"
+     },
+     "rounds": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "candidates": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "versions": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "ops": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "pick": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "inspiration": {
+      "type": "object"
+     },
+     "references": {
+      "type": "object"
+     },
+     "handoffs": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Show design workspace"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://12ui/slate.html"
+    },
+    "ui/resourceUri": "ui://12ui/slate.html",
+    "openai/ui": {
+     "preferredModelDisplayMode": "inline"
+    }
+   }
+  },
+  {
+   "name": "design.slate.data",
+   "title": "Design workspace data",
+   "description": "Read the Design workspace of a run directory: every option and version with its file path and sha256, each round and the references it used, each op with its state, the selection with its durable image path, the selected inspiration, and every recorded Branch or Convert hand-off with the user's exact words and its image. Renders nothing. Use it to confirm a selection or a hand-off before acting on a message that says so. A Convert hand-off lists the exact `12ui convert` and `12ui export` commands that carry it out; run those in a shell, since design.workflow convert offers only HTML or LayerDoc. Omit runDir for the most recent finished run.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "schema",
+     "rev",
+     "stamp",
+     "local",
+     "rounds",
+     "candidates",
+     "versions",
+     "ops",
+     "pick",
+     "inspiration",
+     "references",
+     "handoffs"
+    ],
+    "properties": {
+     "schema": {
+      "type": "string",
+      "const": "12ui.slate.view/3"
+     },
+     "rev": {
+      "type": "integer"
+     },
+     "stamp": {
+      "type": "string"
+     },
+     "workspaceId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "runDir": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "brief": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "local": {
+      "type": "object"
+     },
+     "rounds": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "candidates": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "versions": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "ops": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "pick": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "inspiration": {
+      "type": "object"
+     },
+     "references": {
+      "type": "object"
+     },
+     "handoffs": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Design workspace data"
+   }
+  },
+  {
+   "name": "design.slate.open",
+   "title": "Open design workspace",
+   "description": "Open the Design workspace of the most recent finished run, or an empty state when there is none.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "schema",
+     "rev",
+     "stamp",
+     "local",
+     "rounds",
+     "candidates",
+     "versions",
+     "ops",
+     "pick",
+     "inspiration",
+     "references",
+     "handoffs"
+    ],
+    "properties": {
+     "schema": {
+      "type": "string",
+      "const": "12ui.slate.view/3"
+     },
+     "rev": {
+      "type": "integer"
+     },
+     "stamp": {
+      "type": "string"
+     },
+     "workspaceId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "runDir": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "brief": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "local": {
+      "type": "object"
+     },
+     "rounds": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "candidates": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "versions": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "ops": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "pick": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "inspiration": {
+      "type": "object"
+     },
+     "references": {
+      "type": "object"
+     },
+     "handoffs": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Open design workspace"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://12ui/slate.html"
+    },
+    "ui/resourceUri": "ui://12ui/slate.html",
+    "openai/ui": {
+     "entrypoints": [
+      {
+       "type": "global"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.image",
+   "title": "Workspace version image",
+   "description": "Image bytes of one version for the workspace view: a 480px wide thumbnail, or the full-size PNG.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "versionId",
+     "size"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "versionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "size": {
+      "type": "string",
+      "enum": [
+       "thumb",
+       "full"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Workspace version image"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.reference",
+   "title": "Workspace reference image",
+   "description": "Image bytes of one inspiration reference named in the workspace, from the free corpus (cached in the workspace after the first download): a thumbnail or the reference size.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "referenceId",
+     "size"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "referenceId": {
+      "type": "string",
+      "pattern": "^(?:(?:gen|logo-gen|site)-[A-Za-z0-9._-]{1,120}|(?:brand|sketch)-[0-9a-f]{16})$"
+     },
+     "size": {
+      "type": "string",
+      "enum": [
+       "thumb",
+       "ref"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Workspace reference image"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.inspire",
+   "title": "Search inspiration",
+   "description": "Search the free reference corpus (balanced mode, no account) and record the result in the workspace. An identical search is answered from the record. Does not change the selection or start any work.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "query"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Search inspiration"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.inspiration",
+   "title": "Select inspiration",
+   "description": "Replace the selected inspiration: at most eight reference or sketch ids, in click order, each already named by the workspace; sketch adds the user's own layout sketch and selects it, and removeSketch removes one of theirs. Changes nothing else and starts no work.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "referenceIds"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "referenceIds": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "pattern": "^(?:(?:gen|logo-gen|site)-[A-Za-z0-9._-]{1,120}|sketch-[0-9a-f]{16})$"
+      }
+     },
+     "sketch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "mimeType",
+       "data"
+      ],
+      "description": "The user's own layout sketch, added to the workspace and selected after referenceIds.",
+      "properties": {
+       "mimeType": {
+        "type": "string",
+        "enum": [
+         "image/jpeg",
+         "image/png",
+         "image/webp"
+        ]
+       },
+       "data": {
+        "type": "string",
+        "maxLength": 409600,
+        "description": "Base64 of the picture, at most 300 KiB and 1,280 px on its long edge."
+       }
+      }
+     },
+     "removeSketch": {
+      "type": "string",
+      "pattern": "^sketch-[0-9a-f]{16}$",
+      "description": "One of the user's own layout sketches to remove; it also leaves the selection."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Select inspiration"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.pick",
+   "title": "Record workspace selection",
+   "description": "Record the selected version (a reason is optional) in the workspace, and copy its image to a durable folder. Starts no work.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "versionId"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "versionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 500
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Record workspace selection"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.run",
+   "title": "Start workspace action",
+   "description": "Commit one workspace action (a new round of options, an edit with an optional scribble, or a Simplify) from the user's click. Writes the approval record, starts a detached local runner and returns at once; it never waits for image work. Keep records the user's heart on an option and starts nothing.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "opId",
+     "action"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "opId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "A UUID v4 minted when the dialog opened: one per intent, so a repeated call never repeats work."
+     },
+     "action": {
+      "type": "object",
+      "required": [
+       "kind"
+      ],
+      "properties": {
+       "kind": {
+        "type": "string",
+        "enum": [
+         "round",
+         "edit",
+         "simplify",
+         "retry",
+         "keep"
+        ]
+       },
+       "option": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 8,
+        "description": "Retry: the label of the failed option the round's request (opId) draws again. Keep: the label of the option the heart is on."
+       },
+       "kept": {
+        "type": "boolean",
+        "description": "Keep only: true sets the user's heart on the option, false clears it. A mark, not work: it starts nothing."
+       },
+       "mode": {
+        "type": "string",
+        "enum": [
+         "new",
+         "like",
+         "branch"
+        ],
+        "description": "new: fresh options; like: close to fromVersionId; branch: the branch pipeline grown from fromVersionId (see scope)."
+       },
+       "scope": {
+        "type": "string",
+        "enum": [
+         "page",
+         "site"
+        ],
+        "description": "Branch only, the web /branch run of the workspace brief: page keeps its source page (the design continued below the fold); site keeps the whole run, that page and the more pages its plan adds."
+       },
+       "note": {
+        "type": "string",
+        "maxLength": 600
+       },
+       "brief": {
+        "type": "string",
+        "description": "Round and continue only: the design prompt as the user edited it on the screen; it becomes the workspace's prompt. At most 20,000 characters."
+       },
+       "fromVersionId": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer",
+        "enum": [
+         1,
+         2,
+         4,
+         6,
+         8,
+         12
+        ],
+        "description": "Options to draw in a round: 1, 2, 4, 6, 8 or 12 (default 12; 6 for mode like)."
+       },
+       "group": {
+        "type": "string",
+        "enum": [
+         "sketch",
+         "inspiration",
+         "site"
+        ],
+        "description": "Round with mode new only: more of one group of a mixed round (a third of count)."
+       },
+       "pages": {
+        "type": "array",
+        "maxItems": 4,
+        "items": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "description": "Branch with scope site only: page names the rest of the product must cover, at most 4 (none: the branch plan chooses)."
+       },
+       "versionId": {
+        "type": "string",
+        "description": "Edit and simplify: the version to change. Simplify removes up to two elements a critic finds add nothing, as one new version."
+       },
+       "level": {
+        "type": "string",
+        "description": "Simplify only: standard (the default) or high, which ranks every competing element before it picks. Any other value runs standard."
+       },
+       "prompt": {
+        "type": "string",
+        "description": "The edit instruction. Optional when strokes are sent."
+       },
+       "strokes": {
+        "type": "array",
+        "maxItems": 24,
+        "items": {
+         "type": "array",
+         "minItems": 1,
+         "maxItems": 400,
+         "description": "One freehand stroke: [x, y] points in thousandths of the image, 0 to 1000.",
+         "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Start workspace action"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.resume",
+   "title": "Resume workspace action",
+   "description": "Continue an interrupted or unfinished op from the user's click. Replays the same approved work with the same call ids; it accepts no other input.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "opId"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "opId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "A UUID v4 minted when the dialog opened: one per intent, so a repeated call never repeats work."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Resume workspace action"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.status",
+   "title": "Workspace status",
+   "description": "Read the workspace state and the liveness of its runners from local files, with whether this Mac can draw images now (a local Codex check, cached for a minute). Answers { unchanged: true } when nothing changed since the given stamp.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "since": {
+      "type": "string",
+      "maxLength": 128
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Workspace status"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  },
+  {
+   "name": "design.slate.handoff",
+   "title": "Record workspace hand-off",
+   "description": "Record that the user asked to Branch or Convert a version, with their exact words or chosen format and a verified copy of the image, so the agent can verify it with the data tool. Starts nothing.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runDir",
+     "handoffId",
+     "kind",
+     "versionId",
+     "options"
+    ],
+    "properties": {
+     "runDir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a Design workspace run directory (from `12ui workspace open --concept`, or a finished draft run)."
+     },
+     "handoffId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "A UUID v4 minted when the dialog opened."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "branch",
+       "convert"
+      ]
+     },
+     "versionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "options": {
+      "type": "object",
+      "description": "Branch: { explanation? }. Convert: { engine: local|service, output, model?, width?, responsiveQuality? }."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "title": "Record workspace hand-off"
+   },
+   "_meta": {
+    "ui": {
+     "visibility": [
+      "app"
+     ]
+    }
+   }
+  }
+ ]
+}

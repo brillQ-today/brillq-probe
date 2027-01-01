@@ -1,0 +1,428 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "crossref-mcp-server",
+ "version": "1.0.7",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/smaboundless/crossref-mcp-server",
+ "started": [
+  "crossref-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "\nSearch CrossRef for scholarly works by keyword.\n\nArgs:\n    query: Search terms (searches titles, abstracts, authors, full text)\n    count: Number of results (max 50, default 25)\n    sort: Sort order - \"relevance\" (default), \"published\" (newest first),\n          \"is-referenced-by-count\" (most cited), \"references-count\"\n    year_from: Filter to works published from this year (e.g. \"2020\")\n    year_to: Filter to works published up to this year (e.g. \"2025\")\n    work_type: Filter by type - \"journal-article\", \"book-chapter\", \"book\",\n               \"proceedings-article\", \"dissertation\", \"report\", \"dataset\",\n               \"posted-content\", \"monograph\"\n    has_abstract: If True, only return works with abstracts\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "count": {
+      "default": 25,
+      "type": "integer"
+     },
+     "sort": {
+      "default": "relevance",
+      "type": "string"
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "work_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "has_abstract": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "crossref_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nSearch CrossRef specifically by title. More precise than keyword search\nwhen you know the title or partial title of a work.\n\nArgs:\n    title: Title or partial title to search for\n    count: Number of results (max 50, default 10)\n    year_from: Filter to works published from this year\n    year_to: Filter to works published up to this year\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "count": {
+      "default": 10,
+      "type": "integer"
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "title"
+    ]
+   },
+   "name": "crossref_title_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nSearch CrossRef for works by a specific author, optionally combined\nwith a topic keyword.\n\nArgs:\n    author: Author name to search (e.g. \"Smith\" or \"Jane Smith\")\n    query: Optional additional keywords to narrow results\n    count: Number of results (max 50, default 25)\n    year_from: Filter to works published from this year\n    year_to: Filter to works published up to this year\n    sort: \"relevance\" (default), \"published\", \"is-referenced-by-count\"\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "author": {
+      "type": "string"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "count": {
+      "default": 25,
+      "type": "integer"
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "sort": {
+      "default": "relevance",
+      "type": "string"
+     }
+    },
+    "required": [
+     "author"
+    ]
+   },
+   "name": "crossref_author_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nRetrieve full metadata for a specific work by its DOI.\n\nArgs:\n    doi: The DOI to look up (e.g. \"10.1038/nature14539\")\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "doi": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "doi"
+    ]
+   },
+   "name": "crossref_doi_lookup",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nSearch for journals in the CrossRef database.\n\nArgs:\n    query: Journal name or keywords (e.g. \"educational psychology\")\n    count: Number of results (max 50, default 20)\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "count": {
+      "default": 20,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "crossref_journal_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nGet works published in a specific journal by its ISSN.\n\nArgs:\n    issn: Journal ISSN (e.g. \"0028-0836\" for Nature)\n    query: Optional keywords to filter within the journal\n    count: Number of results (max 50, default 25)\n    sort: \"published\" (newest first, default), \"relevance\", \"is-referenced-by-count\"\n    year_from: Filter to works from this year\n    year_to: Filter to works up to this year\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "issn": {
+      "type": "string"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "count": {
+      "default": 25,
+      "type": "integer"
+     },
+     "sort": {
+      "default": "published",
+      "type": "string"
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "issn"
+    ]
+   },
+   "name": "crossref_journal_works",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nSearch for funding organizations in CrossRef.\n\nArgs:\n    query: Funder name or keywords (e.g. \"National Science Foundation\")\n    count: Number of results (max 50, default 10)\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "count": {
+      "default": 10,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "crossref_funder_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nGet the reference list for a specific work by DOI.\nReturns the references cited by the given work.\n\nArgs:\n    doi: DOI of the work whose references you want\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "doi": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "doi"
+    ]
+   },
+   "name": "crossref_references",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nExport the most recent search results as RIS format.\nImport into Zotero: File → Import → paste or save as .ris file.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "crossref_export_ris",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nExport the most recent search results as BibTeX format.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "crossref_export_bibtex",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  }
+ ]
+}

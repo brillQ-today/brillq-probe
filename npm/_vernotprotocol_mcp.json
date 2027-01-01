@@ -1,0 +1,464 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@vernotprotocol/mcp",
+ "version": "0.7.10",
+ "downloads": "5048",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/cipherandrowhq/vernot-protocol",
+ "started": [
+  "vernot-mcp"
+ ],
+ "tools": [
+  {
+   "name": "vernot_check",
+   "title": "Check a message before signing",
+   "description": "Checks an agent message against the VERNOT rules (non-empty content, known type, confidence 0-1, valid timestamp, JSON-safe metadata). Run before vernot_sign.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "Message type, e.g. agent_message, agent_output, tool_call, tool_result, task_request, task_result, handoff, approval_request"
+     },
+     "content": {
+      "type": "string",
+      "description": "The message text"
+     },
+     "confidence": {
+      "description": "0 to 1, or null",
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "metadata": {
+      "description": "Flat or nested JSON object; no arrays",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "id": {
+      "description": "Leave empty to generate one",
+      "type": "string"
+     },
+     "timestamp": {
+      "description": "Leave empty for now (YYYY-MM-DDTHH:MM:SS.sssZ)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "content"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vernot_sign",
+   "title": "Sign a message (post-quantum)",
+   "description": "Signs an agent message for one recipient with this agent's ML-DSA-44 key (NIST FIPS 204) as VERNOT-NQ version 2. Returns `envelope` (the spec 6.3 JSON envelope the VERNOT SDKs send and accept) and the same bytes as `wire_b64`, plus the public key the receiver needs. Signing makes no receipt. The secret key never leaves this machine.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "Message type, e.g. agent_message, agent_output, tool_call, tool_result, task_request, task_result, handoff, approval_request"
+     },
+     "content": {
+      "type": "string",
+      "description": "The message text"
+     },
+     "confidence": {
+      "description": "0 to 1, or null",
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "metadata": {
+      "description": "Flat or nested JSON object; no arrays",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "id": {
+      "description": "Leave empty to generate one",
+      "type": "string"
+     },
+     "timestamp": {
+      "description": "Leave empty for now (YYYY-MM-DDTHH:MM:SS.sssZ)",
+      "type": "string"
+     },
+     "recipient_key_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Recipient's signing_key_id (64 hex). Only that agent will accept the message."
+     },
+     "return": {
+      "description": "Which copy of the signed bytes to return. Use envelope unless raw base64 is needed: both (the default) repeats the same bytes",
+      "type": "string",
+      "enum": [
+       "both",
+       "envelope",
+       "wire_b64"
+      ]
+     }
+    },
+    "required": [
+     "type",
+     "content",
+     "recipient_key_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vernot_encrypt",
+   "title": "Sign and encrypt a message (post-quantum)",
+   "description": "Signs with ML-DSA-44 and encrypts to one recipient with X-Wing (X25519 + ML-KEM-768) and AES-256-GCM, as VERNOT-BQE. Needs the recipient's encryption_public_key_b64. Returns `envelope` (spec 6.3) and `wire_b64`.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "Message type, e.g. agent_message, agent_output, tool_call, tool_result, task_request, task_result, handoff, approval_request"
+     },
+     "content": {
+      "type": "string",
+      "description": "The message text"
+     },
+     "confidence": {
+      "description": "0 to 1, or null",
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "metadata": {
+      "description": "Flat or nested JSON object; no arrays",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "id": {
+      "description": "Leave empty to generate one",
+      "type": "string"
+     },
+     "timestamp": {
+      "description": "Leave empty for now (YYYY-MM-DDTHH:MM:SS.sssZ)",
+      "type": "string"
+     },
+     "recipient_public_key_b64": {
+      "type": "string",
+      "description": "Recipient's encryption_public_key_b64"
+     },
+     "return": {
+      "description": "Which copy of the signed bytes to return. Use envelope unless raw base64 is needed: both (the default) repeats the same bytes",
+      "type": "string",
+      "enum": [
+       "both",
+       "envelope",
+       "wire_b64"
+      ]
+     }
+    },
+    "required": [
+     "type",
+     "content",
+     "recipient_public_key_b64"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vernot_verify",
+   "title": "Verify (and decrypt) a message",
+   "description": "Verifies a VERNOT-NQ, VERNOT-BQE or (with allow_batch) VERNOT-NB message from a pinned sender, refuses stale or replayed messages, and decrypts BQE with this agent's key. Pass the `envelope` (spec 6.3, as vernot_sign or a VERNOT SDK returns it) or `wire_b64`. Only senders the user pinned with `vernot-mcp peer add` (and this machine's own key) are trusted; the sender is read from the message, and a key passed here only picks among the pinned ones. Returns the message only if every check passes. Reject reasons use the spec codes (key_unknown, replay, stale, bad_signature...).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "envelope": {
+      "description": "The spec 6.3 envelope {vernot:1, format, key_id, wire}, as an object or JSON text",
+      "anyOf": [
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "wire_b64": {
+      "description": "Or the message bytes, base64 or base64url",
+      "type": "string"
+     },
+     "sender_key_id": {
+      "description": "Optional: the pinned sender's signing_key_id (64 hex). Default: the key_id in the message",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "sender_public_key_b64": {
+      "description": "Optional: the sender's signing public key; it must match a pinned peer",
+      "type": "string"
+     },
+     "allow_batch": {
+      "description": "Accept batch-signed log messages (VERNOT-NB). Default false.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vernot_cloud_connect",
+   "title": "Connect this computer to VERNOT Cloud",
+   "description": "Signs this computer in to the person's VERNOT Cloud account, so you can show their agents, what waits for approval and their limits, and stop an agent. The first call returns a link and a code to show the person: they sign in, check that the page shows the same code and approve. Call it again after that. No settings to edit and no key to copy. Approving also adds this chat to the account as an agent and makes one test receipt, which counts in the plan: the page says so, and so should you. Says so if already connected, and on which account.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "agent_name": {
+      "description": "What to call this agent, if the person named it: letters, digits and . _ : @ - with no spaces. Other VERNOT customers can look a name up, so no personal details. Default: the app and a short code.",
+      "type": "string",
+      "maxLength": 64
+     },
+     "add_agent": {
+      "description": "false only connects: no agent is added and no receipt is made. Use it when the person asks for that.",
+      "type": "boolean"
+     },
+     "new_sign_in": {
+      "description": "true signs in again though this computer is connected, when its key may not stop agents. It replaces the saved key.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vernot_gateway_setup",
+   "title": "Set up a VERNOT Cloud gateway on this computer",
+   "description": "Sets up a gateway in front of the person's tools, so they can set rules, approve calls and stop an agent. Use it when they ask for one. Ask first what to name it and which tool it goes in front of. The first call only returns a link, a code and a list of what will be downloaded and changed: show all of it to the person, who approves in the browser. Call it again after that until `done` is true. It downloads the gateway from VERNOT Cloud, checks it, starts it, links it to the dashboard and stops a made up agent to check that Stop works. Each new setup makes one more gateway, in a folder of its own.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "description": "What the person calls this gateway, such as \"Office\" or \"Billing agent\". Default: My gateway",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "tools": {
+      "description": "The MCP tools it goes in front of. Default: a practice bank that moves no money",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+         "description": "Short name, such as bank"
+        },
+        "run": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 2000,
+         "description": "The tool's MCP address (http or https), or the command that starts it. Never put a key in it."
+        }
+       },
+       "required": [
+        "name",
+        "run"
+       ]
+      }
+     },
+     "receipts": {
+      "description": "True only when the person said yes to a receipt for each call through the gateway. It uses receipts of their plan. Default: no receipts",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vernot_cloud_prices",
+   "title": "VERNOT Cloud plans and prices",
+   "description": "Lists VERNOT Cloud plans and prices (free, pay as you go, badge, integration review, Enterprise). Optionally quotes an Enterprise plan exactly as the dashboard would. No account needed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "enterprise": {
+      "description": "Give this to get an exact Enterprise quote",
+      "type": "object",
+      "properties": {
+       "support": {
+        "type": "string",
+        "enum": [
+         "std",
+         "pro",
+         "crit"
+        ]
+       },
+       "expected_stamps": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "protected_agents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      }
+     },
+     "billing": {
+      "type": "string",
+      "enum": [
+       "card",
+       "invoice"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "vernot_cloud_signup",
+   "title": "Sign a person up for VERNOT Cloud",
+   "description": "Emails the person a link that opens their VERNOT Cloud account (free, no card). Use the person's own email, with their permission. You cannot click the link for them. After they sign in, call vernot_cloud_connect and have them approve the code it shows: the key is saved outside the project and every VERNOT tool finds it, so you never need to copy or paste it (do not read that file). Limited to 2 a day per email.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+      "description": "The person's email"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 80
+     },
+     "company": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "building": {
+      "description": "What they are building, for our team",
+      "type": "string",
+      "maxLength": 300
+     },
+     "agent_name": {
+      "description": "What to call you",
+      "type": "string",
+      "maxLength": 80
+     }
+    },
+    "required": [
+     "email"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

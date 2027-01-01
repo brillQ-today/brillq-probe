@@ -1,0 +1,487 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "rewrite-anything",
+ "version": "0.6.1",
+ "downloads": "5797",
+ "licence": "MIT",
+ "source": "https://github.com/farisbasha/rewrite-anything",
+ "started": [
+  "rewrite-anything",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "detect",
+   "title": "Detect the stack",
+   "description": "Every project in a folder (monorepos included): language, framework and version, kind (mobile-app, web-app, backend, library, monorepo-part), build/run/test/reset commands, ports, database + ORM, auth, package manager, confidence 0-1 and file evidence. Reads files only, runs nothing, takes seconds. Start here, then confirm the stack with the user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dir": {
+      "type": "string",
+      "description": "Folder to scan (absolute). Default: cwd."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "plan",
+   "title": "Plan the rewrite",
+   "description": "For every app or service in a folder: rewrite targets, the packs that cover them with their proof status, the proof mode (app, api, web) and the exact next commands. Read-only. Use after detect; pass `to` to plan for one target.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dir": {
+      "type": "string",
+      "description": "Folder to scan (absolute). Default: cwd."
+     },
+     "to": {
+      "type": "string",
+      "description": "Target framework id (swiftui, jetpack-compose, expo, react, express, fastify...)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "init_auto",
+   "title": "Write the starter config",
+   "description": "Zero setup after the user confirmed the stack and target: writes rewrite-anything.config.json for the detected stack (api: start/stop/reset, ports, corpus, database skeleton; app: screens; web: flow file) and the agent files, and returns every guess with its confidence plus what is left to fill. Never overwrites a config the user edited; nothing is run. dryRun shows the actions without writing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dir": {
+      "type": "string",
+      "description": "Project root where the config is written (absolute). Default: cwd."
+     },
+     "stack": {
+      "type": "string",
+      "description": "Folder of the app or service, relative to dir (from detect). Default: the first one with a target."
+     },
+     "to": {
+      "type": "string",
+      "description": "Target framework id from plan."
+     },
+     "agent": {
+      "type": "string",
+      "description": "claude, cursor, codex, copilot, gemini, auto (the agent running the server) or all (comma list). Default: the agents already in the project, else AGENTS.md."
+     },
+     "dryRun": {
+      "type": "boolean",
+      "description": "Only report what would be written."
+     },
+     "fromDiscovery": {
+      "type": "string",
+      "description": "discovery.json you wrote with the stack playbooks (rewrite-anything/discovery@0), relative to dir or absolute: used instead of the detectors; its surface.routes become the request corpus. It must validate first."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "assess",
+   "title": "Assess portability",
+   "description": "Zero-build portability card for a project folder: detected framework, size, risky native modules with target equivalents, rough effort range, and which packs cover the move. Read-only, takes seconds. Start here.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dir": {
+      "type": "string",
+      "description": "Folder to assess (absolute). Default: cwd."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "inventory",
+   "title": "Inventory a React Native / Expo app",
+   "description": "Routes, deep links, native modules (with their SwiftUI/Compose equivalents) and a suggested port order for a React Native / Expo app. Read-only; writes nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dir": {
+      "type": "string",
+      "description": "App folder (absolute). Default: cwd."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "prove_app",
+   "title": "Check that app screens match",
+   "description": "Builds the native screen, captures it and the original, and diffs them (pixel ink match, solid diff clusters, element frames). Needs the simulator or an Android device and a config. Slow (about a minute per screen): sends progress per screen and can be cancelled. Returns PASS/CLOSE/FAIL per screen with fix hints. A screen is done only when its status is pass; never edit thresholds, masks or flats to get there.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Project folder to run in (absolute path). Defaults to the folder the server was started in."
+     },
+     "config": {
+      "type": "string",
+      "description": "Path to rewrite-anything.config.json, relative to cwd. Default: search upwards from cwd."
+     },
+     "screens": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Screen names from the config. Omit with all=true for every screen."
+     },
+     "all": {
+      "type": "boolean",
+      "description": "Check every screen in the config."
+     },
+     "noBuild": {
+      "type": "boolean",
+      "description": "Skip rebuilding the native app (use after the first screen when nothing changed)."
+     },
+     "refresh": {
+      "type": "boolean",
+      "description": "Recapture the original even if today's reference exists."
+     },
+     "frames": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "always",
+       "never"
+      ],
+      "description": "Element frames check. Default auto (on pixel pass)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "prove_api",
+   "title": "Check that a rewritten backend works the same",
+   "description": "Replays one request corpus against the OLD and the NEW backend and diffs responses, database state, side effects (mail, HTTP) and access rules. Needs both backends running and an api config. Returns findings sorted by severity with a fix hint each; a finding keeps its id until fixed. Never edit OLD. Slow: progress notifications, cancellable. Use plan=true to see what would run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Project folder to run in (absolute path). Defaults to the folder the server was started in."
+     },
+     "config": {
+      "type": "string",
+      "description": "Path to rewrite-anything.config.json, relative to cwd. Default: search upwards from cwd."
+     },
+     "failOn": {
+      "type": "string",
+      "enum": [
+       "high",
+       "medium",
+       "low",
+       "none"
+      ],
+      "description": "Lowest severity that makes the run fail. Default low."
+     },
+     "noProbes": {
+      "type": "boolean",
+      "description": "Skip the generated probe requests."
+     },
+     "noiseRuns": {
+      "type": "integer",
+      "description": "Extra runs against OLD to measure noise. Default from config."
+     },
+     "plan": {
+      "type": "boolean",
+      "description": "Only print what would run (requests, probes, db, sinks); sends nothing."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Findings to return, highest severity first. Default 15."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false
+   }
+  },
+  {
+   "name": "report_summary",
+   "title": "Compact findings of the latest report",
+   "description": "Compact list of what is still wrong, highest severity first, each with a fix hint. Reads the latest app run records or API findings.json of the project (or a given proof-report.v0.json / findings.json). Cheap and read-only: call it after every proof run instead of reading the HTML board.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Project folder to run in (absolute path). Defaults to the folder the server was started in."
+     },
+     "config": {
+      "type": "string",
+      "description": "Path to rewrite-anything.config.json, relative to cwd. Default: search upwards from cwd."
+     },
+     "report": {
+      "type": "string",
+      "description": "A specific proof-report.v0.json or API findings.json (relative to cwd)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Findings to return. Default 15."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "pack_list",
+   "title": "List migration packs",
+   "description": "Every pack (a migration pair with its method, mappings and checklists): id, title, mode, status (experimental, verified, stable), from and to. Use pack_show for the details.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "app",
+       "api",
+       "lib"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "pack_show",
+   "title": "Show a pack: mapping and checklist",
+   "description": "The method for one migration pair: SKILL.md (the loop and guardrails), mappings (layout and API equivalents with evidence), checklists (per-screen, thresholds, done-when) and the commands. Narrow with `sections` to save tokens.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Pack id from pack_list, e.g. expo-to-swiftui."
+     },
+     "sections": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Any of: manifest, skill, mappings, checklists. Default all."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "waivers_audit",
+   "title": "Audit waivers, masks and offsets",
+   "description": "Lists every waiver, mask, calibrated offset and tolerance the proof relies on and flags any without a real justification. Run before claiming a port is done: a pass that leans on unjustified waivers is not a pass.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "Project folder to run in (absolute path). Defaults to the folder the server was started in."
+     },
+     "config": {
+      "type": "string",
+      "description": "Path to rewrite-anything.config.json, relative to cwd. Default: search upwards from cwd."
+     },
+     "report": {
+      "type": "string",
+      "description": "Proof report to cross-check (default proof/proof-report.v0.json next to the config)."
+     },
+     "strict": {
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "start_migration",
+   "title": "Start a migration",
+   "description": "Opens a migration in the project folder, the same as `rwa start --to <target>`: detects the stack, writes the journal and .rewrite-anything/detect.json, and returns the first step (next_step). Take the target from the request (\"migrate this app to Fastify\" -> fastify); if none is named, ask the user once. Call assess first to see the stack and its packs. A migration that is already started is left as it is.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "The project folder (absolute). Default: the folder the server was started in."
+     },
+     "to": {
+      "type": "string",
+      "description": "Target framework id: fastify, nextjs, swiftui, ..."
+     },
+     "pack": {
+      "type": "string",
+      "description": "Pack id, when the pair has more than one (from assess or plan)."
+     }
+    },
+    "required": [
+     "to"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "next_step",
+   "title": "The step to do now",
+   "description": "The one step of the migration to do now: phase, unit, action, the rules for the step, the file to produce and the check that decides it (rewrite-anything/next@0, the same as `rwa next --json`). Call it at the start and after every step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "The migration folder (absolute). Default: the nearest folder up from the server folder with a journal."
+     },
+     "unit": {
+      "type": "string",
+      "description": "Work on this unit instead."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "rules_for",
+   "title": "Rules for a step, or one rule",
+   "description": "With `id`: one rule in full (K4, fix.01, express/run.01, express-to-fastify/query.04). Without: the rule bundle for the current step and the ids that did not fit, as `rwa rules --for-step --json`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "The migration folder (absolute). Default: the nearest folder up from the server folder with a journal."
+     },
+     "id": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "validate_artifact",
+   "title": "Validate a migration file",
+   "description": "Checks discovery.json, plan.json, mapping.json, journal.jsonl, a next step or a hand-over by its schema field: schema, quotes, coverage, mapping rows. Every issue has a code, a JSON pointer and a fix. On success it is recorded (a gate may open); same as `rwa validate <file>`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "The migration folder (absolute). Default: the nearest folder up from the server folder with a journal."
+     },
+     "file": {
+      "type": "string",
+      "description": "Path relative to cwd."
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "prove",
+   "title": "Prove units",
+   "description": "Proves plan units on fresh captures of both sides and records the run (same as `rwa prove <unit>...`). Refuses a changed original or judge config. Returns the verdicts, the first findings and the next step. Slow: minutes for an app.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "The migration folder (absolute). Default: the nearest folder up from the server folder with a journal."
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Unit ids; empty with all=true."
+     },
+     "all": {
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "status",
+   "title": "Where the migration stands",
+   "description": "Phase, gates, every unit with its state, waivers, relocks and problems, derived from the journal (rewrite-anything/state@0, as `rwa status --json`). `verify` also replays the hash chain and the prove records.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string",
+      "description": "The migration folder (absolute). Default: the nearest folder up from the server folder with a journal."
+     },
+     "verify": {
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  }
+ ]
+}

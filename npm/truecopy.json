@@ -1,0 +1,1154 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "truecopy",
+ "version": "2.0.42",
+ "downloads": "5846",
+ "licence": "MIT",
+ "source": "https://github.com/truecopydev/truecopy",
+ "started": [
+  "truecopy-mcp"
+ ],
+ "tools": [
+  {
+   "name": "read_table",
+   "title": "Read a table out of a document",
+   "description": "Call this when you need the rows or the figures of a PDF, a CSV, a TSV or a saved paste on this machine and nobody has read it yet; when values already read from it were handed to you, call verify_values instead. Reads the document into rows, and says what the reading cannot vouch for. Returns the cut into columns, what each column holds, the rows numbered for check_citations, and the doubts. An empty list of doubts is NOT a promise that the reading is right: it means nothing looked wrong from the shape of the page. The file is read on this machine and never uploaded.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute path to the file on this machine. It is read here and never uploaded."
+     },
+     "from": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "First row to return, 1 for the start. Rows keep these numbers."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "description": "Rows to return, at most 2000. Defaults to 200. What is left is counted and named, never silently dropped."
+     },
+     "maximumPages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many pages to open. Defaults to 40, which bounds a runaway read rather than describing your document: raise it for an annual report."
+     },
+     "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The digest read_table returned for this file. When given, the call is refused if the file has changed since: its rows would no longer be the ones numbered."
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "reliable",
+       "doubtful",
+       "unreadable"
+      ]
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "pdf",
+       "text",
+       "image",
+       "docx",
+       "odt"
+      ]
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "firstRowNumber": {
+      "type": "integer"
+     },
+     "totalRows": {
+      "type": "integer"
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "pagesUnread": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "pages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "number": {
+         "type": "integer"
+        },
+        "boundaries": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       },
+       "required": [
+        "number",
+        "boundaries"
+       ]
+      }
+     },
+     "findings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string",
+         "enum": [
+          "blank-page",
+          "no-column",
+          "thin-column",
+          "merged-column",
+          "slanted-page",
+          "pages-disagree"
+         ]
+        },
+        "message": {
+         "type": "string"
+        },
+        "page": {
+         "type": "integer"
+        },
+        "column": {
+         "type": "integer"
+        },
+        "shareFilled": {
+         "type": "number"
+        },
+        "shareDoubled": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ]
+      }
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why the file did not open, when the library could tell: empty, too-big, no-text, too-slow, or the kind of bytes it was. Only on an unreadable verdict."
+     }
+    },
+    "required": [
+     "verdict"
+    ],
+    "oneOf": [
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "reliable",
+         "doubtful"
+        ]
+       }
+      },
+      "required": [
+       "file",
+       "verdict",
+       "origin",
+       "rows",
+       "firstRowNumber",
+       "totalRows",
+       "more",
+       "pagesUnread",
+       "pages",
+       "findings"
+      ]
+     },
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "unreadable"
+        ]
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_amounts",
+   "title": "Find the figures a document prints, with the row to cite",
+   "description": "Find every figure written with a given number of decimals in a document on this machine: the value, the characters as printed, and the row and column they sit in, numbered as read_table numbers them. Two decimals is how a page tells a sum of money from a reference number without knowing what money is; ask for 0 decimals to take every number. The answer opens with the verdict of the reading, reliable, doubtful or unreadable, and reliable only means nothing looked wrong. What a figure MEANS - a debit, a balance, a date written as digits - is not read here: that is the reading, and check_citations is how a claim about it is checked. The file is read on this machine and never uploaded.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute path to the file on this machine. It is read here and never uploaded."
+     },
+     "decimals": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "description": "Exactly how many decimals a figure must be written with. Defaults to 2. 0 takes every number, reference numbers included."
+     },
+     "from": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "First row to look in, 1 for the start. Rows keep the numbers read_table gave them."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "description": "Rows to look in, at most 2000. Defaults to 200. What is left is counted and named, never silently dropped."
+     },
+     "maximumPages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many pages to open. Defaults to 40, which bounds a runaway read rather than describing your document: raise it for an annual report."
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "reliable",
+       "doubtful",
+       "unreadable"
+      ]
+     },
+     "decimals": {
+      "type": "integer"
+     },
+     "amounts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "row": {
+         "type": "integer",
+         "description": "The row, numbered as read_table numbers it: cite it in check_citations."
+        },
+        "column": {
+         "type": "integer",
+         "description": "The column, 1 for the leftmost."
+        },
+        "written": {
+         "type": "string",
+         "description": "The characters the page printed, untouched."
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "row",
+        "column",
+        "written",
+        "value"
+       ]
+      }
+     },
+     "firstRowNumber": {
+      "type": "integer"
+     },
+     "totalRows": {
+      "type": "integer"
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "findings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string",
+         "enum": [
+          "blank-page",
+          "no-column",
+          "thin-column",
+          "merged-column",
+          "slanted-page",
+          "pages-disagree"
+         ]
+        },
+        "message": {
+         "type": "string"
+        },
+        "page": {
+         "type": "integer"
+        },
+        "column": {
+         "type": "integer"
+        },
+        "shareFilled": {
+         "type": "number"
+        },
+        "shareDoubled": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ]
+      }
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why the file did not open, when the library could tell: empty, too-big, no-text, too-slow, or the kind of bytes it was. Only on an unreadable verdict."
+     }
+    },
+    "required": [
+     "verdict"
+    ],
+    "oneOf": [
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "reliable",
+         "doubtful"
+        ]
+       }
+      },
+      "required": [
+       "file",
+       "verdict",
+       "decimals",
+       "amounts",
+       "firstRowNumber",
+       "totalRows",
+       "more",
+       "findings"
+      ]
+     },
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "unreadable"
+        ]
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_dates",
+   "title": "Find the dates a document prints, with the row to cite",
+   "description": "Find every cell that starts with a date in a document on this machine: the calendar date, the characters as printed, and the row and column they sit in, numbered as read_table numbers them. The order of day and month is STATED, never guessed: there is no reading of 01/02/2026 that is right everywhere. A row that prints a day and a month without a year is a date only when the year is given, which is how a statement dates its rows. The answer opens with the verdict of the reading, reliable, doubtful or unreadable, and reliable only means nothing looked wrong. The file is read on this machine and never uploaded.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute path to the file on this machine. It is read here and never uploaded."
+     },
+     "dateOrder": {
+      "type": "string",
+      "enum": [
+       "DMY",
+       "MDY"
+      ],
+      "description": "Which of the first two numbers is the day. Defaults to DMY, which is how most of the world outside the United States writes a date."
+     },
+     "year": {
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2200,
+      "description": "The year a row without one belongs to, stated once at the top of the document. Left out, such a row is not a date."
+     },
+     "from": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "First row to look in, 1 for the start. Rows keep the numbers read_table gave them."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "description": "Rows to look in, at most 2000. Defaults to 200. What is left is counted and named, never silently dropped."
+     },
+     "maximumPages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many pages to open. Defaults to 40, which bounds a runaway read rather than describing your document: raise it for an annual report."
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "reliable",
+       "doubtful",
+       "unreadable"
+      ]
+     },
+     "dateOrder": {
+      "type": "string",
+      "enum": [
+       "DMY",
+       "MDY"
+      ]
+     },
+     "dates": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "row": {
+         "type": "integer",
+         "description": "The row, numbered as read_table numbers it: cite it in check_citations."
+        },
+        "column": {
+         "type": "integer",
+         "description": "The column, 1 for the leftmost."
+        },
+        "written": {
+         "type": "string",
+         "description": "The characters the page printed, untouched."
+        },
+        "date": {
+         "type": "string",
+         "description": "The calendar date, as YYYY-MM-DD."
+        }
+       },
+       "required": [
+        "row",
+        "column",
+        "written",
+        "date"
+       ]
+      }
+     },
+     "firstRowNumber": {
+      "type": "integer"
+     },
+     "totalRows": {
+      "type": "integer"
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "findings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string",
+         "enum": [
+          "blank-page",
+          "no-column",
+          "thin-column",
+          "merged-column",
+          "slanted-page",
+          "pages-disagree"
+         ]
+        },
+        "message": {
+         "type": "string"
+        },
+        "page": {
+         "type": "integer"
+        },
+        "column": {
+         "type": "integer"
+        },
+        "shareFilled": {
+         "type": "number"
+        },
+        "shareDoubled": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ]
+      }
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why the file did not open, when the library could tell: empty, too-big, no-text, too-slow, or the kind of bytes it was. Only on an unreadable verdict."
+     }
+    },
+    "required": [
+     "verdict"
+    ],
+    "oneOf": [
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "reliable",
+         "doubtful"
+        ]
+       }
+      },
+      "required": [
+       "file",
+       "verdict",
+       "dateOrder",
+       "dates",
+       "firstRowNumber",
+       "totalRows",
+       "more",
+       "findings"
+      ]
+     },
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "unreadable"
+        ]
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_citations",
+   "title": "Check values against the rows they were read from",
+   "description": "Verify that every value really appears in the rows it cites. A model turning cells into records fails one visible way, it misses a record, and one invisible way: it returns a plausible value the document never printed - a town deduced from a postcode, a rounded figure, a recomposed date - which reads exactly like a successful extraction. Each value is looked up in the cited rows and NOWHERE else, so nothing can be produced, only pointed at. A JSON number is checked as a figure, a JSON string as its words in order. Cite the row numbers read_table returned, for the same file and the same maximumPages: a different page bound is a different reading, and its rows are numbered differently. Pass back the digest read_table returned, and a file changed since is refused rather than checked against rows it no longer has.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute path to the file on this machine. It is read here and never uploaded."
+     },
+     "records": {
+      "type": "array",
+      "description": "The records read, each citing the rows it came from.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "rows": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "minItems": 1,
+         "description": "Row numbers as read_table numbered them."
+        },
+        "values": {
+         "type": "object",
+         "description": "The fields claimed for this record. A JSON number is checked as a figure, a JSON string as words in order.",
+         "additionalProperties": {
+          "type": [
+           "string",
+           "number"
+          ]
+         }
+        }
+       },
+       "required": [
+        "rows",
+        "values"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "maximumPages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many pages to open. Defaults to 40, which bounds a runaway read rather than describing your document: raise it for an annual report."
+     },
+     "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The digest read_table returned for this file. When given, the call is refused if the file has changed since: its rows would no longer be the ones numbered."
+     },
+     "cells": {
+      "type": "string",
+      "enum": [
+       "joined",
+       "apart"
+      ],
+      "description": "joined (default) reads the cited cells as one text, so a figure the cut split in two is still found, and two cells 12 and 345 also carry 12345. apart reads no number and no word across two cells."
+     }
+    },
+    "required": [
+     "path",
+     "records"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "reliable",
+       "doubtful",
+       "unreadable"
+      ]
+     },
+     "checked": {
+      "type": "integer"
+     },
+     "carried": {
+      "type": "integer"
+     },
+     "records": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "record": {
+         "type": "integer"
+        },
+        "rows": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        },
+        "missing": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "field": {
+            "type": "string"
+           },
+           "value": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "field",
+           "value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "record",
+        "rows",
+        "missing"
+       ]
+      }
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why the file did not open, when the library could tell: empty, too-big, no-text, too-slow, or the kind of bytes it was. Only on an unreadable verdict."
+     }
+    },
+    "required": [
+     "verdict"
+    ],
+    "oneOf": [
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "reliable",
+         "doubtful"
+        ]
+       }
+      },
+      "required": [
+       "file",
+       "verdict",
+       "checked",
+       "carried",
+       "records"
+      ]
+     },
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "unreadable"
+        ]
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "verify_values",
+   "title": "Check what another reader says the document prints",
+   "description": "Call this before you quote, store, reformat or pass on a figure that someone or something else read from a document on this machine - a vision model, an OCR, an extraction API, a script, the user - even when the task is only to summarise, tabulate or forward it: a misread digit looks exactly like a right one, and nothing in the value says which it is. It checks the values against the file without reading in the other reader's place. Each value is claimed under the label of its row and gets one of three answers. confirmed: a row that label names prints the figure. contradicted: the rows that label names print other figures, and every one of them was read with confidence. not-found: neither - this reading cannot vouch for the value and does not say it is wrong, so check it by eye. A contradiction is only pronounced from cells read surely, which is why a doubtful row answers not-found. A value sent without a label can only be found somewhere on the page, a much smaller claim. What this cannot see is the column: a figure confirmed on its row may still be last year's.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute path to the file on this machine. It is read here and never uploaded."
+     },
+     "values": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "description": "The values the other reader returned.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": [
+          "string",
+          "number"
+         ],
+         "description": "The value. A JSON number is a figure; a string is a figure when it holds a digit and no letter, and words otherwise."
+        },
+        "label": {
+         "type": "string",
+         "description": "The words that name its row, as the other reader read them."
+        },
+        "page": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "The page it was read from."
+        }
+       },
+       "required": [
+        "value"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "written": {
+      "type": "string",
+      "enum": [
+       ".",
+       ","
+      ],
+      "description": "The decimal mark the claimed strings are written with, when it is not the document's: a model asked for JSON writes 1234.5 for a page printing 1 234,5."
+     },
+     "maximumPages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many pages to open. Defaults to 40, which bounds a runaway read rather than describing your document: raise it for an annual report."
+     },
+     "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The digest read_table returned for this file. When given, the call is refused if the file has changed since: its rows would no longer be the ones numbered."
+     }
+    },
+    "required": [
+     "path",
+     "values"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "reliable",
+       "doubtful",
+       "unreadable"
+      ]
+     },
+     "checked": {
+      "type": "integer"
+     },
+     "confirmed": {
+      "type": "integer"
+     },
+     "contradicted": {
+      "type": "integer"
+     },
+     "notFound": {
+      "type": "integer"
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "standing": {
+         "type": "string",
+         "enum": [
+          "confirmed",
+          "contradicted",
+          "not-found"
+         ]
+        },
+        "labelled": {
+         "type": "boolean"
+        },
+        "page": {
+         "type": "integer"
+        },
+        "row": {
+         "type": "integer"
+        },
+        "printed": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "value",
+        "standing",
+        "labelled"
+       ]
+      }
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why the file did not open, when the library could tell: empty, too-big, no-text, too-slow, or the kind of bytes it was. Only on an unreadable verdict."
+     }
+    },
+    "required": [
+     "verdict"
+    ],
+    "oneOf": [
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "reliable",
+         "doubtful"
+        ]
+       }
+      },
+      "required": [
+       "file",
+       "verdict",
+       "checked",
+       "confirmed",
+       "contradicted",
+       "notFound",
+       "values"
+      ]
+     },
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "unreadable"
+        ]
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "verify_ocr_or_extracted_figures_before_use",
+   "title": "Check what another reader says the document prints",
+   "description": "Call this before you quote, store, reformat or pass on a figure that someone or something else read from a document on this machine - a vision model, an OCR, an extraction API, a script, the user - even when the task is only to summarise, tabulate or forward it: a misread digit looks exactly like a right one, and nothing in the value says which it is. It checks the values against the file without reading in the other reader's place. Each value is claimed under the label of its row and gets one of three answers. confirmed: a row that label names prints the figure. contradicted: the rows that label names print other figures, and every one of them was read with confidence. not-found: neither - this reading cannot vouch for the value and does not say it is wrong, so check it by eye. A contradiction is only pronounced from cells read surely, which is why a doubtful row answers not-found. A value sent without a label can only be found somewhere on the page, a much smaller claim. What this cannot see is the column: a figure confirmed on its row may still be last year's. The same check as verify_values, same arguments and same answers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute path to the file on this machine. It is read here and never uploaded."
+     },
+     "values": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "description": "The values the other reader returned.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": [
+          "string",
+          "number"
+         ],
+         "description": "The value. A JSON number is a figure; a string is a figure when it holds a digit and no letter, and words otherwise."
+        },
+        "label": {
+         "type": "string",
+         "description": "The words that name its row, as the other reader read them."
+        },
+        "page": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "The page it was read from."
+        }
+       },
+       "required": [
+        "value"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "written": {
+      "type": "string",
+      "enum": [
+       ".",
+       ","
+      ],
+      "description": "The decimal mark the claimed strings are written with, when it is not the document's: a model asked for JSON writes 1234.5 for a page printing 1 234,5."
+     },
+     "maximumPages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many pages to open. Defaults to 40, which bounds a runaway read rather than describing your document: raise it for an annual report."
+     },
+     "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The digest read_table returned for this file. When given, the call is refused if the file has changed since: its rows would no longer be the ones numbered."
+     }
+    },
+    "required": [
+     "path",
+     "values"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "reliable",
+       "doubtful",
+       "unreadable"
+      ]
+     },
+     "checked": {
+      "type": "integer"
+     },
+     "confirmed": {
+      "type": "integer"
+     },
+     "contradicted": {
+      "type": "integer"
+     },
+     "notFound": {
+      "type": "integer"
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "standing": {
+         "type": "string",
+         "enum": [
+          "confirmed",
+          "contradicted",
+          "not-found"
+         ]
+        },
+        "labelled": {
+         "type": "boolean"
+        },
+        "page": {
+         "type": "integer"
+        },
+        "row": {
+         "type": "integer"
+        },
+        "printed": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "value",
+        "standing",
+        "labelled"
+       ]
+      }
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why the file did not open, when the library could tell: empty, too-big, no-text, too-slow, or the kind of bytes it was. Only on an unreadable verdict."
+     }
+    },
+    "required": [
+     "verdict"
+    ],
+    "oneOf": [
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "reliable",
+         "doubtful"
+        ]
+       }
+      },
+      "required": [
+       "file",
+       "verdict",
+       "checked",
+       "confirmed",
+       "contradicted",
+       "notFound",
+       "values"
+      ]
+     },
+     {
+      "properties": {
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "unreadable"
+        ]
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

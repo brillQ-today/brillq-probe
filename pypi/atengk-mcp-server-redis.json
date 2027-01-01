@@ -1,0 +1,186 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "atengk-mcp-server-redis",
+ "version": "2.2.0",
+ "downloads": "",
+ "licence": "Apache Software License",
+ "source": "https://github.com/atengk/mcp-server-redis",
+ "started": [
+  "atengk-mcp-server-redis"
+ ],
+ "tools": [
+  {
+   "description": "执行单行原生 Redis 命令或多命令管道批处理（核心命令网关）。\n\n支持单行原生 Redis 语法与标准引号分词（如 'GET key', 'SET key \"hello world\"'）。\n支持通过 'commands' 传入命令列表执行管道批处理（上限 20 条），在单一网络往返中批量极速执行。\n内置破坏性指令物理阻断（FLUSHALL/KEYS 等）、Fail-Close 阶梯写门禁与高危删除二次确认保护。\n自动对阻塞式读取指令（BLPOP/BRPOP 等）的安全超时进行收敛改写，彻底杜绝服务假死。\n针对 HGETALL/SMEMBERS/LRANGE/ZRANGE 等无界全量读取执行 O(1) 探查预检，防止 Redis 单线程锁死。\n大集合返回结果自动安全切片截断（上限 100 项），防止客户端内存溢出与上下文爆炸。\n\n提示：在生产环境中读取大型 Hash/Set/ZSet 数据时，推荐优先使用 HSCAN/SSCAN/ZSCAN 等渐进式切片命令，\n避免使用 HGETALL/SMEMBERS 等全量 O(N) 命令阻塞 Redis 单线程主循环。\n\nArgs:\n    command: 原生 Redis 命令行字符串（如 'GET user:1001'，与 commands 二选一）\n    commands: 原生 Redis 命令行列表（用于单往返管道批处理执行，上限 20 条）\n    connection: 目标连接别名（可选，当前系统仅配置单连接 'default'，缺省直接使用）\n    db: 逻辑库编号（可选，0~15，集群模式下忽略并绑定 db=0）\n    confirm: 是否确认执行高危删除操作（仅对 DEL/UNLINK 命令生效，未确认时返回待确认详情）\n\nReturns:\n    dict[str, Any]: 统一信封结果字典，包含 command, result, data_type, is_truncated 等元数据\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "command": {
+      "default": "",
+      "type": "string"
+     },
+     "commands": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "db": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean"
+     }
+    }
+   },
+   "name": "redis_execute_command",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "查看当前所有可用的 Redis 连接别名、脱敏连接信息与默认连接。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "redis_list_connections",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "使用非阻塞式聚合扫描器检索匹配的键名列表，自动处理底层游标分页。\n\n支持传入上一页返回的 cursor 实现单机断点续翻（从 0 开始扫描）。\n可选择传入 include_meta=True 一次性并发拉取各键的类型与 TTL 元数据，避免 N+1 往返。\n\nArgs:\n    pattern: 键名匹配模式通配符（默认 '*'）\n    limit: 最大返回条数（默认 50，硬上限 200）\n    cursor: 起始扫描游标（默认 0 从头扫描，可传入上一页返回的 cursor 实现单机断点续翻）\n    type: 目标键类型过滤（支持 string/hash/list/set/zset/stream，可选）\n    connection: 目标连接别名（可选，当前系统仅配置单连接 'default'，缺省直接使用）\n    db: 目标数据库编号（可选，0~15）\n    include_meta: 是否在单次调用中并发附加 type 与 ttl 元数据（默认 False）\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pattern": {
+      "default": "*",
+      "type": "string"
+     },
+     "limit": {
+      "default": 50,
+      "type": "integer"
+     },
+     "cursor": {
+      "default": 0,
+      "type": "integer"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "db": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "include_meta": {
+      "default": false,
+      "type": "boolean"
+     }
+    }
+   },
+   "name": "redis_scan_keys",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "单键多维诊断工具：聚合获取类型、TTL、内存占用与编码结构。\n\nArgs:\n    key: 待诊断的目标键名\n    connection: 目标连接别名（可选，当前系统仅配置单连接 'default'，缺省直接使用）\n    db: 目标数据库编号（可选，0~15）\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "db": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "key"
+    ]
+   },
+   "name": "redis_inspect_key",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  }
+ ]
+}

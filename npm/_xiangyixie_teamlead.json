@@ -1,0 +1,153 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@xiangyixie/teamlead",
+ "version": "1.0.2",
+ "downloads": "5419",
+ "licence": "MIT",
+ "source": "https://github.com/littlechenliya/teamlead",
+ "started": [
+  "teamlead-mcp"
+ ],
+ "tools": [
+  {
+   "name": "teamlead_run",
+   "title": "让几个子 agent 并行完成一个目标",
+   "description": "把一个目标拆成可并行的子任务，交给已安装的 agent 命令去执行，最后合并成一份报告。立刻返回 runId；要直接等结果就传 waitSeconds。多工作流、跨文件或长任务优先使用；小问答和单次小编辑直接做。运行中可从 earlyAnswers 读取已完成的 quick 答复。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goal": {
+      "type": "string",
+      "description": "一句话说清要完成的活。"
+     },
+     "maxSubtasks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "description": "最多拆成几个子任务。"
+     },
+     "waitSeconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600,
+      "description": "等多久再返回；0 表示立刻返回。"
+     },
+     "preflight": {
+      "type": "boolean",
+      "description": "启动前检查子 agent 登录/网关/额度，默认 true；已知不可用时不创建运行。"
+     }
+    },
+    "required": [
+     "goal"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "teamlead_status",
+   "title": "查看一次运行的进度",
+   "description": "按 runId 查看状态；waitSeconds 大于 0 时等到结束或超时。运行中也会返回已完成的 quick 早期答复。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "teamlead_run 返回的运行 id。"
+     },
+     "waitSeconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600,
+      "description": "最多等多少秒。"
+     }
+    },
+    "required": [
+     "runId"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "teamlead_resume",
+   "title": "接着跑一次被中断的运行",
+   "description": "进程被杀掉、运行停在半路时，用 runId 接手，从记录下来的计划继续。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "被中断的运行 id。"
+     },
+     "waitSeconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600,
+      "description": "最多等多少秒。"
+     },
+     "preflight": {
+      "type": "boolean",
+      "description": "恢复前检查子 agent，默认 true；仅在已知失败时阻止恢复。"
+     }
+    },
+    "required": [
+     "runId"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "teamlead_list",
+   "title": "列出最近的运行",
+   "description": "按时间倒序列出运行，包含状态和子任务完成数。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "最多列几条，默认 20。"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "teamlead_report",
+   "title": "取回合并报告",
+   "description": "只取一次运行最后生成的合并报告。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "运行 id。"
+     }
+    },
+    "required": [
+     "runId"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "teamlead_cancel",
+   "title": "取消一次运行",
+   "description": "停止还在跑的子任务，并把这次运行标记为取消。",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "description": "运行 id。"
+     }
+    },
+    "required": [
+     "runId"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

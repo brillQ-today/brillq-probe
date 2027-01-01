@@ -1,0 +1,301 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "opencbom",
+ "version": "0.9.6",
+ "downloads": "5954",
+ "licence": "Apache-2.0",
+ "source": "https://git.opencbom.com/opencbom/opencbom",
+ "started": [
+  "opencbom",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "check_dependencies",
+   "title": "Check dependencies",
+   "annotations": {
+    "title": "Check dependencies",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Is this project post-quantum safe (quantum-safe, quantum-resistant, PQC-ready), and how do I fix it? Checks a list of npm, PyPI, Maven, Go, crates.io or NuGet dependencies against the opencbom.com registry of scanned package source. Returns a verdict, which dependencies contain cryptography a quantum computer will break (RSA, ECDSA, ECDH, Ed25519, X25519, DH, DSA), what to change with the exact versions that add ML-KEM or ML-DSA, and the date each fact was checked. Version facts are newer than most training data. Use check_lockfile instead when a lock or manifest file is at hand.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "dependencies"
+    ],
+    "properties": {
+     "dependencies": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "object",
+       "required": [
+        "ecosystem",
+        "name"
+       ],
+       "properties": {
+        "ecosystem": {
+         "type": "string",
+         "enum": [
+          "npm",
+          "pypi",
+          "maven",
+          "go",
+          "cargo",
+          "nuget"
+         ],
+         "description": "Package registry (cargo = crates.io). Maven names are group:artifact. Go names are module paths, such as golang.org/x/crypto."
+        },
+        "name": {
+         "type": "string"
+        },
+        "version": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "check_lockfile",
+   "title": "Check a lock file",
+   "annotations": {
+    "title": "Check a lock file",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "The one call that answers \"is my project post-quantum safe and what do I change?\" for its dependencies. Pass the text of a lock or manifest file (package-lock.json, pnpm-lock.yaml, yarn.lock, package.json, poetry.lock, uv.lock, Pipfile.lock, requirements.txt, pyproject.toml, pom.xml, build.gradle, go.mod, go.sum, Cargo.lock, packages.lock.json, *.csproj). Returns the verdict, the quantum-vulnerable dependencies, the upgrades that fix them (for example paramiko 5.1.0, jose 6.1.0) and when each fact was checked. No key or account; package names and versions only, nothing stored.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "filename",
+     "content"
+    ],
+    "properties": {
+     "filename": {
+      "type": "string",
+      "description": "File name, such as package-lock.json"
+     },
+     "content": {
+      "type": "string",
+      "description": "The file text"
+     }
+    }
+   }
+  },
+  {
+   "name": "lookup_package",
+   "title": "Look up a package",
+   "annotations": {
+    "title": "Look up a package",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Is this one package post-quantum safe, and what should I use or upgrade to? The cryptography found in its scanned source (RSA, elliptic curves, ML-KEM, ML-DSA and more), the verdict, the first version with post-quantum support or the package to switch to, sources, and the date checked.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "ecosystem",
+     "name"
+    ],
+    "properties": {
+     "ecosystem": {
+      "type": "string",
+      "enum": [
+       "npm",
+       "pypi",
+       "maven",
+       "go",
+       "cargo",
+       "nuget"
+      ],
+      "description": "Package registry (cargo = crates.io). Maven names are group:artifact. Go names are module paths, such as golang.org/x/crypto."
+     },
+     "name": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string",
+      "description": "Optional; default the newest scanned version"
+     }
+    }
+   }
+  },
+  {
+   "name": "how_to_fix",
+   "title": "How to fix",
+   "annotations": {
+    "title": "How to fix",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "The current, sourced way to make one part of a project post-quantum in a given ecosystem: TLS (hybrid X25519MLKEM768), SSH (mlkem768x25519-sha256), JWT/JOSE (ML-DSA, RFC 9964), key exchange or encryption in your own code (ML-KEM), or signatures (ML-DSA). Returns the runtime or library versions that add it, the change to make, how to prove it worked, what has to wait, the source, and the date checked. Call it before editing code or configuration for post-quantum: these versions are newer than most training data.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "topic"
+    ],
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "tls",
+       "ssh",
+       "jwt",
+       "keyExchange",
+       "signatures",
+       "certificates"
+      ],
+      "description": "What to fix. keyExchange = ML-KEM in your own code (replacing RSA-OAEP, ECDH, ECIES, DH); signatures = ML-DSA in your own code."
+     },
+     "ecosystem": {
+      "type": "string",
+      "enum": [
+       "npm",
+       "pypi",
+       "maven",
+       "go",
+       "cargo",
+       "nuget",
+       "php",
+       "gem"
+      ],
+      "description": "The project's language ecosystem. Leave out for the standard alone."
+     }
+    }
+   }
+  },
+  {
+   "name": "check_code",
+   "title": "Check the project's own code",
+   "annotations": {
+    "title": "Check the project's own code",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Finds quantum-vulnerable cryptography in the project's own code, not its dependencies: RSA, ECDSA, ECDH, Diffie-Hellman, Ed25519 and X25519 calls, JWT/JOSE algorithms (RS256, ES256, EdDSA), and pinned classical-only TLS groups and SSH key exchange in code and configuration (nginx, OpenSSH, openssl.cnf, Dockerfile, YAML). Each finding has file:line, kind (keyExchange, encryption, tls, ssh, keys, jwt, signatures, certificates; most urgent first), the how_to_fix topic and the first step. Send the files as `files` (path and text; JavaScript/TypeScript, Python, Java/Kotlin, Go, Rust, C#, and configuration), or, with the local server (`npx -y opencbom mcp`), a folder `path`. The HTTP server scans sent content in memory and stores nothing. Without this tool: `npx -y opencbom code --json`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project folder to search. Only with the local stdio server (npx -y opencbom mcp)."
+     },
+     "files": {
+      "type": "array",
+      "maxItems": 300,
+      "description": "Files to scan: at most 300, 2 MB in all. Skip node_modules, vendor, build output and tests.",
+      "items": {
+       "type": "object",
+       "required": [
+        "path",
+        "content"
+       ],
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path relative to the project root, such as src/auth.ts"
+        },
+        "content": {
+         "type": "string",
+         "description": "The file text"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "check_certificates",
+   "title": "Check certificate chains (P-256 CA changes, 2027)",
+   "annotations": {
+    "title": "Check certificate chains (P-256 CA changes, 2027)",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Checks pasted PEM certificates (a chain or a bundle) against the 2027 P-256 CA policies of Chrome, Edge, Firefox, Apple (15 March 2027) and the Microsoft Trusted Root Program (23 February 2027). Per certificate: chain position (root, intermediate, leaf), its own key (EC P-256, P-384, RSA, Ed25519, ML-DSA) and the signature algorithm its issuer used, never conflated. Per chain and policy: \"matches policy condition\", \"does not match policy condition\" or \"indeterminate\" (incomplete chain, unknown trust, unstated scope, or the path a client builds decides). Trust is unknown unless trust_store_pem is given, and it is never inferred; a supplied trust store does not establish root program membership, so key matches stay indeterminate unless trust_store_public_for names the vendors whose public root store the user confirms it is (vendor-specific: a Chrome store says nothing about Apple, Mozilla or Microsoft). Only the supplied certificates are checked: it cannot say an organisation is unaffected. Leaf keys are not affected by these policies, and P-256 is not broken. Send certificates only, never private keys; it does not fetch URLs or connect to servers. Privacy: unlike the browser page and the local CLI, certificates given to this tool pass through the AI client, which may send them to its model provider; with the hosted server (opencbom.com/mcp) they are also sent to opencbom.com, where opencbom's code checks them in memory and does not log or store them (Cloudflare's own platform request handling is outside opencbom's code). For local-only processing use `npx -y opencbom certs <files>` or https://opencbom.com/tools/certs/ (runs in the browser, nothing uploaded).",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "pem"
+    ],
+    "properties": {
+     "pem": {
+      "type": "string",
+      "description": "One or more PEM certificates (-----BEGIN CERTIFICATE----- blocks), at most 1 MB"
+     },
+     "trust_store_pem": {
+      "type": "string",
+      "description": "Optional: PEM root certificates to treat as the trust store (for example a vendor root store you exported). Without it, trust is unknown."
+     },
+     "trust_store_public_for": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "chrome",
+        "edge",
+        "firefox",
+        "apple",
+        "windows"
+       ]
+      },
+      "description": "Optional: the vendors whose public root store the user confirms trust_store_pem is, for example [\"chrome\"]. Only those vendors; set it only on the user's explicit statement. Without it, a chain to the trust store stays indeterminate."
+     },
+     "policy": {
+      "type": "string",
+      "enum": [
+       "chrome-p256-ca-2027",
+       "edge-p256-ca-2027",
+       "firefox-p256-ca-2027",
+       "apple-p256-ca-2027",
+       "windows-p256-root-2027"
+      ],
+      "description": "Optional: check one policy only"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "description": "json (default) or the CLI's text report"
+     }
+    }
+   }
+  },
+  {
+   "name": "readiness_index",
+   "title": "Post-quantum readiness index",
+   "annotations": {
+    "title": "Post-quantum readiness index",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Registry-wide figures: how many popular packages that handle cryptography use quantum-vulnerable algorithms, and which handle post-quantum algorithms.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  }
+ ]
+}

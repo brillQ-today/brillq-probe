@@ -1,0 +1,276 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@chappibunny/repolens",
+ "version": "1.22.1",
+ "downloads": "5414",
+ "licence": "MIT",
+ "source": "https://github.com/chapibunny/repolens",
+ "started": [
+  "repolens-mcp"
+ ],
+ "tools": [
+  {
+   "name": "get_system_overview",
+   "title": "System overview",
+   "description": "Scan the workspace and return the RepoLens system overview. Read-only. No network calls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_modules",
+   "title": "List modules",
+   "description": "Scan the workspace and list detected modules. Read-only. No network calls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_api_surface",
+   "title": "API surface and routes",
+   "description": "Scan the workspace and return the API surface and the route map. Read-only. No network calls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_dependency_graph",
+   "title": "Dependency graph",
+   "description": "Scan the workspace and return the import dependency graph. Read-only. No network calls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_architecture_diff",
+   "title": "Architecture diff",
+   "description": "Return the architecture diff. With only baseRef, compare that ref to the working tree. With baseRef and headRef, run git diff between those two refs. Read-only. No network calls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     },
+     "baseRef": {
+      "description": "Base git ref. Defaults to HEAD. Compared with the working tree when headRef is omitted.",
+      "type": "string"
+     },
+     "headRef": {
+      "description": "Optional second git ref. When set, the diff is baseRef...headRef as git diff baseRef headRef.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "ask",
+   "title": "Ask the dependency graph",
+   "description": "Answer a question from the repository dependency graph with file and edge citations. Read-only. Deterministic by default, which does not call a model or the network. Set deterministic to false only when AI is enabled; the model receives graph facts, never source code, and claims that are not in the graph are dropped.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "Question about modules, imports, cycles, hubs, orphans, or health."
+     },
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     },
+     "deterministic": {
+      "description": "Defaults to true. When true, no model and no network. Set false only when REPOLENS_AI_ENABLED is on and a provider key is configured.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "question"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "analyze_cross_repo",
+   "title": "Cross-repository analysis",
+   "description": "Scan two or more local repositories inside the workspace and return shared package names, local references, overlapping dependencies and tech stacks, and aggregated module, cycle, and health metrics with file citations. Read-only. Deterministic. No network calls. Paths must stay inside the workspace.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "paths": {
+      "description": "Repository directories inside the workspace. At least two. When omitted, reads cross_repo.repositories from the workspace .repolens.yml.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "format": {
+      "description": "json (default) prints schema repolens.cross-repo.v1. markdown prints a summary.",
+      "type": "string",
+      "enum": [
+       "json",
+       "markdown"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "validate_boundaries",
+   "title": "Security boundary validation",
+   "description": "Check declared import boundaries in the workspace .repolens.yml against the dependency graph. Read-only. Deterministic. No network calls. Paths stay inside the workspace. When no boundaries are configured, the report says configured is false and lists no violations.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     },
+     "format": {
+      "description": "json (default) prints schema repolens.boundaries.v1. markdown prints a summary.",
+      "type": "string",
+      "enum": [
+       "json",
+       "markdown"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "generate_docs",
+   "title": "Generate docs",
+   "description": "Generate RepoLens Markdown into a directory inside the workspace. Deterministic by default, which disables AI and does not make network calls. This is the only tool that writes files.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Directory to read. Relative or absolute, and it must stay inside the workspace root. Defaults to the workspace root.",
+      "type": "string"
+     },
+     "outputDir": {
+      "description": "Output directory relative to the repository. Must stay inside the repository. Defaults to .repolens or documentation.output_dir.",
+      "type": "string"
+     },
+     "deterministic": {
+      "description": "Defaults to true. When true, AI stays off and this call does not use the network.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

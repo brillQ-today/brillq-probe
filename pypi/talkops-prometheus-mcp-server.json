@@ -1,0 +1,1450 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "talkops-prometheus-mcp-server",
+ "version": "0.2.1",
+ "downloads": "",
+ "licence": "Apache Software License",
+ "source": "https://github.com/talkops-ai/talkops-mcp",
+ "started": [
+  "prometheus-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "prom_get_diagnostics",
+   "title": "Get Prometheus & TSDB Diagnostics",
+   "description": "Collect unified backend health, runtime info, WAL replay, TSDB stats, and target health.\n\nUse when starting an incident investigation or checking Prometheus health. Read-only.\n\nReturns:\n- {\"backend_id\": str, \"health\": str, \"version\": str, \"observations\": [...], ...}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "default": "default",
+      "description": "Prometheus backend ID (see prom://system/backends)",
+      "type": "string"
+     },
+     "include": {
+      "anyOf": [
+       {
+        "enum": [
+         "overview",
+         "targets",
+         "tsdb",
+         "flags",
+         "all"
+        ],
+        "type": "string"
+       },
+       {
+        "items": {
+         "enum": [
+          "overview",
+          "targets",
+          "tsdb",
+          "flags",
+          "all"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       }
+      ],
+      "default": "overview",
+      "description": "Diagnostic sections: overview, targets, tsdb, flags, or all (accepts string or list)"
+     },
+     "scrape_pool": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional job / scrapePool filter for target diagnostics"
+     },
+     "detail": {
+      "default": "summary",
+      "description": "Response detail level ('summary' returns condensed 5-field items)",
+      "enum": [
+       "summary",
+       "full"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get Prometheus & TSDB Diagnostics",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_analyze_cardinality",
+   "title": "Analyze TSDB Cardinality & Series Fan-Out",
+   "description": "Analyze TSDB series cardinality, label value fan-out, and rule usage shares.\n\nUse when investigating TSDB memory pressure, high series churn, or FinOps cost drivers. Read-only.\n\nReturns:\n- {\"backend_id\": str, \"overview\": {...}, \"top_metrics\": [...], \"top_labels\": [...], \"observations\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "default": "default",
+      "description": "Prometheus backend ID",
+      "type": "string"
+     },
+     "metric_prefix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional metric name prefix filter (e.g. 'http_', 'container_')"
+     },
+     "focus_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional label name to inspect for high fan-out (e.g. 'user_id', 'pod')"
+     },
+     "top_n": {
+      "default": 15,
+      "description": "Number of top high-cardinality metrics/labels to return (1-50)",
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "check_unused_rules": {
+      "default": true,
+      "description": "Check whether top high-cardinality metrics are referenced in any recording/alerting rule",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Analyze TSDB Cardinality & Series Fan-Out",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_explore_metrics",
+   "title": "Explore Prometheus Metrics, Series, and Labels",
+   "description": "Discover metric names, types, HELP text, per-job target metrics, label values, or matching series selectors.\n\nUse before writing PromQL to avoid hallucinating metric or label names. Read-only.\n\nReturns:\n- {\"backend_id\": str, \"metrics\": [...], \"series\": [...], \"label_topology\": {...}, \"next_cursor\": str|None}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "metric_pattern": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Substring or regex pattern to filter metric names (e.g. 'http_request')"
+     },
+     "label_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Metric name or label name to inspect label values for"
+     },
+     "match_selector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "PromQL series selector for /api/v1/series (e.g. 'up{job=\"prometheus\"}')"
+     },
+     "job": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional scrape job name to discover metrics emitted specifically by that job via /api/v1/targets/metadata"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Maximum items to return per page (1-200)",
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Pagination cursor offset from a previous call"
+     }
+    },
+    "required": [
+     "backend_id"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Explore Prometheus Metrics, Series, and Labels",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_query_instant",
+   "title": "Execute PromQL Instant Query",
+   "description": "Execute a point-in-time PromQL instant query (or `validate_only=True` preflight check) with semantic counter guardrails.\n\nUse for current metric values, status checks, topk() rankings, or preflight query linting. Read-only.\n\nReturns:\n- {\"resultType\": str, \"series_count\": int, \"series\": [...], \"eval_time_seconds\": float}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "query": {
+      "description": "PromQL expression (counters must use rate/irate/increase)",
+      "minLength": 1,
+      "type": "string"
+     },
+     "time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Evaluation time (RFC3339, Unix seconds, or relative e.g. '-5m'; defaults to now)"
+     },
+     "timeout": {
+      "default": "30s",
+      "description": "Evaluation timeout (e.g. '15s', '30s')",
+      "type": "string"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Maximum series to return (1-500)",
+      "maximum": 500,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "detail": {
+      "default": "summary",
+      "description": "'summary' returns condensed 5-field items; 'full' returns raw samples",
+      "enum": [
+       "summary",
+       "full"
+      ],
+      "type": "string"
+     },
+     "validate_only": {
+      "default": false,
+      "description": "When True, validates PromQL syntax and counter-rate safety without executing TSDB query",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "backend_id",
+     "query"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Execute PromQL Instant Query",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_query_range",
+   "title": "Execute PromQL Range Query",
+   "description": "Execute a PromQL range query with auto-step sizing, per-series stats, and optional A2UI chart.\n\nUse for trend analysis, spike detection, and charting over a time window. Read-only.\n\nReturns:\n- {\"series_count\": int, \"step\": str, \"series\": [{\"labels\": {...}, \"stats\": {...}}], \"chart\": {...}}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "query": {
+      "description": "PromQL expression (counters must use rate/irate/increase)",
+      "minLength": 1,
+      "type": "string"
+     },
+     "start": {
+      "default": "-1h",
+      "description": "Range start (RFC3339, Unix epoch, or relative offset like '-1h')",
+      "type": "string"
+     },
+     "end": {
+      "default": "now",
+      "description": "Range end (RFC3339, Unix epoch, or 'now')",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Step duration (e.g. '30s', '5m'; auto-computed if omitted)"
+     },
+     "include_chart": {
+      "default": false,
+      "description": "Include an A2UI time-series chart specification in the response",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 25,
+      "description": "Maximum series to return (1-200)",
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "detail": {
+      "default": "summary",
+      "description": "'summary' returns pre-computed stats (min/max/avg/p95/latest); 'full' includes raw points",
+      "enum": [
+       "summary",
+       "full"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "backend_id",
+     "query"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Execute PromQL Range Query",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_query_exemplars",
+   "title": "Query Prometheus Trace Exemplars",
+   "description": "Fetch OpenTelemetry/Tempo trace exemplars (`trace_id`, `span_id`) attached to metric samples.\n\nUse to pivot from high-latency histograms or error counters to distributed traces in Tempo. Read-only.\n\nReturns:\n- {\"backend_id\": str, \"exemplar_count\": int, \"exemplars\": [{\"trace_id\": str, \"span_id\": str, \"value\": float, ...}]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "query": {
+      "description": "PromQL selector or histogram expression to extract exemplars from",
+      "minLength": 1,
+      "type": "string"
+     },
+     "start": {
+      "default": "-15m",
+      "description": "Start time (RFC3339, Unix epoch, or relative offset e.g. '-15m')",
+      "type": "string"
+     },
+     "end": {
+      "default": "now",
+      "description": "End time (RFC3339, Unix epoch, or 'now')",
+      "type": "string"
+     },
+     "limit": {
+      "default": 20,
+      "description": "Maximum exemplars to return, sorted by highest value first (1-100)",
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "backend_id",
+     "query"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Query Prometheus Trace Exemplars",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_compare_periods",
+   "title": "Compare PromQL Metric Across Two Time Periods",
+   "description": "Compare a PromQL expression between a current window and a time-shifted baseline window.\n\nUse during deployment regression or anomaly triage to compute deltas and z-scores server-side. Read-only.\n\nReturns:\n- {\"comparisons\": [{\"series\": str, \"current_avg\": float, \"baseline_avg\": float, \"pct_change\": float, \"z_score\": float|None, ...}], \"observations\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "query": {
+      "description": "PromQL expression to compare between current and baseline windows",
+      "minLength": 1,
+      "type": "string"
+     },
+     "current_start": {
+      "default": "-15m",
+      "description": "Current window start (e.g. '-15m' or RFC3339)",
+      "type": "string"
+     },
+     "current_end": {
+      "default": "now",
+      "description": "Current window end (e.g. 'now' or RFC3339)",
+      "type": "string"
+     },
+     "baseline_offset": {
+      "default": "1h",
+      "description": "How far back to shift the baseline window (e.g. '1h', '1d', '1w')",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional step duration (auto-computed if omitted)"
+     }
+    },
+    "required": [
+     "backend_id",
+     "query"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Compare PromQL Metric Across Two Time Periods",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_analyze_service_red",
+   "title": "Analyze Service RED Golden Signals",
+   "description": "Compute RED golden signals (Request Rate, Error Ratio, p50/p95/p99 Duration) supporting classic and Prometheus 3.0 Native Histograms plus trace exemplars.\n\nUse as the primary service triage tool to avoid running multiple separate PromQL queries. Read-only.\n\nReturns:\n- {\"service_selector\": str, \"request_rate_rps\": float, \"error_ratio_pct\": float, \"latency_seconds\": {\"p50\": ..., \"p95\": ..., \"p99\": ...}, \"exemplars\": [...], \"observations\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "service_selector": {
+      "description": "Service/job label selector (e.g. 'job=\"api-server\"' or 'service=\"checkout\"')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "lookback": {
+      "default": "15m",
+      "description": "Lookback window for RED evaluation (e.g. '5m', '15m', '1h')",
+      "type": "string"
+     },
+     "metric_convention": {
+      "default": "auto",
+      "description": "Metric naming convention: auto, prometheus_http, prometheus_native (Prometheus 3.0 Native Histograms), otel, otel_utf8 (Prometheus 3.0 UTF-8 OTel), otel_rpc, spanmetrics, istio, or grpc",
+      "enum": [
+       "auto",
+       "prometheus_http",
+       "prometheus_native",
+       "otel",
+       "otel_utf8",
+       "otel_rpc",
+       "spanmetrics",
+       "istio",
+       "grpc"
+      ],
+      "type": "string"
+     },
+     "include_exemplars": {
+      "default": true,
+      "description": "Fetch trace exemplars for latency/error spikes if available",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "backend_id",
+     "service_selector"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Analyze Service RED Golden Signals",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_evaluate_slo_burn",
+   "title": "Evaluate Multi-Window SLO Error Budget Burn",
+   "description": "Evaluate Google SRE multi-window multi-burn-rate error budget consumption (1h/5m, 6h/30m, 24h/2h, 72h/6h) in one call.\n\nComputes error ratio, burn rate multiplier, and remaining budget across short/long burn windows. Read-only.\n\nReturns:\n- {\"slo_target\": float, \"error_budget_fraction\": float, \"burn_rate_multiplier\": float, \"multi_window_tiers\": [...], \"estimated_exhaustion_hours\": float|None, \"observations\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "error_query": {
+      "description": "PromQL rate expression for bad/error events (e.g. 'sum(rate(http_requests_total{job=\"api\",status=~\"5..\"}[5m]))')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "total_query": {
+      "description": "PromQL rate expression for total valid events (e.g. 'sum(rate(http_requests_total{job=\"api\"}[5m]))')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "slo_target": {
+      "default": 0.999,
+      "description": "Target SLO objective between 0.5 and 1.0 (e.g. 0.999 for 99.9%)",
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.5,
+      "type": "number"
+     },
+     "window_days": {
+      "default": 30,
+      "description": "SLO compliance period in days (default: 30)",
+      "maximum": 90,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "backend_id",
+     "error_query",
+     "total_query"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Evaluate Multi-Window SLO Error Budget Burn",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_get_firing_alerts",
+   "title": "Get Prometheus Firing & Pending Alert Evaluations",
+   "description": "Inspect Prometheus's native rule evaluation state (`/api/v1/alerts`) and `ALERTS_FOR_STATE` flapping history.\n\nScoped strictly to Prometheus signal generation. For Alertmanager silences, routing trees, or inhibitions, use `alertmanager-mcp-server` (`am_*`). Read-only.\n\nReturns:\n- {\"active_count\": int, \"alerts\": [...], \"history_stats\": {...}, \"observations\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "alert_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional alertname filter (exact match)"
+     },
+     "state": {
+      "default": "all",
+      "description": "Filter by Prometheus rule evaluation state: all, firing, or pending",
+      "enum": [
+       "all",
+       "firing",
+       "pending"
+      ],
+      "type": "string"
+     },
+     "label_filters": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional label key-value matchers (e.g. {'severity': 'critical'})"
+     },
+     "include_history_lookback": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "24h",
+      "description": "Lookback window for ALERTS_FOR_STATE flapping stats (e.g. '24h', '7d'; None to skip)"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Maximum alert instances to return (1-200)",
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "backend_id"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Get Prometheus Firing & Pending Alert Evaluations",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_validate_rules",
+   "title": "Validate Prometheus Rule Group & Unit Tests",
+   "description": "Validate a rule group via `promtool check rules`, structural hygiene checks, and optional `promtool test rules`.\n\nAlways run before calling `prom_upsert_rule_group`. Read-only.\n\nReturns:\n- {\"valid\": bool, \"errors\": [...], \"hygiene_observations\": [...], \"unit_test_results\": {...}}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "rule_group": {
+      "additionalProperties": true,
+      "description": "Prometheus rule group dictionary ({'name': str, 'interval': str, 'rules': [...]})",
+      "type": "object"
+     },
+     "unit_tests": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional promtool unit test cases ([{'interval': '1m', 'input_series': [...], 'alert_rule_test': [...]}])"
+     },
+     "check_hygiene": {
+      "default": true,
+      "description": "Check recording rule naming (level:metric:op) and alert severity/summary hygiene",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "rule_group"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Validate Prometheus Rule Group & Unit Tests",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_simulate_rule_firing",
+   "title": "Simulate Alert Rule Firing (Historical or Synthetic)",
+   "description": "Simulate whether an alerting rule would fire (`pending` -> `firing` over `for`) on historical or synthetic data.\n\nUse before deploying a new or tuned alert rule to verify firing frequency and blast radius. Read-only.\n\nReturns:\n- {\"would_fire\": bool, \"firing_episodes\": [...], \"total_firing_series\": int}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "rule": {
+      "additionalProperties": true,
+      "description": "Alert rule dictionary ({'alert': str, 'expr': str, 'for': '5m', 'labels': {...}})",
+      "type": "object"
+     },
+     "mode": {
+      "default": "historical",
+      "description": "Simulation mode: 'historical' (against live TSDB range) or 'synthetic' (input_series)",
+      "enum": [
+       "historical",
+       "synthetic"
+      ],
+      "type": "string"
+     },
+     "start": {
+      "default": "-6h",
+      "description": "Historical simulation start time (e.g. '-6h', '-24h', or RFC3339)",
+      "type": "string"
+     },
+     "end": {
+      "default": "now",
+      "description": "Historical simulation end time (e.g. 'now' or RFC3339)",
+      "type": "string"
+     },
+     "step": {
+      "default": "1m",
+      "description": "Evaluation step interval (e.g. '1m', '30s')",
+      "type": "string"
+     },
+     "synthetic_series": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "For mode='synthetic': list of {'series': 'metric{lbl=\"v\"}', 'values': '10+0x15'}"
+     }
+    },
+    "required": [
+     "backend_id",
+     "rule"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Simulate Alert Rule Firing (Historical or Synthetic)",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_upsert_rule_group",
+   "title": "Upsert Prometheus Rule Group",
+   "description": "Create or update a Prometheus rule group via `k8s_crd`, `http_ruler`, `local_file`, or `yaml_only` with non-destructive multi-group merge.\n\n**MUTATES STATE when `dry_run=False`.** Preserves sibling rule groups in the same `PrometheusRule` CRD or local YAML file.\n\nReturns:\n- {\"status\": str, \"storage_mode\": str, \"dry_run\": bool, \"action\": str, ...}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "group": {
+      "additionalProperties": true,
+      "description": "Rule group object ({'name': str, 'interval': '1m', 'rules': [...]})",
+      "type": "object"
+     },
+     "namespace": {
+      "default": "monitoring",
+      "description": "Kubernetes namespace for PrometheusRule CRD or Ruler API namespace",
+      "type": "string"
+     },
+     "crd_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional PrometheusRule CRD name or local YAML rule file path (when storage_mode='local_file')"
+     },
+     "labels": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional metadata labels to merge onto the PrometheusRule CRD"
+     },
+     "storage_mode": {
+      "default": "auto",
+      "description": "Storage target: 'auto' (default k8s_crd), 'k8s_crd', 'http_ruler' (Mimir/Cortex/Thanos Ruler API), 'local_file' (on-disk rule YAML with non-destructive group merge), or 'yaml_only' (GitOps manifest rendering)",
+      "enum": [
+       "auto",
+       "k8s_crd",
+       "http_ruler",
+       "local_file",
+       "yaml_only"
+      ],
+      "type": "string"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "When True (default), validates and previews the manifest without mutating state",
+      "type": "boolean"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Set True to confirm live write when dry_run=False",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "backend_id",
+     "group"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Upsert Prometheus Rule Group",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_delete_rule_group",
+   "title": "Delete Prometheus Rule Group",
+   "description": "Delete a rule group from its owning `PrometheusRule` CRD, local YAML file, or HTTP Ruler namespace without clobbering sibling rule groups.\n\n**DESTRUCTIVE when `dry_run=False`.** Always preview with `dry_run=True` first.\n\nReturns:\n- {\"status\": str, \"storage_mode\": str, \"dry_run\": bool, \"action\": str, ...}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "group_name": {
+      "description": "Name of the rule group to remove",
+      "minLength": 1,
+      "type": "string"
+     },
+     "namespace": {
+      "default": "monitoring",
+      "description": "Kubernetes namespace of the PrometheusRule CRD or Ruler API namespace",
+      "type": "string"
+     },
+     "crd_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional PrometheusRule CRD name or local YAML rule file path (when storage_mode='local_file')"
+     },
+     "storage_mode": {
+      "default": "auto",
+      "description": "Storage target: 'auto' (default k8s_crd), 'k8s_crd', 'http_ruler', or 'local_file'",
+      "enum": [
+       "auto",
+       "k8s_crd",
+       "http_ruler",
+       "local_file"
+      ],
+      "type": "string"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "When True (default), previews removal without mutating state",
+      "type": "boolean"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Set True to confirm deletion when dry_run=False",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "backend_id",
+     "group_name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Delete Prometheus Rule Group",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_verify_metrics_endpoint",
+   "title": "Verify Metrics Endpoint & Prometheus Scrape Health",
+   "description": "Verify a `/metrics` HTTP endpoint and/or poll Prometheus until `up{job=...} == 1.0`.\n\nFixes the false-positive bug where `up == 0` was treated as healthy. Read-only.\n\nReturns:\n- {\"healthy\": bool, \"endpoint_check\": {...}, \"scrape_up\": bool, \"up_instances\": [...], \"missing_metrics\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "endpoint_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional direct HTTP /metrics URL to probe (e.g. 'http://my-svc:8080/metrics')"
+     },
+     "job_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional Prometheus job label to verify `up{job=...} == 1` scrape health"
+     },
+     "expected_metrics": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional list of metric names expected to be present"
+     },
+     "verify_timeout": {
+      "default": 15,
+      "description": "Seconds to poll Prometheus for `up == 1` target health (1-120)",
+      "maximum": 120,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "backend_id"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Verify Metrics Endpoint & Prometheus Scrape Health",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_apply_scrape_config",
+   "title": "Apply Prometheus Scrape Configuration (CRD or File SD)",
+   "description": "Create or update a `ServiceMonitor`, `PodMonitor`, `Probe`, `ScrapeConfig` CRD, or `file_sd` target group.\n\n**MUTATES STATE when `dry_run=False`.** Automatically injects required Prometheus Operator selector labels.\n\nReturns:\n- {\"status\": str, \"dry_run\": bool, \"kind\": str, \"name\": str, \"manifest\": {...}}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "kind": {
+      "description": "Scrape resource kind: ServiceMonitor, PodMonitor, Probe, ScrapeConfig, or file_sd",
+      "enum": [
+       "ServiceMonitor",
+       "PodMonitor",
+       "Probe",
+       "ScrapeConfig",
+       "file_sd"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "description": "Resource metadata name (or target group name for file_sd)",
+      "minLength": 1,
+      "type": "string"
+     },
+     "spec": {
+      "additionalProperties": true,
+      "description": "CRD spec dictionary (or {'file_path': str, 'targets': [...], 'labels': {...}} for file_sd)",
+      "type": "object"
+     },
+     "namespace": {
+      "default": "monitoring",
+      "description": "Kubernetes namespace for the scrape CRD",
+      "type": "string"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "When True (default), previews the manifest without mutating the cluster or filesystem",
+      "type": "boolean"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Set True to confirm live write when dry_run=False",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "backend_id",
+     "kind",
+     "name",
+     "spec"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Apply Prometheus Scrape Configuration (CRD or File SD)",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_delete_scrape_config",
+   "title": "Delete Prometheus Scrape Configuration",
+   "description": "Delete a Kubernetes scrape CRD (`ServiceMonitor`, `PodMonitor`, `Probe`, `ScrapeConfig`) or `file_sd` file.\n\n**DESTRUCTIVE when `dry_run=False`.** Always preview with `dry_run=True` first.\n\nReturns:\n- {\"status\": str, \"dry_run\": bool, \"kind\": str, \"name\": str, \"namespace\": str}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "backend_id": {
+      "description": "Prometheus backend ID (e.g. 'default')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "kind": {
+      "description": "Scrape resource kind: ServiceMonitor, PodMonitor, Probe, ScrapeConfig, or file_sd",
+      "enum": [
+       "ServiceMonitor",
+       "PodMonitor",
+       "Probe",
+       "ScrapeConfig",
+       "file_sd"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "description": "Resource metadata name (or file path for file_sd)",
+      "minLength": 1,
+      "type": "string"
+     },
+     "namespace": {
+      "default": "monitoring",
+      "description": "Kubernetes namespace of the scrape CRD",
+      "type": "string"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "When True (default), previews deletion without mutating the cluster",
+      "type": "boolean"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Set True to confirm deletion when dry_run=False",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "backend_id",
+     "kind",
+     "name"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Delete Prometheus Scrape Configuration",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_install_exporter",
+   "title": "Install Prometheus Exporter to Kubernetes",
+   "description": "Deploy a Prometheus exporter (`Deployment`/`DaemonSet`, `Service`, and `ServiceMonitor`) to Kubernetes.\n\n**MUTATES CLUSTER STATE when `dry_run=False`.** Redacts sensitive credentials in returned manifests.\n\nReturns:\n- {\"status\": str, \"dry_run\": bool, \"exporter_type\": str, \"applied_resources\": [...], \"manifests\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "exporter_type": {
+      "description": "Exporter type (e.g. 'postgres_exporter', 'redis_exporter', 'node_exporter')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "namespace": {
+      "default": "monitoring",
+      "description": "Kubernetes namespace to deploy the exporter into",
+      "type": "string"
+     },
+     "release_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional K8s resource name override (defaults to exporter_type with hyphens)"
+     },
+     "exporter_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Exporter environment/secret/flag config (e.g. {'REDIS_ADDR': 'redis://redis:6379'} or {'secret_env': {'DATA_SOURCE_NAME': {'name': 'pg-dsn', 'key': 'dsn'}}})"
+     },
+     "create_servicemonitor": {
+      "default": true,
+      "description": "Automatically create a matching ServiceMonitor CRD",
+      "type": "boolean"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "When True (default), renders and redacts manifests without applying to Kubernetes",
+      "type": "boolean"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Set True to confirm live deployment when dry_run=False",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "exporter_type"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Install Prometheus Exporter to Kubernetes",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "prom_uninstall_exporter",
+   "title": "Uninstall Prometheus Exporter from Kubernetes",
+   "description": "Remove a deployed Prometheus exporter (`Deployment`/`DaemonSet`, `Service`, and `ServiceMonitor`) from Kubernetes.\n\n**DESTRUCTIVE when `dry_run=False`.** Always preview with `dry_run=True` first.\n\nReturns:\n- {\"status\": str, \"dry_run\": bool, \"exporter_type\": str, \"removed_resources\": [...]}",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "exporter_type": {
+      "description": "Exporter type to uninstall (e.g. 'postgres_exporter', 'redis_exporter')",
+      "minLength": 1,
+      "type": "string"
+     },
+     "namespace": {
+      "default": "monitoring",
+      "description": "Kubernetes namespace of the deployed exporter",
+      "type": "string"
+     },
+     "release_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional K8s resource name override (defaults to exporter_type with hyphens)"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "When True (default), previews resources to remove without mutating the cluster",
+      "type": "boolean"
+     },
+     "confirm": {
+      "default": false,
+      "description": "Set True to confirm deletion when dry_run=False",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "exporter_type"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "title": "Uninstall Prometheus Exporter from Kubernetes",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   }
+  }
+ ]
+}

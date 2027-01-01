@@ -1,0 +1,120 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "pasteshield",
+ "version": "1.2.31",
+ "downloads": "5069",
+ "licence": "MIT",
+ "source": "https://github.com/963239327/pasteshield-secret-sanitizer",
+ "started": [
+  "pasteshield-mcp"
+ ],
+ "tools": [
+  {
+   "name": "sanitize_snippet",
+   "description": "Scrub API keys, JWTs, DB URIs, cloud credentials, PEM private keys, and internal IPs into deterministic reversible placeholders (<OPENAI_KEY_1>, <DB_URI_1>) stored strictly in local process RAM.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Raw code, .env snippet, or stack trace to sanitize locally."
+     },
+     "redactEmails": {
+      "type": "boolean",
+      "description": "Redact email addresses (default true)."
+     },
+     "redactInternalIps": {
+      "type": "boolean",
+      "description": "Redact RFC1918/CGNAT internal IPv4 addresses (default true)."
+     },
+     "entropyDetection": {
+      "type": "boolean",
+      "description": "Redact random-looking keys with no known prefix (default true)."
+     },
+     "redactPersonalData": {
+      "type": "boolean",
+      "description": "Redact checksum-valid card numbers, IBANs and US Social Security numbers (default true)."
+     },
+     "redactPhones": {
+      "type": "boolean",
+      "description": "Redact phone numbers: +CC international and US (NNN) NNN-NNNN (default false)."
+     },
+     "companyDomains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "[Pro] Internal company domains to redact."
+     },
+     "customPatterns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "[Pro] Custom regex rules (\"LABEL::pattern\" or domain strings)."
+     },
+     "licenseKey": {
+      "type": "string",
+      "description": "[Optional Pro] Gumroad license key (or set $PASTESHIELD_LICENSE)."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "restore_snippet",
+   "description": "Restore <CATEGORY_N> placeholders to their original secret values from the in-memory PasteShield session vault and write the result to a local file inside the workspace root. The restored text is never returned to the model: the result only says how many placeholders were restored and where the file was written.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Text or refactored code containing <CATEGORY_N> placeholders."
+     },
+     "outputPath": {
+      "type": "string",
+      "description": "File to write the restored text to, relative to the workspace root (the server's working directory or $PASTESHIELD_WORKSPACE_ROOT). Paths outside the root are refused; an existing file is overwritten."
+     }
+    },
+    "required": [
+     "text",
+     "outputPath"
+    ]
+   }
+  },
+  {
+   "name": "audit_workspace_secrets",
+   "description": "List where credentials sit in a file or directory inside the workspace root (the server's folder or $PASTESHIELD_WORKSPACE_ROOT), including gitignored and never-committed files such as .env that commit and push scanners never see, and return ONLY masked previews (never raw secret values), so the agent knows which files hold secrets without reading them. companyDomains and customPatterns apply with a PasteShield Pro license key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetPath": {
+      "type": "string",
+      "description": "File or directory inside the workspace root to audit, relative to the root or absolute (defaults to the whole workspace). Paths and symlinks leading outside are refused or skipped."
+     },
+     "companyDomains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "[Pro] Internal company domains to detect during workspace audit."
+     },
+     "customPatterns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "[Pro] Custom regex rules (\"LABEL::pattern\" or domain strings) to detect."
+     },
+     "licenseKey": {
+      "type": "string",
+      "description": "[Optional Pro] Gumroad license key (or set $PASTESHIELD_LICENSE)."
+     }
+    }
+   }
+  }
+ ]
+}

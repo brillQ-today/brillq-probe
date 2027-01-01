@@ -1,0 +1,218 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "pocketagents",
+ "version": "1.2.33",
+ "downloads": "6270",
+ "licence": "MIT",
+ "source": "https://github.com/oscarka/pocketagents",
+ "started": [
+  "pocketagents-mcp"
+ ],
+ "tools": [
+  {
+   "name": "pocketagents_status",
+   "description": "Inspect local/cloud PocketAgents Hub health, connected hosts, Claude Code mobile approval hook, and Feishu lock-screen bot status (read-only, never leaks secrets). Call this first before asking the human on their phone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeHosts": {
+      "type": "boolean",
+      "description": "When true (default), also query online host summaries from the active Hub if reachable.",
+      "default": true
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "ask_human_on_phone",
+   "description": "Ask the human user for a 1-tap Allow/Deny approval or multiple-choice decision directly on their phone (iPhone/Android/Feishu lock-screen) via PocketAgents and wait for their reply. Ideal before destructive commands, deployments, or architecture choices while the user is away from the keyboard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "Clear question or action description shown on the user phone card."
+     },
+     "title": {
+      "type": "string",
+      "description": "Short card title (optional, max 80 chars)."
+     },
+     "commandLine": {
+      "type": "string",
+      "description": "Optional command or operation preview shown in monospace on the phone card."
+     },
+     "options": {
+      "type": "array",
+      "description": "Optional structured choices (2-6 items). When provided, renders a multiple-choice picker on mobile instead of simple Allow/Deny.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label"
+         ]
+        }
+       ]
+      }
+     },
+     "multiSelect": {
+      "type": "boolean",
+      "description": "Allow selecting multiple options when `options` is provided.",
+      "default": false
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Optional working directory label shown on the phone card."
+     },
+     "timeoutSeconds": {
+      "type": "integer",
+      "description": "Maximum seconds to wait for the human response (5-600, default 180).",
+      "default": 180,
+      "minimum": 5,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "notify_phone",
+   "description": "Send an immediate lock-screen push notification (iOS Web Push / APNs via self-hosted PocketAgents Hub) to the user phone when a long build, test suite, benchmark, or background agent task completes or fails.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Notification title (max 120 chars)."
+     },
+     "body": {
+      "type": "string",
+      "description": "Notification summary message (max 500 chars)."
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "success",
+       "warning",
+       "error"
+      ],
+      "description": "Severity level for badge/prefix formatting.",
+      "default": "info"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional relative path (e.g. `/` or `/share/...`) opened when the user taps the notification."
+     },
+     "tag": {
+      "type": "string",
+      "description": "Optional deduplication tag."
+     }
+    },
+    "required": [
+     "title",
+     "body"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "send_preview_to_phone",
+   "description": "Encrypt a Markdown report, log summary, or local text file client-side with AES-256-GCM (the Hub server never sees the plaintext or key), publish an E2EE replay link on your self-hosted PocketAgents Hub, and optionally push the link straight to your phone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Human-readable title for the mobile preview card (max 120 chars)."
+     },
+     "content": {
+      "type": "string",
+      "description": "Markdown or plain-text content to encrypt and send to mobile. Provide either `content` or `filePath`."
+     },
+     "filePath": {
+      "type": "string",
+      "description": "Optional local UTF-8 file path to read (max 512 KB; refuses private env/key files)."
+     },
+     "notifyPhone": {
+      "type": "boolean",
+      "description": "Also send a mobile push notification containing the preview title & deep link (default true).",
+      "default": true
+     },
+     "hostName": {
+      "type": "string",
+      "description": "Optional computer label displayed on the replay card."
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "relay_to_host",
+   "description": "List enrolled computers on your self-hosted PocketAgents Hub or dispatch a prompt to another online computer (e.g. home Mac mini, office workstation, Linux/Windows host). Cross-host dispatch requires an admin Hub token.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list_hosts",
+       "send_prompt"
+      ],
+      "description": "Use `list_hosts` to inspect online computers, or `send_prompt` to dispatch work to a target hostId.",
+      "default": "list_hosts"
+     },
+     "hostId": {
+      "type": "string",
+      "description": "Target hostId (required when action is `send_prompt`)."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Instruction text to send to the remote host (required when action is `send_prompt`)."
+     },
+     "agentId": {
+      "type": "string",
+      "description": "Optional existing remote session/agentId to continue. Omit to start a new session."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Optional working directory on the remote host when starting a new session."
+     },
+     "harness": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "claude",
+       "codex",
+       "antigravity",
+       "dsh",
+       "workbuddy"
+      ],
+      "description": "Optional target AI coding harness on the remote host.",
+      "default": "auto"
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ ]
+}

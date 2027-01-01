@@ -1,0 +1,1177 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "claude-faf-mcp",
+ "version": "7.4.1",
+ "downloads": "5896",
+ "licence": "MIT",
+ "source": "https://github.com/wolfe-jam/claude-faf-mcp",
+ "started": [
+  "claude-faf-mcp"
+ ],
+ "tools": [
+  {
+   "name": "faf_about",
+   "title": "About .faf",
+   "annotations": {
+    "title": "About .faf",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Explain what the .faf format is — project context for AI, IANA-registered as application/vnd.faf+yaml — and how this server uses it. Returns a short plain-text overview with this server's version. Reads nothing and writes nothing. Use it when someone asks what FAF is.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "faf_score",
+   "title": "Score .faf",
+   "annotations": {
+    "title": "Score .faf",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Score the project's .faf with faf-cli's scorer — the one score every faf tool reports: 0–100%, the tier, populated/active slots, and a faf-parity/v1 hash of the result. details: true lists every slot as populated, empty or slotignored. Reads only. Use faf_doctor for what to fix.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "details": {
+      "type": "boolean",
+      "description": "List every slot as populated, empty or slotignored, and the tools that fill the empty ones"
+     },
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "Structured AI-readiness score, single-sourced from faf-cli.",
+    "properties": {
+     "score": {
+      "type": "number",
+      "description": "AI-readiness score, 0-100 (-1 only together with unknown: true)"
+     },
+     "unknown": {
+      "type": "boolean",
+      "description": "True when the score is not known: an About repo with no about.source_score. Shown as \"unknown (—)\", never as a number."
+     },
+     "tier": {
+      "type": "string",
+      "description": "Tier name for this score (e.g. BRONZE, TROPHY)"
+     },
+     "populated": {
+      "type": "number",
+      "description": "Active slots that are filled"
+     },
+     "empty": {
+      "type": "number",
+      "description": "Active slots still empty"
+     },
+     "ignored": {
+      "type": "number",
+      "description": "Slots marked slotignored (inactive for this app_type)"
+     },
+     "active": {
+      "type": "number",
+      "description": "Slots active for this app_type"
+     },
+     "total": {
+      "type": "number",
+      "description": "Total slots"
+     },
+     "nextTier": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Next tier above the current score, or null at top tier",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "threshold": {
+        "type": "number"
+       }
+      }
+     },
+     "inherited": {
+      "type": "boolean",
+      "description": "True if the score is attested from a source repo (an about: block)"
+     },
+     "hasFaf": {
+      "type": "boolean",
+      "description": "Whether a readable, valid project.faf was scored"
+     },
+     "path": {
+      "type": "string",
+      "description": "Path that was scored"
+     },
+     "slots": {
+      "type": "object",
+      "description": "Slot paths by state",
+      "properties": {
+       "populated": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "empty": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "ignored": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "parity": {
+      "type": "object",
+      "description": "faf-parity/v1 — claude-faf-mcp's own spec (no other engine computes it yet): sha256 over a canonical projection of faf-cli's score for these exact bytes. Check it yourself: sha256(projection) === parityHash.",
+      "properties": {
+       "spec": {
+        "type": "string",
+        "description": "Parity spec id: faf-parity/v1"
+       },
+       "algo": {
+        "type": "string",
+        "description": "Hash algorithm (sha256)"
+       },
+       "scorer": {
+        "type": "string",
+        "description": "The single deterministic source the score comes from (faf-cli)"
+       },
+       "producedBy": {
+        "type": "string",
+        "description": "The server that emitted this receipt (metadata, not hashed)"
+       },
+       "sourceSha256": {
+        "type": "string",
+        "description": "SHA-256 of the raw .faf bytes"
+       },
+       "parityHash": {
+        "type": "string",
+        "description": "sha256(projection)"
+       },
+       "projection": {
+        "type": "string",
+        "description": "The exact canonical string that was hashed (for verification)"
+       }
+      },
+      "required": [
+       "spec",
+       "parityHash",
+       "sourceSha256",
+       "projection"
+      ]
+     }
+    },
+    "required": [
+     "score",
+     "tier",
+     "hasFaf"
+    ],
+    "additionalProperties": true
+   }
+  },
+  {
+   "name": "faf_init",
+   "title": "Create project.faf",
+   "annotations": {
+    "title": "Create project.faf",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "description": "Create a new project.faf for a folder: faf-cli detects its name, language and stack, and the reply gives the file path, faf-cli's starting score and the birth .faf-dna. An existing project.faf is left as it is — use faf_auto to fill its empty slots from your manifests, or faf_go for the human 6Ws. force: true replaces an existing project.faf with a fresh one, after copying the old file to a backup beside it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path or name. Smart resolution: \"my-app\" finds ~/Projects/my-app OR ~/Code/my-app. Full paths like ~/Projects/app or /Users/me/code/app work too; \".\", \"..\", \"./app\" are relative to the active project. Omit to create ~/Projects/unnamed-project; pass the workspace path to init it. Your home folder and the filesystem root are refused."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Replace an existing project.faf with a fresh one: every value and comment in it is replaced. The old file is copied to project.faf.bak-<time> first."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "faf_trust",
+   "title": "Trust Receipt",
+   "annotations": {
+    "title": "Trust Receipt",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Attest the project's .faf: faf-cli's validateFaf, faf-cli's score, and a faf-parity/v1 hash (claude-faf-mcp's own spec) of that score that anyone can check with sha256(projection) === parityHash. Returns a trust receipt whose subject is the project. An invalid .faf, or a score that is unknown, gets no receipt (isError). Reads only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "Trust attestation: faf-cli's validity and score, and a faf-parity/v1 receipt.",
+    "properties": {
+     "valid": {
+      "type": "boolean",
+      "description": "Whether faf-cli's validateFaf accepts the .faf"
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "faf-cli's validateFaf errors, when valid is false"
+     },
+     "hasFaf": {
+      "type": "boolean",
+      "description": "Whether a project.faf was found"
+     },
+     "subject": {
+      "type": "string",
+      "description": "The project the receipt attests: project.name, else its folder name"
+     },
+     "score": {
+      "type": "number",
+      "description": "AI-readiness score, 0-100"
+     },
+     "tier": {
+      "type": "string",
+      "description": "Tier name for this score"
+     },
+     "path": {
+      "type": "string",
+      "description": "Path that was attested"
+     },
+     "sourceSha256": {
+      "type": "string",
+      "description": "SHA-256 of the raw .faf bytes"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Why no receipt was issued"
+     },
+     "parity": {
+      "type": "object",
+      "description": "faf-parity/v1 — claude-faf-mcp's own spec (no other engine computes it yet): sha256 over a canonical projection of faf-cli's score for these exact bytes. Check it yourself: sha256(projection) === parityHash.",
+      "properties": {
+       "spec": {
+        "type": "string",
+        "description": "Parity spec id: faf-parity/v1"
+       },
+       "algo": {
+        "type": "string",
+        "description": "Hash algorithm (sha256)"
+       },
+       "scorer": {
+        "type": "string",
+        "description": "The single deterministic source the score comes from (faf-cli)"
+       },
+       "producedBy": {
+        "type": "string",
+        "description": "The server that emitted this receipt (metadata, not hashed)"
+       },
+       "sourceSha256": {
+        "type": "string",
+        "description": "SHA-256 of the raw .faf bytes"
+       },
+       "parityHash": {
+        "type": "string",
+        "description": "sha256(projection)"
+       },
+       "projection": {
+        "type": "string",
+        "description": "The exact canonical string that was hashed (for verification)"
+       }
+      },
+      "required": [
+       "spec",
+       "parityHash",
+       "sourceSha256",
+       "projection"
+      ]
+     },
+     "receipt": {
+      "type": "object",
+      "description": "The trust receipt — render-identical, self-verifying score + parity.",
+      "properties": {
+       "spec": {
+        "type": "string"
+       },
+       "seal": {
+        "type": "string",
+        "description": "Quiet-ladder glyph for this score (✪ only at 100)"
+       },
+       "subject": {
+        "type": "string",
+        "description": "The project: project.name, else its folder name"
+       },
+       "score": {
+        "type": "number"
+       },
+       "tier": {
+        "type": "string"
+       },
+       "tests": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "Optional test attestation"
+       },
+       "issued": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "spec",
+       "seal",
+       "subject",
+       "score"
+      ]
+     }
+    },
+    "required": [
+     "valid",
+     "hasFaf"
+    ],
+    "additionalProperties": true
+   }
+  },
+  {
+   "name": "faf_setup",
+   "title": "Session Hook Setup",
+   "annotations": {
+    "title": "Session Hook Setup",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Install the native SessionStart hook in the project settings (<project>/.claude/settings.json) — every Claude Code session in this project starts with fresh .faf context. Shows the exact settings first (preview); writes only with confirm: true, install or remove. faf changes only its own hook entry; every other key and hook stays as written. remove: true takes out only the hook whose command is exactly the faf hook command. Never writes the user settings: the home folder is refused.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path. Defaults to the current project context."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Write the change to the project settings (.claude/settings.json). Without it, faf_setup only previews — install and remove alike."
+     },
+     "remove": {
+      "type": "boolean",
+      "description": "Remove the faf SessionStart hook (and only it) from the project settings. Previews unless confirm: true."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "Setup result: what happened (or would happen) to .claude/settings.json.",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "preview",
+       "installed",
+       "already-installed",
+       "removed",
+       "not-installed",
+       "error"
+      ],
+      "description": "What faf_setup did"
+     },
+     "settingsPath": {
+      "type": "string",
+      "description": "The settings file involved"
+     },
+     "hookCommand": {
+      "type": "string",
+      "description": "The command the SessionStart hook runs"
+     },
+     "settings": {
+      "type": "object",
+      "description": "The full settings object as written (or as it would be written in preview)",
+      "additionalProperties": true
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable summary"
+     }
+    },
+    "required": [
+     "action",
+     "settingsPath",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "faf_sync",
+   "title": "Sync .faf to CLAUDE.md",
+   "annotations": {
+    "title": "Sync .faf to CLAUDE.md",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Write project.faf into CLAUDE.md as a faf-managed block (faf-cli's render and injector), and on request into AGENTS.md (agents), .cursorrules (cursor), GEMINI.md (gemini) and .github/copilot-instructions.md (copilot) — or all of them (all) — with faf-cli's writers. Each file keeps every line outside faf's block. Returns the files written and any requested file that could not be written, with the reason (then isError). Use it after editing project.faf.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agents": {
+      "type": "boolean",
+      "description": "Also write AGENTS.md (OpenAI Codex and other agents)"
+     },
+     "cursor": {
+      "type": "boolean",
+      "description": "Also write .cursorrules (Cursor IDE)"
+     },
+     "gemini": {
+      "type": "boolean",
+      "description": "Also write GEMINI.md (Google Gemini CLI)"
+     },
+     "copilot": {
+      "type": "boolean",
+      "description": "Also write .github/copilot-instructions.md (GitHub Copilot)"
+     },
+     "all": {
+      "type": "boolean",
+      "description": "Write every format: CLAUDE.md + AGENTS.md + .cursorrules + GEMINI.md + .github/copilot-instructions.md"
+     },
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "The files faf_sync wrote, and each requested file it could not write.",
+    "properties": {
+     "fafPath": {
+      "type": "string",
+      "description": "The .faf the files were written from"
+     },
+     "score": {
+      "type": "string",
+      "description": "faf-cli's score of that .faf, as text (\"85%\" or \"unknown (—)\")"
+     },
+     "filesWritten": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files written, CLAUDE.md first"
+     },
+     "filesFailed": {
+      "type": "array",
+      "description": "Requested files that were not written",
+      "items": {
+       "type": "object",
+       "properties": {
+        "file": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "file",
+        "reason"
+       ]
+      }
+     }
+    },
+    "required": [
+     "filesWritten",
+     "filesFailed"
+    ],
+    "additionalProperties": true
+   }
+  },
+  {
+   "name": "faf_context",
+   "title": "Active Project",
+   "annotations": {
+    "title": "Active Project",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Show the active project — the folder every faf_* call without a path uses — and the .faf there; pass path to make another folder the active project (your home folder and the filesystem root are refused). detail: true also returns the .faf's text. Writes no file. Call it once at the start of a session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Set active project path. If omitted, shows current context."
+     },
+     "detail": {
+      "type": "boolean",
+      "description": "Also return the text of the .faf (read with faf-cli's reader), for reading project.faf in one call"
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "The active project context and whether a project.faf lives there.",
+    "properties": {
+     "active": {
+      "type": "string",
+      "description": "Absolute path of the active project"
+     },
+     "hasFaf": {
+      "type": "boolean",
+      "description": "Whether a project.faf (or .faf) was found there or one level up"
+     },
+     "filename": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The .faf filename, if found"
+     },
+     "path": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The .faf file readers use (faf-cli's finder: the folder, then one level up), if found"
+     },
+     "changed": {
+      "type": "boolean",
+      "description": "True if this call set a new context, false if it only reported"
+     },
+     "content": {
+      "type": "string",
+      "description": "detail: true — the text of the .faf"
+     }
+    },
+    "required": [
+     "active",
+     "hasFaf",
+     "changed"
+    ],
+    "additionalProperties": true
+   }
+  },
+  {
+   "name": "faf_go",
+   "title": "Guided Interview",
+   "annotations": {
+    "title": "Guided Interview",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "description": "The human half of project.faf. Without answers it returns the Table-of-8 — project name, goal and the 6Ws (who, what, why, where, when, how) — each filled, seeded from the goal, or empty, with faf-cli's score and, for each slot still empty, whether it is a fact from repo (faf_auto writes it: its dry run, the one faf_formats shows) or needs an answer here. An empty goal or W carries faf-cli's suggestion from the repo with its `source`, for the user to confirm. With answers (slot path → the text the user confirmed, e.g. {\"human_context.why\": \"<the answer>\"}) it writes them into <folder>/project.faf in place and returns the new score; a value already in a slot you answer is replaced. With no project.faf yet it runs faf_init and faf_auto first. faf_auto writes each fact from repo; a stack slot with no fact in repo is answered here.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     },
+     "answers": {
+      "type": "object",
+      "description": "Answers to apply: a slot path (e.g. \"project.goal\", \"human_context.why\", \"stack.database\") → the text the user confirmed. Any other key, or an answer that is not text, is refused and nothing is written. If provided, applies the answers and returns the new score.",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "faf_auto",
+   "title": "Fill from the Repo",
+   "annotations": {
+    "title": "Fill from the Repo",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Create <folder>/project.faf, or fill the empty slots of the one there, with faf-cli's detection over the repo's own files (package.json, Cargo.toml, pyproject.toml, go.mod…) — no hardcoded defaults. A value already there is kept. A typed None or placeholder word is an empty slot: in a tech slot the app-type uses, only a repo fact replaces it (with no fact it stays as typed); in a tech slot the app-type leaves out, faf_auto writes slotignored; in a 6W it stays as typed (faf_go asks). Every value it changes is listed. Then writes CLAUDE.md's faf-managed block. Returns what was filled and faf-cli's score before and after. faf_go does the human 6Ws.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "faf_bench",
+   "title": "Grounding Benchmark",
+   "annotations": {
+    "title": "Grounding Benchmark",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Prove the .faf earns its place — measure how much the context is worth, on THIS repo, falsifiably. Questions derive from the project.faf's own populated slots (the .faf is the answer key), so grading is mechanical — no judge, no rubric. action=questions returns the answer-key-safe question set; action=grade takes your answers WITHOUT the .faf (cold) and WITH it (faf), grades both, and returns the cold→with-faf lift with a receipt hash. The delta is the product; the cold number belongs to the absence of context, never to FAF. Reads only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path (optional — the active project if omitted)."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "questions",
+       "grade"
+      ],
+      "description": "questions = get the answer-key-safe question set to answer; grade = submit cold + with-faf answers to score the delta. Default: questions."
+     },
+     "cold": {
+      "type": "object",
+      "description": "action=grade: answers produced WITHOUT the .faf (general repo knowledge only). Map of question number → answer string.",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "faf": {
+      "type": "object",
+      "description": "action=grade: answers produced WITH the project.faf in context. Map of question number → answer string.",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "coldTokens": {
+      "type": "number",
+      "description": "action=grade (optional): tokens spent answering cold."
+     },
+     "fafTokens": {
+      "type": "number",
+      "description": "action=grade (optional): tokens spent answering with the .faf."
+     },
+     "model": {
+      "type": "string",
+      "description": "action=grade (optional): the model that produced the answers."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "Question set (action=questions) or the cold→with-faf grading and its receipt (action=grade).",
+    "properties": {
+     "action": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "qsetHash": {
+      "type": "string",
+      "description": "Hash of the question set — rides the receipt; same .faf reproduces it."
+     },
+     "protocol": {
+      "type": "string",
+      "description": "in-session — answers are self-reported by the agent under test."
+     },
+     "total": {
+      "type": "number",
+      "description": "Number of questions in the set."
+     },
+     "questions": {
+      "type": "array",
+      "description": "action=questions only — NEVER includes the answer key.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "n": {
+         "type": "number"
+        },
+        "path": {
+         "type": "string",
+         "description": "The .faf slot this question probes."
+        },
+        "question": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "cold": {
+      "type": "object",
+      "description": "action=grade — score WITHOUT context (absence baseline).",
+      "properties": {
+       "correct": {
+        "type": "number"
+       },
+       "total": {
+        "type": "number"
+       },
+       "misses": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Slots missed (paths only — no answer key)."
+       }
+      }
+     },
+     "faf": {
+      "type": "object",
+      "description": "action=grade — score WITH the .faf.",
+      "properties": {
+       "correct": {
+        "type": "number"
+       },
+       "total": {
+        "type": "number"
+       },
+       "misses": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "delta": {
+      "type": "number",
+      "description": "with-faf minus cold — the product."
+     },
+     "receipt": {
+      "type": "object",
+      "description": "faf-cli's bench receipt — sha256 over the canonical projection; third-party verifiable.",
+      "properties": {
+       "projection": {
+        "type": "string"
+       },
+       "hash": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "faf_doctor",
+   "title": "Diagnose .faf",
+   "annotations": {
+    "title": "Diagnose .faf",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Diagnose the project's .faf: faf-cli's validateFaf errors, faf-cli's score with every empty slot and the tool that fills it (faf_auto from the repo, faf_go for the 6Ws), whether CLAUDE.md is there, and the formats faf-cli finds in the folder. Returns a checklist of findings, each with its fix. Reads only. Use it when faf_score is below 100%.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "Health check: an overall verdict plus per-check diagnostics with fixes.",
+    "properties": {
+     "health": {
+      "type": "string",
+      "description": "Overall verdict: ok | warning | error"
+     },
+     "checks": {
+      "type": "number",
+      "description": "Number of checks run"
+     },
+     "errors": {
+      "type": "number",
+      "description": "Count of error-level findings"
+     },
+     "warnings": {
+      "type": "number",
+      "description": "Count of warning-level findings"
+     },
+     "valid": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "faf-cli's validateFaf verdict, or null when no .faf could be read"
+     },
+     "score": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "faf-cli's score (-1 only with unknown: true), or null when not scored"
+     },
+     "unknown": {
+      "type": "boolean",
+      "description": "True when the score is not known (an About repo with no about.source_score)"
+     },
+     "diagnostics": {
+      "type": "array",
+      "description": "Per-check results",
+      "items": {
+       "type": "object",
+       "properties": {
+        "status": {
+         "type": "string",
+         "description": "ok | warning | error"
+        },
+        "message": {
+         "type": "string"
+        },
+        "fix": {
+         "type": "string",
+         "description": "Suggested fix, if any"
+        }
+       },
+       "required": [
+        "status",
+        "message"
+       ]
+      }
+     }
+    },
+    "required": [
+     "health",
+     "checks",
+     "diagnostics"
+    ],
+    "additionalProperties": true
+   }
+  },
+  {
+   "name": "faf_git",
+   "title": "Author from a Git Repo",
+   "annotations": {
+    "title": "Author from a Git Repo",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "description": "Author a project.faf for a github.com repository by URL. Uses the network: faf clones the repo with git (a shallow `git clone`, into a temp folder it removes afterwards), runs faf-cli's detection on it and reports faf-cli's score. With path, writes <path>/project.faf only when that folder has none (faf_auto writes each fact from repo into an existing one); without path, writes nothing and returns the .faf.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Repository URL: owner/repo (GitHub) or https://github.com/owner/repo"
+     },
+     "path": {
+      "type": "string",
+      "description": "An existing project folder to write project.faf into (a new file only). If omitted, returns the content without writing."
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "faf_tri_sync",
+   "title": "Tri-Sync to MEMORY.md",
+   "annotations": {
+    "title": "Tri-Sync to MEMORY.md",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Write project.faf as a faf-managed block into the MEMORY.md Claude Code loads for this project (~/.claude/projects/<project-id>/memory/MEMORY.md, or under CLAUDE_CONFIG_DIR). Only the block changes; every note of Claude's is kept, and the reply says so only after reading the file back. action: status reads only. faf_sync writes CLAUDE.md.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "export",
+       "status"
+      ],
+      "description": "export = write faf's block into MEMORY.md (default), status = show what MEMORY.md holds (reads only)"
+     },
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "faf_etch",
+   "title": "Etch Memory",
+   "annotations": {
+    "title": "Etch Memory",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "description": "Remember a decision, gotcha, or win across sessions by writing it to the project soul (soul.fafm) with faf-cli's Soul. Returns the stored memory and the soul's size. Re-etching an id updates that memory in place. Use it to persist something an AI should recall later; faf_recall reads them back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "The memory to remember — capture the why (decision/gotcha/win)"
+     },
+     "id": {
+      "type": "string",
+      "description": "Stable id — re-etching the same id updates in place (dedup)"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "project",
+       "reference",
+       "user",
+       "feedback"
+      ],
+      "description": "Memory category"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "ephemeral",
+       "standard",
+       "high",
+       "critical"
+      ],
+      "description": "Recall ranks by priority then recency"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Tags (e.g. decision, gotcha, win) for filtering + recall coupling"
+     },
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "The etched fact + soul state.",
+    "properties": {
+     "etched": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "type": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "priority": {
+        "type": "string"
+       },
+       "tags": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "timestamp": {
+        "type": "string"
+       }
+      }
+     },
+     "soul": {
+      "type": "string",
+      "description": "Path to soul.fafm"
+     },
+     "total": {
+      "type": "number",
+      "description": "Total memories in the soul"
+     },
+     "namepoint": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "etched",
+     "soul"
+    ],
+    "additionalProperties": true
+   }
+  },
+  {
+   "name": "faf_recall",
+   "title": "Recall Memory",
+   "annotations": {
+    "title": "Recall Memory",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "description": "Recall memories from the project soul (soul.fafm), ranked by priority then recency, filtered by query/tags/type. Returns the matching entries. Reads only. Use it to surface past decisions; faf_etch adds new ones.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Case-insensitive substring match on memory text (optional)"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Filter by tag intersection"
+     },
+     "type": {
+      "type": "string",
+      "description": "Filter by memory type"
+     },
+     "minPriority": {
+      "type": "string",
+      "enum": [
+       "ephemeral",
+       "standard",
+       "high",
+       "critical"
+      ],
+      "description": "Priority floor (default ephemeral)"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max memories to return"
+     },
+     "path": {
+      "type": "string",
+      "description": "Project path. Sets session context for subsequent calls."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "Ranked memories from the soul.",
+    "properties": {
+     "memories": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "text": {
+         "type": "string"
+        },
+        "id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "type": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "priority": {
+         "type": "string"
+        },
+        "tags": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "timestamp": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "total": {
+      "type": "number",
+      "description": "Number returned"
+     },
+     "soulTotal": {
+      "type": "number",
+      "description": "Total memories in the soul"
+     },
+     "soul": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "memories",
+     "total"
+    ],
+    "additionalProperties": true
+   }
+  }
+ ]
+}

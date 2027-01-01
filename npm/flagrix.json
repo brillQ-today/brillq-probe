@@ -1,0 +1,108 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "flagrix",
+ "version": "0.17.0",
+ "downloads": "4773",
+ "licence": "MIT",
+ "source": "https://github.com/flagrix-io/flagrix-cli",
+ "started": [
+  "flagrix",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "scan_github_repo",
+   "title": "Scan a GitHub repository for malware",
+   "description": "Scans a GitHub repository for malicious patterns (backdoors, data exfiltration, supply-chain attacks, known-bad packages) BEFORE cloning or installing it. The verdict is pinned to the repository's current commit SHA. Call this before cloning any untrusted repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "GitHub repository URL or owner/repo slug, e.g. https://github.com/acme/repo"
+     },
+     "ref": {
+      "type": "string",
+      "description": "Branch, tag, or commit to scan (default: default branch)"
+     },
+     "tarball": {
+      "type": "boolean",
+      "description": "Default true: read the whole commit in one request. Reads far more of a large repository (facebook/react: 4,373 files against 226) and spends 6 requests against GitHub's rate limit instead of 231, so an unauthenticated scan can finish. false reads one file per request, up to ~200 files. If GitHub will not serve the archive the scan falls back to per-file reads. coverage.readMode in the result says which reader ran."
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_local_path",
+   "title": "Scan a local directory or archive for malware",
+   "description": "Scans a local directory or archive (.zip, .tar.gz, .tgz) completely offline for malicious patterns (backdoors, obfuscation, supply-chain attacks, .git/hooks and .git/config auto-execution, editor/agent hooks, known-bad packages) before opening, installing, or running it. Never invokes git and makes no network requests. Pass an absolute path (or ~/...) so the path does not depend on the MCP server cwd.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path (or ~/...) to a local directory or archive (.zip, .tar.gz, .tgz) to scan offline"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "scan_github_user",
+   "title": "Scan a GitHub user or organization profile for scam signals",
+   "description": "Scores a GitHub user or organization profile for throwaway-account and scam signals (account age, followers, public activity in the last 30 days, repositories). Useful for vetting a 'recruiter' or 'client' before engaging with their repositories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "username": {
+      "type": "string",
+      "description": "GitHub username or profile URL"
+     }
+    },
+    "required": [
+     "username"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

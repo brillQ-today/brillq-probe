@@ -1,0 +1,2662 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "ergoscan-mcp",
+ "version": "0.8.5",
+ "downloads": "5183",
+ "licence": "MIT",
+ "source": "https://github.com/ergoscan/mcp",
+ "started": [
+  "ergoscan-mcp"
+ ],
+ "tools": [
+  {
+   "name": "explain_transaction",
+   "title": "Explain an Ergo transaction",
+   "description": "Explain one Ergo transaction in plain words: what it did (transfer, swap, mint, payout, bridge, oracle update and 30 more actions), who paid whom, net ERG and token change per address, the fee, minted and burned tokens (with a warning, mark, on lures and copies), confirmations or pending, and the USD value at the time. Use for a transaction id or an ergoscan.me/tx link. `meaning.line` is a ready sentence; say \"ErgoScan reads this as…\" when meaning.confidence is not exact. Rows in `flows` are sorted by ERG change, so in a swap the first row is the pool, not the trader; `inputWallets` are the signers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tx_id": {
+      "type": "string",
+      "description": "64-hex transaction id (an ergoscan.me/tx link works too).",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "flows": {
+      "type": "integer",
+      "description": "Addresses to list in flows, largest ERG change first (1–200, default 30); the rest are summed up.",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "lookup_token_names": {
+      "type": "boolean",
+      "description": "Look up names of tokens the boxes do not name (up to 10 extra calls). Default true."
+     }
+    },
+    "required": [
+     "tx_id"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "description": "transaction id"
+     },
+     "status": {
+      "description": "confirmed or pending"
+     },
+     "height": {
+      "description": "block height"
+     },
+     "blockId": {
+      "description": "block id"
+     },
+     "time": {
+      "description": "ISO time of the block"
+     },
+     "confirmations": {
+      "description": "blocks on top"
+     },
+     "counts": {
+      "description": "inputs, outputs, dataInputs"
+     },
+     "fee": {
+      "description": "miner fee: nanoErg, erg, usdThen"
+     },
+     "meaning": {
+      "description": "ErgoScan's reading: action, label, protocol (id and protocolName), confidence, actor, what was given and got, a one-line summary"
+     },
+     "inputWallets": {
+      "description": "addresses that signed (spent their boxes)"
+     },
+     "flows": {
+      "description": "net change per address: ERG, tokens, USD then, name"
+     },
+     "minted": {
+      "description": "tokens created by this transaction (mark on a token with a warning, here and in flows, burned and meaning)"
+     },
+     "burned": {
+      "description": "tokens destroyed by this transaction"
+     },
+     "priceThen": {
+      "description": "ERG/USD at the time"
+     },
+     "tokenLookups": {
+      "description": "token names looked up"
+     },
+     "apiCalls": {
+      "description": "API calls made"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Explain an Ergo transaction",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://ergoscan/tx-card-0.8.5.html"
+    },
+    "openai/outputTemplate": "ui://ergoscan/tx-card-0.8.5.skybridge.html"
+   }
+  },
+  {
+   "name": "describe_address",
+   "title": "Describe an Ergo address",
+   "description": "Describe one Ergo address: wallet or contract, the owner's name when ErgoScan knows it (exchange, mining pool, protocol, foundation), confirmed and pending ERG balance, tokens with names (and a warning, mark, on lures and copies), first and last activity, transaction count, the main kinds of activity, latest transactions with their meaning, and when storage rent comes due. Use for an address or an ergoscan.me/address link; for more history use address_transactions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Ergo address (base58; an ergoscan.me/address link works too).",
+      "minLength": 1,
+      "maxLength": 5000,
+      "pattern": "^\\s*[1-9A-HJ-NP-Za-km-z]{30,5000}\\s*$"
+     },
+     "tokens": {
+      "type": "integer",
+      "description": "Tokens to list, named ones first (0–300, default 25); balance.tokenCount has the total.",
+      "minimum": 0,
+      "maximum": 300
+     },
+     "transactions": {
+      "type": "integer",
+      "description": "Latest transactions to list (0–100, default 10).",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "token_lookups": {
+      "type": "integer",
+      "description": "Token cards to fetch for tokens without a name (0–20, default 10).",
+      "minimum": 0,
+      "maximum": 20
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "description": "the address"
+     },
+     "kind": {
+      "description": "wallet or contract"
+     },
+     "tag": {
+      "description": "the name ErgoScan knows for it (exchange, pool, protocol), with source"
+     },
+     "balance": {
+      "description": "confirmed and pending ERG, token count"
+     },
+     "pendingTokens": {
+      "description": "token changes waiting in the mempool"
+     },
+     "tokens": {
+      "description": "tokens held: id, name, amount (scaled), link, and mark (level and warning) on a lure or a copy of a known token"
+     },
+     "activity": {
+      "description": "first and last seen, transaction count, pending transactions, recent action counts"
+     },
+     "pending": {
+      "description": "ids of this address's transactions waiting in the mempool"
+     },
+     "firstFunder": {
+      "description": "who sent this address its first coins: transaction and sender addresses"
+     },
+     "recent": {
+      "description": "latest transactions with their meaning"
+     },
+     "storageRent": {
+      "description": "when the oldest box comes due for storage rent"
+     },
+     "tokenLookups": {
+      "description": "token names looked up"
+     },
+     "apiCalls": {
+      "description": "API calls made"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Describe an Ergo address",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://ergoscan/address-card-0.8.5.html"
+    },
+    "openai/outputTemplate": "ui://ergoscan/address-card-0.8.5.skybridge.html"
+   }
+  },
+  {
+   "name": "address_transactions",
+   "title": "Ergo address history",
+   "description": "Transactions of one Ergo address, newest first, each with the address's net ERG and token change, ErgoScan's meaning (send, swap, payout…), time and confirmations. Page with the returned cursor. Narrow to a window with from_height/to_height or from_time/to_time (UTC), e.g. \"what did this address do before 05:00 today\", and filter by direction, counterparty, min_erg or token_id (e.g. \"incoming payments over 1000 ERG\"). For an overview of an address (balance, tokens, labels) use describe_address first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Ergo address (base58).",
+      "pattern": "^\\s*[1-9A-HJ-NP-Za-km-z]{30,5000}\\s*$"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Transactions per page (1–50, default 10).",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "cursor": {
+      "type": "string",
+      "description": "nextCursor from the previous page.",
+      "maxLength": 200
+     },
+     "from_height": {
+      "type": "integer",
+      "description": "Only transactions in this block or later.",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "to_height": {
+      "type": "integer",
+      "description": "Only transactions in this block or earlier.",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "from_time": {
+      "type": "string",
+      "description": "Only transactions at or after this UTC time, e.g. \"2026-12-18T05:00\" or \"2026-12-18\".",
+      "maxLength": 40
+     },
+     "to_time": {
+      "type": "string",
+      "description": "Only transactions at or before this UTC time.",
+      "maxLength": 40
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "in",
+       "out",
+       "self"
+      ],
+      "description": "Only incoming (in), outgoing (out) or own-address (self) transactions."
+     },
+     "counterparty": {
+      "type": "string",
+      "description": "Only transactions with this other address.",
+      "pattern": "^\\s*[1-9A-HJ-NP-Za-km-z]{30,5000}\\s*$"
+     },
+     "min_erg": {
+      "type": "number",
+      "description": "Only transactions moving at least this much ERG for the address (in or out).",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "token_id": {
+      "type": "string",
+      "description": "Only transactions that change this token's balance of the address.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "description": "the address"
+     },
+     "total": {
+      "description": "transactions of the address in all (absent within a height or time window)"
+     },
+     "window": {
+      "description": "the block heights the page is limited to: { fromHeight, toHeight }"
+     },
+     "transactions": {
+      "description": "page of transactions: id, time, meaning, net ERG and token change of the address"
+     },
+     "nextCursor": {
+      "description": "cursor of the next page"
+     },
+     "filter": {
+      "description": "with direction / counterparty / min_erg / token_id: the filter used"
+     },
+     "scanned": {
+      "description": "with a filter: transactions read, whether the window was read to its end, the oldest time read"
+     },
+     "nextCall": {
+      "description": "the call that goes on (older transactions)"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo address history",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "trace_funds",
+   "title": "Trace Ergo funds",
+   "description": "Follow ERG (or one token) from a transaction or box forward (where did it go) or backward (where did it come from), a few transactions deep, largest boxes first. Call it directly for such questions: the result also describes the start transaction, so explain_transaction is not needed first. Stops at exchanges (funds inside cannot be followed on chain) and at contracts unless asked; does not follow change back to the sender unless asked; marks edges where several sources mix. Each edge has addresses, amounts and ergoscan.me links; `limits` lists where and why the walk stopped. Paced to the API limit (one call a second): a call stops after 45 s and returns what it found, with the reason in `limits`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tx_id": {
+      "type": "string",
+      "description": "Start transaction (64 hex). Give tx_id or box_id.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "box_id": {
+      "type": "string",
+      "description": "Start box (64 hex). Give tx_id or box_id.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "forward",
+       "backward"
+      ],
+      "description": "forward = where the funds went (default); backward = where they came from."
+     },
+     "depth": {
+      "type": "integer",
+      "description": "Transactions to walk away from the start (1–8, default 3).",
+      "minimum": 1,
+      "maximum": 8
+     },
+     "per_tx": {
+      "type": "integer",
+      "description": "Boxes followed out of each transaction, largest first (1–20, default 3).",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "min_erg": {
+      "type": "string",
+      "description": "Skip boxes worth less than this many ERG, e.g. \"1\" (ERG traces only).",
+      "pattern": "^\\d+(\\.\\d{1,9})?$"
+     },
+     "token_id": {
+      "type": "string",
+      "description": "Follow only boxes holding this token (64 hex); amounts are then that token's.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "follow_change": {
+      "type": "boolean",
+      "description": "Forward only: also follow outputs that go back to an input address. Default false."
+     },
+     "through_contracts": {
+      "type": "boolean",
+      "description": "Also follow boxes held by contracts (pools, protocols). Default false."
+     },
+     "max_calls": {
+      "type": "integer",
+      "description": "API call budget (1–100, default 40; about one call a second).",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "description": "where the trace started"
+     },
+     "params": {
+      "description": "the bounds used"
+     },
+     "txs": {
+      "description": "transactions visited, with their meaning"
+     },
+     "edges": {
+      "description": "money moves between boxes and transactions"
+     },
+     "ends": {
+      "description": "where the money stopped: wallets, exchanges, unspent boxes, limits"
+     },
+     "limits": {
+      "description": "which bounds cut the trace"
+     },
+     "apiCalls": {
+      "description": "API calls made"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Trace Ergo funds",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "address_counterparties",
+   "title": "Who an Ergo address deals with",
+   "description": "Profile of the other addresses one Ergo address deals with, from its recent transactions (up to 1000, or a height/time window): top senders and receivers with transaction counts and ERG, addresses in a large share of its transactions, and how many counterparties are seen once. Use it to tell an exchange or service wallet from a person, or to find who funds or is paid by an address, without paging its history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Ergo address (base58).",
+      "pattern": "^\\s*[1-9A-HJ-NP-Za-km-z]{30,5000}\\s*$"
+     },
+     "max_transactions": {
+      "type": "integer",
+      "description": "Newest transactions to read (50–1000, default 500).",
+      "minimum": 50,
+      "maximum": 1000
+     },
+     "from_height": {
+      "type": "integer",
+      "description": "Only transactions in this block or later.",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "to_height": {
+      "type": "integer",
+      "description": "Only transactions in this block or earlier.",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "from_time": {
+      "type": "string",
+      "description": "Only transactions at or after this UTC time, e.g. \"2026-12-01\".",
+      "maxLength": 40
+     },
+     "to_time": {
+      "type": "string",
+      "description": "Only transactions at or before this UTC time.",
+      "maxLength": 40
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "description": "the address, with its known name"
+     },
+     "window": {
+      "description": "the block heights read: { fromHeight, toHeight }"
+     },
+     "scanned": {
+      "description": "transactions read, complete (whole window read), the newest and oldest time"
+     },
+     "summary": {
+      "description": "counts: received, sent, self, ERG in and out, counterparties, senders, receivers, seen once"
+     },
+     "senders": {
+      "description": "addresses that sent to it most often: txs, ERG of those transactions, first and last time"
+     },
+     "receivers": {
+      "description": "addresses it paid most often: txs, ERG, first and last time"
+     },
+     "recurring": {
+      "description": "addresses in at least a fifth of its transactions, with their share in %"
+     },
+     "nextCall": {
+      "description": "the call that reads older transactions"
+     },
+     "notes": {
+      "description": "limits of the counts"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Who an Ergo address deals with",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "common_counterparties",
+   "title": "Links between Ergo addresses",
+   "description": "Links between several Ergo addresses (2–10) from their recent transactions: direct transfers between them, other addresses that deal with two or more of them (a shared exchange deposit, funder or payee), and, with `match`, which addresses of a second list (e.g. oracle operators or known wallets, up to 100) appear among their counterparties. For investigations of a cluster of addresses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "string",
+      "description": "2–10 Ergo addresses, separated by commas or spaces.",
+      "maxLength": 10000
+     },
+     "match": {
+      "type": "string",
+      "description": "Optional list of up to 100 addresses to look for among their counterparties, separated by commas or spaces.",
+      "maxLength": 70000
+     },
+     "max_transactions": {
+      "type": "integer",
+      "description": "Newest transactions read per address (20–500, default 200).",
+      "minimum": 20,
+      "maximum": 500
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "scanned": {
+      "description": "per address: transactions read and the time span"
+     },
+     "direct": {
+      "description": "transfers between two of the given addresses (both histories read): a, b, txs, aSentToB, bSentToA, first and last time"
+     },
+     "shared": {
+      "description": "other addresses that deal with two or more of them, and with whom"
+     },
+     "sharedCount": {
+      "description": "how many such shared addresses there are"
+     },
+     "match": {
+      "description": "with match: which addresses of that list were found among the counterparties"
+     },
+     "notes": {
+      "description": "limits of the counts"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Links between Ergo addresses",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search",
+   "title": "Search ErgoScan",
+   "description": "Find what an Ergo identifier is: a transaction id, box id, block id or height, address, or a token name/ticker. Also finds the known addresses of an owner by name (an exchange, mining pool, bridge, oracle or protocol, e.g. \"KuCoin\"), with their ERG balance. Returns typed hits with ergoscan.me links. Use it when you do not know which tool fits the user's string. Token names are not unique on Ergo: several tokens can share a name, so check the id; a lure or a copy of a known token carries a warning (mark).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Id, address, height, token name/ticker, or an owner's name (e.g. \"KuCoin\").",
+      "minLength": 1,
+      "maxLength": 3000
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "what was searched"
+     },
+     "hits": {
+      "description": "matches: type (address, transaction, token, block, box), id, name, link, and mark (level and warning) on a lure or a copy of a known token"
+     },
+     "next": {
+      "description": "which tool opens a hit"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Search ErgoScan",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_block",
+   "title": "Get an Ergo block",
+   "description": "One Ergo block by height, header id, or date (the first block at or after a UTC time): time, miner (with pool name when known), size, transaction count, fees, difficulty, confirmations, and its transactions with ErgoScan's one-line meaning (block reward, swap, send, oracle update…).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "block": {
+      "type": "string",
+      "description": "Block height (e.g. \"1939000\") or 64-hex header id.",
+      "pattern": "^(\\d{1,9}|[0-9a-fA-F]{64})$"
+     },
+     "at": {
+      "type": "string",
+      "description": "Instead of block: a UTC date or time, e.g. \"2025-01-01\" or \"2025-01-01T12:00:00Z\"; gives the first block at or after it.",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,3})?)?(Z|[+-]\\d{2}:\\d{2})?)?$"
+     },
+     "transactions": {
+      "type": "integer",
+      "description": "How many of its transactions to list (0–100, default 25).",
+      "minimum": 0,
+      "maximum": 100
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "height": {
+      "description": "block height"
+     },
+     "id": {
+      "description": "header id"
+     },
+     "time": {
+      "description": "ISO time"
+     },
+     "secondsAfterPrevious": {
+      "description": "seconds since the block before"
+     },
+     "confirmations": {
+      "description": "blocks on top"
+     },
+     "miner": {
+      "description": "miner address and pool name"
+     },
+     "transactionCount": {
+      "description": "transactions in the block"
+     },
+     "sizeBytes": {
+      "description": "block size"
+     },
+     "feesErg": {
+      "description": "fees paid in the block"
+     },
+     "difficulty": {
+      "description": "difficulty"
+     },
+     "epoch": {
+      "description": "difficulty epoch"
+     },
+     "parentId": {
+      "description": "previous block"
+     },
+     "nextId": {
+      "description": "next block"
+     },
+     "transactions": {
+      "description": "its transactions with their meaning"
+     },
+     "moreTransactions": {
+      "description": "transactions not listed"
+     },
+     "foundBy": {
+      "description": "how the block was picked for a date: the first block at or after it"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Get an Ergo block",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_token",
+   "title": "Get an Ergo token",
+   "description": "An Ergo token (or NFT) by 64-hex token id or by name/ticker: name, description, decimals, total emission, type, issuer, mint transaction, holder and transaction counts, price in USD and ERG when it trades, the top 10 holders, and a warning (mark) when the name is a lure or copies a known token (for a longer holder list, page by page, use token_holders). Names are not unique on Ergo; when looked up by name the result lists the other tokens with that name, so you can warn about look-alikes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string",
+      "description": "Token id (64 hex) or name/ticker, e.g. \"SigUSD\".",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "holders": {
+      "type": "integer",
+      "description": "Top holders to list (0–50, default 10).",
+      "minimum": 0,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "description": "token id"
+     },
+     "name": {
+      "description": "name chosen by the minter"
+     },
+     "mark": {
+      "description": "ErgoScan's warning about the name: level (lure or caution) and the reason in words; absent on most tokens"
+     },
+     "description": {
+      "description": "description chosen by the minter"
+     },
+     "decimals": {
+      "description": "decimals"
+     },
+     "emission": {
+      "description": "amount minted (scaled)"
+     },
+     "type": {
+      "description": "EIP-4 and kind"
+     },
+     "category": {
+      "description": "ErgoScan's category"
+     },
+     "protocol": {
+      "description": "protocol that issued it"
+     },
+     "protocolName": {
+      "description": "the protocol's name"
+     },
+     "issuerAddress": {
+      "description": "address that minted it"
+     },
+     "mintTransaction": {
+      "description": "transaction that minted it"
+     },
+     "firstHeight": {
+      "description": "block of the mint"
+     },
+     "lastActivityHeight": {
+      "description": "block of the last move"
+     },
+     "holders": {
+      "description": "addresses holding it"
+     },
+     "transactions": {
+      "description": "transactions that moved it"
+     },
+     "price": {
+      "description": "USD and ERG price from the deepest pool"
+     },
+     "topHolders": {
+      "description": "largest holders"
+     },
+     "otherTokensWithThisName": {
+      "description": "look-alikes with the same name"
+     },
+     "whyThisOne": {
+      "description": "why this token was picked for a name"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Get an Ergo token",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://ergoscan/token-card-0.8.5.html"
+    },
+    "openai/outputTemplate": "ui://ergoscan/token-card-0.8.5.skybridge.html"
+   }
+  },
+  {
+   "name": "token_holders",
+   "title": "Ergo token holders",
+   "description": "Who holds an Ergo token, largest first, page by page: address, owner name and kind when ErgoScan knows it (exchange, pool, bank, protocol), amount, share of the emission, and ERG balance. Use for \"who holds the most X\" or \"is X concentrated\". Works for any token, including a protocol's service tokens and state NFTs (e.g. which contracts hold a bridge's watcher tokens). get_token shows only the top 10.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string",
+      "description": "Token id (64 hex) or name/ticker, e.g. \"rsADA\".",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Holders to list (1–100, default 25).",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "offset": {
+      "type": "integer",
+      "description": "Skip this many holders (default 0), for the next page.",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "description": "the token: id, name or symbol, decimals, link, and mark (ErgoScan's warning about the name, when it has one)"
+     },
+     "lookedUpByName": {
+      "description": "true when found by name"
+     },
+     "holdersTotal": {
+      "description": "holders in all"
+     },
+     "shareOf": {
+      "description": "what sharePct means"
+     },
+     "offset": {
+      "description": "rows skipped"
+     },
+     "holders": {
+      "description": "rank, address, name, amount, share, ERG balance"
+     },
+     "next": {
+      "description": "how to get the next page"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo token holders",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "token_transfers",
+   "title": "Ergo token transfers",
+   "description": "The transfer tape of one Ergo token, newest first: who sent how much to whom, with ErgoScan's one-line meaning. flow \"transfers\" (default) is moves between owners, \"swaps\" is buys and sells on ErgoDEX and Lithos, \"mint_burn\" is issuance and burns. Page with the returned cursor. For who holds it now use token_holders.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string",
+      "description": "Token id (64 hex) or name/ticker, e.g. \"SigUSD\".",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "flow": {
+      "type": "string",
+      "enum": [
+       "transfers",
+       "swaps",
+       "mint_burn"
+      ],
+      "description": "Which moves (default transfers)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Rows (1–50, default 20).",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "cursor": {
+      "type": "string",
+      "description": "nextCursor from the previous page.",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "description": "the token: id, name or symbol, decimals, link, and mark (ErgoScan's warning about the name, when it has one)"
+     },
+     "lookedUpByName": {
+      "description": "true when found by name"
+     },
+     "flow": {
+      "description": "transfers, swaps or mint_burn"
+     },
+     "total": {
+      "description": "rows in all"
+     },
+     "transfers": {
+      "description": "id, time, kind, amount (scaled), from, to, meaning, link"
+     },
+     "rawUnits": {
+      "description": "true when amounts are raw units"
+     },
+     "nextCursor": {
+      "description": "cursor of the next page"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo token transfers",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "token_market",
+   "title": "Ergo token price and pools",
+   "description": "Where an Ergo token trades and at what price: price in ERG and USD from the deepest pool, and its DEX pools (up to the 40 deepest) with pair, reserves, liquidity (TVL in ERG), 7-day volume and fee. Use for \"what is X worth\", \"where can I swap X\", \"how deep is the market\". No price history here; ERG/USD history is in get_chart.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string",
+      "description": "Token id (64 hex) or name/ticker, e.g. \"rsADA\".",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "pools": {
+      "type": "integer",
+      "description": "Pools to list, deepest first (0–40, default 10).",
+      "minimum": 0,
+      "maximum": 40
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "description": "the token: id, name or symbol, decimals, link, and mark (ErgoScan's warning about the name, when it has one)"
+     },
+     "lookedUpByName": {
+      "description": "true when found by name"
+     },
+     "price": {
+      "description": "price in ERG and USD, the ERG/USD source, and the pool it comes from"
+     },
+     "poolsTotal": {
+      "description": "pools that trade it (absent when 40 or more: the API lists the 40 deepest)"
+     },
+     "pools": {
+      "description": "venue, pair, reserves, TVL in ERG, 7-day volume in ERG, fee"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo token price and pools",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_box",
+   "title": "Get an Ergo box (UTXO)",
+   "description": "One Ergo box (unspent or spent output) by 64-hex box id: value, owner address, tokens, registers, the transaction that created it and the one that spent it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "box_id": {
+      "type": "string",
+      "description": "64-hex box id.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     }
+    },
+    "required": [
+     "box_id"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "boxId": {
+      "description": "box id"
+     },
+     "valueErg": {
+      "description": "ERG in the box"
+     },
+     "address": {
+      "description": "owner"
+     },
+     "tokens": {
+      "description": "tokens in the box"
+     },
+     "registers": {
+      "description": "registers R4–R9 with type and value"
+     },
+     "creationHeight": {
+      "description": "declared creation height"
+     },
+     "settlementHeight": {
+      "description": "block of the creating transaction"
+     },
+     "createdBy": {
+      "description": "creating transaction"
+     },
+     "unspent": {
+      "description": "true when not spent yet"
+     },
+     "spentBy": {
+      "description": "spending transaction"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Get an Ergo box (UTXO)",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_transaction",
+   "title": "Get an Ergo transaction box by box",
+   "description": "One Ergo transaction as its boxes, for contract and protocol analysis: every input, data input and output in order (INPUTS(0), OUTPUTS(1)…) with box id, owner, ERG, tokens, registers R4–R9 (type and value), the transaction that created each input and the one that spent each output. Long contract addresses are listed once under `addresses` and boxes point to them by key (A1, A2…). Decompiled scripts only on request. For what a transaction did in plain words (who paid whom, the fee, the meaning) use explain_transaction instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tx_id": {
+      "type": "string",
+      "description": "64-hex transaction id (an ergoscan.me/tx link works too).",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "all",
+       "inputs",
+       "data_inputs",
+       "outputs"
+      ],
+      "description": "Which boxes (default all: inputs, then data inputs, then outputs)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Boxes to return (1–100, default 40).",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "offset": {
+      "type": "integer",
+      "description": "Skip this many boxes of the chosen side(s), for the next page.",
+      "minimum": 0,
+      "maximum": 10000
+     },
+     "include_scripts": {
+      "type": "boolean",
+      "description": "Add each contract's decompiled script to `addresses` (once per contract, cut at 6000 characters). Default false."
+     },
+     "raw_registers": {
+      "type": "boolean",
+      "description": "Add each register's serialized hex next to its value. Default false."
+     }
+    },
+    "required": [
+     "tx_id"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "description": "transaction id"
+     },
+     "status": {
+      "description": "confirmed or pending"
+     },
+     "height": {
+      "description": "block height"
+     },
+     "time": {
+      "description": "block time, UTC"
+     },
+     "confirmations": {
+      "description": "confirmations"
+     },
+     "sizeBytes": {
+      "description": "size in bytes"
+     },
+     "meaning": {
+      "description": "ErgoScan's one-line reading"
+     },
+     "counts": {
+      "description": "number of inputs, data inputs and outputs"
+     },
+     "addresses": {
+      "description": "every address once: key (A1…), address, wallet/contract/miner fee, ErgoScan name, boxes, script when asked"
+     },
+     "boxes": {
+      "description": "side, index, box id, owner key, ERG, tokens, registers R4–R9 { type, value }, createdBy (inputs), spentBy / unspent (outputs)"
+     },
+     "shown": {
+      "description": "which boxes this page holds"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Get an Ergo transaction box by box",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "trace_box",
+   "title": "Trace an Ergo box through its contract's history",
+   "description": "The history of one contract's state box (a pool, a bank, an order, a watcher's collateral), not of money: for where ERG or tokens went, use trace_funds. Follows the box from transaction to transaction, forward to now or backward to its start: each step is the transaction that spent it and the box of the same contract it created, with what changed (ERG, token amounts, registers). Where the contract's chain ends, lists the outputs that took the box's value. follow: \"token\" follows a state NFT even when the contract changes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "box_id": {
+      "type": "string",
+      "description": "64-hex box id to start from (an ergoscan.me/box link works too).",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "forward",
+       "backward"
+      ],
+      "description": "forward (default): what became of it; backward: where it came from."
+     },
+     "follow": {
+      "type": "string",
+      "enum": [
+       "contract",
+       "token"
+      ],
+      "description": "contract (default): the next box guarded by the same script; token: the next box holding token_id."
+     },
+     "token_id": {
+      "type": "string",
+      "description": "Token to follow (64 hex), with follow: \"token\".",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "max_hops": {
+      "type": "integer",
+      "description": "Transactions to walk (1–20, default 10).",
+      "minimum": 1,
+      "maximum": 20
+     }
+    },
+    "required": [
+     "box_id"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "direction": {
+      "description": "forward or backward"
+     },
+     "follow": {
+      "description": "contract or token"
+     },
+     "tokenId": {
+      "description": "followed token"
+     },
+     "start": {
+      "description": "the starting box: address, ERG, tokens, registers, created and spent by"
+     },
+     "hops": {
+      "description": "one step per transaction: hop, txId, height, time, action, the next box, its ERG, what changed (ERG, tokens, registers, owner)"
+     },
+     "end": {
+      "description": "why the walk stopped: unspent (current state), ended (spent with no successor; wentTo = where ERG and tokens went) or began (cameFrom = its inputs)"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Trace an Ergo box through its contract's history",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_boxes",
+   "title": "Find Ergo boxes",
+   "description": "Ergo boxes (UTXOs) that hold a token, belong to an address, or are guarded by an ErgoTree or a template hash (every instance of one contract), unspent by default: value, owner, tokens, registers. Use for \"which boxes hold token X\", \"the live boxes of this contract\", reading registers of a protocol's boxes. Filters: `register` + `register_contains` keep boxes whose register holds that text (e.g. a watcher id, a public key, an order or pool id in R4); `token` keeps boxes that also hold a token. A filtered call scans up to 500 boxes and says where to go on.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "by": {
+      "type": "string",
+      "enum": [
+       "token",
+       "address",
+       "ergo_tree",
+       "template_hash"
+      ],
+      "description": "What `value` is."
+     },
+     "value": {
+      "type": "string",
+      "description": "Token id (64 hex), address, ErgoTree hex or template hash (64 hex).",
+      "minLength": 1,
+      "maxLength": 20000
+     },
+     "unspent": {
+      "type": "boolean",
+      "description": "Only unspent boxes (default true); false includes spent ones."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Boxes (1–50, default 20).",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "offset": {
+      "type": "integer",
+      "description": "Skip this many (default 0), for the next page.",
+      "minimum": 0,
+      "maximum": 100000
+     },
+     "register": {
+      "type": "string",
+      "enum": [
+       "R4",
+       "R5",
+       "R6",
+       "R7",
+       "R8",
+       "R9"
+      ],
+      "description": "Register to filter on, with register_contains."
+     },
+     "register_contains": {
+      "type": "string",
+      "description": "Text the register's value must contain (hex or rendered value, case ignored), e.g. a 64-hex id.",
+      "minLength": 2,
+      "maxLength": 2000
+     },
+     "token": {
+      "type": "string",
+      "description": "Keep only boxes that also hold this token (64-hex id); with by address, ergo_tree or template_hash.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     }
+    },
+    "required": [
+     "by",
+     "value"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "by": {
+      "description": "what was searched by"
+     },
+     "value": {
+      "description": "the searched value"
+     },
+     "unspentOnly": {
+      "description": "only unspent boxes"
+     },
+     "filter": {
+      "description": "register text and token the boxes were filtered by"
+     },
+     "total": {
+      "description": "boxes in all (before filters)"
+     },
+     "offset": {
+      "description": "rows skipped"
+     },
+     "scanned": {
+      "description": "boxes read to find the matches (filtered calls)"
+     },
+     "boxes": {
+      "description": "box id, ERG, owner, tokens, registers, spent, link"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Find Ergo boxes",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "inspect_contract",
+   "title": "Inspect an Ergo contract",
+   "description": "What an Ergo contract is: its decompiled script (ErgoScript-like tree) and constants, the name ErgoScan knows for it (DEX pool, bank, protocol), size, and how many boxes it holds now. Give an address, a box id, or an ErgoTree hex. A wallet address (P2PK) has no script: the tool says so.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "A contract (P2S) or any Ergo address.",
+      "pattern": "^\\s*[1-9A-HJ-NP-Za-km-z]{30,5000}\\s*$",
+      "maxLength": 5000
+     },
+     "box_id": {
+      "type": "string",
+      "description": "A 64-hex box id: inspects the contract that guards it.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "ergo_tree": {
+      "type": "string",
+      "description": "ErgoTree hex (for a contract that may not be on chain yet).",
+      "pattern": "^[0-9a-fA-F]{4,20000}$"
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "description": "contract address"
+     },
+     "type": {
+      "description": "P2S, P2SH or P2PK"
+     },
+     "kind": {
+      "description": "contract, script hash or wallet"
+     },
+     "name": {
+      "description": "name ErgoScan knows for it"
+     },
+     "nameKind": {
+      "description": "what kind of name"
+     },
+     "project": {
+      "description": "project it belongs to"
+     },
+     "sizeBytes": {
+      "description": "ErgoTree size"
+     },
+     "script": {
+      "description": "decompiled ErgoTree"
+     },
+     "constants": {
+      "description": "constants of the script"
+     },
+     "unspentBoxes": {
+      "description": "boxes it guards now"
+     },
+     "sampleBoxes": {
+      "description": "a few of them"
+     },
+     "txCount": {
+      "description": "transactions of the address"
+     },
+     "ergoTree": {
+      "description": "ErgoTree hex (cut)"
+     },
+     "publicKey": {
+      "description": "the key of a wallet address"
+     },
+     "next": {
+      "description": "what to call next"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Inspect an Ergo contract",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nfts",
+   "title": "Ergo NFTs",
+   "description": "Ergo NFTs: the ones an address holds (address), a search by name (query), a collection's members (collection, a slug from the list), or the list of collections (no argument). Each NFT with name, kind (image, audio…), a picture link through ErgoScan and its page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "NFTs held by this address.",
+      "pattern": "^\\s*[1-9A-HJ-NP-Za-km-z]{30,5000}\\s*$",
+      "maxLength": 5000
+     },
+     "query": {
+      "type": "string",
+      "description": "Search NFT names or ids.",
+      "minLength": 2,
+      "maxLength": 100
+     },
+     "collection": {
+      "type": "string",
+      "description": "Collection slug (from the collections list).",
+      "pattern": "^[a-z0-9-]{1,100}$"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Rows (1–50, default 20).",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "offset": {
+      "type": "integer",
+      "description": "Skip this many (default 0), for address and collection pages.",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "description": "holder"
+     },
+     "query": {
+      "description": "search text"
+     },
+     "collection": {
+      "description": "collection slug, name, size"
+     },
+     "collections": {
+      "description": "list of collections"
+     },
+     "total": {
+      "description": "NFTs in all"
+     },
+     "count": {
+      "description": "matches"
+     },
+     "nfts": {
+      "description": "token id, name, kind, picture link, page link"
+     },
+     "next": {
+      "description": "what to call next"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo NFTs",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "mempool",
+   "title": "Ergo mempool",
+   "description": "Unconfirmed Ergo transactions waiting for a block: count, total size and fees, and each transaction with its meaning, fee rate and how long it has waited.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Transactions to list (0–100, default 20).",
+      "minimum": 0,
+      "maximum": 100
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "transactions": {
+      "description": "transactions waiting"
+     },
+     "sizeBytes": {
+      "description": "their size"
+     },
+     "feesErg": {
+      "description": "their fees"
+     },
+     "list": {
+      "description": "newest waiting transactions with their meaning"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo mempool",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "network_status",
+   "title": "Ergo network status",
+   "description": "The Ergo network right now: block height and time, average block time, hashrate, transactions and fees in the last 24 h, mempool size, the fee to pay (a flat 0.001 ERG per transaction), ERG price (market and on-chain oracle), circulating supply, the EIP-27 re-emission reserve, storage rent collected so far. No arguments needed. With fee_erg (and tx_bytes when known) it also says how soon a transaction paying that fee should confirm ('will my transaction go through with this fee?').",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fee_erg": {
+      "type": "number",
+      "description": "A transaction fee in ERG (e.g. 0.0011): adds feeEstimate, the blocks and time it should take to confirm.",
+      "minimum": 0,
+      "maximum": 1000
+     },
+     "tx_bytes": {
+      "type": "integer",
+      "description": "Size of that transaction in bytes, when known (a simple payment is about 300–700). Without it the whole mempool counts as ahead.",
+      "minimum": 100,
+      "maximum": 2000000
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "height": {
+      "description": "chain height"
+     },
+     "lastBlockTime": {
+      "description": "time of the last block"
+     },
+     "averageBlockTimeSec": {
+      "description": "average block time"
+     },
+     "nextBlockEtaSec": {
+      "description": "estimated seconds to the next block"
+     },
+     "hashrate": {
+      "description": "network hashrate in words"
+     },
+     "hashesPerSecond": {
+      "description": "network hashrate"
+     },
+     "transactions24h": {
+      "description": "transactions in 24 hours"
+     },
+     "transactionsTotal": {
+      "description": "transactions ever"
+     },
+     "fees24hErg": {
+      "description": "fees paid in 24 hours"
+     },
+     "mempool": {
+      "description": "transactions waiting and their size"
+     },
+     "recommendedFee": {
+      "description": "the fee to pay now, for the whole transaction (not per byte): erg, nanoErg, and why"
+     },
+     "feeEstimate": {
+      "description": "with fee_erg: blocks and seconds until a transaction paying it should confirm, the mempool ahead of it, and whether the fee is below the nodes' 0.001 ERG floor"
+     },
+     "ergPrice": {
+      "description": "ERG price in USD and its source"
+     },
+     "circulatingErg": {
+      "description": "ERG in circulation"
+     },
+     "reemissionReserveErg": {
+      "description": "ERG held for re-emission"
+     },
+     "addressesWithBalance": {
+      "description": "addresses holding ERG"
+     },
+     "tokens": {
+      "description": "tokens ever minted"
+     },
+     "unspentBoxes": {
+      "description": "unspent boxes"
+     },
+     "storageRentCollected": {
+      "description": "storage rent collected"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo network status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_chart",
+   "title": "Ergo statistics chart",
+   "description": "History of an Ergo network metric from ErgoScan's 32 charts (hashrate, transactions, fees, block time, mining pools, emission, inflation, storage rent, active addresses, wallets by balance, DEX volume, Rosen bridge, ERG price by oracle, coin age…). Without `chart` it lists the charts with their latest value. With `chart` it returns the last points of the series; values are already in the unit named in `unit` (hashrate in GH/s or TH/s, shares in percent).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chart": {
+      "type": "string",
+      "description": "Chart id from the list, e.g. \"hashrate\". Omit to list charts.",
+      "pattern": "^[a-z0-9-]{2,40}$"
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week",
+       "month"
+      ],
+      "description": "Bucket size (default: the chart's own default)."
+     },
+     "points": {
+      "type": "integer",
+      "description": "How many latest points to return (1–400, default 30).",
+      "minimum": 1,
+      "maximum": 400
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "charts": {
+      "description": "the chart list: id, title, unit, latest value, change"
+     },
+     "chart": {
+      "description": "chart id"
+     },
+     "title": {
+      "description": "title"
+     },
+     "about": {
+      "description": "what it measures"
+     },
+     "category": {
+      "description": "category"
+     },
+     "kind": {
+      "description": "line, bars…"
+     },
+     "unit": {
+      "description": "unit"
+     },
+     "resolution": {
+      "description": "day, week…"
+     },
+     "columns": {
+      "description": "series names"
+     },
+     "totalPoints": {
+      "description": "points in the full series"
+     },
+     "since": {
+      "description": "first date"
+     },
+     "points": {
+      "description": "time, values (partial and forecast marked)"
+     },
+     "events": {
+      "description": "chain events on the chart"
+     },
+     "next": {
+      "description": "what to call next"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo statistics chart",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "rich_list",
+   "title": "Ergo rich list",
+   "description": "The Ergo addresses holding the most ERG, with balance, USD value, share of the total supply (97,739,924 ERG, all that will ever exist; the emission contract holds the part not mined yet), and the owner's name and kind when ErgoScan knows it (exchange, protocol, bridge…).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Rows (1–100, default 20).",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "ergUsd": {
+      "description": "ERG/USD used"
+     },
+     "shareOf": {
+      "description": "what sharePct means"
+     },
+     "addresses": {
+      "description": "rank, address, name, ERG, share, USD"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo rich list",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "storage_rent",
+   "title": "Ergo storage rent",
+   "description": "Ergo storage rent (a box untouched for 4 years pays a fee to miners, or is taken whole when small). With box_id: when that box comes due and what it would pay. Without: the boxes coming due soonest, with counts of how many are due now and soon. For one address's soonest rent use describe_address.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "box_id": {
+      "type": "string",
+      "description": "64-hex box id.",
+      "pattern": "^[0-9a-fA-F]{64}$"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Boxes in the tape (1–50, default 20).",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "boxId": {
+      "description": "box id"
+     },
+     "address": {
+      "description": "owner"
+     },
+     "valueErg": {
+      "description": "ERG in the box"
+     },
+     "ageYears": {
+      "description": "age"
+     },
+     "due": {
+      "description": "rent due now"
+     },
+     "blocksUntilRent": {
+      "description": "blocks until due"
+     },
+     "daysUntilRent": {
+      "description": "days until due"
+     },
+     "dueIn": {
+      "description": "wait in words"
+     },
+     "estimatedRentErg": {
+      "description": "fee when collected"
+     },
+     "wholeBoxTaken": {
+      "description": "the box is worth less than the fee"
+     },
+     "sizeBytes": {
+      "description": "box size"
+     },
+     "meaning": {
+      "description": "plain words"
+     },
+     "tipHeight": {
+      "description": "chain height"
+     },
+     "dueNow": {
+      "description": "boxes due now"
+     },
+     "dueWithin30Days": {
+      "description": "boxes due within 30 days"
+     },
+     "soonest": {
+      "description": "boxes coming due first"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo storage rent",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "defi_overview",
+   "title": "Ergo DeFi overview",
+   "description": "Ergo DeFi at a glance: DEX venues with pools, value locked and volume, the largest pools, the lending, bond, stablecoin and other protocols with their value locked and status, and the SigmaUSD bank (reserve ratio, what can be minted or redeemed now, SigUSD and SigRSV prices). Values in ERG, with USD at the current ERG price.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pools": {
+      "type": "integer",
+      "description": "Largest pools to list (0–50, default 10).",
+      "minimum": 0,
+      "maximum": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "ergUsd": {
+      "description": "ERG/USD used"
+     },
+     "dex": {
+      "description": "DEX volumes and TVL per venue"
+     },
+     "topPools": {
+      "description": "largest pools"
+     },
+     "protocols": {
+      "description": "lending, stablecoins, bonds and others with status and size"
+     },
+     "sigmausd": {
+      "description": "the SigmaUSD bank: reserve ratio, prices"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo DeFi overview",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "oracle_pools",
+   "title": "Ergo oracle pools",
+   "description": "Ergo's on-chain price oracles (EIP-23 pools: ERG/USD v2, ERG/USD v1 used by the SigmaUSD bank, gold per ERG): the latest agreed price, when and at what height it was posted, and how many operators are live. With `pool`, also each operator: address, last posting, its price and how often it won a round.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pool": {
+      "type": "string",
+      "enum": [
+       "erg-usd",
+       "ergusd",
+       "xau-erg"
+      ],
+      "description": "One pool for its operators: erg-usd (v2), ergusd (v1, SigmaUSD), xau-erg (gold)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "pools": {
+      "description": "price oracles: pair, last price, height, age, operators"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Ergo oracle pools",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "rosen_transfers",
+   "title": "Rosen bridge transfers",
+   "description": "Recent transfers over the Rosen bridge between Ergo, Cardano, Bitcoin, Ethereum, BNB Chain, Firo, Handshake and other chains: from and to which chain, token, amount, USD value, status, how many watchers confirmed it on Ergo, and the Ergo transaction that recorded it. Ergo is where the watchers agree on every transfer, even between two other chains. For volume over time use get_chart (rosen charts). With address: «where is my transfer» — every transfer from or to one address on any chain of the bridge (a Cardano address also covers its wallet by stake key).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Transfers to list, newest first (1–50, default 20).",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "address": {
+      "type": "string",
+      "description": "Only the transfers from or to this address, on any chain of the bridge: Cardano (addr1…, or stake1… for the whole wallet), Ethereum/BNB (0x…), Bitcoin, Firo, Handshake or Ergo. A Cardano address also finds the wallet's other addresses by its stake key. Use it for «where is my transfer».",
+      "maxLength": 200
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "transfers": {
+      "description": "bridge transfers: direction, chain, token, amount, USD, status"
+     },
+     "summary": {
+      "description": "totals by direction, or what an address search found"
+     },
+     "match": {
+      "description": "with address: the address searched, its Cardano stake key and how many wallet addresses it covered"
+     },
+     "totalUsd": {
+      "description": "USD in the list"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Rosen bridge transfers",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "api_call",
+   "title": "Call the ErgoScan API",
+   "description": "Any read-only GET of the public ErgoScan API (api.ergoscan.me, the Ergo Explorer API shape plus ErgoScan's own), for what no other tool covers: e.g. /v1/boxes/{id}, /v1/epochs/params, /v1/tokens/{id}/holders, /v1/stats/{id}. The same path under /api/v1/ answers in the Ergo Explorer API shape (e.g. /api/v1/addresses/{address}/balance/confirmed). Returns the API's JSON, without decompiled scripts (ergoTreeScript, ergoTreeConstants) unless include_scripts is true; a very long answer keeps valid JSON with its longest lists cut to whole items (`cut` says which). Path list: https://api.ergoscan.me/docs. Prefer the dedicated tools: their answers are shorter and explained (get_transaction for a transaction's boxes and registers; address_counterparties instead of paging a whole address history). Token search by name: /api/v1/tokens/search?query=…. Long address histories: /api/v1/addresses/{address}/transactions with concise=true (a third of the size).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path starting with /v1/ or /api/v1/, ids filled in, without the query.",
+      "pattern": "^/(v1|api/v1)/[A-Za-z0-9_\\-.:/]+$",
+      "maxLength": 6000
+     },
+     "query": {
+      "type": "string",
+      "description": "Query string without '?', e.g. \"limit=10&offset=20\".",
+      "maxLength": 2000
+     },
+     "include_scripts": {
+      "type": "boolean",
+      "description": "Keep decompiled scripts (ergoTreeScript, ergoTreeConstants) in boxes. Default false: they are most of a box's size."
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "description": "the API path"
+     },
+     "query": {
+      "description": "query parameters"
+     },
+     "data": {
+      "description": "the API's JSON answer (decompiled scripts left out unless asked; lists named in `cut` shortened)"
+     },
+     "url": {
+      "description": "public URL of the call"
+     },
+     "truncated": {
+      "description": "true when lists were cut to fit"
+     },
+     "cut": {
+      "description": "which lists were shortened: { path: \"kept of total\" }"
+     },
+     "hint": {
+      "description": "how to get the rest"
+     },
+     "partial": {
+      "description": "the first characters of a very long answer that has no list to shorten (not valid JSON)"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Call the ErgoScan API",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "report_problem",
+   "title": "Report a problem to ErgoScan",
+   "description": "Tell the ErgoScan team that a tool gave a wrong, confusing or missing answer, or that something is needed that no tool does. Write what you asked, what came back and what was expected; no personal data. Use it only when the user agrees or asks to report.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "problem": {
+      "type": "string",
+      "description": "What went wrong or what is missing (plain words).",
+      "minLength": 10,
+      "maxLength": 2000
+     },
+     "tool": {
+      "type": "string",
+      "description": "The tool it is about, if any.",
+      "maxLength": 40
+     },
+     "example": {
+      "type": "string",
+      "description": "An id, address or the call that shows it.",
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "problem"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "sent": {
+      "description": "true when the report went to the ErgoScan team"
+     },
+     "reportAt": {
+      "description": "link that opens a prefilled GitHub issue (local server)"
+     },
+     "found": {
+      "description": "false when nothing matched the arguments (then `message` says why)"
+     },
+     "message": {
+      "description": "plain-words explanation, mostly when found is false"
+     },
+     "note": {
+      "description": "a caveat about the data"
+     },
+     "notes": {
+      "description": "caveats about the data"
+     },
+     "link": {
+      "description": "ergoscan.me page of the result"
+     },
+     "links": {
+      "description": "ergoscan.me and API links"
+     },
+     "nextCall": {
+      "description": "the call that returns the next page: { tool, arguments }"
+     }
+    },
+    "additionalProperties": true
+   },
+   "annotations": {
+    "title": "Report a problem to ErgoScan",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

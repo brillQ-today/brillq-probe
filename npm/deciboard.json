@@ -1,0 +1,254 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "deciboard",
+ "version": "0.10.3",
+ "downloads": "5024",
+ "licence": "MIT",
+ "source": "https://github.com/hieplehoainghia/deciboard",
+ "started": [
+  "deciboard-mcp"
+ ],
+ "tools": [
+  {
+   "name": "deciboard_present_round",
+   "description": "Present a decision (architecture, database or UI) to the person on an interactive board and wait: returns their decisions. Call it instead of asking a multiple-choice question in chat. Needs a round file (see the server instructions); give `target` for a UI decision so it is shown on the real page.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "roundPath": {
+      "type": "string",
+      "description": "Path to the round.json file containing architecture, database, or UI decisions."
+     },
+     "target": {
+      "description": "Optional URL to proxy side-by-side for live DOM inspection. Omit for architecture/DB.",
+      "type": "string"
+     },
+     "autoOpen": {
+      "description": "Whether to automatically launch the default browser tab. Defaults to true.",
+      "type": "boolean"
+     },
+     "reuse": {
+      "description": "Only after asking the person: the round already has answers and they want to keep them. Returns the old decisions without a board.",
+      "type": "boolean"
+     },
+     "fresh": {
+      "description": "Only after asking the person: the round already has answers and they want to be asked again. The old answers file is kept under a new name.",
+      "type": "boolean"
+     },
+     "headers": {
+      "description": "Only with `target`: headers added to every request to the page under review, for a page behind a login, for example {\"Authorization\": \"Bearer <dev token>\"}.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "cookie": {
+      "description": "Only with `target`: a server-side cookie added to every upstream request to the page under review, for example \"sid=<dev session>\". Never emitted as Set-Cookie to the browser (safe for HttpOnly SSR sessions).",
+      "type": "string"
+     },
+     "injectCookie": {
+      "description": "Only with `target`: cookie(s) set in the browser via Set-Cookie on proxied HTML responses and forwarded upstream, for client-side SPAs that read document.cookie, for example \"jwt=<dev token>\" or \"a=1; b=2\". Use a short-lived dev session only; prefer `cookie` for HttpOnly SSR sessions.",
+      "type": "string"
+     },
+     "publicUrl": {
+      "description": "Optional public origin (e.g. https://board.trycloudflare.com) when sharing the local board through a tunnel or reverse proxy. With `target` and no `publicFrameUrl`, serves board and proxied page on one origin.",
+      "type": "string"
+     },
+     "publicFrameUrl": {
+      "description": "Optional second public origin for the proxied frame (requires `publicUrl` and `target`), preserving two-origin isolation across two tunnels.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "roundPath"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deciboard_validate_round",
+   "description": "Validates a round.json file and returns whether it is ready for review.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "roundPath": {
+      "type": "string",
+      "description": "Path to the round JSON file to validate."
+     }
+    },
+    "required": [
+     "roundPath"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deciboard_share_create",
+   "description": "Ask to make a link for a board that is running, so someone outside this machine (for example a PM) can open it and decide. The board was started with a public address (`publicUrl`). The person sees the request on the board and must press Allow; this call waits for that and returns the link, or says it was denied or not answered. The board must be running: start it with `deciboard open <round.json> --public-url <origin>`, or call this next to a pending `deciboard_present_round`.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "roundPath": {
+      "type": "string",
+      "description": "The round file the board shows."
+     },
+     "access": {
+      "description": "`view` (default): the visitor reads but cannot answer. `answer`: the visitor may answer and submit.",
+      "type": "string",
+      "enum": [
+       "view",
+       "answer"
+      ]
+     },
+     "expires": {
+      "description": "When the link stops by itself: `7d` (default), `never`, or `submit` (once the round is submitted through it).",
+      "type": "string",
+      "enum": [
+       "never",
+       "7d",
+       "submit"
+      ]
+     },
+     "note": {
+      "description": "Why you want to share it, in one sentence. The person reads it on the board.",
+      "type": "string",
+      "maxLength": 300
+     },
+     "waitSeconds": {
+      "description": "How long to wait for the person (default 120).",
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "roundPath"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deciboard_share_list",
+   "description": "List the share links that are open (not stopped, not expired), for one round or for all of them. Tokens are never shown: only the id, the access, the expiry and how often each was opened.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "roundPath": {
+      "description": "Only the links of this round file.",
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deciboard_share_revoke",
+   "description": "Stop sharing: the link with this id closes at once, also for a visitor who is on the board now.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The id from deciboard_share_list."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deciboard_tunnel_setup",
+   "description": "Set up a Cloudflare named tunnel from this machine's board port to an address on the person's domain, so share links keep working between runs. It checks what is already there and does the rest; it stops at what only the person can do and returns `ready: false` with `next` (one sentence: tell the person), `steps` (each done, needs-human, needs-input or failed) and the command to run. After the person did it, call this again with the same arguments: it continues. Needs the address (`hostname`) from the person; never invent one. Never ask for a Cloudflare password: the login happens in the browser.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "hostname": {
+      "description": "The address the board gets, on a domain of the person's Cloudflare account, for example decide.example.com. Ask the person; it is remembered after the first call.",
+      "type": "string"
+     },
+     "name": {
+      "description": "The name of the tunnel (default \"deciboard\").",
+      "type": "string"
+     },
+     "port": {
+      "description": "The local port of the board (default 4747). The board must run on it: `deciboard open <round.json> --public-url https://<hostname> --port <port>`.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+     },
+     "login": {
+      "description": "Only after the person agreed: open the Cloudflare login in their browser and wait (up to `loginTimeoutSeconds`) until they finish it. Without it the call stops at the login and says so.",
+      "type": "boolean"
+     },
+     "loginTimeoutSeconds": {
+      "description": "How long to wait for the browser login (default 120).",
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 600
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deciboard_tunnel_status",
+   "description": "Whether the tunnel is set up (address, name, port) and whether it runs in the background now.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "deciboard_tunnel_run",
+   "description": "Start the set-up tunnel in the background, or stop it. Start only after `deciboard_tunnel_setup` said `ready: true`.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "stop"
+      ],
+      "description": "`start` runs cloudflared in the background (log in ~/.deciboard/tunnel.log); `stop` ends it."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

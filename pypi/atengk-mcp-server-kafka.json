@@ -1,0 +1,466 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "atengk-mcp-server-kafka",
+ "version": "1.3.1",
+ "downloads": "",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/atengk/mcp-server-kafka",
+ "started": [
+  "mcp-server-kafka"
+ ],
+ "tools": [
+  {
+   "description": "枚举当前服务端已配置的所有 Kafka 集群命名连接清单、Broker 引导地址与只读保护状态",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "kafka_list_connections",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "获取 Kafka 集群整体元数据与 Broker 节点列表（包含 Cluster ID、控制器与节点地址）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "kafka_cluster_info",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "列出 Kafka 集群中的主题清单（支持按名称模式过滤并默认排除内部系统主题）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pattern": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "include_internal": {
+      "default": false,
+      "type": "boolean"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "kafka_list_topics",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "查询指定 Kafka 主题的详细拓扑（分区分布、Leader 节点、ISR 同步副本与配置）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic_name": {
+      "type": "string"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "topic_name"
+    ]
+   },
+   "name": "kafka_describe_topic",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "从指定 Kafka 主题以零提交位移方式只读采样消息（支持 latest/earliest/offset 策略、自适应解码与大报文截断保护）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string"
+     },
+     "partition": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "strategy": {
+      "default": "latest",
+      "type": "string"
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     },
+     "max_bytes_per_message": {
+      "default": 65536,
+      "type": "integer"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "topic"
+    ]
+   },
+   "name": "kafka_sample_messages",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "列出 Kafka 集群中的消费组清单（包含 Group ID、协议类型与活跃状态如 Stable/Empty/Dead）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "kafka_list_consumer_groups",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "查询指定 Kafka 消费组的详细拓扑，包含活跃成员、分区 Committed Offset、LEO 及 Lag 积压数值",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "group_id": {
+      "type": "string"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "group_id"
+    ]
+   },
+   "name": "kafka_describe_consumer_group",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "在 Kafka 集群中创建新主题（支持指定分区数与副本因子；只读模式下不可用）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic_name": {
+      "type": "string"
+     },
+     "partitions": {
+      "default": 1,
+      "type": "integer"
+     },
+     "replication_factor": {
+      "default": 1,
+      "type": "integer"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "topic_name"
+    ]
+   },
+   "name": "kafka_create_topic",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "从 Kafka 集群中删除主题（高危破坏操作，必须传入 confirm=True 显式确认）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic_name": {
+      "type": "string"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "topic_name"
+    ]
+   },
+   "name": "kafka_delete_topic",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "向指定 Kafka 主题发送消息（支持 Key、JSON/文本载荷与 Headers；只读模式下不可用）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string"
+     },
+     "value": {},
+     "key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "partition": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "headers": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "topic",
+     "value"
+    ]
+   },
+   "name": "kafka_produce_message",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "description": "重置指定消费组在目标主题上的消费位移（高危运维操作，支持 Dry-Run 预检与 earliest/latest/to_offset/to_datetime 策略）",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "group_id": {
+      "type": "string"
+     },
+     "topic": {
+      "type": "string"
+     },
+     "strategy": {
+      "default": "earliest",
+      "type": "string"
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "datetime_val": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "partitions": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "dry_run": {
+      "default": true,
+      "type": "boolean"
+     },
+     "confirm": {
+      "default": false,
+      "type": "boolean"
+     },
+     "force": {
+      "default": false,
+      "type": "boolean"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "group_id",
+     "topic"
+    ]
+   },
+   "name": "kafka_reset_consumer_group_offsets",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  }
+ ]
+}

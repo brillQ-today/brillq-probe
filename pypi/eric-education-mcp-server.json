@@ -1,0 +1,277 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "eric-education-mcp-server",
+ "version": "1.0.2",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/smaboundless/eric-mcp-server",
+ "started": [
+  "eric-education-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "\nSearch the ERIC education research database.\n\nArgs:\n    query: Search terms or ERIC advanced query. In a keyword search ERIC\n           matches records containing ANY of the words and ranks those\n           with more of them first; put a phrase in quotes or join words\n           with AND to require all of them\n           (e.g. '\"flipped classroom\" AND engagement').\n    search_type: One of: keyword, title, author, subject, source, advanced.\n                 - keyword: searches all fields (default)\n                 - title: searches the title field for the phrase\n                 - author: a name in either order (\"Kashdan, Todd\" or\n                   \"Todd Kashdan\"), as in eric_author_search\n                 - subject: searches ERIC descriptors (controlled vocabulary)\n                 - source: searches by journal or publisher name\n                 - advanced: pass a raw ERIC query (e.g. subject:\"Blended Learning\" AND author:\"Smith\")\n    peer_reviewed: If True, limit to peer-reviewed content.\n    full_text_only: If True, limit to items with full text available on ERIC.\n    year_from: Start year filter (e.g. \"2020\").\n    year_to: End year filter (e.g. \"2025\").\n    education_level: Filter by education level (e.g. \"Higher Education\",\n                     \"Elementary Education\", \"Early Childhood Education\").\n    count: Number of results (max 200, default 25).\n    start: Starting offset for pagination.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "search_type": {
+      "default": "keyword",
+      "type": "string"
+     },
+     "peer_reviewed": {
+      "default": false,
+      "type": "boolean"
+     },
+     "full_text_only": {
+      "default": false,
+      "type": "boolean"
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "education_level": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "count": {
+      "default": 25,
+      "type": "integer"
+     },
+     "start": {
+      "default": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "eric_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nRetrieve full metadata for a specific ERIC record by its ID.\n\nArgs:\n    eric_id: The ERIC accession number (e.g. \"EJ1234567\" or \"ED654321\").\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "eric_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "eric_id"
+    ]
+   },
+   "name": "eric_get_record",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nSearch for ERIC Thesaurus descriptors used in a topic area.\n\nThis searches for records matching the term and extracts the ERIC\ndescriptors (controlled vocabulary) most commonly assigned to those\nrecords. Useful for discovering the official ERIC subject terms for\na topic, which can then be used in subject: searches for more precise\nresults.\n\nArgs:\n    term: A topic or keyword to explore (e.g. \"curiosity\", \"flipped classroom\").\n    count: Number of records to sample descriptors from (max 200).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "term": {
+      "type": "string"
+     },
+     "count": {
+      "default": 25,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "term"
+    ]
+   },
+   "name": "eric_thesaurus_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nSearch ERIC for works by a specific author, optionally filtered by topic.\n\nERIC lists an author as \"Kashdan, Todd\" on older records and as \"Todd\nKashdan\" on newer ones; the name can be given in either order and both are\nfound. ERIC has no author identifiers, so a common name matches several\npeople.\n\nArgs:\n    author: The author's name in either order (e.g. \"Kashdan, Todd\" or\n            \"Todd Kashdan\"), or a surname alone (e.g. \"Loewenstein\"). A\n            middle name or initial can be left out; a first name must be\n            spelled out, because ERIC does not match \"T.\" to \"Todd\".\n    query: Optional additional keywords to narrow results.\n    peer_reviewed: Limit to peer-reviewed content.\n    year_from: Start year filter.\n    count: Number of results (max 200).\n    start: Starting offset for pagination.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "author": {
+      "type": "string"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "peer_reviewed": {
+      "default": false,
+      "type": "boolean"
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "count": {
+      "default": 25,
+      "type": "integer"
+     },
+     "start": {
+      "default": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "author"
+    ]
+   },
+   "name": "eric_author_search",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nExport ERIC records as RIS format.\nImport into Zotero: File → Import → paste or save as .ris file.\n\nNames are written family name first, whichever way ERIC lists them.\nEditors and compilers (\"Banta, Trudy W., Ed.\") are exported as editors,\nand \"And Others\" is left out.\n\nArgs:\n    eric_ids: Optional ERIC IDs of the records to export\n              (e.g. [\"EJ1234567\", \"ED654321\"]). Leave out to export the\n              most recent search results. After a search or a record\n              request that failed there are none, until the next one\n              that succeeds.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "eric_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "eric_export_ris",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "description": "\nExport ERIC records as BibTeX format.\n\nNames are written family name first, whichever way ERIC lists them.\nEditors and compilers go in the editor field, an organisation's name is\nkept whole, and \"And Others\" becomes BibTeX's \"and others\".\n\nArgs:\n    eric_ids: Optional ERIC IDs of the records to export\n              (e.g. [\"EJ1234567\", \"ED654321\"]). Leave out to export the\n              most recent search results. After a search or a record\n              request that failed there are none, until the next one\n              that succeeds.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "eric_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "eric_export_bibtex",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  }
+ ]
+}

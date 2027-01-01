@@ -1,0 +1,1428 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "c64bridge",
+ "version": "1.11.0",
+ "downloads": "6574",
+ "licence": "GPL-2.0-only",
+ "source": "https://github.com/chrisgleissner/c64bridge",
+ "started": [
+  "c64bridge"
+ ],
+ "tools": [
+  {
+   "name": "c64_program",
+   "title": "Runs PRG/CRT files, uploads BASIC or ASM, and coordinates batch test flows.",
+   "description": "Run BASIC or assembly source, PRG and CRT files; check source. op:\n- upload_run_basic(program?, path?, verify?, ...): Run BASIC V2 source. As PRG or on a disk: c64_disk build_image.\n- upload_run_asm(program?, path?, verify?, listing?): Assemble (ACME, ca65 or 64tass syntax) and run; lists every error.\n- bundle_run(runId, outputPath, ...): Save screen and memory to a folder.\n- lint(source?, path?, ...): Check assembly for IRQ, zero page, ROM and timing faults.\n- run_and_check(program?, path?, script?, cases?, pilot?, bothStandards?, ...) [vice]: Test: find crashes, hangs, faults by line.\n- run_js(code, program?, path?, compare?, bothStandards?, ...) [vice]: Own test: JavaScript outside the C64 steps it by frame, reads memory, screen, moves joystick, stops at labels, times routines.\n- load_prg(path, location?, symbolsFile?); run_prg(path, location?, symbolsFile?, verify?, machine?); run_crt(path, location?, symbolsFile?); batch_run(programs, ...); cross_platform_greeting(...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string",
+      "description": "Host file on VICE, with location host, and for a source (instead of program); else on the Ultimate."
+     },
+     "location": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "host",
+       "device"
+      ]
+     },
+     "verify": {
+      "type": "boolean",
+      "description": "Watch for output, end or error."
+     },
+     "machine": {
+      "type": "object",
+      "description": "{turbo: 48, reu: {sizeMb: 16}, videoStandard: NTSC}"
+     },
+     "program": {
+      "type": "string",
+      "description": "Source text."
+     },
+     "listing": {
+      "type": "string",
+      "description": "Address, bytes, cycles of parts: label, line, line-line or $C020, with commas; true: files with PRG, labels, listing."
+     },
+     "script": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{waitFor: TEXT, after: 50, joy2, type, expect: {hp: 2}}"
+     },
+     "cases": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{name, script, disk: full}"
+     },
+     "pilot": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{if: \"x<9\", joy2: \"up\"}"
+     },
+     "code": {
+      "type": "string",
+      "description": "run(60); joy2(\"fire\"); run(9, () => log(peek(\"x\")))."
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "programs",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "run_and_check": [
+      "vice"
+     ],
+     "run_js": [
+      "vice"
+     ]
+    },
+    "operationEffects": {
+     "load_prg": "write",
+     "run_prg": "write",
+     "run_crt": "write",
+     "upload_run_basic": "write",
+     "upload_run_asm": "write",
+     "batch_run": "write",
+     "bundle_run": "write",
+     "cross_platform_greeting": "write",
+     "lint": "read",
+     "run_and_check": "write",
+     "run_js": "write"
+    },
+    "anthropic/searchHint": "C64 run start launch load BASIC program listing, test and check a game, demo or tool after a change, typed input, save and load, disk errors, NTSC, assemble 6502 assembly machine code, prg file, crt cartridge, greeting hello world, lint"
+   }
+  },
+  {
+   "name": "c64_memory",
+   "title": "Reads or writes RAM, captures the screen, or waits for text matches in one tool.",
+   "description": "Memory, text screen, waiting for a text or state. op:\n- read(address, length?, format?, bank?): Up to 4096 bytes.\n- find_variable(test, ...): Find where a program keeps a value: start, let it change, narrow down.\n- write(address, bytes, ...); read_screen; wait_for_text(pattern, timeoutMs?, ...); wait_until(condition, timeoutMs, ...); list_basic; disassemble(address, length?, ...); copy_memory(source, dest, length, ...); fill_memory(address, length, pattern); search_memory(startAddress, endAddress, pattern, ...); compare_memory(address1, address2, length, ...); save_memory(startAddress, endAddress, filePath, ...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "description": "$C000, a label, label+2 or a system name (screen, CHROUT)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "hex",
+       "dump"
+      ]
+     },
+     "bank": {
+      "type": "string",
+      "description": "VICE: ram (below ROM and I/O) or io."
+     },
+     "bytes": {
+      "type": "string",
+      "description": "Hex: A9 00 8D."
+     },
+     "pattern": {
+      "type": "string",
+      "description": "Text; to search or fill: hex."
+     },
+     "timeoutMs": {
+      "type": "integer"
+     },
+     "condition": {
+      "type": "object",
+      "description": "{type: equals, address, bytes} | {type: changed, address, length} | {type: screen_text, text}; more: c64://help/c64_memory#wait_until"
+     },
+     "test": {
+      "type": "string",
+      "description": "start, then per round: equal, changed, higher, lower or the value."
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "memory",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationEffects": {
+     "read": "read",
+     "write": "write",
+     "read_screen": "read",
+     "wait_for_text": "read",
+     "wait_until": "read",
+     "list_basic": "read",
+     "disassemble": "read",
+     "copy_memory": "write",
+     "fill_memory": "write",
+     "search_memory": "read",
+     "compare_memory": "read",
+     "save_memory": "write",
+     "find_variable": "read"
+    },
+    "anthropic/searchHint": "C64 read write peek poke RAM memory address, hex dump, disassemble, search bytes, copy fill compare, read text on the screen, wait for text, list BASIC, find lives variable, zero page"
+   }
+  },
+  {
+   "name": "c64_sound",
+   "title": "Adjusts SID registers, plays files and presets, and runs verification captures.",
+   "description": "Play music and sound effects; control, record and check the SID. Scores: c64_sidwave. op:\n- play(sidwave?, inputPath?, ...): Host file: SIDWave, SID, MIDI, MOD, tracker, notation, PRG.\n- note_on(...): note such as C#5; waveform pulse, saw, tri or noise.\n- play_sid_file, play_mod_file(path, ...) [c64u, u2]: On the Ultimate.\n- generate(...): Compose and play; style chiptune, ambient or funk.\n- compile_play(sidwave?, ...): Play a score.\n- play_preset(preset?, ...): Built-in tune.\n- analyze(wavPath?, ...): Check the sound of the SID or a host WAV.\n- audition_sfx(sfxPreset?, sidwave?, inputPath?, includeScore?, ...): Play a game sound effect.\n- convert_sample(inputPath, outputDir, name, ...): WAV to sampler PCM.\n- capture_samples(...) [c64u]; set_volume(volume, ...); reset(...); note_off(voice); silence_all(...); pipeline(...); record_analyze(durationSeconds, ...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "inputPath": {
+      "type": "string",
+      "description": "Host file."
+     },
+     "preset": {
+      "type": "string",
+      "description": "Such as funk_bass, title_fanfare, fuer_elise."
+     },
+     "sfxPreset": {
+      "type": "string",
+      "description": "shot, explosion, pickup, jump, hit, power_up, menu_blip, game_over"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "audio",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "capture_samples": [
+      "c64u"
+     ],
+     "play_sid_file": [
+      "c64u",
+      "u2"
+     ],
+     "play_mod_file": [
+      "c64u",
+      "u2"
+     ],
+     "pipeline": [
+      "c64u",
+      "u2",
+      "vice"
+     ],
+     "analyze": [
+      "c64u",
+      "u2",
+      "vice"
+     ],
+     "record_analyze": [
+      "c64u",
+      "u2",
+      "vice"
+     ]
+    },
+    "operationEffects": {
+     "capture_samples": "read",
+     "set_volume": "write",
+     "reset": "write",
+     "note_on": "write",
+     "note_off": "write",
+     "silence_all": "write",
+     "play_sid_file": "write",
+     "play_mod_file": "write",
+     "generate": "write",
+     "compile_play": "write",
+     "play_preset": "write",
+     "pipeline": "write",
+     "analyze": "read",
+     "record_analyze": "read",
+     "play": "write",
+     "audition_sfx": "write",
+     "convert_sample": "write"
+    },
+    "anthropic/searchHint": "C64 play sid music tune song mod file, sound effect sfx, record audio, volume, silence, voice"
+   }
+  },
+  {
+   "name": "c64_sidwave",
+   "title": "Composes, validates, converts, compiles, renders and analyses music on the host.",
+   "description": "Compose, edit, convert, check and compile music on the host: SIDWave scores, SID, MIDI, trackers. Playback: c64_sound. reconstruct, compare: audible true aims at the sound, samples too. SCORE: sidwave or inputPath. op:\n- render(action?, voice?, outputPath?, outputDir?, SCORE, ...): WAV; action mix, stems, solo or mute (voice).\n- convert(to?, outputPath?, SCORE, ...): to such as sid, midi.\n- compile(output?, outputPath?, outputDir?, origin?, SCORE, ...): PRG, SID or game player; assembler (ca65, 64tass, acme, kickass) adds an include.\n- transform(action, outputPath?, semitones?, bpm?, factor?, SCORE, ...): transpose (semitones), set_tempo (bpm), scale_tempo (factor), restructure, quantise, humanise, substitute_instrument.\n- sid_info(inputPath, ...): Header, song lengths, STIL notes.\n- compose(outputPath?, ...): style chiptune, ambient or funk.\n- extract_instruments(...); formats(...); inspect(SCORE, ...); validate(SCORE); lint(SCORE, ...); format(outputPath?, SCORE, ...); retarget(...); reconstruct(inputPath, ...); analyze_music(SCORE, ...); compare(comparePath, ...); sid_edit(inputPath, action, ...); preserve(inputPath, ...); complete(action, ...); sample_render(...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "inputPath": {
+      "type": "string"
+     },
+     "action": {
+      "type": "string"
+     },
+     "output": {
+      "type": "string",
+      "enum": [
+       "prg",
+       "sid",
+       "game"
+      ]
+     },
+     "origin": {
+      "type": [
+       "string",
+       "integer"
+      ],
+      "description": "Game needs it: $1000."
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "audio",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationEffects": {
+     "render": "write",
+     "extract_instruments": "write",
+     "formats": "read",
+     "inspect": "read",
+     "convert": "write",
+     "validate": "read",
+     "lint": "read",
+     "format": "write",
+     "compile": "write",
+     "transform": "write",
+     "retarget": "write",
+     "reconstruct": "write",
+     "analyze_music": "read",
+     "compare": "read",
+     "sid_info": "read",
+     "sid_edit": "write",
+     "preserve": "write",
+     "compose": "write",
+     "complete": "write",
+     "sample_render": "write"
+    },
+    "anthropic/searchHint": "C64 compose music score, convert midi mod tracker to sid, sidwave, compile player for a game, render wav, transpose tempo, analyse harmony, sid header song length"
+   }
+  },
+  {
+   "name": "c64_system",
+   "title": "Manages machine state (pause, reset, power), the Ultimate menu, and background tasks.",
+   "description": "Power, reset, Ultimate menu, background tasks. op:\n- poweroff [c64u, vice] [destructive]: VICE: quit. c64bridge cannot switch an Ultimate on again.\n- start_task(name, operation, arguments?, intervalMs?, maxIterations?): In the background, once or at an interval.\n- pause; resume; reset(waitForReady?, ...); reboot(waitForReady?, ...) [destructive]; power_cycle(waitForReady?, ...) [destructive]; menu [c64u, u2]; read_menu_screen [c64u, u2]; stop_task(name); stop_all_tasks; delete_task(name); list_tasks; task_result(name, waitMs?); performance_report(...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "operation": {
+      "type": "string",
+      "description": "read, write, read_screen, menu_button, or a tool.op such as c64_memory.wait_for_text."
+     },
+     "arguments": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "system",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "poweroff": [
+      "c64u",
+      "vice"
+     ],
+     "menu": [
+      "c64u",
+      "u2"
+     ],
+     "read_menu_screen": [
+      "c64u",
+      "u2"
+     ]
+    },
+    "operationEffects": {
+     "pause": "write",
+     "resume": "write",
+     "reset": "write",
+     "reboot": "destructive",
+     "poweroff": "destructive",
+     "power_cycle": "destructive",
+     "menu": "write",
+     "read_menu_screen": "read",
+     "start_task": "write",
+     "stop_task": "read",
+     "stop_all_tasks": "read",
+     "delete_task": "write",
+     "list_tasks": "read",
+     "task_result": "read",
+     "performance_report": "read"
+    },
+    "anthropic/searchHint": "C64 reset reboot restart, pause resume, power off, Ultimate menu, background task"
+   }
+  },
+  {
+   "name": "c64_select_backend",
+   "title": "Changes the active backend without restarting the MCP server and reports resulting tool availability.",
+   "description": "Switch between C64U/U64, U2 cartridge and VICE. op:\n- select(backend)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "backend": {
+      "type": "string",
+      "enum": [
+       "c64u",
+       "u2",
+       "vice"
+      ]
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "platform",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationEffects": {
+     "select": "read"
+    },
+    "anthropic/searchHint": "C64 switch emulator VICE to real hardware device C64 Ultimate U64 cartridge"
+   }
+  },
+  {
+   "name": "c64_graphics",
+   "title": "Captures frames, renders PETSCII text or art, previews sprites and shows bitmaps.",
+   "description": "Screenshots, recordings; show PETSCII, sprites, bitmaps; convert images and editor files to C64 data. op:\n- record(durationMs?, outputPath?, ...) [c64u]: GIF, at most 30 s.\n- capture_frame(count?, format?, ...) [c64u, vice]: Screenshot with format png, else only frame data.\n- render_petscii_art(...): From a prompt, text or bitmap.\n- render_bitmap(imagePath, format, ...): Show an image; format hires or multicolor.\n- convert_sprites(inputPath, outputDir, name, mode, ...): Image to sprite data; mode hires or multicolor.\n- convert_font, convert_tiles, convert_upic(inputPath, outputDir, name, ...): Image to charset, tiles and map, or Upic picture.\n- import(inputPath, outputDir, name, ...): SpritePad, CharPad, Tiled, Petmate, Koala ... file to data.\n- capture_sequence(frames, outputDir, ...) [c64u, vice]: Save as PNGs.\n- analyze_motion(sequenceDir, ...): Find flicker, judder, stalls, tearing.\n- render_petscii_text(text, ...); render_sprite(sprite, ...); get_display_state; convert_led(outputDir, name, target, effect, ...); compare_frames(goldenPath, ...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "png",
+       "hires",
+       "multicolor"
+      ]
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "graphics",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "capture_frame": [
+      "c64u",
+      "vice"
+     ],
+     "record": [
+      "c64u"
+     ],
+     "capture_sequence": [
+      "c64u",
+      "vice"
+     ]
+    },
+    "operationEffects": {
+     "capture_frame": "read",
+     "record": "write",
+     "render_petscii_art": "write",
+     "render_petscii_text": "write",
+     "render_sprite": "write",
+     "render_bitmap": "write",
+     "get_display_state": "read",
+     "convert_sprites": "write",
+     "convert_font": "write",
+     "convert_upic": "write",
+     "convert_led": "write",
+     "convert_tiles": "write",
+     "import": "write",
+     "capture_sequence": "write",
+     "compare_frames": "read",
+     "analyze_motion": "read"
+    },
+    "anthropic/searchHint": "C64 take screenshot, capture video frame png gif, draw sprite, charset character set font, tilemap, bitmap picture, petscii art, convert image"
+   }
+  },
+  {
+   "name": "c64_rag",
+   "title": "Returns knowledge references for BASIC (basic), 6502/6510 assembly (asm) or all curated docs including game development and Ultimate features (docs).",
+   "description": "Search the C64 knowledge base. op:\n- docs(q, ...): All: hardware, Ultimate, games, BASIC, assembly.\n- basic(q, ...); asm(q, ...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "q": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "rag",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationEffects": {
+     "basic": "read",
+     "asm": "read",
+     "docs": "read"
+    },
+    "anthropic/searchHint": "C64 look up documentation, search knowledge reference, how does VIC-II SID CIA KERNAL work, example code"
+   }
+  },
+  {
+   "name": "c64_disk",
+   "title": "Mount or unmount images, create new disks, list drives, and find programs from one tool.",
+   "description": "Disk images; files and programs on Ultimate storage. op:\n- mount(drive, image, location?, ...): attachmentMode readonly protects it.\n- create_image(format, path, diskname?, ...) [c64u, u2] [destructive]: Blank.\n- build_image(path, files?, diskname?, ...): Host .d64, .crt or .prg from files; compiles .bas and .asm.\n- read_image(path?, name?, outputPath?, ...): Directory of a host image, or its file name.\n- upload(inputPath, path, ...) [c64u, u2] [destructive]: Host file or folder to SD or USB; no disk images.\n- list_drives; unmount(drive) [c64u, u2]; file_info(path) [c64u, u2]; find_and_run(nameContains, ...) [c64u, u2]; find_paths(nameContains, root?, ...) [c64u, u2]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "drive": {
+      "type": "string",
+      "description": "8, a or b."
+     },
+     "image": {
+      "type": "string",
+      "description": "Host file on VICE and with location host; else on the Ultimate."
+     },
+     "location": {
+      "type": "string",
+      "enum": [
+       "device",
+       "host"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "description": "On the Ultimate; build_image, read_image: on the host."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "d64",
+       "d71",
+       "d81",
+       "dnp"
+      ]
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{path, name, type prg|seq|usr}"
+     },
+     "nameContains": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "storage",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "unmount": [
+      "c64u",
+      "u2"
+     ],
+     "file_info": [
+      "c64u",
+      "u2"
+     ],
+     "create_image": [
+      "c64u",
+      "u2"
+     ],
+     "upload": [
+      "c64u",
+      "u2"
+     ],
+     "find_and_run": [
+      "c64u",
+      "u2"
+     ],
+     "find_paths": [
+      "c64u",
+      "u2"
+     ]
+    },
+    "operationEffects": {
+     "list_drives": "read",
+     "mount": "write",
+     "unmount": "write",
+     "file_info": "read",
+     "create_image": "destructive",
+     "build_image": "write",
+     "read_image": "read",
+     "upload": "destructive",
+     "find_and_run": "write",
+     "find_paths": "read"
+    },
+    "anthropic/searchHint": "C64 mount d64 disk image floppy, create blank disk, save BASIC or assembly program as PRG file or on disk, directory listing files, upload save file, USB SD storage, find software"
+   }
+  },
+  {
+   "name": "c64_drive",
+   "title": "Power cycle drive slots, reset IEC state, switch emulation modes, or load custom ROMs.",
+   "description": "Drive power, reset, type and ROM. op:\n- reset(drive); power_on(drive); power_off(drive); load_rom(drive, path) [c64u, u2] [destructive]; set_mode(drive, mode)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "drive": {
+      "type": "string",
+      "description": "a, b, softiec or 8."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "1541",
+       "1571",
+       "1581"
+      ]
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "drive",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "load_rom": [
+      "c64u",
+      "u2"
+     ]
+    },
+    "operationEffects": {
+     "reset": "write",
+     "power_on": "write",
+     "power_off": "write",
+     "load_rom": "destructive",
+     "set_mode": "write"
+    },
+    "anthropic/searchHint": "C64 turn disk drive on off, drive 8 9, 1541 1571 1581 type, drive ROM, reset drive"
+   }
+  },
+  {
+   "name": "c64_printer",
+   "title": "Print text or bitmaps and define custom characters for Commodore or Epson printers.",
+   "description": "Commodore and Epson printers. A memory or screen read while a job prints can hang it. [c64u, u2] op:\n- print_text(text, formFeed?, ...); print_bitmap(printer, columns, ...); define_chars(firstChar, chars, ...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "printer": {
+      "type": "string",
+      "enum": [
+       "commodore",
+       "epson"
+      ]
+     },
+     "columns": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "printer",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2"
+    ],
+    "operationEffects": {
+     "print_text": "write",
+     "print_bitmap": "write",
+     "define_chars": "write"
+    },
+    "anthropic/searchHint": "C64 print page text bitmap on printer, MPS 803, Epson"
+   }
+  },
+  {
+   "name": "c64_config",
+   "title": "List or update settings, access firmware info, take snapshots, and run program shuffle workflows.",
+   "description": "Device configuration, machine profiles, firmware. op:\n- snapshot(path, ...): To a host file.\n- apply_profile(machine): Returns the snapshot to restore.\n- list; get(category, item?, ...); set(category, item, value); batch_update(updates?); load_flash(...) [c64u, u2] [destructive]; save_flash(...) [c64u, u2] [destructive]; reset_defaults(...) [c64u, u2] [destructive]; read_debugreg [c64u]; write_debugreg(value) [c64u] [destructive]; info; version; restore(path, ...); diff(path); write_cfg(machine, prgPath, ...); shuffle(...) [c64u, u2]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string"
+     },
+     "item": {
+      "type": "string"
+     },
+     "value": {
+      "type": [
+       "string",
+       "number",
+       "boolean"
+      ]
+     },
+     "updates": {
+      "type": "object",
+      "description": "{category: {item: value}}"
+     },
+     "path": {
+      "type": "string"
+     },
+     "machine": {
+      "type": "object",
+      "description": "{turbo: 48, reu: {sizeMb: 16}, videoStandard: NTSC}"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "config",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "load_flash": [
+      "c64u",
+      "u2"
+     ],
+     "save_flash": [
+      "c64u",
+      "u2"
+     ],
+     "reset_defaults": [
+      "c64u",
+      "u2"
+     ],
+     "read_debugreg": [
+      "c64u"
+     ],
+     "write_debugreg": [
+      "c64u"
+     ],
+     "shuffle": [
+      "c64u",
+      "u2"
+     ]
+    },
+    "operationEffects": {
+     "list": "read",
+     "get": "read",
+     "set": "write",
+     "batch_update": "write",
+     "load_flash": "destructive",
+     "save_flash": "destructive",
+     "reset_defaults": "destructive",
+     "read_debugreg": "read",
+     "write_debugreg": "destructive",
+     "info": "read",
+     "version": "read",
+     "snapshot": "write",
+     "restore": "write",
+     "diff": "read",
+     "shuffle": "write",
+     "apply_profile": "write",
+     "write_cfg": "write"
+    },
+    "anthropic/searchHint": "C64 change setting configuration, turbo speed MHz, REU, video standard PAL NTSC, firmware version, save restore settings, machine profile, LED"
+   }
+  },
+  {
+   "name": "c64_extract",
+   "title": "Export sprites or charsets, dump RAM, compute filesystem stats, or run firmware health checks.",
+   "description": "Find sprites and character sets in memory; dump memory. op:\n- sprites(address, length, outputDir?, ...); charset(address?, outputPath?, ...); memory_dump(address, length, outputPath, ...); fs_stats(...) [c64u, u2]; firmware_health",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     },
+     "length": {
+      "type": "integer"
+     },
+     "outputPath": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "extract",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "fs_stats": [
+      "c64u",
+      "u2"
+     ]
+    },
+    "operationEffects": {
+     "sprites": "write",
+     "charset": "write",
+     "memory_dump": "write",
+     "fs_stats": "read",
+     "firmware_health": "read"
+    },
+    "anthropic/searchHint": "C64 rip extract sprites charset from memory, dump memory to file"
+   }
+  },
+  {
+   "name": "c64_stream",
+   "title": "Start or stop audio/video/debug streaming in a single tool.",
+   "description": "Video, audio, debug streams of the Ultimate, by Ethernet or else Wi-Fi. [c64u] op:\n- start(stream, target, ...): Unencrypted UDP.\n- status, stop(...)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "stream": {
+      "type": "string",
+      "enum": [
+       "video",
+       "audio",
+       "debug"
+      ]
+     },
+     "target": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "stream",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u"
+    ],
+    "operationEffects": {
+     "start": "write",
+     "stop": "write",
+     "status": "read"
+    },
+    "anthropic/searchHint": "C64 stream video audio debug over UDP network, wifi wireless ethernet"
+   }
+  },
+  {
+   "name": "c64_debug",
+   "title": "Diagnoses crashes on Ultimate hardware (from a crash record) or VICE, profiles raster time on C64U/U64 or VICE, and manages VICE breakpoints, registers, and stepping.",
+   "description": "Find why a program crashes, hangs or behaves wrongly; breakpoints; raster time. [vice] op:\n- create_checkpoint(address, condition?, waitMs?, operations?, ...): Breakpoint, or watchpoint with operations; waitMs: run on to the hit.\n- profile_frame(frameClock?, frames?, routines?, mainLoop?): Raster timeline; with frameClock cycles of routines and mainLoop.\n- diagnose(codeRange?, crashRecord?, ...) [all backends]: Name a program's fault; on hardware from crashRecord.\n- trace(address, access?, condition?, ...): Who writes, reads or runs an address (or several: \"irq1,irq2\"), with raster line and cycle.\n- try_run(address?, regs?, set?, frames?, ...): Call the routine at address, or run the program on; report result, changed memory, faults; restore.\n- list_checkpoints; get_checkpoint(id); delete_checkpoint(id); toggle_checkpoint(id, enabled); set_condition(id, expression); list_registers(...); get_registers(...); set_registers(writes, ...); step(count?, ...); step_return; get_monitor_state(...); wait_for_state(...); nuclear_reset [destructive]; continue_execution; profile_border(markers, idleColor, ...) [c64u, vice]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "description": "$C000 or a label; label+2."
+     },
+     "condition": {
+      "type": "string",
+      "description": "A == 0 && @lives > 3; @ reads a byte."
+     },
+     "operations": {
+      "type": "object",
+      "description": "{execute, load, store}"
+     },
+     "frameClock": {
+      "type": "object",
+      "description": "{label} or {rasterLine}"
+     },
+     "routines": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{entry, exit}"
+     },
+     "codeRange": {
+      "type": "object",
+      "description": "{start, end}"
+     },
+     "access": {
+      "enum": [
+       "store",
+       "load",
+       "execute",
+       "access"
+      ]
+     },
+     "regs": {
+      "type": "string",
+      "description": "A=5 X=$10"
+     },
+     "set": {
+      "type": "object",
+      "description": "{lives: \"03\", \"loop+2\": \"LDX #8\"}"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "debug",
+    "lifecycle": "request-response",
+    "platforms": [
+     "vice"
+    ],
+    "operationPlatforms": {
+     "profile_border": [
+      "c64u",
+      "vice"
+     ],
+     "profile_frame": [
+      "vice"
+     ],
+     "diagnose": [
+      "c64u",
+      "u2",
+      "vice"
+     ]
+    },
+    "operationEffects": {
+     "list_checkpoints": "read",
+     "get_checkpoint": "read",
+     "create_checkpoint": "write",
+     "delete_checkpoint": "write",
+     "toggle_checkpoint": "write",
+     "set_condition": "write",
+     "list_registers": "read",
+     "get_registers": "read",
+     "set_registers": "write",
+     "step": "write",
+     "step_return": "write",
+     "get_monitor_state": "read",
+     "wait_for_state": "read",
+     "nuclear_reset": "destructive",
+     "continue_execution": "write",
+     "profile_border": "read",
+     "profile_frame": "write",
+     "diagnose": "read",
+     "trace": "write",
+     "try_run": "write"
+    },
+    "anthropic/searchHint": "C64 debugger, why did program crash hang freeze black screen, breakpoint, watchpoint, single step, registers program counter, trace who writes, raster time cycles profile"
+   }
+  },
+  {
+   "name": "c64_vice",
+   "title": "Reads or updates selected VICE resources that are safe to expose through MCP.",
+   "description": "VICE resources and machine snapshots. [vice] op:\n- resource_get(name); resource_set(name, value); snapshot_save(path); snapshot_restore(path) [destructive]; version",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "value": {
+      "type": [
+       "string",
+       "integer"
+      ]
+     },
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "vice",
+    "lifecycle": "request-response",
+    "platforms": [
+     "vice"
+    ],
+    "operationEffects": {
+     "resource_get": "read",
+     "resource_set": "write",
+     "snapshot_save": "write",
+     "snapshot_restore": "destructive",
+     "version": "read"
+    },
+    "anthropic/searchHint": "C64 emulator snapshot save load machine state, VICE resource setting"
+   }
+  },
+  {
+   "name": "c64_input",
+   "title": "Types text, sends physical key combinations, and controls joysticks.",
+   "description": "Type text, press keys, move the joystick. op:\n- joystick(port, controls, action, ...) [c64u, vice]: On VICE port 1 also types keys.\n- keyboard(inputs, transition) [c64u]: Matrix keys: [run_stop] with tap breaks a program.\n- write_text(text, ...); key(key, ...); release_all [c64u]; state [c64u]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string",
+      "description": "ASCII, {RETURN}, {CLR}, {F1}, {UP}, {RED}, {$1D}; SHIFT letters {$C1}-{$DA}."
+     },
+     "key": {
+      "type": "string",
+      "description": "A, RETURN, F1, UP"
+     },
+     "port": {
+      "type": "integer"
+     },
+     "controls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "up, down, left, right, fire, fire2, fire3"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "press",
+       "release",
+       "tap"
+      ],
+      "description": "press holds until release."
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "input",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "joystick": [
+      "c64u",
+      "vice"
+     ],
+     "keyboard": [
+      "c64u"
+     ],
+     "release_all": [
+      "c64u"
+     ],
+     "state": [
+      "c64u"
+     ]
+    },
+    "operationEffects": {
+     "write_text": "write",
+     "key": "write",
+     "keyboard": "write",
+     "joystick": "write",
+     "release_all": "write",
+     "state": "read"
+    },
+    "anthropic/searchHint": "C64 type on the keyboard, press key, joystick fire button, control the game"
+   }
+  },
+  {
+   "name": "c64_batch",
+   "title": "Runs an ordered list of tool commands and returns all results with per-command timing.",
+   "description": "Run several tool calls in one request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "commands": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{tool, args} each."
+     },
+     "stopOnError": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "commands"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "batch",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "effect": "destructive",
+    "anthropic/searchHint": "C64 several calls at once, sequence"
+   }
+  },
+  {
+   "name": "c64_test",
+   "title": "Run, record, replay and fuzz frame-synced tests.",
+   "description": "Tests by frame number, unit tests of a routine, automated play. op:\n- run_scenario(program, frameClock, maxFrames, timeline?, timelinePath?, ...) [vice, c64u]: Inputs and checks per frame. Steps: c64://gamedev/workflow#2.\n- unit(entry, cases, source?, path?, ...): One routine, no ROM or I/O. Cases: c64://gamedev/workflow#3\n- fuzz(program, frameClock, seed, runs, framesPerRun, stateHash, softlockFrames, outputDir, ...) [vice]: Random play finds hangs; stateHash [{at, length}].\n- replay(program, frameClock, timelinePath, maxFrames, ...) [vice, c64u]; record(program, frameClock, frames, outputPath, ...) [vice]; matrix(scenarioPath, program, frameClock, maxFrames, axes, ...) [vice]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "program": {
+      "type": "object",
+      "description": "{prgPath, symbolsFile} or {project}"
+     },
+     "frameClock": {
+      "type": "object",
+      "description": "{label, counter} or {rasterLine}"
+     },
+     "maxFrames": {
+      "type": "integer"
+     },
+     "timeline": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{frame, input: {joy2: [fire], key: text}, assert: [{memory: {at, equals}}, {screenText: {text}}]}"
+     },
+     "entry": {
+      "type": "string"
+     },
+     "cases": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "{in: {a}, expect: {a, flags: {c: true}, memory: [{at, bytes: [1]}]}}"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "test",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationPlatforms": {
+     "run_scenario": [
+      "vice",
+      "c64u"
+     ],
+     "replay": [
+      "vice",
+      "c64u"
+     ],
+     "record": [
+      "vice"
+     ],
+     "matrix": [
+      "vice"
+     ],
+     "fuzz": [
+      "vice"
+     ]
+    },
+    "operationEffects": {
+     "run_scenario": "write",
+     "unit": "read",
+     "replay": "write",
+     "record": "write",
+     "matrix": "write",
+     "fuzz": "write"
+    },
+    "anthropic/searchHint": "C64 automated game test, scenario assertions, replay record input, regression, unit test, fuzz random play"
+   }
+  },
+  {
+   "name": "c64_project",
+   "title": "Create and build game projects.",
+   "description": "Create and build a game project. op:\n- init(dir, name, toolchain?); build(dir, ...); status(dir)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string"
+     },
+     "dir": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "toolchain": {
+      "enum": [
+       "builtin",
+       "64tass",
+       "ca65",
+       "oscar64"
+      ]
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_meta": {
+    "domain": "project",
+    "lifecycle": "request-response",
+    "platforms": [
+     "c64u",
+     "u2",
+     "vice"
+    ],
+    "operationEffects": {
+     "init": "write",
+     "build": "write",
+     "status": "read"
+    },
+    "anthropic/searchHint": "C64 build compile C source assembly project, oscar64 64tass ca65 makefile, new game project, d64 crt package"
+   }
+  }
+ ]
+}

@@ -1,0 +1,687 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "easy-searxng-mcp-server",
+ "version": "2027.1.1.0",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/sheldonrobinson/easy-searxng-mcp-server",
+ "started": [
+  "easy-searxng-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "Use SearXNG to search the web for information. Returns relevant web content with customizable parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search query string",
+      "minLength": 1
+     },
+     "categories": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Search categories, e.g. ['general', 'images', 'news']"
+     },
+     "engines": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Search engines, e.g. ['google', 'bing', 'duckduckgo']"
+     },
+     "language": {
+      "type": "string",
+      "description": "Search language code (default: 'auto')"
+     },
+     "max_results": {
+      "type": "integer",
+      "description": "Maximum number of results (default: 5)",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "time_range": {
+      "type": "string",
+      "description": "Time range filter",
+      "enum": [
+       "day",
+       "week",
+       "month",
+       "year",
+       "all"
+      ]
+     },
+     "safe_search": {
+      "type": "integer",
+      "description": "Safe-Search filter (0:normal, 1:moderate, 2:strict)",
+      "minimum": 0,
+      "maximum": 2
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "web_search",
+   "title": "Konnek SearXNG Web Search"
+  },
+  {
+   "description": "Unified web search across Tavily, Brave Search, and Exa. Consolidates Tavily.search, Brave.search, and Exa.search. Set provider to force a specific backend; otherwise auto-selects from providers with configured API keys (TAVILY_API_KEY, BRAVE_API_KEY, EXA_API_KEY).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search query string",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "tavily",
+       "brave",
+       "exa",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Maximum number of results (default: 5)"
+     },
+     "time_range": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week",
+       "month",
+       "year",
+       "all"
+      ],
+      "description": "Time range filter"
+     },
+     "language": {
+      "type": "string",
+      "description": "Search language code (e.g. 'en')"
+     },
+     "country": {
+      "type": "string",
+      "description": "Country code (e.g. 'US', 'DE')"
+     },
+     "search_depth": {
+      "type": "string",
+      "enum": [
+       "basic",
+       "advanced"
+      ],
+      "description": "Tavily search depth (default: basic)"
+     },
+     "search_type": {
+      "type": "string",
+      "enum": [
+       "keyword",
+       "neural",
+       "auto"
+      ],
+      "description": "Exa search type (default: auto)"
+     },
+     "include_domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Restrict results to these domains"
+     },
+     "exclude_domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Exclude these domains"
+     },
+     "include_answer": {
+      "type": "boolean",
+      "description": "Include an AI-generated answer (default: false)"
+     },
+     "include_images": {
+      "type": "boolean",
+      "description": "Include image results (default: false)"
+     },
+     "include_raw_content": {
+      "type": "boolean",
+      "description": "Include full page content (default: false)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_search",
+   "title": "Unified Web Search"
+  },
+  {
+   "description": "Unified page content extraction across Tavily and Exa. Consolidates Tavily.extract and Exa.contents. Fetches and returns the main content of one or more URLs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "urls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "URLs to extract content from (1-20)",
+      "minItems": 1,
+      "maxItems": 20
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "tavily",
+       "exa",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "include_images": {
+      "type": "boolean",
+      "description": "Include images from pages (default: false)"
+     },
+     "include_raw_content": {
+      "type": "boolean",
+      "description": "Include full page content (default: true)"
+     }
+    },
+    "required": [
+     "urls"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_extract",
+   "title": "Unified Page Extraction"
+  },
+  {
+   "description": "Unified question answering with citations across Brave, Exa, and Tavily. Consolidates Brave.answers, Exa.answer, and Tavily.include_answer. Returns an AI-generated answer with supporting source citations.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Question to answer",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "brave",
+       "exa",
+       "tavily",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Maximum number of supporting sources (default: 5)"
+     },
+     "language": {
+      "type": "string",
+      "description": "Answer language code"
+     },
+     "country": {
+      "type": "string",
+      "description": "Country code for localized answers"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_answer",
+   "title": "Unified Question Answering"
+  },
+  {
+   "description": "Recursively crawl a website starting from a URL (Tavily only). Consolidates Tavily.crawl.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Starting URL to crawl"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "tavily",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Maximum crawl depth (default: 2)"
+     },
+     "max_breadth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Maximum URLs per depth level (default: 10)"
+     },
+     "include_images": {
+      "type": "boolean",
+      "description": "Include images (default: false)"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_crawl",
+   "title": "Unified Web Crawl"
+  },
+  {
+   "description": "Map a website's URL structure (Tavily only). Consolidates Tavily.map.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Website URL to map"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "tavily",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Maximum mapping depth (default: 2)"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_map",
+   "title": "Unified Site Map"
+  },
+  {
+   "description": "Unified video search (Brave only). Consolidates Brave.videos.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Video search query",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "brave",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Number of results (default: 10)"
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Result offset for pagination (default: 0)"
+     },
+     "country": {
+      "type": "string",
+      "description": "Country code"
+     },
+     "search_lang": {
+      "type": "string",
+      "description": "Search language code"
+     },
+     "freshness": {
+      "type": "string",
+      "description": "Freshness filter (pd, pw, pm, py)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_videos",
+   "title": "Unified Video Search"
+  },
+  {
+   "description": "Unified image search (Brave only). Consolidates Brave.images.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Image search query",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "brave",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Number of results (default: 10)"
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Result offset for pagination (default: 0)"
+     },
+     "country": {
+      "type": "string",
+      "description": "Country code"
+     },
+     "search_lang": {
+      "type": "string",
+      "description": "Search language code"
+     },
+     "safesearch": {
+      "type": "string",
+      "enum": [
+       "off",
+       "moderate",
+       "strict"
+      ],
+      "description": "Safe search level (default: moderate)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_images",
+   "title": "Unified Image Search"
+  },
+  {
+   "description": "Unified place/local search (Brave only). Consolidates Brave.places.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Place search query",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "brave",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "latitude": {
+      "type": "number",
+      "description": "Center latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "description": "Center longitude"
+     },
+     "location": {
+      "type": "string",
+      "description": "Location name (e.g. 'San Francisco, CA')"
+     },
+     "radius": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50000,
+      "description": "Search radius in meters (default: 1000)"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Number of results (default: 10)"
+     },
+     "categories": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Place categories"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_places",
+   "title": "Unified Place Search"
+  },
+  {
+   "description": "Create an asynchronous multi-step research task (Tavily only). Consolidates Tavily.research. Returns a task ID for polling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Research query",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "tavily",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Max results per sub-query (default: 5)"
+     },
+     "search_depth": {
+      "type": "string",
+      "enum": [
+       "basic",
+       "advanced"
+      ],
+      "description": "Search depth (default: advanced)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_research",
+   "title": "Unified Research Task"
+  },
+  {
+   "description": "Poll the status of an asynchronous research task (Tavily only). Consolidates Tavily research task status (GET /research/{task_id}). Returns the task status, answer, and results when completed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Research task ID returned by unified_research"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "tavily",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     }
+    },
+    "required": [
+     "task_id"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_research_status",
+   "title": "Unified Research Task Status"
+  },
+  {
+   "description": "Unified highlights / LLM context across Brave and Exa. Consolidates Brave.llm-context (GET /llm/context) and Exa.highlights. Returns rich, citation-ready context for a query or URLs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search query for context generation"
+     },
+     "urls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "URLs to generate context for (Brave llm-context)",
+      "maxItems": 20
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "brave",
+       "exa",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Maximum number of context snippets (default: 5)"
+     },
+     "include_raw_content": {
+      "type": "boolean",
+      "description": "Include full page content for context (default: false)"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "name": "unified_highlights",
+   "title": "Unified Highlights / LLM Context"
+  },
+  {
+   "description": "Unified news search across Brave and Exa. Consolidates Brave.news (GET /news/search) and Exa.news.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "News search query",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "brave",
+       "exa",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Maximum number of results (default: 5)"
+     },
+     "time_range": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week",
+       "month",
+       "year",
+       "all"
+      ],
+      "description": "Time range filter"
+     },
+     "language": {
+      "type": "string",
+      "description": "News language code"
+     },
+     "country": {
+      "type": "string",
+      "description": "Country code for localized news"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_news",
+   "title": "Unified News Search"
+  },
+  {
+   "description": "Unified legal & public records search (Exa only). Consolidates Exa legal & public records.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Legal records search query",
+      "minLength": 1
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "exa",
+       "auto"
+      ],
+      "description": "Provider to use (default: auto)"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Maximum number of results (default: 5)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "name": "unified_legal",
+   "title": "Unified Legal & Public Records Search"
+  }
+ ]
+}

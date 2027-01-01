@@ -1,0 +1,520 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@agenteca/mcp",
+ "version": "0.16.1",
+ "downloads": "5972",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/agenteca/agenteca-mcp",
+ "started": [
+  "agenteca-mcp"
+ ],
+ "tools": [
+  {
+   "name": "catalog_browse",
+   "title": "Browse the catalog",
+   "description": "Opens the Agenteca catalog for the user to browse: in hosts that show MCP Apps, an interactive view in the conversation (search, filters by tool, package content, install with a plan to approve); elsewhere, the same list as catalog_search. Use it when the user wants to look around rather than for one precise package.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "default": "",
+      "description": "Words to start the search with (empty: the whole catalog).",
+      "type": "string"
+     },
+     "tool": {
+      "description": "Keep only the packages compatible with this tool.",
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "copilot",
+       "cursor",
+       "opencode",
+       "antigravity",
+       "codebuddy",
+       "deepseek",
+       "gemini",
+       "junie",
+       "kimi",
+       "mistral",
+       "qoder",
+       "qwen",
+       "trae",
+       "zcode"
+      ]
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://agenteca/catalog.html"
+    }
+   }
+  },
+  {
+   "name": "catalog_search",
+   "title": "Search the catalog",
+   "description": "Searches the Agenteca catalog (the official catalog, the private spaces of the user, plus any registry they added) for agent packages. With no term, lists the whole catalog. Each result gives the name to install and, for catalogs that have one, the web page of the package.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "default": "",
+      "description": "Words to look for in the name, the description and the tags.",
+      "type": "string"
+     },
+     "tool": {
+      "description": "Keep only the packages compatible with this tool.",
+      "type": "string",
+      "enum": [
+       "claude",
+       "codex",
+       "copilot",
+       "cursor",
+       "opencode",
+       "antigravity",
+       "codebuddy",
+       "deepseek",
+       "gemini",
+       "junie",
+       "kimi",
+       "mistral",
+       "qoder",
+       "qwen",
+       "trae",
+       "zcode"
+      ]
+     },
+     "registry": {
+      "description": "Limit the search to one registry, or to one private space.",
+      "type": "string"
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "package_info",
+   "title": "Read a package",
+   "description": "Shows the content of a package without installing it: primitives, MCP servers, files and the result of the security scan.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "package": {
+      "type": "string",
+      "minLength": 1,
+      "description": "owner/repo[@tag|#ref], git URL, local path, name@registry, or name@space for an extension of a private space."
+     },
+     "includeFiles": {
+      "default": false,
+      "description": "Include the text of the files.",
+      "type": "boolean"
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "package"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://agenteca/catalog.html"
+    }
+   }
+  },
+  {
+   "name": "list_installed",
+   "title": "List installed packages",
+   "description": "Lists the packages installed in the project (or in the user scope).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "global": {
+      "description": "User scope (every project) instead of the current project.",
+      "type": "boolean"
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_outdated",
+   "title": "List available updates",
+   "description": "Compares the installed packages with the available versions.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "global": {
+      "description": "User scope (every project) instead of the current project.",
+      "type": "boolean"
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "package_install",
+   "title": "Install packages",
+   "description": "Installs one or more packages. First call without planHash: returns the plan to show to the user. Second call with planHash, after their agreement: applies that exact plan. Pass on to the user any line of the result that starts with \"Note:\".",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "packages": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "owner/repo[@tag|#ref], git URL, local path, name@registry, or name@space for an extension of a private space."
+     },
+     "tools": {
+      "description": "Target tools of the packages named (package_update with an empty list: of every package). The packages already installed keep their tools. Default: those of the manifest, otherwise those detected in the project.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "claude",
+        "codex",
+        "copilot",
+        "cursor",
+        "opencode",
+        "antigravity",
+        "codebuddy",
+        "deepseek",
+        "gemini",
+        "junie",
+        "kimi",
+        "mistral",
+        "qoder",
+        "qwen",
+        "trae",
+        "zcode"
+       ]
+      }
+     },
+     "global": {
+      "description": "User scope (every project) instead of the current project.",
+      "type": "boolean"
+     },
+     "planHash": {
+      "description": "Hash of the plan already shown to the user. Absent: the tool only returns the plan and writes nothing.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "overwrite": {
+      "description": "Files edited by hand that the user explicitly agreed to overwrite or delete.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "packages"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://agenteca/catalog.html"
+    }
+   }
+  },
+  {
+   "name": "package_update",
+   "title": "Update packages",
+   "description": "Updates the named packages, or all of them when the list is empty, within the ranges of the manifest. Two steps, like package_install.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "packages": {
+      "default": [],
+      "description": "Packages to update; empty list: all.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "tools": {
+      "description": "Target tools of the packages named (package_update with an empty list: of every package). The packages already installed keep their tools. Default: those of the manifest, otherwise those detected in the project.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "claude",
+        "codex",
+        "copilot",
+        "cursor",
+        "opencode",
+        "antigravity",
+        "codebuddy",
+        "deepseek",
+        "gemini",
+        "junie",
+        "kimi",
+        "mistral",
+        "qoder",
+        "qwen",
+        "trae",
+        "zcode"
+       ]
+      }
+     },
+     "global": {
+      "description": "User scope (every project) instead of the current project.",
+      "type": "boolean"
+     },
+     "planHash": {
+      "description": "Hash of the plan already shown to the user. Absent: the tool only returns the plan and writes nothing.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "overwrite": {
+      "description": "Files edited by hand that the user explicitly agreed to overwrite or delete.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://agenteca/catalog.html"
+    }
+   }
+  },
+  {
+   "name": "package_remove",
+   "title": "Remove packages",
+   "description": "Removes packages and every file they deployed. Two steps, like package_install.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "packages": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "Packages to remove."
+     },
+     "tools": {
+      "description": "Target tools of the packages named (package_update with an empty list: of every package). The packages already installed keep their tools. Default: those of the manifest, otherwise those detected in the project.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "claude",
+        "codex",
+        "copilot",
+        "cursor",
+        "opencode",
+        "antigravity",
+        "codebuddy",
+        "deepseek",
+        "gemini",
+        "junie",
+        "kimi",
+        "mistral",
+        "qoder",
+        "qwen",
+        "trae",
+        "zcode"
+       ]
+      }
+     },
+     "global": {
+      "description": "User scope (every project) instead of the current project.",
+      "type": "boolean"
+     },
+     "planHash": {
+      "description": "Hash of the plan already shown to the user. Absent: the tool only returns the plan and writes nothing.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "overwrite": {
+      "description": "Files edited by hand that the user explicitly agreed to overwrite or delete.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "packages"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://agenteca/catalog.html"
+    }
+   }
+  },
+  {
+   "name": "package_publish",
+   "title": "Publish a repository on Agenteca",
+   "description": "Adds a repository the user maintains to the Agenteca catalog, or reads it again. First call without confirm: returns what would be published (name, version, contents, security scan), to show to the user; nothing is published. Second call with confirm = true, only after the user explicitly agreed: publishes it. Needs a sign-in done once in a terminal with \"ahub login\"; if the result is AUTH_REQUIRED, ask the user to run it, never run it yourself.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "source": {
+      "description": "owner/repo or repository URL. Default: the GitHub origin of the project folder.",
+      "type": "string",
+      "minLength": 1
+     },
+     "name": {
+      "description": "Name in the catalog. Default: the name the package declares.",
+      "type": "string",
+      "minLength": 1
+     },
+     "tools": {
+      "description": "Tools it works with, only for a package that does not declare them.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "claude",
+        "codex",
+        "copilot",
+        "cursor",
+        "opencode",
+        "antigravity",
+        "codebuddy",
+        "deepseek",
+        "gemini",
+        "junie",
+        "kimi",
+        "mistral",
+        "qoder",
+        "qwen",
+        "trae",
+        "zcode"
+       ]
+      }
+     },
+     "tags": {
+      "description": "Uses in the catalog.",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 40
+      }
+     },
+     "confirm": {
+      "default": false,
+      "description": "true only after the user agreed to the preview. Absent: the tool only previews.",
+      "type": "boolean"
+     },
+     "projectDir": {
+      "description": "Project folder (absolute path). Default: the folder the MCP server runs in.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

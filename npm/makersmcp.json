@@ -1,0 +1,3305 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "makersmcp",
+ "version": "0.10.0",
+ "downloads": "5647",
+ "licence": "MIT",
+ "source": "https://github.com/makersmcp/makersmcp",
+ "started": [
+  "makersmcp"
+ ],
+ "tools": [
+  {
+   "name": "makersmcp_playbook",
+   "title": "MakersMCP playbooks",
+   "description": "Returns MakersMCP's playbooks. Each covers one kind of job for the kits on this server: the order of calls, the arguments that matter, what to check and what to hand over. Use it before a job with more than one step, like a launch film, music fitted to a video or a launch kit, or when it is not clear which tool fits a request: a topic can change the job's first call, so that call comes after it. Each topic is complete for its job, and up to three can be read in one call. Topics:\n- getting-started: which tool fits which request, how jobs, waits and files work, what the kits do not make\n- launch-kit: the files a launch needs, in order across the kits, the place map, what to hand over\n- brand: make_brand_kit: logo files, colors, fonts, first screen, store assets and the site's own claims\n- fonts: make_font_kit: a page's fonts, their files and licenses, the closest free fonts\n- screenshots: take_screenshots and check_pwa_screenshots: pages, store and gallery sizes, themes, manifest screenshots\n- demo-video: record_demo_video: a tour or a steps file, the timing in steps.json, what comes after\n- gif: plan_gif, make_gif: a screen recording as a GIF for a README\n- carousel: make_carousel: an outline as the slides of a post or a card, in a brand's look\n- press: make_press_kit, check_press_page: a press page, its files, an embargo\n- launch-film: make_launch_film, plan_launch_film, render_launch_film, make_launch_stills: the film and its pictures\n- film-json: film.json, the plan of a launch film: clips, scene types, the words on screen and their rules\n- checks: check_video: what to expect of each video, cuts on the beat, reading CHECK.md and the sheet\n- music: analyze_music and fit_music: a track fitted to a film or a demo and laid under it, the hit, a voice\n- sound-effects: plan_sound_effects, add_sound_effects: clicks, keys, whooshes and pops on a video's moments\n- reframe: reframe_video, plan_reframe and check_place_limits: each place's shape, length and size, the crop, the checks\n- focus: reframe_video and plan_reframe with focus: the crop kept on a player, the ball, a speaker or a corner\n- captions: caption_video, make_subtitles, list_caption_styles: captions in the brand's fonts, subtitle files, app margins\n- voiceover: fit_voice, clean_voice and check_voice: a take on a demo's steps or a film's clips, cleaned, pauses cut, checked\n- jobs-and-files: long jobs, calls that end early, cancelling, folders, one job's files in the next\n- troubleshooting: setup, the errors the tools return and their fixes, the kits' flag names",
+   "annotations": {
+    "title": "MakersMCP playbooks",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "anthropic/alwaysLoad": true
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "topics": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "getting-started",
+        "launch-kit",
+        "brand",
+        "fonts",
+        "screenshots",
+        "demo-video",
+        "gif",
+        "carousel",
+        "press",
+        "launch-film",
+        "film-json",
+        "checks",
+        "music",
+        "sound-effects",
+        "reframe",
+        "focus",
+        "captions",
+        "voiceover",
+        "jobs-and-files",
+        "troubleshooting"
+       ]
+      },
+      "description": "One to three topics from this tool's list, like [\"launch-film\"]."
+     }
+    },
+    "required": [
+     "topics"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_brand_kit",
+   "title": "Brand kit from a website",
+   "description": "Use it when the user wants a site's logo, colors, fonts or brand guidelines, or to design, build or animate anything for a product whose site is known. Reads a website in a headless browser, the way it is drawn, and saves its brand in one folder: the logo files cut from their real background (PNG and SVG), the colors with where each one is used, the fonts, the first screen, a brand card, and the app store icon and screenshots when the site links to its apps. BRAND.md sums it all up and card.png shows it on one picture; brand.json is for tools and _brand.yml for Quarto and Shiny. With facts, it also saves what the site claims about itself, each claim with its page, in FACTS.md, for copy that needs the site's numbers, customers, quotes or prices; a launch film does not read it. An App Store listing at apps.apple.com or itunes.apple.com, or a Google Play listing, works as the address, a social profile is refused, and a deeper page is read from the home page. make_font_kit saves the font files a page loads and says how each is licensed. The brand playbook (makersmcp_playbook) has the whole job. (easybrandkit 0.6.6, on this machine.)",
+   "annotations": {
+    "title": "Brand kit from a website",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The product's website, like https://linear.app, or its App Store or Google Play listing. An App Store listing is read at apps.apple.com or itunes.apple.com, and a link to one at another host is no listing: one at geo.itunes.apple.com is read as Apple's own website, and one under www., m. or mobile. is refused. A deeper page is read from the home page, and a social profile is refused. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "facts": {
+      "type": "boolean",
+      "description": "Also save what the site claims about itself, each claim quoted with its page: numbers, testimonials, customers, prices, integrations and security standards, read from the home page and, where its robots.txt allows, the pricing, customers, security, integrations and about pages it links to. For copy that needs those claims. Takes longer (default false)."
+     },
+     "stores": {
+      "type": "boolean",
+      "description": "Also save the icon and screenshots of the App Store and Google Play apps the site links to, and the profile pictures of its X, YouTube, LinkedIn, Threads and Pinterest pages (default true). Set to false to skip them."
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 600,
+      "description": "Give up after this many seconds (default 120, or 240 with facts). A slow site, or a kit made from a loading screen, can need 240."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: easybrandkit-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces what an earlier run of this tool left there once it has ended well, and one that fails or is canceled leaves it as it was: give each version its own out_dir. The folder must be empty or hold an earlier run of this tool: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "caption_video",
+   "title": "Captions burned into a video",
+   "description": "Use it when the user wants captions or subtitles burned into a video, to read with the sound off, karaoke style or in the brand's fonts, clear of an app's buttons. Burns captions into a video from words with times the user already has: a speech-to-text JSON with word or line times, from OpenAI, whisper.cpp, Deepgram and others, an SRT or WebVTT file, or a demo's steps file, whose step notes become the captions. It does not listen, and no tool here makes such a file. karaoke lights the spoken word where the file times each word, line shows whole captions, word one word at a time. The captions sit inside the space every place in for leaves free of its buttons, drawn by Chrome on this machine in the fonts and color given and laid over the video in one ffmpeg encode, its sound copied, or two tracks that play together made one. Writes captioned.mp4, captions.srt, captions.vtt, captions.ass, words.json, sheet.png (captions on their frames), safe-zones.png (a frame under each app's buttons) and CAPTIONS.md, which the result shows. make_subtitles writes the subtitle files alone. The captions playbook (makersmcp_playbook) has the whole job. (easycaptionkit 0.4.3, on this machine.)",
+   "annotations": {
+    "title": "Captions burned into a video",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The video to caption, in any common format, like film.mp4. A launch film's film.timeline.json beside it is copied as captioned.timeline.json, so check_video finds its cuts."
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The words and their times: a speech-to-text JSON, an SRT or WebVTT file, a demo's steps.json, or the words.json of an earlier run with a misheard word fixed by hand. Not an ASS file."
+     },
+     "words_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "For a clip out of a longer video whose words are given whole: the time of that video the clip begins at, as a player shows it, like \"12:30\", or in seconds. After reframe_video it is its from. Leave it out for words made from the clip itself."
+     },
+     "style": {
+      "type": "string",
+      "enum": [
+       "karaoke",
+       "line",
+       "word"
+      ],
+      "description": "karaoke lights the word being spoken in each whole caption (default karaoke), line shows whole captions in one color, word one word at a time, bigger. Spoken words whose file times whole lines alone, as an SRT does, are drawn as line."
+     },
+     "for": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "tiktok",
+        "reels",
+        "shorts",
+        "youtube",
+        "x",
+        "linkedin",
+        "square"
+       ]
+      },
+      "description": "The places the video goes to: the captions keep clear of the buttons of every one of them at once (default: the places of the video's shape)."
+     },
+     "position": {
+      "type": "string",
+      "enum": [
+       "bottom",
+       "middle",
+       "top"
+      ],
+      "description": "Where in the free space the captions sit (default bottom): middle or top when the picture has text or a face at the bottom of it."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit, its folder or brand.json: its button, link or logo color lights the spoken word, and without fonts or font its heading font is asked for by name, which this machine may not have. make_brand_kit makes one."
+     },
+     "fonts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A font kit, its folder or fonts.css: the captions are drawn with the site's own font files, its heading font first. make_font_kit makes one."
+     },
+     "font": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "A font family to draw with, from fonts.css or this machine, like Inter."
+     },
+     "highlight": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The spoken word's color, like #ffd23f, in the karaoke and word styles; a dark one lights the word on a patch of it."
+     },
+     "lines": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "Lines a caption may take, 1 to 3 (default 2); the word style shows one."
+     },
+     "max_chars": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 80,
+      "description": "Characters a line may take, 8 to 80 (default: what fits the safe width, at most 42)."
+     },
+     "size": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 20,
+      "description": "The letters' size in percent of a phone's width, or of the frame's short side, 2 to 20 (default 6.5, or 9.5 for the word style). A line too wide for the free space is drawn smaller."
+     },
+     "box": {
+      "type": "boolean",
+      "description": "A dark box behind the words instead of an outline."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which of the video's sound tracks captioned.mp4 has, where it has more than one, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). CAPTIONS.md names the ones it has."
+     },
+     "libass": {
+      "type": "boolean",
+      "description": "Draw the captions with ffmpeg's libass instead of Chrome, for a machine where Chrome cannot start; it needs an ffmpeg built with libass, and for a font kit's WOFF2 files one whose FreeType reads WOFF2, and draws no color emoji."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <video-folder>/easycaptionkit-<video-name>, where <video-name> is the name of video without its extension and <video-folder> is the folder video is in. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "video",
+     "words"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_subtitles",
+   "title": "Subtitle files from words with times",
+   "description": "Use it when the user wants an SRT, VTT or ASS subtitle file for a video. Writes subtitle files from words with times the user already has, and changes no video: captions.srt and captions.vtt, lines of up to 42 characters for any player or place that takes a captions file, captions.ass with the font, the colors and the place, laid out for the frame of the video given (else a phone's for tiktok, reels or shorts, a square for square alone, and 16:9 for the rest), and words.json, captions.json and CAPTIONS.md, which the result shows with how fast the captions read. The words are a speech-to-text JSON, an SRT or WebVTT file, or a demo's steps file, whose step notes become the captions; without video, a demo's captions end where its steps file says the video does. caption_video burns the captions into the video. The captions playbook (makersmcp_playbook) has the whole job. (easycaptionkit 0.4.3, on this machine.)",
+   "annotations": {
+    "title": "Subtitle files from words with times",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The words and their times: a speech-to-text JSON, an SRT or WebVTT file, a demo's steps.json, or the words.json of an earlier run with a misheard word fixed by hand."
+     },
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The video the subtitles are for, read for its size and length only."
+     },
+     "words_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "For a clip out of a longer video whose words are given whole: the time of that video the clip begins at, as a player shows it, like \"12:30\", or in seconds. Give the clip as video, for its end. Leave it out for words made from the clip itself."
+     },
+     "for": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "tiktok",
+        "reels",
+        "shorts",
+        "youtube",
+        "x",
+        "linkedin",
+        "square"
+       ]
+      },
+      "description": "The places the video goes to, whose free space captions.ass keeps to (default: the places of the video's shape, or of the frame laid out)."
+     },
+     "style": {
+      "type": "string",
+      "enum": [
+       "karaoke",
+       "line",
+       "word"
+      ],
+      "description": "How captions.ass shows them: karaoke lights the word being spoken (default karaoke), line shows whole captions, word one word at a time. Spoken words whose file times whole lines alone, as an SRT does, are drawn as line."
+     },
+     "position": {
+      "type": "string",
+      "enum": [
+       "bottom",
+       "middle",
+       "top"
+      ],
+      "description": "Where in the free space captions.ass puts them (default bottom)."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit, its folder or brand.json, for captions.ass's highlight color and font. make_brand_kit makes one."
+     },
+     "fonts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A font kit, its folder or fonts.css, for captions.ass's font. make_font_kit makes one."
+     },
+     "font": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "A font family for captions.ass, like Inter."
+     },
+     "highlight": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The spoken word's color in captions.ass, like #ffd23f."
+     },
+     "lines": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "Lines a caption may take, 1 to 3 (default 2)."
+     },
+     "max_chars": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 80,
+      "description": "Characters a line of captions.srt and captions.vtt may take, 8 to 80 (default 42); captions.ass cuts its lines to what fits across its frame."
+     },
+     "size": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 20,
+      "description": "The letters' size in captions.ass, in percent of a phone's width or of the frame's short side, 2 to 20 (default 6.5, or 9.5 for the word style)."
+     },
+     "box": {
+      "type": "boolean",
+      "description": "A dark box behind the words in captions.ass instead of an outline."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <words-folder>/easycaptionkit-subtitles-<words-name>, where <words-name> is the name of words without its extension and <words-folder> is the folder words is in. With words_from that time follows, as in -12m30s. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "words"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_caption_styles",
+   "title": "Caption styles and each place's margins",
+   "description": "Use it when the user wants the caption styles, or the margins an app's buttons leave free. Lists easycaptionkit's caption styles with what each suits, its options, and every place's margins, in pixels of the screen or frame they are for, each with its source and the day it was read. It reads no file and runs no browser or ffmpeg. It is for picking a style and the places for caption_video, and for seeing where an app's buttons sit. The captions playbook (makersmcp_playbook) has the whole job. (easycaptionkit 0.4.3, on this machine.)",
+   "annotations": {
+    "title": "Caption styles and each place's margins",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_carousel",
+   "title": "Slides of a carousel post",
+   "description": "Use it when the user wants a carousel or slides for Instagram, LinkedIn or TikTok, a quote or stat card, or a text turned into slides. Lays the words you write out as slides, 1080 pixels wide, in a brand's colors, fonts and logo. The words are an outline in ordinary Markdown: \"# \" begins a slide, and what stands under it makes it a cover, a statement, a list, a big number, a quote, a picture, a comparison or an end. They are drawn as written: the kit writes none and cuts none, and where some do not fit it names each such slide with its line and saves nothing. Writes sheet.jpg, the slides on one picture, 01.png and on, carousel.pdf for LinkedIn, jpg/ where a place needs it, and CAROUSEL.md with the words as drawn, alt texts and how to post. One slide is a card. Called again with carousel, the earlier one, and what is new, it makes that one anew with the change. make_launch_stills makes pictures of a site's own first page and words. The carousel playbook (makersmcp_playbook) has the whole job. (easycarouselkit 0.2.2, on this machine.)",
+   "annotations": {
+    "title": "Slides of a carousel post",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "outline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 65536,
+      "description": "The words: the outline itself, or a file of it, at most 64 KiB and 35 slides. Like \"# Find the leak\\n\\n# Look here first\\n- Under the sink\\n- Behind the washer\\n\\n# 31 litres\\nis what a tap loses in a day\". Needed, unless carousel is given for another place, shape or look of the same words."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit: its folder, brand.json or _brand.yml. It gives the colors, the names of the fonts and the logo. make_brand_kit makes one. Default: black and white in the system's font."
+     },
+     "fonts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A font kit: its folder or its fonts.css. It gives the font files, as a brand kit has their names alone. make_font_kit makes one. Default: the brand's font where this computer has it."
+     },
+     "pictures": {
+      "minItems": 1,
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "Where the pictures the outline names are: a list of folders, or of files, each of which stands for its whole folder too, looked through in this order. Default: the folder of the outline's file."
+     },
+     "carousel": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An earlier carousel to change: its folder or its carousel.json. Its words, brand, fonts, pictures and options stay, and what this call gives goes over them. The new one gets a folder of its own."
+     },
+     "for": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "instagram",
+        "linkedin",
+        "tiktok",
+        "x",
+        "threads",
+        "facebook",
+        "bluesky"
+       ]
+      },
+      "description": "Where the slides will be posted, one place or several: what each takes is checked, and CAROUSEL.md says how to post there."
+     },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "4:5",
+       "1:1",
+       "9:16"
+      ],
+      "description": "The shape of every slide (default: 4:5, and 9:16 where for is tiktok alone)."
+     },
+     "theme": {
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ],
+      "description": "Light or dark slides (default: as the brand's own page is). Give it whenever the user says one of the two, also for a brand whose own page is dark: only slides asked to be dark have no light field but one in the brand's color, or under a see-through drawing in dark lines, which the result names."
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The brand's color, like #1a6b45, where the user wants another than the brand kit's. Covers, ends, numbers and the head of a list stand on it. One that ends up on no slide is named in the result, with what helps. For dark slides give theme, for a page in one color ground."
+     },
+     "ground": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The color of the page, like #ffffff, where the brand kit's is not wanted. Statements and the items of a list stand on it, but covers, ends and numbers on color, or without one on ink. Beside a theme it is not of it becomes the color of the words: give one of the two."
+     },
+     "ink": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The color of the words, like #111111, and without a color that of the field behind a cover. One that cannot be read on the ground is refused, or becomes the page where theme asks for another page than the brand's."
+     },
+     "logo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An SVG or PNG file in place of the brand kit's logo, or none: the brand's name stands there then in letters, or only the sign where there is one. Words in an SVG have to be outlines or have their font in the file. The brand kit's own logo gets the brand's name beside it on a cover, an end and a card where it is a symbol alone and the call gives no `sign`; one given here does not."
+     },
+     "font": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "One font family for all words, by its name in fonts or on this computer."
+     },
+     "sign": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "A handle or an address for the foot of every slide, at most 40 letters, or none to take away that of an earlier carousel."
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The language of the words, like en, de, ja or zh-Hant. Give it whenever you know it: screen readers and line breaks go by it (default: told from the words where they leave no doubt)."
+     },
+     "pdf": {
+      "type": "string",
+      "enum": [
+       "text",
+       "pictures",
+       "none"
+      ],
+      "description": "The PDF: with real words in it, with pictures of the slides, so that it carries no font file, or none (default: text, and none for a card)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: easycarouselkit, or easycarouselkit-2 and on where that is there. A folder given must be new or empty.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_font_kit",
+   "title": "Fonts of a website",
+   "description": "Use it when the user wants the fonts a site uses, their files and licenses, or free fonts that match a site's type. Reads one page of a website in a headless browser and saves its fonts in one folder: which font draws its headings, body text, buttons and code, every font file the page loads, how each one is licensed, and the closest free font for each one that is not free. FONTS.md sums them up, fonts.css is for pages, with a variable for each role, and fonts.json for tools. The license of each font is written next to it so the user can decide what to use. It reads only the page at url, so a font used only on another page needs a run on that page, and a page that answers with an error gets no kit. make_brand_kit makes a whole brand kit with logos and colors. The fonts playbook (makersmcp_playbook) has the whole job. (easyfontkit 0.2.10, on this machine.)",
+   "annotations": {
+    "title": "Fonts of a website",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The page whose fonts to read, like https://linear.app. Only that page is read, and fonts can differ between pages, so give the one whose look is needed. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "files": {
+      "type": "boolean",
+      "description": "Save every font file the page loads in files/ (default true). Set to false to read the font files without saving them; fonts.css then loads none of the site's own files."
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 600,
+      "description": "Give up after this many seconds (default 120). When a role shows a system font where the site's own was expected, its fonts may load late: try 240."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: easyfontkit-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces what an earlier run of this tool left there once it has ended well, and one that fails or is canceled leaves it as it was: give each version its own out_dir. The folder must be empty or hold an earlier run of this tool: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_press_kit",
+   "title": "Make a press kit",
+   "description": "Use it when the user wants a press kit, a media kit, a press page, a fact sheet, a press release as a file, or logos, pictures and facts ready for journalists. Makes a press kit out of the words you write and the user's pictures, logos and brand: press/, a folder to upload, with a press page, a one page fact sheet, the release as page and PDF, and one ZIP for writers. The place, the camera and the hour are taken out of the pictures, and each fact is held against the pages of the brand kit. It writes no words and guesses nothing, so a fact press does not give stays out: PRESSKIT.md says what is missing, what differs from the site and what was taken out. With embargo it makes a kit to mail to people who agreed to wait, and no press/, until that hour. Called again with everything as it was, what is new and before, the earlier folder, it makes the next version of that kit. check_press_page reads a press page that is online. The press playbook (makersmcp_playbook) has the whole job. (easypresskit 0.1.7, on this machine.)",
+   "annotations": {
+    "title": "Make a press kit",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "press": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "description": "The words: the text itself, or a file of it, at most 100 KB: \"# \" and the name, one sentence, then parts under \"## \". Like \"# Lanternfish One\\n\\nA light that opens with one screw.\\n\\n## Press contact\\n\\nMarit de Wolde, press@lanternfish.example\\n\\n## Facts\\n\\n- Price: 89 euros\". A picture goes under \"## Pictures\" as ![The light at dusk](its file \"Photo: Joost Hak\"). The other parts are Logos, Texts, People, Quotes, Film, Coverage, Terms and Other languages."
+     },
+     "release": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "description": "A press release of at most 1500 words, the text itself or a file of it: \"# \" and the headline, one sentence in bold, then paragraphs, the first with place and day. Give the user's own text, or one the user has read and agreed to."
+     },
+     "embargo": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Until when nothing may be public: the day, the hour and the place whose clock counts, like \"2027-03-03 08:00 Europe/Istanbul\", or UTC for the place. The place is the user's to say. Give it in every call until then, or \"lifted\" where the user says it was lifted before that hour."
+     },
+     "files": {
+      "minItems": 1,
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "Files and folders where the pictures, the logos and the film press names are, where they do not lie beside its file. Give them whenever press is a text."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit: its folder, or its brand.json. It gives the colors, the names of the fonts, the logos where press names none, and the pages the facts are held against. make_brand_kit with facts true makes one. Default: black on white."
+     },
+     "fonts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A font kit: its folder, or its fonts.css, as a brand kit has the names of the fonts alone. make_font_kit makes one. Default: the system's font."
+     },
+     "page": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The web address the page will have, like https://lanternfish.example/press. The PDFs and the release lead to it."
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The language of the words, like en, de or pt-BR. Give it whenever you know it (default: told from the words, and where they leave it open the call is refused)."
+     },
+     "labels": {
+      "minItems": 1,
+      "maxItems": 18,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 2048
+      },
+      "description": "The page's own words in other words, each one text like \"kit: Press room\" or \"sheet: At a glance\", for a language the kit has none in, or where the user wants another. The refusal of a wrong one lists them all."
+     },
+     "paper": {
+      "type": "string",
+      "enum": [
+       "a4",
+       "letter"
+      ],
+      "description": "The paper of the PDFs (default a4)."
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The day the facts are of, like 2027-02-01, which stands on the page (default: today)."
+     },
+     "before": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The earlier kit this one changes: its folder, or its presskit.json. Files keep their names, and the result says what is new, changed and gone. Give the last kit in every call after the first, under embargo or not, also in the first one after the hour. It brings no words, pictures or options: give them again."
+     },
+     "page_zip": {
+      "type": "boolean",
+      "description": "Set to true for the folder to upload as one file, press-page.zip, with the ZIP for writers and the PDFs beside it. Under an embargo it changes nothing."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: easypresskit, or easypresskit-2 and on where that is there. A folder given must be new, empty or an earlier run of this tool, which the new one replaces once it has ended well.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "press"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "check_press_page",
+   "title": "Check a press page",
+   "description": "Use it when the user wants a press page or a press kit that is online checked, or to know what writers miss on it. Reads a press page and the first part of each file on it, without a browser, and says what does not answer, which photos say where they were taken, which logos and mail addresses there are, and which of the things writers look for it did not find by its rules. page.md has the page's words, where a thing its rules did not find may stand in other words. Something to fix is a normal result, with CHECK.md as its report. It looks at one page and up to 60 files, follows no link but the one called Press on a home page, and does not judge how the page looks. A page on the user's own computer or a home network is refused. make_press_kit makes a press page. The press playbook (makersmcp_playbook) has the whole job. (easypresskit 0.1.7, on this machine.)",
+   "annotations": {
+    "title": "Check a press page",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The press page's address, like https://lanternfish.example/press, one anybody can open: an address on the user's own computer or a home network is refused. Where the user has no address for it, the home page: the check follows a link called Press."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: easypresskit-check-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces what an earlier run of this tool left there once it has ended well, and one that fails or is canceled leaves it as it was: give each version its own out_dir. The folder must be empty or hold an earlier run of this tool: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "take_screenshots",
+   "title": "Screenshots of a website",
+   "description": "Use it when the user wants screenshots of a site, App Store or Google Play screenshots, Product Hunt gallery images, or a web app manifest's screenshots. Opens a website in a browser, picks the pages worth showing (home, pricing, features), hides cookie banners, chat bubbles and other floating boxes, and saves desktop, phone and whole-page screenshots. sheet.png shows every page; SCREENSHOTS.md lists each with why it was picked, its files and its headings. url and page are pages of one public site, on port 80 or 443 or url's own: a #route, like /app/#/plants, opens that view of a web app, no login and no app on a phone is reached, and above one page it starts at the site's root. clean hides what is fixed on the screen but a top and a side bar, so an app's own tab bar too. The App Store asks an iPhone app for iphone-medium, 1206x2622, and iphone, 1320x2868; mobile is 1080x1920, for Google Play. make_launch_stills makes the Google Play graphic, Chrome Web Store tiles and the App Store's header and search pictures. record_demo_video with steps records a view behind a click. The screenshots playbook (makersmcp_playbook) has the whole job. (easyscreenshotkit 0.4.0, on this machine.)",
+   "annotations": {
+    "title": "Screenshots of a website",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The website, like https://linear.app, or a page of it. A #route in it, like https://acme.app/app/#/plants, opens that view of the app; another fragment, like #pricing, is left out. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "pages": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "How many pages, the home page included (default 5). Above 1 the site's root comes first, then url when it is a deeper page, then each page, then pages from the site's menu. With 1, only url and each page are taken, as given; a page that is not of the site stops the run."
+     },
+     "page": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 8192
+      },
+      "description": "Pages of the same site to take too, like /pricing, or views of a web app by their #route, like /app/#/plants; #/plants alone is that view of url. Each counts toward pages and is taken even past it, and with pages 1 only url and these are taken. Another fragment, like #pricing, is left out, and so is a page on another port than 80 or 443 away from url's own, with the reason in notes."
+     },
+     "sizes": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "Any of desktop (3200x1800), mobile (1080x1920, a Google Play phone screenshot), iphone-medium (1206x2622) and iphone (1320x2868), the two the App Store asks an iPhone app for, duo-outer and duo-inner (1398x2034 and 2007x2853, iPhone Duo's displays, asked for from April 2027 on), ipad (2064x2752, asked for where the app runs on iPad), mac (2880x1800, the Mac App Store), chrome (1280x800, the Chrome Web Store), full (the whole page at 1x), mobile-full (the whole phone page at 2x), or WxH from 240 to 3840 a side, like 1270x760 for a Product Hunt gallery image. Each takes an optional @scale from 0.5 to 4, and each size goes in once (default desktop, mobile and full)."
+     },
+     "theme": {
+      "type": "string",
+      "enum": [
+       "light",
+       "dark",
+       "both"
+      ],
+      "description": "The site's light or dark look, or both, which adds a -dark twin of every picture (default light). A site without a dark theme looks the same in both."
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 35
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The site's version in this language, when it has one: a language code like de, tr or pt-BR."
+     },
+     "hide": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4096
+      },
+      "description": "CSS selectors of more elements to hide, like .promo-bar, when something still covers a page."
+     },
+     "reduced_motion": {
+      "type": "boolean",
+      "description": "Ask the site for its reduced-motion version."
+     },
+     "clean": {
+      "type": "boolean",
+      "description": "Set to false to take the pages as they come; hide still hides what it names. Otherwise cookie banners, chat bubbles and everything else fixed on the screen are hidden, except a bar along its top and a tall bar down a side, so an app's own bottom tab bar is hidden too."
+     },
+     "pwa": {
+      "type": "boolean",
+      "description": "Also save screenshots for a web app manifest in pwa/: each page's first screen at 1920x1080 and on a phone at 1080x1920, at most 8 in all, checked against Chrome's rules for its richer install dialog, with the manifest entries in pwa/manifest-screenshots.json."
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 900,
+      "description": "Give up after this many seconds (default 300). A run takes two or three minutes, up to five on very long pages, and a slow site can take 600."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: easyscreenshotkit-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces what an earlier run of this tool left there once it has ended well, and one that fails or is canceled leaves it as it was: give each version its own out_dir. The folder must be empty or hold an earlier run of this tool: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "record_demo_video",
+   "title": "Demo video of a website",
+   "description": "Use it when the user wants a demo video, a walkthrough, a GIF of a site, or footage of the real site for a video. Records a short demo video of a website: a tour of the pages worth showing, or the steps in a file. The page plays in a browser window on a backdrop, with a visible pointer, smooth scrolling and a zoom on each click; cookie banners and chat bubbles are hidden, never clicked. Saves demo.mp4 (1920x1080, H.264, no sound), demo.gif, poster.png (the first page at rest, for a cover) and steps.json: each step's start and end, and each click's moment as pressedAt, which music and captions are timed from. A steps file's targets are CSS selectors or text=<words>, and pages and page are for a tour only. A tour gives a page about 4 to 8 seconds. take_screenshots takes still screenshots. The demo-video playbook (makersmcp_playbook) has the whole job. (easyscreenshotkit 0.4.0, on this machine.)",
+   "annotations": {
+    "title": "Demo video of a website",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The website, like https://linear.app. It replaces a steps file's url line and starts a file whose first step is no visit; a visit to a whole address, as every visit in a tour's demo.yaml, opens it when it is one the kit opens, as on port 80 or 443 of most public hosts or on url's own scheme, host and port, and stops the demo at any other. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "steps": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A YAML or JSON file of steps to follow instead of a tour, one action a step: visit, scroll, click, type, key, hover or wait. A target is a CSS selector or text=<words>, and a selector that starts with # goes in quotes. demo.yaml from an earlier tour is one to start from. Not with pages or page."
+     },
+     "pages": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "Pages in the tour, the home page included (default 4). A page that scrolls takes about 4 to 8 seconds and one that fits on the screen about 2. The tour starts at the site's root and puts pricing last. For a tour only."
+     },
+     "page": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 8192
+      },
+      "description": "Pages of the same site to take in the tour, like /pricing, or views of a web app by their #route, like /app/#/plants, each taken even past pages; one on another port than 80 or 443 away from url's own is left out. For a tour only."
+     },
+     "zoom": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 2.5,
+      "description": "How far a click zooms in, 1 to 2.5 (default 1.5). 1 means no zoom. A step in a steps file can set its own."
+     },
+     "background": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "Behind the window, by default a gradient, dark behind a light site and light behind a dark one: a colour like #0f172a, two or three colours for a gradient, or a .png, .jpg, .jpeg, .webp, .gif, .avif or .svg picture file."
+     },
+     "frame": {
+      "type": "boolean",
+      "description": "Set to false for the page alone, filling the video, without the window and the backdrop."
+     },
+     "fps": {
+      "type": "integer",
+      "minimum": 24,
+      "maximum": 60,
+      "description": "Frames a second (default 30); steps.json counts its frames at this rate."
+     },
+     "theme": {
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ],
+      "description": "The site's light or dark look (default light)."
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 35
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The site's version in this language, when it has one: a language code like de or pt-BR."
+     },
+     "hide": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4096
+      },
+      "description": "CSS selectors of more elements to hide, on top of any under hide in steps."
+     },
+     "reduced_motion": {
+      "type": "boolean",
+      "description": "Ask the site for its reduced-motion version."
+     },
+     "clean": {
+      "type": "boolean",
+      "description": "Set to false to keep the banners and bubbles; hide still hides what it names. Otherwise everything fixed on the screen is hidden but a bar along its top and one down a side, so a step that clicks in an app's bottom tab bar needs this false."
+     },
+     "gif": {
+      "type": "boolean",
+      "description": "Set to false to skip demo.gif, which is as wide and as smooth as 5 MB take."
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 1800,
+      "description": "Give up after this many seconds (default 900). A tour looks for more pages only while more than 240 seconds are left, so a short one records the home page, url and each page alone, and a step starts while 60 seconds are left, or a quarter of a shorter run's time."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: easyscreenshotkit-demo-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces what an earlier run of this tool left there once it has ended well, and one that fails or is canceled leaves it as it was: give each version its own out_dir. The folder must be empty or hold an earlier run of this tool: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "check_pwa_screenshots",
+   "title": "Check a web app manifest's screenshots",
+   "description": "Use it when the user wants to know whether a web app's install dialog will show screenshots, or a manifest's screenshots checked. Checks the screenshots a web app manifest lists against Chrome's rules for its richer install dialog, without a browser: which ones a desktop and a phone would show, and what to fix. A failed check is a normal result, with the report as its summary. It takes a pwa/manifest-screenshots.json from take_screenshots as it is; when the check fails for want of screenshots, take_screenshots with pwa makes ones that pass. The screenshots playbook (makersmcp_playbook) has the whole job. (easyscreenshotkit 0.4.0, on this machine.)",
+   "annotations": {
+    "title": "Check a web app manifest's screenshots",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "manifest": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "description": "The manifest's file or address, or the site's address, like https://linear.app, when its page links the manifest. A pwa/manifest-screenshots.json from take_screenshots is checked as it is. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "timeout_seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 900,
+      "description": "How long a manifest file given as a named pipe may take to end, in seconds (default 300)."
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "manifest"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "add_sound_effects",
+   "title": "Sound effects on a video's moments",
+   "description": "Use it when the user wants to hear a demo's or a screen recording's clicks and typing, or sound effects on a video. Puts clicks, keys, whooshes, slides and pops on the moments of a finished video, their loudness set by the sound it has there, and copies the picture as it is. It finds no moment by itself: the times come from add or from a list, moments. Of a demo from record_demo_video, the steps.json beside it is that list, and its typing stays silent until add says when. Writes video.mp4 (video.webm for a WebM), effects.wav, the effects alone, sheet-1.png, every moment's number and pictures of those that sound, moments.json, the list to go on from, and SOUNDS.md. Where nobody knows the times, plan_sound_effects shows where the picture changes. Music and a voice go under the video before the effects; a version in another shape and captions are made after them. A video it made is refused: a change starts from the video it was made from, with that run's moments.json as moments. The sound-effects playbook (makersmcp_playbook) has the whole job. (easysfxkit 0.2.2, on this machine.)",
+   "annotations": {
+    "title": "Sound effects on a video's moments",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The finished video, 1 to 600 seconds long, like demo.mp4 from a demo or video.mp4 from a music fit. The steps.json of a demo beside it gives its clicks, and where its typing is."
+     },
+     "add": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "description": "The sounds to put on it, each one text of a time and a sound, like \"3.2 click\", \"1:05.5 whoosh-in\" or \"375f pop\", 375f a frame. The sounds are click, tap, key, space, enter, whoosh-in, slide and pop. slide and keys take a stretch of time: \"12.3-13.1 slide\", and \"12.3-14.1 keys 18\" for 18 keys typed in it. A number alone, like \"14\", plays moment 14 of the list. At most 500."
+     },
+     "moments": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The list of moments: the moments.json of an earlier run or plan on this video, or the steps.json of the demo it is, either also after music or a voice was laid under the video (default: the steps.json beside the video)."
+     },
+     "skip": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 22000
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Moments that stay silent, by their numbers on the sheet, as text like \"7, 21\", or \"11.3\" for the third key of moment 11."
+     },
+     "kinds": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "clicks",
+        "keys",
+        "scrolls",
+        "slides",
+        "cuts",
+        "popups",
+        "none"
+       ]
+      },
+      "description": "Which moments of the list sound, or none alone for those of add only (default: what a moments.json says, or the clicks of a steps.json and its keys pressed by themselves; its typing stays silent until add gives the stretch or the number)."
+     },
+     "mouse": {
+      "type": "string",
+      "enum": [
+       "mouse",
+       "tap"
+      ],
+      "description": "What each click sounds like, of the list and of add: a mouse, or tap, a finger on a phone (default: what the list says, and mouse for a click of add)."
+     },
+     "keyboard": {
+      "type": "string",
+      "enum": [
+       "laptop",
+       "mechanical"
+      ],
+      "description": "What each key sounds like, of the list and of add (default: what the list says, and laptop without one)."
+     },
+     "level": {
+      "type": "number",
+      "minimum": -12,
+      "maximum": 12,
+      "description": "Every effect louder or quieter, in dB (default 0). moments.json does not hold it: give it again in a call that goes on from one."
+     },
+     "keys_level": {
+      "type": "number",
+      "minimum": -12,
+      "maximum": 12,
+      "description": "The keys louder or quieter on top of level, in dB (default 0). Give it again too."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which of the video's sound tracks the new video has under the effects, where it has more than one, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). SOUNDS.md names the ones it has."
+     },
+     "anyway": {
+      "type": "boolean",
+      "description": "Set to true to lay the effects although the video seems to have clicks or keys in its sound already, only once the user has listened there and wants them."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <video-folder>/easysfxkit-<video-name>, where <video-name> is the name of video without its extension and <video-folder> is the folder video is in. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "plan_sound_effects",
+   "title": "Look for a video's moments",
+   "description": "Use it when the user wants to see when things happen in a video. Looks at a video before add_sound_effects lays sounds on it, and makes no video and no sound. Without moments it draws look-1.png and up to three more, pictures of the video each with its time as add takes it, and the result names up to 40 times at which much more of the picture changes than just before, each with its share. It does not say what happened there: a change may be a click, a cut or an animation. With a list, given as moments or found beside a demo, or with add, it draws sheet-1.png, a card for each moment that would sound or waits for its times, with its number, and lists the silent ones. With look it draws the pictures of the stretches given, every one of them up to 48. Writes moments.json and SOUNDS.md too. add_sound_effects makes the video itself. The sound-effects playbook (makersmcp_playbook) has the whole job. (easysfxkit 0.2.2, on this machine.)",
+   "annotations": {
+    "title": "Look for a video's moments",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The finished video, 1 to 600 seconds long, as add_sound_effects will get it. The steps.json of a demo beside it gives its clicks, and where its typing is."
+     },
+     "look": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Stretches of time whose pictures to draw, like \"41.2-41.7, 48.6-49.1\", at most 12. One time, \"41.5\", is 0.3 s before it to 0.2 s after (default: the whole video, or the sheet of its moments where it has a list)."
+     },
+     "add": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "description": "The sounds to put on it, each one text of a time and a sound, like \"3.2 click\", \"1:05.5 whoosh-in\" or \"375f pop\", 375f a frame. The sounds are click, tap, key, space, enter, whoosh-in, slide and pop. slide and keys take a stretch of time: \"12.3-13.1 slide\", and \"12.3-14.1 keys 18\" for 18 keys typed in it. A number alone, like \"14\", plays moment 14 of the list. At most 500."
+     },
+     "moments": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The list of moments: the moments.json of an earlier run or plan on this video, or the steps.json of the demo it is, either also after music or a voice was laid under the video (default: the steps.json beside the video)."
+     },
+     "skip": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 22000
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Moments that stay silent, by their numbers on the sheet, as text like \"7, 21\", or \"11.3\" for the third key of moment 11."
+     },
+     "kinds": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "clicks",
+        "keys",
+        "scrolls",
+        "slides",
+        "cuts",
+        "popups",
+        "none"
+       ]
+      },
+      "description": "Which moments of the list sound, or none alone for those of add only (default: what a moments.json says, or the clicks of a steps.json and its keys pressed by themselves; its typing stays silent until add gives the stretch or the number)."
+     },
+     "mouse": {
+      "type": "string",
+      "enum": [
+       "mouse",
+       "tap"
+      ],
+      "description": "What each click sounds like, of the list and of add: a mouse, or tap, a finger on a phone (default: what the list says, and mouse for a click of add)."
+     },
+     "keyboard": {
+      "type": "string",
+      "enum": [
+       "laptop",
+       "mechanical"
+      ],
+      "description": "What each key sounds like, of the list and of add (default: what the list says, and laptop without one)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <video-folder>/easysfxkit-<video-name>.look, where <video-name> is the name of video without its extension and <video-folder> is the folder video is in. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_launch_film",
+   "title": "Launch film from a website",
+   "description": "Use it when the user wants a launch video, product video, promo, teaser or announcement clip for a product's site or app. Makes a 15 to 40 second launch film from a product's own site in one job: it reads the brand and the page, plans the film (name and promise, the real screen in a browser window, the page's own headline, feature cards, a number the page states when it finds one, the logo close) and renders film.mp4 with music and sound effects, with Chrome and ffmpeg on this machine. Nothing is generated by AI: the film shows what the site says. The result shows film.json, the plan, next to words.json, the page's words, and frames/sheet.jpg has two stills a clip. The film is 25 frames a second at 1920x1080 or 1080x1920, its sound about -14 LUFS. Its music is the look's own, or a track of the user's that film.json names. The user's own track goes under a film planned with music false, which fit_music takes as video once it is rendered. plan_launch_film makes the plan alone, to read or change first. The address needs a dot in its host name, so localhost on its own is refused. The launch-film playbook (makersmcp_playbook) has the whole job. (launch-film 0.6.5, on this machine.)",
+   "annotations": {
+    "title": "Launch film from a website",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The product's website, like https://linear.app, or its App Store or Google Play listing. An App Store listing is read at apps.apple.com or itunes.apple.com, and a link to one at another host is no listing: one at geo.itunes.apple.com is read as Apple's own website, and one under www., m. or mobile. is refused. A social profile is refused, and so is a host without a dot, like localhost, or an IPv6 address, like [::1]. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "look": {
+      "type": "string",
+      "enum": [
+       "launch",
+       "aurora",
+       "gridline",
+       "pop",
+       "journal"
+      ],
+      "description": "The film's look, which also sets the tempo of its music and so how long a bar lasts (default: picked from the brand). launch_film_guide with topic looks says what each one suits."
+     },
+     "seconds": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 40,
+      "description": "Aim for this length (default 30). Clips last whole bars of the look's music and the plan never stretches one to fill the time, so the film can end several seconds away from it, often short; film.timeline.json has its exact length."
+     },
+     "aspect": {
+      "type": "string",
+      "enum": [
+       "16:9",
+       "9:16"
+      ],
+      "description": "16:9 (default) or 9:16 for phones. For both, make the second one with words from the first."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit you already have: its folder or its brand.json. make_brand_kit makes one. The kit copies the kit given into brand/ in the film's folder; without one, it reads the brand from the site itself."
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A words.json from an earlier plan or film, used instead of reading the page again, so a second aspect keeps the same words."
+     },
+     "music": {
+      "type": "boolean",
+      "description": "Set to false to leave out the look's music bed, as when the user's own track goes under the film later."
+     },
+     "sfx": {
+      "type": "boolean",
+      "description": "Set to false to leave out the sound effects."
+     },
+     "jobs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Clips rendered at once (default 2). 1 suits a slow machine."
+     },
+     "keep": {
+      "type": "boolean",
+      "description": "Keep the work files, each clip's MP4, in a launch-film-work- folder in the system's temp folder, outside the film's folder; the summary names it."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: launch-film-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir. The kit deletes the brand/ folder in it and makes it again when given brand, or for an App Store page, so it does not start then while that folder holds a file other than a kit's own that would be lost. Otherwise it makes the kit in brand/ again where it is, so it does not start while brand/ holds a file named like a kit's own, in any letter case, that its brand.json does not list. To use that brand/ folder where it is, give brand as out_dir with /brand added, written the same way.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "plan_launch_film",
+   "title": "Plan a launch film",
+   "description": "Use it when the user wants to choose a launch film's look, length or words, or to read its plan before it renders. Reads a product's brand and page and writes film.json, the plan of a launch film, without rendering it. The result shows film.json, words.json (the page's words) and brand/BRAND.md, so every word on screen can be checked against the page before the render. render_launch_film renders film.json, with what was changed in it; launch_film_guide with topic types lists the scene types. A second aspect is a second plan with words from the first and the other aspect. make_launch_film makes the film in one job. The launch-film playbook (makersmcp_playbook) has the whole job. (launch-film 0.6.5, on this machine.)",
+   "annotations": {
+    "title": "Plan a launch film",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[hH][tT][tT][pP][sS]?:\\/\\/\\S+$",
+      "description": "The product's website, like https://linear.app, or its App Store or Google Play listing. An App Store listing is read at apps.apple.com or itunes.apple.com, and a link to one at another host is no listing: one at geo.itunes.apple.com is read as Apple's own website, and one under www., m. or mobile. is refused. A social profile is refused, and so is a host without a dot, like localhost, or an IPv6 address, like [::1]. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "look": {
+      "type": "string",
+      "enum": [
+       "launch",
+       "aurora",
+       "gridline",
+       "pop",
+       "journal"
+      ],
+      "description": "The film's look, which also sets the tempo of its music and so how long a bar lasts (default: picked from the brand). launch_film_guide with topic looks says what each one suits."
+     },
+     "seconds": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 40,
+      "description": "Aim for this length (default 30). Clips last whole bars of the look's music and the plan never stretches one to fill the time, so the film can end several seconds away from it, often short."
+     },
+     "aspect": {
+      "type": "string",
+      "enum": [
+       "16:9",
+       "9:16"
+      ],
+      "description": "16:9 (default) or 9:16 for phones. For both, plan the second one with words from the first."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit you already have: its folder or its brand.json. make_brand_kit makes one. The kit copies the kit given into brand/ in the film's folder; without one, it reads the brand from the site itself."
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A words.json from an earlier plan or film, used instead of reading the page again, so a second aspect keeps the same words."
+     },
+     "music": {
+      "type": "boolean",
+      "description": "Set to false to plan the film without the music bed, as when the user's own track goes under it later."
+     },
+     "sfx": {
+      "type": "boolean",
+      "description": "Set to false to plan the film without sound effects."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: launch-film-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir. The kit deletes the brand/ folder in it and makes it again when given brand, or for an App Store page, so it does not start then while that folder holds a file other than a kit's own that would be lost. Otherwise it makes the kit in brand/ again where it is, so it does not start while brand/ holds a file named like a kit's own, in any letter case, that its brand.json does not list. To use that brand/ folder where it is, give brand as out_dir with /brand added, written the same way.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "render_launch_film",
+   "title": "Render a launch film",
+   "description": "Use it when the user wants a film.json rendered into film.mp4, after a plan or a change. Renders a film.json into film.mp4 next to it, with Chrome and ffmpeg on this machine, and writes film.timeline.json, each clip's start and length, which the result shows. It replaces the film.mp4 and film.timeline.json of an earlier render there and does not draw frames/ again. check_video makes a new sheet.png to look at. The film is 25 frames a second. Rendering a 30 second film takes one to three minutes. The launch-film playbook (makersmcp_playbook) has the whole job. (launch-film 0.6.5, on this machine.)",
+   "annotations": {
+    "title": "Render a launch film",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "film": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The film.json to render. film.mp4 and film.timeline.json go next to it."
+     },
+     "jobs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Clips rendered at once (default 2). 1 suits a slow machine."
+     },
+     "keep": {
+      "type": "boolean",
+      "description": "Keep the work files, each clip's MP4, in a launch-film-work- folder in the system's temp folder, outside the film's folder; the summary names it."
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "film"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_launch_stills",
+   "title": "Launch pictures",
+   "description": "Use it when the user wants Product Hunt gallery images and thumbnail, an og:image, an X post image, a Google Play feature graphic, Chrome Web Store tiles or the App Store's header and search pictures. Makes the pictures a launch needs at the exact size each place asks for, as opaque PNGs in stills/, listed in STILLS.md, which the result shows. ph makes ph-1.png (the logo, the promise and the screen) and up to 5 of the film's scenes from ph-2.png on, all 1270x760, and ph-thumbnail.png at 240x240; og makes og.png at 1200x630; x makes x.png at 1600x900; play makes play-feature.png at 1024x500, Google Play's feature graphic only; chrome makes chrome-small.png at 440x280 and chrome-marquee.png at 1400x560; appstore makes appstore-header.png at 3840x1646 and appstore-search.png at 3840x2560. The words and the look come from a film.json, the logo from the brand and the screen from the site; no picture is 9:16. Given a site instead of a film.json, it plans a film first with the default look, length and aspect. take_screenshots takes App Store and Google Play screenshots. The launch-film playbook (makersmcp_playbook) has the whole job. (launch-film 0.6.5, on this machine.)",
+   "annotations": {
+    "title": "Launch pictures",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "description": "The product's website, like https://linear.app, or a film.json you already have, so the pictures match that film. Given the website, it plans a film first with the default look, length and aspect; stills/ goes next to the film.json. The address needs a dot in its host name, so localhost on its own is refused, and so is an IPv6 address, like [::1]. The address of a site that asks for a user name and a password goes without them: the kit gets both from MAKERSMCP_SITE_LOGIN, which the user sets in this server's entry."
+     },
+     "for": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ph",
+        "og",
+        "x",
+        "play",
+        "chrome",
+        "appstore"
+       ]
+      },
+      "description": "Which places to make pictures for (default all of them): ph, the Product Hunt gallery and thumbnail; og, a link preview; x, a post on X; play, the Google Play feature graphic; chrome, the Chrome Web Store tiles; appstore, the App Store's product page header and search picture."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: launch-film-<host>, where <host> is the site's host as a URL parser writes it, without www or the port and with a hyphen for each character other than a to z, 0 to 9, a dot or a hyphen. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir. Given a file instead of an address, the kit saves in the folder of source and takes no other out_dir. The kit deletes the brand/ folder in it and makes it again for an App Store page, so it does not start then while that folder holds a file other than a kit's own that would be lost. Otherwise it makes the kit in brand/ again where it is, so it does not start while brand/ holds a file named like a kit's own, in any letter case, that its brand.json does not list.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "check_video",
+   "title": "Check a video",
+   "description": "Use it when the user wants a video checked before it goes out: size, frame rate, length, loudness, blank or frozen stretches, cuts on the beat. Checks a video in any common format by measuring it with ffmpeg: size, frame rate, length, black, still and silent stretches, loudness, true peak, clipping, and whether the cuts land on the beat. It writes CHECK.md (pass or fail, with every check), which the result shows, check.json, sheet.png (a frame from each shot) and wave.png (the sound over time). A failed check is a normal result here. It knows no platform, and does not measure file size, codec, bitrate or the space an app's buttons cover. check_place_limits checks a place's limits, file size and codecs. A launch film is 25 frames a second and measures about -14 LUFS as it was rendered. The checks playbook (makersmcp_playbook) has the whole job. (launch-film 0.6.5, on this machine.)",
+   "annotations": {
+    "title": "Check a video",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "film": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The video to check, in any common format, like film.mp4. A launch-film timeline next to it under the same name, like film.timeline.json next to film.mp4, gives the cuts."
+     },
+     "expect": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The size and frame rate it should have, as WxH@fps, WxH or @fps: 1920x1080@25 for a launch film (1080x1920@25 for 9:16), and for a demo its size at the fps it was recorded with."
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The length it should have: 30 is give or take 0.5 seconds, and a range like 28-32 takes anything inside it. A launch film's exact length is seconds in its film.timeline.json."
+     },
+     "lufs": {
+      "type": "number",
+      "minimum": -69,
+      "maximum": -1,
+      "description": "The integrated loudness it should have, like -14, give or take 1 LU. A launch film is rendered to about -14, the level YouTube, X and most social apps play at, so give a value only when the user needs another."
+     },
+     "cues": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The cues.json of the music under the video, to check the cuts land on the beat. analyze_music writes one for a track played as it is. fit_music writes one for a fitted track. A track with no steady beat gives empty beats, and the cuts are judged by its hits and seams."
+     },
+     "cuts": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1048576
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The cuts in seconds, like 3.2,7.5, or a JSON file of seconds, of frames with their fps, or a launch-film timeline, when no timeline of the video's own name is next to it: a renamed or mixed copy of a launch film takes its film.timeline.json here. A demo's steps.json is not one: give its clicks' pressedAt as seconds."
+     },
+     "allow": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 65536
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Stretches meant to hold still, black or silent, in seconds, like 27-30,0-0.5."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <film-folder>/check, where <film-folder> is the folder film is in.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "film"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "launch_film_guide",
+   "title": "Launch film looks and scene types",
+   "description": "Use it when the user wants the looks of a launch film, or the scene types its plan takes. Lists launch-film's looks and what each one suits (topic looks), or its scene types with their main fields (topic types). The lists come from the installed launch-film, so they hold every look and scene type it takes. It saves no file: the result is the list itself. It is for picking the look of plan_launch_film or make_launch_film, or for writing film.json, whose clip kinds, each type's other fields and the rules for the words on screen are in the film-json playbook. The launch-film playbook (makersmcp_playbook) has the whole job. (launch-film 0.6.5, on this machine.)",
+   "annotations": {
+    "title": "Launch film looks and scene types",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "looks",
+       "types"
+      ],
+      "description": "looks, for each look and what it suits, or types, for the scene types and their main fields."
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "fit_music",
+   "title": "Fit music to a video's length",
+   "description": "Use it when the user wants a music track made as long as a video, its drop on a moment, or music ducked under a voice. Fits a music track to a video cut: makes it exactly the given length by cutting or looping whole bars, lands its drop on the hit, ends it on a beat, ducks it under a voice and sets its loudness, without changing its tempo or pitch. Writes fitted.wav, mix.wav with a voice (the voice over the ducked music), cues.json (every beat, bar, seam and the hit, in seconds and in frames at fps), seams.png (the track and the fitted result, each seam and the hit marked) and FIT.md (what was done and where to listen). Given the video, it also writes video.mp4, the video's picture as it was with the track under it and its own sound as video_sound says. A launch film to carry the track is planned with plan_launch_film and music false, so its sound is its effects, and an out_dir inside the film's folder, like its music/, keeps the track with it. check_video takes cues.json to check that the cuts land on the beat. analyze_music reads a track's tempo, drop and ending without fitting it. The music playbook (makersmcp_playbook) has the whole job. (musicfit 0.4.2, on this machine.)",
+   "annotations": {
+    "title": "Fit music to a video's length",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "track": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The music file, like a WAV, an MP3, an M4A or a FLAC, or a video whose sound to use. An instrumental a little longer than the video fits best."
+     },
+     "length": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The video's length to a frame, as text: seconds like \"29.333\" or \"32s\", frames at fps like \"733f\", or \"1:05\"; from 1 to 3600 seconds. A launch film's is seconds in its film.timeline.json, a demo's video.duration in its steps.json."
+     },
+     "hit": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Where the drop lands in the result, as text in seconds like \"24\" or frames like \"600f\", inside length and at least 0.5 s before its end. A launch film's logo close is the start of its logo clip in film.timeline.json, a demo's click its pressedAt in steps.json. Without it the track starts as it starts."
+     },
+     "drop": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Where the drop is in the track, as text in seconds like \"41.3\" or frames, when the one found is not the one wanted (default: found). analyze_music lists the other candidates."
+     },
+     "fps": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 240,
+      "description": "The video's frame rate, like 25 or 29.97: the frames in cues.json and FIT.md count at it, and length, hit and drop given in frames are read at it. 25 for a launch film, the fps in a demo's steps.json (default: the video's with video, else 30)."
+     },
+     "voice": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A voice track on the video's timeline, from its first frame. The music dips under it, and the run adds mix.wav, the voice over the ducked music at lufs; fitted.wav is then the ducked music alone."
+     },
+     "duck": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 40,
+      "description": "How far the music dips under the voice, in dB (default 10), and the most it dips under the video's own sound with video_sound keep."
+     },
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The video to lay the result under, length long to a frame: the run also writes video.mp4, its picture copied as it was with the track under it at lufs. Its frames count at its own frame rate unless fps is given."
+     },
+     "video_sound": {
+      "type": "string",
+      "enum": [
+       "keep",
+       "voice",
+       "drop"
+      ],
+      "description": "What becomes of the video's own sound, needed when it has more than a faint room tone: keep, for sound effects, each set a little over the music, which dips under one by duck at most where it must; voice, for speech, set to lufs with the music ducked under it; drop, for music of its own, left out. The user knows which it is."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which of the video's sound tracks video.mp4 keeps, where it has more than one, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). Without a video it is about the voice, and without either about the track."
+     },
+     "lufs": {
+      "type": "number",
+      "minimum": -40,
+      "maximum": -5,
+      "description": "Loudness of the result in LUFS (default -14). A limiter keeps the true peaks at -1 dBTP or lower, so a peaky track can come out a little quieter; FIT.md says."
+     },
+     "end": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "natural",
+       "fade"
+      ],
+      "description": "How it ends: auto takes the track's own ending, its last hit ringing out, when it has one and there is room for it, and a fade otherwise; natural asks for that ending, fade for a fade (default auto)."
+     },
+     "fade": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 30,
+      "description": "Length of the closing fade in seconds, rounded to whole beats and at least one, a bar by default, ending on the last beat before the end; for a track with no steady beat, as given, 2 by default. It is used only when the result ends with a fade."
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 250,
+      "description": "The tempo, when the one found is half or double the real one; FIT.md warns when it could be (default: found)."
+     },
+     "meter": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "3",
+         "4"
+        ]
+       },
+       {
+        "type": "number",
+        "enum": [
+         3,
+         4
+        ]
+       }
+      ],
+      "description": "Beats to a bar, \"3\" or \"4\", when FIT.md warns the bars may have the other (default: found)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: musicfit-<track-name>, where <track-name> is the name of track without its extension. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "track",
+     "length"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "analyze_music",
+   "title": "Read a music track",
+   "description": "Use it when the user wants a track's tempo, beats, bars, drop or ending. Reads a music track's tempo, beats, bars, drop and ending, and writes FIT.md (the tempo, the drop and the other drop candidates, where sections start, how it ends and any warning), cues.json (beats and bars in seconds, and as frames at 30 a second) and seams.png (the track with its bars). It changes no track, and saves in a folder of its own, apart from fit_music's for the same track. Its tempo tells which launch film look the track suits. It is for picking hit and drop before fit_music, which fits the track. The music playbook (makersmcp_playbook) has the whole job. (musicfit 0.4.2, on this machine.)",
+   "annotations": {
+    "title": "Read a music track",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "track": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The music file, or a video whose sound to read."
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 250,
+      "description": "The tempo, when the one found is half or double the real one; FIT.md warns when it could be (default: found)."
+     },
+     "meter": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "3",
+         "4"
+        ]
+       },
+       {
+        "type": "number",
+        "enum": [
+         3,
+         4
+        ]
+       }
+      ],
+      "description": "Beats to a bar, \"3\" or \"4\", when FIT.md warns the bars may have the other (default: found)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: musicfit-<track-name>.analysis, where <track-name> is the name of track without its extension. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "track"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reframe_video",
+   "title": "A video in each place's shape",
+   "description": "Use it when the user wants a video or a clip out of it for TikTok, Reels, Shorts, YouTube, X or LinkedIn, vertical, square or 4:5, cut to a place's length or size, an Etsy product video or an App Store preview. Turns a finished video, or its part between from and to, into each place's version: 9:16 for TikTok, Reels and Shorts, 4:5 for the feeds, 1:1, 16:9 for YouTube, X and LinkedIn (an upright video stays upright on the last two), what shops take and App Store previews. In each shot the crop follows what moves, not faces, or what focus points at, and a shot whose action or words are wider is padded, whole on a blurred copy. Each file is cut at a shot change to its place's length, kept under its size limit, set to one loudness, given a cover and checked against its place's published limits. FORMATS.md, which the result shows, lists every file with its checks; sheet.png draws each window on every shot. A film's timeline or a demo's steps file beside the video gives its shots. plan_reframe shows the windows first, to move in its crop.json, and what focus can point at. The reframe playbook (makersmcp_playbook) has the whole job. (reframekit 0.8.2, on this machine.)",
+   "annotations": {
+    "title": "A video in each place's shape",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The finished video, like film.mp4 from a launch film or demo.mp4 from a demo. The film.timeline.json or steps.json beside it, under its name, gives its shots."
+     },
+     "for": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "The places, in one run at most 12: any of tiktok (1080x1920), reels (1080x1920), shorts (1080x1920), youtube (1920x1080), x (1920x1080), linkedin (1920x1080), feed (1080x1350, for the 4:5 feeds), square (1080x1080), all (these eight, the default); x and linkedin keep the shape of a video that is not wider than high; a shop's, for the video on a product's page: etsy, shopify, ebay, google-shopping, amazon, trendyol, tiktok-shop, or shops for these seven; pinterest; an app preview for the App Store, appstore-iphone, appstore-ipad or appstore-mac; or a size like 1080x1350, even sides of 64 to 4096 pixels from 1:4 to 4:1."
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "With to, use this part of the video alone, like a clip out of a talk: the time it begins at, as a player shows it, like \"12:30\", or in seconds. Without to it goes to the video's end. Every other time, given or read off a sheet, still counts from the video's own beginning."
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The time the part ends at, like \"13:15\", not how long it lasts. Without from it begins with the video."
+     },
+     "focus": {
+      "minItems": 1,
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "description": "Keep the windows on one thing, like a player, the ball, whoever speaks or a corner, in place of all that moves. Each item is a point, \"<second> <x>,<y>\": a second at which the thing stands clear of others, and its middle then in the video's pixels, like \"3 670,511\". A plan_reframe without focus gives a point for each thing that moves. After the place may come its size, then hold, to stay on that spot whatever moves, then its own close: \"7.3 1420,560 90x210 near\", \"12 960,300 hold wide\". Each shot the thing is in needs a point. With from, give one inside the part. A later point on something else has the window there by its second. At most 40 points."
+     },
+     "close": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "With focus, how near: medium (default), near, wide, or the window's height in lines of the video, like \"480\"."
+     },
+     "steady": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 3,
+      "description": "With focus, how calmly the windows move, in seconds (default 0.6)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "follow",
+       "center",
+       "pad",
+       "fit"
+      ],
+      "description": "follow crops each shot where what moves is, and pads a shot a crop would cut (default follow); center crops from the middle; pad shows every shot whole on a blurred copy or a color; fit keeps the picture's own shape and only fits each place's limits."
+     },
+     "pad": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "What a padded shot sits on: blur (default, a blurred, darkened copy of itself), black, white, a color like #0f172a, or brand, the page background of the brand kit given as brand."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit, its folder, brand.json or _brand.yml: padded shots then sit on its page background color. make_brand_kit makes one."
+     },
+     "crop": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A crop.json from plan_reframe or an earlier run, edited by hand: its windows are rendered as they are, and a shape it has none of is planned for its shots. It takes no focus, cuts or steps, and no mode but fit."
+     },
+     "cuts": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1048576
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Every shot change, in place of those found: seconds like 3.2,7.5, or a .json file of seconds, of frames with their fps like {\"fps\": 30, \"cuts\": [96, 225]}, a launch film's film.timeline.json or a demo's steps.json."
+     },
+     "steps": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The steps.json of the demo this video is, when it is not beside the video under its name: it gives the pages, the page box and each click."
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Keep at most this long in each place's video, cut at a shot change: seconds like \"30\", or \"1:30\"."
+     },
+     "trim": {
+      "type": "boolean",
+      "description": "Set to false never to cut a file to its place's length, for an account a place allows more, like TikTok's 10 minutes; FORMATS.md then says the file is over."
+     },
+     "lufs": {
+      "type": "number",
+      "minimum": -40,
+      "maximum": -5,
+      "description": "The loudness of every file in LUFS (default -14)."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which of the video's sound tracks the new videos have, where it has more than one, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). FORMATS.md names the ones they have."
+     },
+     "fps": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 60,
+      "description": "The files' frame rate, like 30 or 29.97 (default: the video's own, within what the places take)."
+     },
+     "cover": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The moment each place's cover shows, in seconds like \"4.5\" or as \"0:04.5\" (default: picked, and 5 seconds into an App Store preview)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <video-folder>/reframekit-<video-name>, where <video-name> is the name of video without its extension and <video-folder> is the folder video is in. With from or to, or a crop planned for a part, the part's times follow, as in -12m30s-13m15s. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir. The folder must be empty or hold an earlier run of this kit for the same video, from and to: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "plan_reframe",
+   "title": "Plan each place's crop",
+   "description": "Use it when the user wants to see a video's crop for each place before it renders. Plans what reframe_video renders, without rendering: finds the shots of a finished video, or its part between from and to, and, for each place's shape, a window that follows what moves in each shot or the one thing focus points at, or a padded shot where a crop would cut too much. Writes crop.json, every shot with its window for each shape, sheet.png, each shape's window drawn on every shot's frames (a solid outline for a crop, a dashed one for a padded shot), more shots in sheet-2.png and on, and FORMATS.md, which the result shows with the parameters that render the plan. For a crop that stays on what the user names, like a player or the ball, a plan without focus comes first: look.png numbers each thing that moves, and the result gives its place for focus; followed.png then shows what was followed (the focus topic). A window that misses is moved in crop.json, which reframe_video takes as crop. A plan in an earlier render's folder keeps its files. reframe_video makes the files themselves in one job. The reframe playbook (makersmcp_playbook) has the whole job. (reframekit 0.8.2, on this machine.)",
+   "annotations": {
+    "title": "Plan each place's crop",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The finished video, like film.mp4 from a launch film or demo.mp4 from a demo. The film.timeline.json or steps.json beside it, under its name, gives its shots."
+     },
+     "for": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "The places to plan for, in one run at most 12: any of tiktok, reels, shorts, youtube, x, linkedin, feed, square, all (these eight, the default), a shop like etsy, shops for all seven, pinterest, appstore-iphone, appstore-ipad, appstore-mac or a size like 1080x1350, as reframe_video takes them."
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "With to, plan this part of the video alone: the time it begins at, as a player shows it, like \"12:30\", or in seconds. Without to it goes to the video's end. Every other time, given or read off a sheet, still counts from the video's own beginning."
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The time the part ends at, like \"13:15\", not how long it lasts. Without from it begins with the video."
+     },
+     "focus": {
+      "minItems": 1,
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "description": "Keep the windows on one thing, like a player, the ball, whoever speaks or a corner, in place of all that moves. Each item is a point, \"<second> <x>,<y>\": a second at which the thing stands clear of others, and its middle then in the video's pixels, like \"3 670,511\". A plan without focus gives a point for each thing that moves. After the place may come its size, then hold, to stay on that spot whatever moves, then its own close: \"7.3 1420,560 90x210 near\", \"12 960,300 hold wide\". Each shot the thing is in needs a point. With from, give one inside the part. A later point on something else has the window there by its second. At most 40 points; followed.png shows what was followed."
+     },
+     "close": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "With focus, how near: medium (default), near, wide, or the window's height in lines of the video, like \"480\"."
+     },
+     "steady": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 3,
+      "description": "With focus, how calmly the windows move, in seconds (default 0.6)."
+     },
+     "look": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Up to 8 seconds whose frames look.png draws, to point focus on or to choose from and to, like \"3,12.5\" (default: one of each shot in a plan without focus)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "follow",
+       "center",
+       "pad",
+       "fit"
+      ],
+      "description": "follow crops each shot where what moves is, and pads a shot a crop would cut (default follow); center crops from the middle; pad shows every shot whole; fit keeps the picture's own shape."
+     },
+     "pad": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "What a padded shot sits on: blur (default), black, white, a color like #0f172a, or brand, which needs brand. The render command the plan gives carries it."
+     },
+     "brand": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A brand kit, its folder, brand.json or _brand.yml, for padded shots on its page background color. make_brand_kit makes one."
+     },
+     "crop": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An edited crop.json whose shapes to keep: the plan adds the windows of a place whose shape it has none of. It takes no focus, cuts or steps, and no mode but fit."
+     },
+     "cuts": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1048576
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Every shot change, in place of those found: seconds like 3.2,7.5, or a .json file of seconds, of frames with their fps, a launch film's film.timeline.json or a demo's steps.json."
+     },
+     "steps": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The steps.json of the demo this video is, when it is not beside the video under its name."
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Keep at most this long in each place's video, cut at a shot change: seconds like \"30\", or \"1:30\". The render command the plan gives carries it."
+     },
+     "trim": {
+      "type": "boolean",
+      "description": "Set to false never to cut a file to its place's length. The render command the plan gives carries it."
+     },
+     "lufs": {
+      "type": "number",
+      "minimum": -40,
+      "maximum": -5,
+      "description": "The loudness the files will have in LUFS (default -14), for the render command the plan gives."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which of the video's sound tracks the new videos will have, where it has more than one, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). The render command the plan gives carries it."
+     },
+     "fps": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 60,
+      "description": "The files' frame rate (default: the video's own), for the render command the plan gives."
+     },
+     "cover": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The moment each place's cover shows, in seconds like \"4.5\" (default: picked, and 5 seconds into an App Store preview)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <video-folder>/reframekit-<video-name>, where <video-name> is the name of video without its extension and <video-folder> is the folder video is in. With from or to, or a crop planned for a part, the part's times follow, as in -12m30s-13m15s. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir. The folder must be empty or hold an earlier run of this kit for the same video, from and to: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "make_gif",
+   "title": "A GIF for a README",
+   "description": "Use it when the user wants a screen recording or a part of it as a GIF for a README or an issue, under a size in MB. Turns a screen recording, or its part between from and to, into one GIF that goes round, as wide, as sharp and as smooth as mb allows: it tries widths and frame rates by itself and holds the file to that size. A README shows a picture about 850 pixels wide, so area can show a part of a window, for letters that can be read there, waits shortens the stretches in which nothing happens, and skip leaves out others. Writes readme.gif, sheet.png, pictures of the GIF with their seconds, look.png, the fullest of them, as large as a README shows it, and FORMATS.md, which the result shows, with the line for the README. It ends at about a minute. A GIF has no sound and 256 colors in all: a screen does well with them, while a film or a camera's picture shows bands and weighs far more. plan_gif shows the recording's moments and its picture with a ruler first, to choose the part and the area by. The gif playbook (makersmcp_playbook) has the whole job. (reframekit 0.8.2, on this machine.)",
+   "annotations": {
+    "title": "A GIF for a README",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The recording, in any common format, like a .mov from a Mac, a phone's screen recording or demo.mp4 from a demo."
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "With to, show this part of the recording alone: the time it begins at, as a player shows it, like \"0:55\", or in seconds. Without to it goes to the recording's end, or for about a minute."
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The time the part ends at, like \"1:20\", not how long it lasts. Without from it begins with the recording."
+     },
+     "mb": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 10,
+      "description": "The most megabytes it may weigh, like 3 (default 5). GitHub takes a picture of up to 10 MB in an issue, a pull request or a comment."
+     },
+     "area": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The part of the picture it shows, in the recording's own pixels: its left and top edge, then its size, like \"700,60 2080x1580\" (default: all of the picture). The ruler of plan_gif's look.png gives them. An edge goes beside a button or a panel, not through one."
+     },
+     "waits": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 30,
+      "description": "The most seconds a wait stays in the GIF, a stretch where nothing changes, or no more than a caret, a spinner or a number that counts by itself, like 1 (default: all of each). The rest keeps its own speed."
+     },
+     "skip": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Stretches of the recording to leave out, by its own seconds, like \"19-22.5\" or \"1:05-1:20,1:31-1:34\". FORMATS.md of a finished GIF names a short one that takes most of its size, as lines that scroll by do."
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Keep at most this long, cut at a change of screen where one is near: seconds like \"15\"."
+     },
+     "trim": {
+      "type": "boolean",
+      "description": "Set to false to keep all of a part of up to three minutes, in place of about its first minute."
+     },
+     "fps": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 50,
+      "description": "The most frames a second it may have (default: the recording's own, up to 25)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <video-folder>/reframekit-gif-<video-name>, where <video-name> is the name of video without its extension and <video-folder> is the folder video is in. With from or to, the part's times follow, as in -12m30s-13m15s. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir. The folder must be empty or hold an earlier run of this kit for the same video, from and to: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "plan_gif",
+   "title": "Look at a recording for a GIF",
+   "description": "Use it when the user wants to look at a recording before a GIF is made of it. Looks at a screen recording, or its part between from and to, before make_gif makes a GIF of it, and makes none itself. Writes sheet.png, up to 24 moments of it, each with its second, to choose from and to by. Its picture with a ruler in the recording's pixels, to choose area by, is look.png, with a dashed frame round what changes where that is a part of it, and more shots in look-2.png and on. With area given, look.png has a solid frame round that part, which shows what its edges cut. The result names the stretches in which the recording waits, and how much shorter the GIF is with waits 1. The GIF of an earlier run stays where it is. The gif playbook (makersmcp_playbook) has the whole job. (reframekit 0.8.2, on this machine.)",
+   "annotations": {
+    "title": "Look at a recording for a GIF",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The recording, in any common format, like a .mov from a Mac, a phone's screen recording or demo.mp4 from a demo."
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "With to, look at this part of the recording alone: the time it begins at, as a player shows it, like \"0:55\", or in seconds. Without to it goes to the recording's end."
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The time the part ends at, like \"1:20\", not how long it lasts. Without from it begins with the recording."
+     },
+     "area": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "The part of the picture it shows, in the recording's own pixels: its left and top edge, then its size, like \"700,60 2080x1580\" (default: all of the picture). look.png then frames it."
+     },
+     "look": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Up to 8 seconds whose frames look.png draws, like \"58,63.5\" (default: one of each of the three longest shots)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <video-folder>/reframekit-gif-<video-name>, where <video-name> is the name of video without its extension and <video-folder> is the folder video is in. With from or to, the part's times follow, as in -12m30s-13m15s. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir. The folder must be empty or hold an earlier run of this kit for the same video, from and to: any other folder stops it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "check_place_limits",
+   "title": "Check videos against each place's limits",
+   "description": "Use it when the user wants a video checked against a place's limits, or burned captions against a phone app's safe area. Measures finished videos against each place's published limits without changing them: shape, size, frame rate, length, file size, codecs, and whether the MP4 is whole and laid out as Instagram and YouTube ask. It takes a folder reframe_video made, its formats.json, or one MP4 with the places in for. With captions, the ASS, SRT or WebVTT file burned into the video, it checks their timing, and an ASS file's text against each 9:16 place's safe area. It writes CHECK.md, which the result shows, and check.json. A failed check is a normal result, with what failed and the limit's source. It does not say whether a video may be posted. check_video measures loudness, black, still and silent stretches. The reframe playbook (makersmcp_playbook) has the whole job. (reframekit 0.8.2, on this machine.)",
+   "annotations": {
+    "title": "Check videos against each place's limits",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What to check: a folder reframe_video made, its formats.json, or one MP4, like captioned.mp4, for the App Store a .mov too."
+     },
+     "for": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "The places to check a lone MP4 against, any of tiktok, reels, shorts, youtube, x, linkedin, feed, square, pinterest, appstore-iphone, appstore-ipad, appstore-mac and the shops reframe_video takes (default: of the first eight, those of its shape); with a folder, only these."
+     },
+     "captions": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The ASS, SRT or WebVTT file of the captions burned into the video: its timing is checked, and an ASS file's text against each 9:16 place's safe area. caption_video writes captions.ass beside its captioned.mp4."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <target-folder>/reframekit-check-<target-name>, where <target-name> is the name of target without its extension and <target-folder> is the folder target is in.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "fit_voice",
+   "title": "Fit a voiceover to a video",
+   "description": "Use it when the user wants a voiceover laid on a video's steps or scenes, each line where it belongs, cleaned and leveled, with captions from the script. Lays a voiceover on a video's steps or scenes: one take, split at its pauses into the script's lines, or a folder of one file per line. Each line is cleaned, starts just after its cue and ends before the next one; a line too long for its room has its pauses tightened and plays up to 10 % faster, and one that still does not fit is flagged. Writes voice.wav on the video's timeline, cues.json, wave.png and VOICE.md, with a script or step notes captions.srt, captions.vtt and phrases.json, with a video mix.wav and mix.mp4, and with music musicfit's fit in music/. VOICE.md says where each line landed and which do not fit. As the voice, a fit's mix is refused and the take it was made from is accepted. It replaces only what an earlier voiceoverfit run wrote in its folder, and is refused where one of those files changed since. check_video measures mix.mp4. clean_voice cleans a recording alone. The voiceover playbook (makersmcp_playbook) has the whole job. (voiceoverfit 0.4.3, on this machine.)",
+   "annotations": {
+    "title": "Fit a voiceover to a video",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "voice": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The voice: one take, a recording or a file from a text-to-speech model, to split at its pauses, or a folder of one file per line, read in name order: its files that end in .wav, .mp3, .m4a, .flac or another ending of sound or video voiceoverfit takes, and no link among them. Any file of the formats voiceoverfit tells by its first bytes, a video's sound included, whose sound mixes down to one or two channels: a list of other files saved under a media name, as an HLS playlist, a file of another format and an MP4 or a MOV behind an ID3 tag are refused before any work, the tag's refusal with the ffmpeg command that makes a copy that reads, for the user to run. A fit's mix.wav or mix.mp4 with music or the video's own sound under the voice, and musicfit's music/fitted.wav, are refused: give the take that fit was made from. A take is placed up to 1800 seconds long. A file cut short or damaged part way is read as the part ffmpeg decodes: a length that looks short is the sign of one, and only the whole file mends it."
+     },
+     "cues": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1048576
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Where the lines go: easyscreenshotkit's steps.json, whose step notes are the script unless one is given and whose demo.mp4 beside it is the video, launch-film's film.timeline.json, its film.mp4 beside it, an earlier fit's cues.json, to lay a new take on the same cues with that fit's words and video, a JSON file of cuts in frames like {\"fps\": 30, \"cuts\": [96, 225]}, a JSON list of seconds like \"[0, 4.5, 9]\", or seconds like \"0,4.5,9\" or frames like \"120f\" as the text itself. A video the file names is taken only as a regular file of its own beside it, with one name and no link."
+     },
+     "script": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The words, one line per cue: the text itself with a line break after each line, a single line too, or a Markdown or text file. A line that starts with [n] goes on cue n; headings and blank lines are no lines."
+     },
+     "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The video the voice goes on (default: the one the cues file goes with); with it the run writes mix.wav and mix.mp4, and voice.wav is as long as the video. An earlier fit's mix.mp4 is refused where the mix would keep its sound, which holds that fit's voice: give the video that fit laid its lines on, or video_sound drop to take its picture alone."
+     },
+     "music": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A music track for musicfit, the one installed with voiceoverfit, to fit to the video and duck under the voice, into music/ and the mix; the video's own sound is then left out unless video_sound is duck. A track in which no sound stream is found is refused before any work."
+     },
+     "hit": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "With music: where its drop lands, in seconds like 24 or frames like 720f, at least half a second before the end."
+     },
+     "length": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "How long voice.wav is when there is no video, 1 to 1800 seconds, like 30, 900f or 1:05 (default: the length the cues state, else half a second after the last line). Refused next to a video, given or named by the cues."
+     },
+     "lead": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "Seconds after its cue a line starts (default 0.2)."
+     },
+     "gap": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "The least seconds between a line's end and the next cue (default 0.3)."
+     },
+     "max_speed": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1.25,
+      "description": "How much faster a line may play to fit, 1 to 1.25 (default 1.1)."
+     },
+     "lufs": {
+      "type": "number",
+      "minimum": -40,
+      "maximum": -5,
+      "description": "Loudness of voice.wav and the mix in LUFS (default -16; -14 for social video)."
+     },
+     "duck": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 40,
+      "description": "How far the video's own sound dips under the voice, in dB (default 10); passed to musicfit too."
+     },
+     "video_sound": {
+      "type": "string",
+      "enum": [
+       "duck",
+       "drop"
+      ],
+      "description": "The video's own sound under the voice (duck) or left out (drop); default duck, or drop with music or when the voice is that sound: the video itself, its sound taken out, or that sound cleaned."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which of the video's sound tracks lie under the voice, where it has more than one, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). Where the voice is that video, the ones the voice is read from."
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Word times for the take from a speech-to-text model, as JSON, SRT or VTT, to split it by the words of the script or step notes instead of its pauses; refused with line files, and for several lines with no script. They are taken as given, so give this take's own."
+     },
+     "fps": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 240,
+      "description": "The frame rate the frames in cues.json and times in frames count at (default: the video's, else the cues file's, 25 on a launch-film timeline, else 30)."
+     },
+     "skip": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "highpass",
+        "hum",
+        "denoise",
+        "deess",
+        "compress",
+        "pauses"
+       ]
+      },
+      "description": "Cleaning steps to leave out; pauses keeps the pauses of a line too long for its room, which is then only played faster."
+     },
+     "clean": {
+      "type": "boolean",
+      "description": "Set to false to place the lines as they are, without cleaning them."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: voiceoverfit-fit-<voice-name>, where <voice-name> is the name of voice without its extension. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "voice",
+     "cues"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "clean_voice",
+   "title": "Clean a voice recording",
+   "description": "Use it when the user wants a voice recording or a talking video cleaned of hiss, hum and room noise, its loudness set, or its long pauses, ums or a named part cut out. Cleans one voice recording or text-to-speech take with classic filters: a high-pass at 80 Hz and gentle compression, with hum notches, noise reduction and de-essing where its reading calls for them. Cuts pauses past max_pause down to it, the room before the first word and after the last to a moment, and the stretches cut names, fits it to a length if asked, and sets the loudness with the true peak under -1 dBTP. Writes voice.wav, clean.json, wave.png and VOICE.md, with the numbers before and after. A video becomes clean.mp4, its sound cleaned and nothing cut, unless max_pause, words or cut is given: they cut picture and sound together. A fit's mix over music or the video's sound is refused; that fit's voice.wav, the voice alone, is accepted. Its folder is named after the recording, so every voice.wav, and two recordings of one name, need an out_dir each; it replaces only what an earlier voiceoverfit run wrote there. The voiceover playbook (makersmcp_playbook) has the whole job. (voiceoverfit 0.4.3, on this machine.)",
+   "annotations": {
+    "title": "Clean a voice recording",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "voice": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The recording or take to clean, or a video whose sound to clean. Any file of the formats voiceoverfit tells by its first bytes, a video's sound included, whose sound mixes down to one or two channels: a list of other files saved under a media name, as an HLS playlist, a file of another format and an MP4 or a MOV behind an ID3 tag are refused before any work, the tag's refusal with the ffmpeg command that makes a copy that reads, for the user to run. A fit's mix with music or the video's own sound under the voice, and musicfit's music/fitted.wav, are refused. A file cut short or damaged part way is read as the part ffmpeg decodes: a length that looks short is the sign of one, and only the whole file mends it."
+     },
+     "lufs": {
+      "type": "number",
+      "minimum": -40,
+      "maximum": -5,
+      "description": "Loudness target in LUFS (default -16; -14 for social video)."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which sound tracks of a recording with more than one to clean, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). VOICE.md names the ones it took."
+     },
+     "max_pause": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Pauses longer than this many seconds are cut to it (default 1 in a sound; in a video nothing is cut unless this is given); 0 keeps every pause and what comes before the first word and after the last, unless length needs them shorter. A soft music bed at either end is cut with the room unless this is 0. In a video the picture is cut with the sound: what a silent part shows goes too."
+     },
+     "cut": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 65536
+      },
+      "description": "Stretches to take out, each a text like \"1:05-1:12\", \"65-72.5\", \"-0:12\" for all before that time or \"12:30-\" for all after it, in the recording's own times, as a player shows them. In a video the picture is cut with the sound. An edge near a pause goes into it, so that no word is cut into; VOICE.md names one that found none. A time with a fraction is taken as exact: add none the user did not give."
+     },
+     "keep": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 65536
+      },
+      "description": "Stretches of which nothing is cut, written as in cut, like a silent part of a screen recording in which something is shown."
+     },
+     "length": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "A length to fit the take to, like 30, 1:05 or 1:30:00, 1 to 14400 seconds and no more than a minute longer than the take: shorter pauses first, then a faster tempo, then silence added; what still does not fit is cut off, and VOICE.md says how much. Refused for a video, which max_pause and cut make shorter."
+     },
+     "max_speed": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1.25,
+      "description": "With length: how much faster the take may play, 1 to 1.25 (default 1.1)."
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Word times from a speech-to-text model that keeps fillers, as JSON with a start and an end for each word: each um and uh is cut out of an English take, or of a video, picture and sound. An SRT or VTT times only its captions, so no filler is cut from one. Refused when they are another take's, as their pauses tell. The words that stay go into clean-words.json at their new times."
+     },
+     "skip": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "highpass",
+        "hum",
+        "denoise",
+        "deess",
+        "compress",
+        "pauses"
+       ]
+      },
+      "description": "Steps to leave out; pauses cuts no pause or silence, unless length needs it."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: voiceoverfit-clean-<voice-name>, where <voice-name> is the name of voice without its extension. A run replaces the files an earlier run of this kit left there, so give each version its own out_dir.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "voice"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "check_voice",
+   "title": "Check a voice track",
+   "description": "Use it when the user wants a voice track's loudness, peaks, room tone, hum and pauses checked. Measures a voice track and changes nothing: loudness, true peak, clipping, the room tone, mains hum, the longest pause, how much of it is speech, and whether one channel holds the voice alone. Writes CHECK.md, pass or fail with what to fix, check.json and wave.png, in check-<name> next to the track, its name without its extension, so mix.wav and mix.mp4 need an out_dir each. A fit's voice.wav as the fit wrote it, and a video's own sound, keep their pauses, which are not held against them; a fit's mix over music or the video's sound is checked only for loudness, true peak and clipping. A failed check is a normal result here, its reasons in CHECK.md. check_video measures a finished video's sound and picture. The voiceover playbook (makersmcp_playbook) has the whole job. (voiceoverfit 0.4.3, on this machine.)",
+   "annotations": {
+    "title": "Check a voice track",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "voice": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The voice track to check, like a fit's voice.wav. Any file of the formats voiceoverfit tells by its first bytes, a video's sound included, whose sound mixes down to one or two channels: a list of other files saved under a media name, as an HLS playlist, a file of another format and an MP4 or a MOV behind an ID3 tag are refused before any work, the tag's refusal with the ffmpeg command that makes a copy that reads, for the user to run. musicfit's music/fitted.wav, the music alone, is refused. A file cut short or damaged part way is read as the part ffmpeg decodes: a length that looks short is the sign of one, and only the whole file mends it."
+     },
+     "lufs": {
+      "type": "number",
+      "minimum": -40,
+      "maximum": -5,
+      "description": "The loudness it should have, give or take 1 LU, like -16 (default: none asked, the loudness is only reported)."
+     },
+     "sound_tracks": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "description": "Which sound tracks of a recording with more than one to check, by their numbers from 1: \"2\", or \"1,2\" for two as one (default: those a player plays together). CHECK.md names the ones it took."
+     },
+     "max_pause": {
+      "type": "number",
+      "minimum": 0.15,
+      "maximum": 10,
+      "description": "The longest pause in seconds before a warning (default 2)."
+     },
+     "out_dir": {
+      "description": "Folder to save into, absolute or relative to /home/runner/work/brillq-probe/brillq-probe. Default: <voice-folder>/check-<voice-name>, where <voice-name> is the name of voice without its extension and <voice-folder> is the folder voice is in.",
+      "type": "string",
+      "minLength": 1
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "voice"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "wait_for_job",
+   "title": "Wait for a job",
+   "description": "Waits for a job a makersmcp tool started and returns its result once it ends. It also returns a finished job's result again. If the job is still running, the answer says so, and another call with the same job_id goes on waiting for it. The original tool called again starts a second job. A call that ended with no result may still have started a job: list_jobs shows it.",
+   "annotations": {
+    "title": "Wait for a job",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The job_id a makersmcp tool returned."
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "How long to wait for the result, counted from the start of the call, before returning a job_id to wait on. Some clients end a call after 60 or 240 seconds; 45 is safe in all of them.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     }
+    },
+    "required": [
+     "job_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cancel_job",
+   "title": "Cancel a job",
+   "description": "Stops a running job and the browser or ffmpeg it started. Its result lists the files it had saved by then, most often none.",
+   "annotations": {
+    "title": "Cancel a job",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The job_id a makersmcp tool returned."
+     }
+    },
+    "required": [
+     "job_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_jobs",
+   "title": "List jobs",
+   "description": "Lists the jobs makersmcp started since it was launched, running or ended, with their folders. Use it after a call that ended with no result, before starting that tool again: the job may be running. Jobs end when makersmcp ends, and a finished job's files stay in its folder.",
+   "annotations": {
+    "title": "List jobs",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "check_setup",
+   "title": "Check the setup",
+   "description": "Shows which kits makersmcp has and their versions, the Chrome and the ffmpeg found for them (and ffprobe while a kit that reads videos with it is on), any setting that leads to no program, MAKERSMCP_REFUSE_ADDRESSES and the sites of MAKERSMCP_SITE_LOGIN when they are set, and where files are saved. Use it when a tool is missing or a kit fails to start. Settings like CHROME_PATH, FFMPEG_PATH and MAKERSMCP_OUT go in this server's entry in the MCP client's settings, and take effect when the client starts it again.",
+   "annotations": {
+    "title": "Check the setup",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {}
+   }
+  }
+ ]
+}

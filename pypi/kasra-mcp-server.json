@@ -1,0 +1,1248 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "kasra-mcp-server",
+ "version": "1.2.0",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/razavioo/kasra-mcp-server",
+ "started": [
+  "kasra-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "kasra_manager_get_profile",
+   "description": "Get the verified managerial account identity. Returns {code, name}.",
+   "inputSchema": {
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_manager_get_monthly_report",
+   "description": "Read all accessible employees' monthly attendance, paginated. Returns period, title, items, total, has_more, next_offset. Source time/day units are preserved; leave used is not leave balance.",
+   "inputSchema": {
+    "properties": {
+     "page": {
+      "properties": {
+       "offset": {
+        "default": 0,
+        "description": "Zero-based result offset",
+        "maximum": 10000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "limit": {
+        "default": 25,
+        "description": "Maximum rows to return",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "search": {
+        "default": "",
+        "description": "Personnel code or name to filter",
+        "maxLength": 100,
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "period": {
+      "anyOf": [
+       {
+        "maxLength": 30,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "page"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_manager_get_cartable",
+   "description": "Read managerial requests with document ID and version fingerprint for review. Paginated; returns items, total, has_more, next_offset. No decisions are made.",
+   "inputSchema": {
+    "properties": {
+     "page": {
+      "properties": {
+       "offset": {
+        "default": 0,
+        "description": "Zero-based result offset",
+        "maximum": 10000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "limit": {
+        "default": 25,
+        "description": "Maximum rows to return",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "search": {
+        "default": "",
+        "description": "Personnel code or name to filter",
+        "maxLength": 100,
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "status": {
+      "default": "pending",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "page"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_manager_get_daily_report",
+   "description": "Read one accessible employee's daily report for a Jalali date YYYY/MM/DD. Verifies the portal returned the selected personnel code. Returns {code, rows}.",
+   "inputSchema": {
+    "properties": {
+     "personnel_code": {
+      "pattern": "^[0-9]{1,30}$",
+      "type": "string"
+     },
+     "jalali_date": {
+      "pattern": "^[0-9۰-۹]{4}/[0-9۰-۹]{2}/[0-9۰-۹]{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "personnel_code",
+     "jalali_date"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_manager_get_sync_snapshot",
+   "description": "Teamik sync snapshot: verified profile, full current monthly report and all three managerial cartables. All pages must succeed. Returns {profile, monthly, cartables, observed_at}; no partial success. For UI/agent exploration prefer paginated tools.",
+   "inputSchema": {
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_manager_decide_request",
+   "description": "Send one explicitly human-approved managerial decision. Requires current document fingerprint and confirmed=true. Stale versions fail; a durable ledger prevents duplicate sends, including after restart/timeout. Returns status processed/awaiting_confirmation/needs_review, document_id, duplicate. Never approve autonomously or retry needs_review.",
+   "inputSchema": {
+    "properties": {
+     "params": {
+      "properties": {
+       "document_id": {
+        "description": "Kasra document ID from managerial cartable",
+        "pattern": "^[0-9]{1,30}$",
+        "type": "string"
+       },
+       "expected_fingerprint": {
+        "description": "Exact fingerprint shown when the human reviewed this version",
+        "pattern": "^[a-f0-9]{64}$",
+        "type": "string"
+       },
+       "decision": {
+        "description": "Human-selected approve or reject action",
+        "enum": [
+         "approved",
+         "rejected"
+        ],
+        "type": "string"
+       },
+       "note": {
+        "default": "",
+        "description": "Manager explanation sent to Kasra",
+        "maxLength": 2000,
+        "type": "string"
+       },
+       "confirmed": {
+        "description": "True only after the human explicitly authorizes this specific decision",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "document_id",
+       "expected_fingerprint",
+       "decision",
+       "confirmed"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "params"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_personal_get_profile",
+   "description": "Verify the personal account's own identity. Does not fetch another employee.",
+   "inputSchema": {
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_personal_get_workspace",
+   "description": "Read own live dashboard (including source cardex balance), monthly/daily hours, request status, work periods and permitted request types. No other person's data.",
+   "inputSchema": {
+    "properties": {},
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_personal_get_period_report",
+   "description": "Read own attendance and submitted requests for a real Kasra work-period ID.",
+   "inputSchema": {
+    "properties": {
+     "period": {
+      "pattern": "^[0-9]{1,30}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "period"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_personal_submit_request",
+   "description": "Submit this personal account's human-reviewed leave, mission, overtime or other permitted credit exactly once. No target-person parameter. Never auto-retry ambiguous submissions.",
+   "inputSchema": {
+    "properties": {
+     "params": {
+      "properties": {
+       "request_key": {
+        "description": "Stable UUID generated for this human-reviewed request; reuse on communication failure",
+        "maxLength": 36,
+        "type": "string"
+       },
+       "credit_type_id": {
+        "exclusiveMinimum": 0,
+        "type": "integer"
+       },
+       "start_date": {
+        "maxLength": 10,
+        "type": "string"
+       },
+       "end_date": {
+        "maxLength": 10,
+        "type": "string"
+       },
+       "start_time": {
+        "default": "",
+        "maxLength": 5,
+        "type": "string"
+       },
+       "end_time": {
+        "default": "",
+        "maxLength": 5,
+        "type": "string"
+       },
+       "is_daily": {
+        "type": "boolean"
+       },
+       "description": {
+        "default": "",
+        "maxLength": 1000,
+        "type": "string"
+       },
+       "confirmed": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "request_key",
+       "credit_type_id",
+       "start_date",
+       "end_date",
+       "is_daily",
+       "confirmed"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "params"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_profile",
+   "description": "دریافت اطلاعات پروفایل کاربر جاری شامل نام، کد پرسنلی، شناسه شخص، واحد سازمانی، سمت و تاریخچه ورود‌های اخیر.\nGet current user profile, personnel ID, department, role, and recent login history.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_dashboard_summary",
+   "description": "دریافت خلاصه داشبورد و وضعیت کلی تردد شامل:\n- آخرین تردد ثبت‌شده (ورود/خروج امروز و ساعت آن)\n- مانده کاردکس مرخصی (به ساعت)\n- کل کارکرد دوره (ساعت)\n- کل حضور دوره (ساعت)\n- اضافه‌کار و استحقاقی\n- موارد نیازمند مجوز (تردد ناقص، مازاد حضور، کسر حضور)\n- خلاصه وضعیت مجوز‌ها (در جریان، تأیید‌شده، رد‌شده)\n- تعداد درخواست‌های در انتظار کارتابل\n\nGet dashboard summary including last punch, cardex balance, total presence, worked hours, needed permissions, and requests status.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_daily_report",
+   "description": "دریافت گزارش تفصیلی کارکرد روزانه تردد (حضور، غیبت، تردد‌ها و مرخصی‌ها).\nبازه‌های مربوط به ماه جاری، ماه قبل و ماه‌های قدیمی از دوره‌های واقعی سامانه خوانده می‌شوند؛\nبازه‌ای که چند ماه را پوشش دهد، رکوردهای همه دوره‌ها را به ترتیب تاریخ برمی‌گرداند.\nبرای هر روز شامل:\n- تاریخ و روز هفته\n- کلیه تردد‌های ثبت‌شده (ثبت ساعت‌های ورود و خروج)\n- میزان حضور، حضور در شیفت، مازاد حضور و کسر حضور\n- مرخصی ساعتی و روزانه (استحقاقی، استعلاجی)\n- مأموریت ساعتی و روزانه\n- دورکاری ساعتی و روزانه\n- نام شیفت و ساختار\nهمچنین سطر جمع کل دوره در خروجی قرار دارد.\n\nArgs:\n    start_date: تاریخ شروع شمسی اختیاری به فرمت YYYY/MM/DD (مثال: '1405/06/01')\n    end_date: تاریخ پایان شمسی اختیاری به فرمت YYYY/MM/DD (مثال: '1405/06/31')\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "start_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_punch_gaps",
+   "description": "تحلیل ترددها و شناسایی بازههایی که کارمند در ساعات کاری بیرون بوده (خلأ بین خروج و ورود بعدی در شیفت).\nمناسب برای شناسایی ساعاتی که نیاز به ثبت مرخصی ساعتی دارند.\n\nAnalyze daily punches to find gaps where the employee was out during their shift.\nReturns structured gap data (date, gapStart, gapEnd, duration) suitable for submitting hourly leave.\n\nArgs:\n    start_date: تاریخ شروع شمسی اختیاری (مثال: '1405/04/01')\n    end_date: تاریخ پایان شمسی اختیاری (مثال: '1405/04/31')\n    shift_start: ساعت شروع شیفت (پیشفرض: '08:00')\n    shift_end: ساعت پایان شیفت (پیشفرض: '17:00')\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "start_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "shift_start": {
+      "default": "08:00",
+      "type": "string"
+     },
+     "shift_end": {
+      "default": "17:00",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_work_periods",
+   "description": "دریافت لیست تمام دوره‌های کاری مالی و تردد موجود در سامانه (مانند شهریور 1405، مرداد 1405، ...).\nGet all available attendance and financial work periods with their IDs and titles.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Generic wrapper for non-object return types.",
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_monthly_report",
+   "description": "دریافت گزارش سرجمع کارکرد ماهانه پرسنل.\nشامل کل حضور، کارکرد خالص، مازاد حضور، کسرحضور، اضافه‌کار، مرخصی‌ها و مأموریت‌های کل ماه.\n\nArgs:\n    period_id: شناسه دوره اختیاری (مثلاً '55' برای شهریور 1405). در صورت خالی بودن، دوره جاری لود می‌شود.\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "period_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_cartable_items",
+   "description": "مشاهده اسناد و درخواست‌های کارتابل گردش کار (اسناد دریافتی برای بررسی، تأیید یا ارجاع).\n\nArgs:\n    tab: تب مورد نظر:\n         - \"in_wait\": کارتابل در انتظار (درخواست‌های منتظر اقدام شما)\n         - \"confirmed\": تأیید‌شده‌ها\n         - \"rejected\": رد‌شده‌ها\n         - \"refer\": ارجاع‌شده‌ها\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "tab": {
+      "default": "in_wait",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_credit_types",
+   "description": "دریافت لیست کامل انواع مجوز‌ها، مرخصی‌ها، مأموریت‌ها و اضافه‌کارها با کد‌های سیستمی آنها.\nدسته‌ها شامل:\n1. کسر حضور ساعتی (استحقاقی ساعتی: 11001، استعلاجی ساعتی: 11011، مأموریت ساعتی: 11021، دورکاری ساعتی: 14087، تاخیر سرویس: 11067، ...)\n2. کسر حضور روزانه (استحقاقی روزانه: 11002، استعلاجی روزانه: 11012، مأموریت روزانه: 11022، مأموریت برونشهری: 11032، دورکاری روزانه: 14084، مرخصی بدون حقوق: 11042، ...)\n3. مازاد حضور (اضافه‌کار عادی: 11101، اضافه‌کار دورکاری: 14088، اضافه‌کار جمعه: 60023، اضافه‌کار تعطیل: 60025)",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_submitted_requests",
+   "description": "دریافت لیست درخواست‌های ثبت‌شده (مجوز‌ها، مرخصی‌ها، مأموریت‌ها) و وضعیت تأیید/رد آنها در بازه زمانی.\n\nArgs:\n    start_date: تاریخ شروع شمسی (پیش‌فرض: 1404/01/01)\n    end_date: تاریخ پایان شمسی (پیش‌فرض: 1405/12/29)\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "start_date": {
+      "default": "1404/01/01",
+      "type": "string"
+     },
+     "end_date": {
+      "default": "1405/12/29",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_submit_credit_request",
+   "description": "ثبت درخواست مجوز جدید (مرخصی ساعتی/روزانه، مأموریت ساعتی/روزانه، اضافه‌کار، دورکاری و ...).\n\nArgs:\n    credit_type_id: کد نوع مجوز (از خروجی ابزار kasra_get_credit_types).\n                    مثالها:\n                    - 11001: استحقاقی ساعتی\n                    - 11002: استحقاقی روزانه\n                    - 11011: استعلاجی ساعتی\n                    - 11012: استعلاجی روزانه\n                    - 11021: مأموریت ساعتی\n                    - 11022: مأموریت روزانه\n                    - 14087: دورکاری ساعتی\n                    - 14084: دورکاری روزانه\n                    - 11101: اضافه‌کار عادی\n    start_date: تاریخ شروع شمسی به فرمت YYYY/MM/DD (مثال: '1405/06/30')\n    end_date: تاریخ پایان شمسی به فرمت YYYY/MM/DD (مثال: '1405/06/30')\n    start_time: ساعت شروع به فرمت HH:mm (مثال: '09:00') - الزامی برای مرخصی‌ها و مأموریت‌های ساعتی\n    end_time: ساعت پایان به فرمت HH:mm (مثال: '12:00') - الزامی برای مرخصی‌ها و مأموریت‌های ساعتی\n    description: توضیحات یا دلیل درخواست\n    is_daily: True اگر روزانه باشد، False اگر ساعتی باشد. در صورت تعیین‌نشدن، بر اساس پر بودن ساعت‌ها تشخیص داده می‌شود.\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "credit_type_id": {
+      "type": "integer"
+     },
+     "start_date": {
+      "type": "string"
+     },
+     "end_date": {
+      "type": "string"
+     },
+     "start_time": {
+      "default": "",
+      "type": "string"
+     },
+     "end_time": {
+      "default": "",
+      "type": "string"
+     },
+     "description": {
+      "default": "",
+      "type": "string"
+     },
+     "is_daily": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "credit_type_id",
+     "start_date",
+     "end_date"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_delete_credit_request",
+   "description": "حذف یا لغو درخواست مجوز یا مرخصی ثبت‌شده در سیستم.\nCancel or delete a submitted permission, leave, mission, or remote work request.\n\nArgs:\n    doc_id: شناسه سند درخواست (از خروجی kasra_get_submitted_requests)\n    doc_type_id: شناسه نوع سند (پیش‌فرض 1 برای ساعتی، 2 برای روزانه)\n    description: توضیحات یا دلیل لغو\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "doc_id": {
+      "type": "integer"
+     },
+     "doc_type_id": {
+      "default": 1,
+      "type": "integer"
+     },
+     "description": {
+      "default": "",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "doc_id"
+    ],
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_messages",
+   "description": "دریافت پیام‌ها، اعلانات و اطلاعیه‌های ارسالی سیستم برای کاربر جاری.\nGet user notifications, broadcast messages, and announcements.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_desktop_shortcuts",
+   "description": "دریافت میان‌برهای میز کار و صفحات برگزیده کاربر.\nGet user desktop shortcuts and bookmarked pages.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_system_shifts",
+   "description": "دریافت لیست کلیه شیفت‌های کاری تعریف‌شده در سامانه کسرا (شیفت اداری، شیفت بدون پنجشنبه، شیفت دورکاری و ...).\nGet all work shifts defined in Kasra system.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_personnel_groups",
+   "description": "دریافت لیست کلیه گروه‌های پرسنلی تردد (مجوز‌های اضافه‌کار، تقلیل، دورکاری، شیفت‌ها و ...).\nGet all personnel groups and attendance policy groups.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_export_daily_report_excel",
+   "description": "صدور گزارش تفصیلی کارکرد روزانه تردد به صورت فایل اکسل (Excel / .xls) و دریافت لینک مستقیم دانلود آن.\nExport daily attendance report to an Excel spreadsheet file (.xls) with direct download link.\n\nArgs:\n    start_date: تاریخ شروع شمسی اختیاری (مثال: '1405/06/01'). در صورت خالی بودن، شروع دوره جاری سامانه استفاده می‌شود.\n    end_date: تاریخ پایان شمسی اختیاری (مثال: '1405/06/31'). در صورت خالی بودن، پایان دوره جاری سامانه استفاده می‌شود.\n    reason: دلیل اختیاری",
+   "inputSchema": {
+    "properties": {
+     "start_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_holidays",
+   "description": "دریافت تقویم تعطیلات رسمی ثبت‌شده در سیستم برای سال جاری.\nGet official calendar holidays defined in Kasra for the year.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  },
+  {
+   "name": "kasra_get_user_menu",
+   "description": "دریافت ساختار کامل منوهای دسترسی کاربر در سامانه کسرا.\nGet the complete menu structure and subsystems available to the user.",
+   "inputSchema": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "type": "object"
+   },
+   "outputSchema": {
+    "description": "Generic wrapper for non-object return types.",
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "_meta": {
+    "_fastmcp": {
+     "tags": []
+    }
+   }
+  }
+ ]
+}

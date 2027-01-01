@@ -1,0 +1,80 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "mcp-server-gcodeclean",
+ "version": "0.2.0",
+ "downloads": "",
+ "licence": "GNU Affero General Public License v3",
+ "source": "https://github.com/ivan-loh/mcp-server-gcodeclean",
+ "started": [
+  "mcp-server-gcodeclean"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Verify GCodeClean installation and get configuration details.\n\nThis diagnostic tool checks that GCodeClean is properly installed and\naccessible. Use this tool to troubleshoot installation issues or verify\nwhich binary (bundled vs. custom) is being used.\n\nWhen to use:\n- First-time setup verification\n- User asks \"Is GCodeClean working?\" or \"What version do I have?\"\n- Troubleshooting validation errors\n- Confirming binary path or platform detection",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "get_gcodeclean_version",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Gcodeclean Version"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Validate and clean G-code programs for CNC machining.\n\nThis tool checks G-code syntax against NIST standards, detects errors, and\nproduces a cleaned, optimized version. Use this as the primary tool for all\nG-code validation, cleaning, and optimization tasks.\n\nWhen to use:\n- User provides G-code for validation or review\n- User asks to \"check\", \"validate\", \"clean\", or \"optimize\" G-code\n- User reports G-code errors or controller rejections\n- User wants to reduce file size or standardize formatting",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gcode_content": {
+      "type": "string",
+      "description": "Raw G-code text to validate (required)"
+     },
+     "tolerance": {
+      "default": 0.01,
+      "type": "number",
+      "description": "Clipping tolerance in millimeters (default: 0.01)\n- 0.001: High-precision work (aerospace, medical devices)\n- 0.01: Standard machining (default - suitable for most work)\n- 0.05: Rough operations (woodworking, prototypes)\n- 0.1: Coarse work (foam cutting, artistic applications)"
+     },
+     "minimise": {
+      "default": "soft",
+      "enum": [
+       "soft",
+       "medium",
+       "hard"
+      ],
+      "type": "string",
+      "description": "File size optimization strategy (default: \"soft\")\n- \"soft\": Remove F/Z codes only, preserve readability (10-20% reduction)\n         Best for code that will be manually reviewed or edited\n- \"medium\": Remove all codes except IJK, keep some readability (30-50% reduction)\n           Good balance for storage and occasional editing\n- \"hard\": Maximum compression, remove all codes except IJK + spaces (50-70% reduction)\n         Best for production code, network transfer, or storage\n\nSelection guide:\n- Use \"soft\" by default unless user specifies otherwise\n- Use \"hard\" when user asks to \"minimize\", \"compress\", or \"optimize\"\n- Use \"medium\" when user mentions \"clean\" or \"standardize\""
+     },
+     "annotate": {
+      "default": false,
+      "type": "boolean",
+      "description": "Add explanatory comments to output (default: False)\n- True: Add comments explaining each G-code command\n       Use when user is learning or asks to \"explain\" G-code\n- False: No comments, cleaner output\n        Use for production code or when user wants minimal output"
+     }
+    },
+    "required": [
+     "gcode_content"
+    ]
+   },
+   "name": "validate_gcode_syntax",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Validate Gcode Syntax"
+  }
+ ]
+}

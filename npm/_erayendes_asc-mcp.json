@@ -1,0 +1,3568 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@erayendes/asc-mcp",
+ "version": "3.7.0",
+ "downloads": "5069",
+ "licence": "MIT",
+ "source": "https://github.com/erayendes/app-store-connect-mcp",
+ "started": [
+  "asc-mcp"
+ ],
+ "tools": [
+  {
+   "name": "asc__discover_domains",
+   "description": "List what this server can reach and what it cannot: every profile and sub-profile that exists, its server name, and how many tools each holds. Use this when a capability you need is not in the tool list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "asc__search_tools",
+   "description": "Search all App Store Connect operations by keyword, including domains that are not currently loaded. Returns matching tool names, their domain, and the underlying endpoint. Search in English: tool names and descriptions are generated from Apple’s English spec, so translate the goal before searching.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "English keywords to match against tool names, descriptions and paths. A query in another language matches nothing."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum results (default 25)."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "asc__status",
+   "description": "Report server configuration, spec version, loaded domains, JWT token state and remaining API rate limit. Also verifies credentials against Apple with a single lightweight request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "check_connection": {
+      "type": "boolean",
+      "description": "Issue one real API call to verify credentials (default true)."
+     },
+     "check_expirations": {
+      "type": "boolean",
+      "description": "Also list signing certificates and provisioning profiles expiring within 30 days (two extra API calls; default false)."
+     },
+     "check_capabilities": {
+      "type": "boolean",
+      "description": "Also report what this API key can reach, by probing one cheap endpoint per role family (reports, metadata, reviews, user management, provisioning) and recording ok/forbidden/unauthorized per family — never the role name itself, which no endpoint returns. Up to five extra API calls, fewer when check_connection or check_expirations already covered part of it; default false. Call this once, before relying on a family, rather than discovering the gap from a 403 mid-task."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "media__list",
+   "description": "List library, page and file-target media with owner and file IDs, states and errors.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "minLength": 1,
+      "description": "App name, bundle ID or Apple ID."
+     },
+     "target": {
+      "type": "string",
+      "enum": [
+       "library",
+       "version",
+       "cpp",
+       "ppo",
+       "event",
+       "retention",
+       "app_clip_header_image",
+       "app_clip_advanced_experience_image",
+       "game_center_achievement_image",
+       "game_center_leaderboard_image",
+       "game_center_leaderboard_set_image",
+       "game_center_activity_image",
+       "game_center_challenge_image",
+       "in_app_purchase_image",
+       "in_app_purchase_review_screenshot",
+       "subscription_image",
+       "subscription_review_screenshot",
+       "encryption_document",
+       "app_review_attachment",
+       "routing_coverage",
+       "background_asset_file",
+       "build_upload_file"
+      ],
+      "description": "Library, page, or a named image/file target."
+     },
+     "page_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Page localization ID (retention: the message version ID), or the owning resource ID for an image/file target."
+     },
+     "locale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Version locale, e.g. en-US. Omit on list to inspect all locales."
+     },
+     "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Version string. Required if multiple versions match."
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "IOS",
+       "MAC_OS",
+       "TV_OS",
+       "VISION_OS"
+      ],
+      "description": "Required if multiple platforms match."
+     },
+     "asset_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "description": "Optional library file IDs to inspect."
+     },
+     "file_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "description": "Optional image/file target IDs to inspect."
+     },
+     "library_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional library ID to verify against the app."
+     },
+     "ref_data_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional reference data ID."
+     }
+    },
+    "required": [
+     "app",
+     "target"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "minLength": 1
+     },
+     "target": {
+      "type": "string",
+      "minLength": 1
+     },
+     "libraryId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "assets": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "image",
+          "video",
+          "file"
+         ]
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "fileName": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "state": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "errors": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "width": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "height": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "placements": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string",
+            "minLength": 1
+           },
+           "assetId": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "pageId": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "target": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "placementType": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "placementGroup": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "state": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "errors": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "required": [
+           "id",
+           "assetId",
+           "pageId",
+           "target",
+           "placementType",
+           "placementGroup",
+           "state",
+           "errors"
+          ]
+         }
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "name",
+        "fileName",
+        "state",
+        "errors",
+        "width",
+        "height",
+        "placements"
+       ]
+      }
+     },
+     "pages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1
+        },
+        "target": {
+         "type": "string",
+         "minLength": 1
+        },
+        "label": {
+         "type": "string",
+         "minLength": 1
+        },
+        "locale": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "state": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "sets": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "type": "string",
+            "minLength": 1
+           },
+           "placementType": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "placementGroup": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "count": {
+            "type": "integer"
+           },
+           "placements": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string",
+               "minLength": 1
+              },
+              "assetId": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "pageId": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "target": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "placementType": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "placementGroup": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "state": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "errors": {
+               "type": "array",
+               "items": {
+                "type": "string"
+               }
+              }
+             },
+             "required": [
+              "id",
+              "assetId",
+              "pageId",
+              "target",
+              "placementType",
+              "placementGroup",
+              "state",
+              "errors"
+             ]
+            }
+           }
+          },
+          "required": [
+           "kind",
+           "placementType",
+           "placementGroup",
+           "count",
+           "placements"
+          ]
+         }
+        }
+       },
+       "required": [
+        "id",
+        "target",
+        "label",
+        "locale",
+        "state",
+        "sets"
+       ]
+      }
+     },
+     "limits": {
+      "type": "array",
+      "description": "Per placement type for this page: max files per group, categories, accepted sizes.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1
+        },
+        "policies": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "feature": {
+            "type": "string",
+            "minLength": 1
+           },
+           "placementType": {
+            "type": "string",
+            "minLength": 1
+           },
+           "maxCount": {
+            "type": [
+             "integer",
+             "null"
+            ]
+           },
+           "categories": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "groups": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string",
+               "minLength": 1
+              },
+              "sizes": {
+               "type": "array",
+               "items": {
+                "type": "string"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "required": [
+        "id",
+        "policies"
+       ]
+      }
+     }
+    },
+    "required": [
+     "app",
+     "target",
+     "libraryId",
+     "assets",
+     "pages",
+     "limits"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics__get_report",
+   "description": "Read an App Store analytics report as rows, in one step. Give the app (name, bundle ID or Apple ID) and the report name or category; it walks the request → report → instance → segment chain, downloads the gzipped TSV Apple stores behind a signed link, and returns decoded rows. Use this instead of chaining analytics_report_requests / analytics_reports / analytics_report_instances / analytics_report_segments, which ends holding a URL rather than data. Does not start a new report request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "report": {
+      "type": "string",
+      "description": "Report name, exact or partial, e.g. \"App Store Installations\". Omit to list what this app has available instead of downloading one."
+     },
+     "category": {
+      "type": "string",
+      "description": "Narrow the report search to one category.",
+      "enum": [
+       "APP_USAGE",
+       "APP_STORE_ENGAGEMENT",
+       "COMMERCE",
+       "FRAMEWORK_USAGE",
+       "PERFORMANCE"
+      ]
+     },
+     "granularity": {
+      "type": "string",
+      "description": "Which cadence of instance to read. Defaults to DAILY.",
+      "enum": [
+       "DAILY",
+       "WEEKLY",
+       "MONTHLY"
+      ]
+     },
+     "processing_date": {
+      "type": "string",
+      "description": "Instance date as YYYY-MM-DD. Defaults to the most recent instance Apple has processed, which is usually not today."
+     },
+     "max_rows": {
+      "type": "number",
+      "description": "Cap on returned data rows (default 200, hard cap 1000)."
+     }
+    },
+    "required": [
+     "app"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Resolved app, as \"Name (id)\"."
+     },
+     "report": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string"
+     },
+     "granularity": {
+      "type": "string"
+     },
+     "processingDate": {
+      "type": "string"
+     },
+     "segments": {
+      "type": "number",
+      "description": "How many segments were stitched together."
+     },
+     "headers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "totalRows": {
+      "type": "number"
+     },
+     "truncated": {
+      "type": "boolean",
+      "description": "True when max_rows cut the rows short."
+     },
+     "available": {
+      "type": "array",
+      "description": "Present when no report was named: what this app can report on.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "category": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "app"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "asc__account_status",
+   "description": "Show every app in the account with the version that is live, the version in flight, and whose move it is — in one call. Translates App Store states into the action they imply: approved-and-held apps, rejections, submissions stuck on export compliance, and versions never submitted. Also opens each app's review submission, so an in-app purchase or event Apple rejected shows up even when the version itself reads as fine. Start here when the question is \"what needs my attention?\" rather than one app. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "only_actionable": {
+      "type": "boolean",
+      "description": "Return only the apps waiting on you, dropping the ones where nothing is pending or Apple has the ball (default false)."
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "apps": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "app": {
+         "type": "string"
+        },
+        "appleId": {
+         "type": "string"
+        },
+        "bundleId": {
+         "type": "string"
+        },
+        "live": {
+         "type": "string",
+         "description": "Version on sale, or null if never released."
+        },
+        "inFlight": {
+         "type": "object",
+         "description": "The version being prepared or reviewed, if any.",
+         "properties": {
+          "version": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          }
+         }
+        },
+        "rejectedItems": {
+         "type": "array",
+         "description": "Items Apple rejected in the open submission — an in-app purchase, event or experiment sent with the version. Empty means none; null means the submission could not be read, not that it was clean.",
+         "items": {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "type": "string"
+           },
+           "id": {
+            "type": "string"
+           }
+          }
+         }
+        },
+        "waitingOn": {
+         "type": "string",
+         "description": "you, Apple, or nobody — who the next move belongs to."
+        },
+        "action": {
+         "type": "string",
+         "description": "What to do, naming the tool when there is one."
+        }
+       },
+       "required": [
+        "app",
+        "appleId",
+        "waitingOn"
+       ]
+      }
+     },
+     "counts": {
+      "type": "object",
+      "description": "apps, waitingOnYou, waitingOnApple."
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "apps",
+     "counts"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "accessibility_declarations__get",
+   "description": "Read one accessibility declaration by ID. [GET /v1/accessibilityDeclarations/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_accessibilityDeclarations": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type accessibilityDeclarations Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "deviceFamily",
+        "state",
+        "supportsAudioDescriptions",
+        "supportsCaptions",
+        "supportsDarkInterface",
+        "supportsDifferentiateWithoutColorAlone",
+        "supportsLargerText",
+        "supportsReducedMotion",
+        "supportsSufficientContrast",
+        "supportsVoiceControl",
+        "supportsVoiceover"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "actors__get",
+   "description": "Read one actor by ID. [GET /v1/actors/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_actors": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type actors Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "actorType",
+        "userFirstName",
+        "userLastName",
+        "userEmail",
+        "apiKeyId"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "actors__list",
+   "description": "List actors. [GET /v1/actors]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter_id": {
+      "type": "array",
+      "description": "filter by id(s)",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fields_actors": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type actors Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "actorType",
+        "userFirstName",
+        "userLastName",
+        "userEmail",
+        "apiKeyId"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "filter_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics_report_instances__get",
+   "description": "Read one analytics report instance by ID. [GET /v1/analyticsReportInstances/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_analyticsReportInstances": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type analyticsReportInstances Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "granularity",
+        "processingDate",
+        "segments"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics_report_instances__segments__list",
+   "description": "List the segments belonging to an analytics report instance. [GET /v1/analyticsReportInstances/{id}/segments]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics_report_requests__get",
+   "description": "Read one analytics report request by ID. [GET /v1/analyticsReportRequests/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_analyticsReportRequests": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type analyticsReportRequests Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "accessType",
+        "stoppedDueToInactivity",
+        "reports"
+       ]
+      }
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "reports"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics_report_requests__reports__list",
+   "description": "List the reports belonging to an analytics report request. [GET /v1/analyticsReportRequests/{id}/reports]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "filter_name": {
+      "type": "array",
+      "description": "filter by attribute 'name'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_category": {
+      "type": "array",
+      "description": "filter by attribute 'category'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "APP_USAGE",
+        "APP_STORE_ENGAGEMENT",
+        "COMMERCE",
+        "FRAMEWORK_USAGE",
+        "PERFORMANCE"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics_report_segments__get",
+   "description": "Read one segment: a short-lived signed URL plus its checksum and byte size. The rows are gzipped TSV at that URL — this response carries the link, not the data. [GET /v1/analyticsReportSegments/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_analyticsReportSegments": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type analyticsReportSegments Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "checksum",
+        "sizeInBytes",
+        "url"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics_reports__get",
+   "description": "Read one analytics report by ID. [GET /v1/analyticsReports/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_analyticsReports": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type analyticsReports Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "name",
+        "category",
+        "instances"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "analytics_reports__instances__list",
+   "description": "List the instances belonging to an analytics report. [GET /v1/analyticsReports/{id}/instances]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "filter_granularity": {
+      "type": "array",
+      "description": "filter by attribute 'granularity'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "DAILY",
+        "WEEKLY",
+        "MONTHLY"
+       ]
+      }
+     },
+     "filter_processingDate": {
+      "type": "array",
+      "description": "filter by attribute 'processingDate'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "android_to_ios_app_mapping_details__get",
+   "description": "Read one android to iOS app mapping detail by ID. [GET /v1/androidToIosAppMappingDetails/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_androidToIosAppMappingDetails": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type androidToIosAppMappingDetails Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "packageName",
+        "appSigningKeyPublicCertificateSha256Fingerprints"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_avails_v2__get",
+   "description": "Read one app availabilities (v2) by ID. [GET /v2/appAvailabilities/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_appAvailabilities": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appAvailabilities Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "availableInNewTerritories",
+        "territoryAvailabilities"
+       ]
+      }
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "territoryAvailabilities"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_avails_v2__terr_avails__list",
+   "description": "List the territory availabilities belonging to an app availabilities (v2). [GET /v2/appAvailabilities/{id}/territoryAvailabilities]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_territoryAvailabilities": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type territoryAvailabilities Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "available",
+        "releaseDate",
+        "preOrderEnabled",
+        "preOrderPublishDate",
+        "contentStatuses",
+        "territory"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "territory"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_categories__get",
+   "description": "Read one app category by ID. [GET /v1/appCategories/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_appCategories": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appCategories Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "platforms",
+        "subcategories",
+        "parent"
+       ]
+      }
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_categories__list",
+   "description": "List app categories. [GET /v1/appCategories]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter_platforms": {
+      "type": "array",
+      "description": "filter by attribute 'platforms'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "IOS",
+        "MAC_OS",
+        "TV_OS",
+        "VISION_OS"
+       ]
+      }
+     },
+     "exists_parent": {
+      "type": "boolean",
+      "description": "filter by existence or non-existence of related 'parent'"
+     },
+     "fields_appCategories": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appCategories Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "platforms",
+        "subcategories",
+        "parent"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_categories__parent__get",
+   "description": "Read the parent for an app category. [GET /v1/appCategories/{id}/parent]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_categories__subcategories__list",
+   "description": "List the subcategories belonging to an app category. [GET /v1/appCategories/{id}/subcategories]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_info_locs__get",
+   "description": "Read one app info localization by ID. [GET /v1/appInfoLocalizations/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_appInfoLocalizations": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appInfoLocalizations Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "locale",
+        "name",
+        "subtitle",
+        "privacyPolicyUrl",
+        "privacyChoicesUrl",
+        "privacyPolicyText",
+        "appInfo"
+       ]
+      }
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "appInfo"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__age_rating_declaration__get",
+   "description": "Read the age rating declaration for an app info. [GET /v1/appInfos/{id}/ageRatingDeclaration]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__locs__list",
+   "description": "List the app info localizations belonging to an app info. [GET /v1/appInfos/{id}/appInfoLocalizations]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "filter_locale": {
+      "type": "array",
+      "description": "filter by attribute 'locale'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fields_appInfoLocalizations": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appInfoLocalizations Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "locale",
+        "name",
+        "subtitle",
+        "privacyPolicyUrl",
+        "privacyChoicesUrl",
+        "privacyPolicyText",
+        "appInfo"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "appInfo"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__get",
+   "description": "Read one app info by ID. [GET /v1/appInfos/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_appInfos": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appInfos Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "appStoreState",
+        "state",
+        "appStoreAgeRating",
+        "australiaAgeRating",
+        "brazilAgeRating",
+        "brazilAgeRatingV2",
+        "franceAgeRating",
+        "koreaAgeRating",
+        "app",
+        "ageRatingDeclaration",
+        "appInfoLocalizations",
+        "primaryCategory",
+        "primarySubcategoryOne",
+        "primarySubcategoryTwo",
+        "secondaryCategory",
+        "secondarySubcategoryOne",
+        "secondarySubcategoryTwo",
+        "territoryAgeRatings"
+       ]
+      }
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "app",
+        "ageRatingDeclaration",
+        "appInfoLocalizations",
+        "primaryCategory",
+        "primarySubcategoryOne",
+        "primarySubcategoryTwo",
+        "secondaryCategory",
+        "secondarySubcategoryOne",
+        "secondarySubcategoryTwo"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__primary_category__get",
+   "description": "Read the primary category for an app info. [GET /v1/appInfos/{id}/primaryCategory]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__primary_subcategory_one__get",
+   "description": "Read the primary subcategory one for an app info. [GET /v1/appInfos/{id}/primarySubcategoryOne]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__primary_subcategory_two__get",
+   "description": "Read the primary subcategory two for an app info. [GET /v1/appInfos/{id}/primarySubcategoryTwo]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__secondary_category__get",
+   "description": "Read the secondary category for an app info. [GET /v1/appInfos/{id}/secondaryCategory]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__secondary_subcategory_one__get",
+   "description": "Read the secondary subcategory one for an app info. [GET /v1/appInfos/{id}/secondarySubcategoryOne]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__secondary_subcategory_two__get",
+   "description": "Read the secondary subcategory two for an app info. [GET /v1/appInfos/{id}/secondarySubcategoryTwo]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subcategories",
+        "parent"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_infos__terr_age_ratings__list",
+   "description": "List the territory age ratings belonging to an app info. [GET /v1/appInfos/{id}/territoryAgeRatings]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_territoryAgeRatings": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type territoryAgeRatings Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "appStoreAgeRating",
+        "territory"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "territory"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "app_tags__terrs__list",
+   "description": "List the territories belonging to an app tag. [GET /v1/appTags/{id}/territories]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_territories": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type territories Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "currency"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__accessibility_declarations__list",
+   "description": "List the accessibility declarations belonging to an app. [GET /v1/apps/{id}/accessibilityDeclarations]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_deviceFamily": {
+      "type": "array",
+      "description": "filter by attribute 'deviceFamily'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "IPHONE",
+        "IPAD",
+        "APPLE_TV",
+        "APPLE_WATCH",
+        "MAC",
+        "VISION"
+       ]
+      }
+     },
+     "filter_state": {
+      "type": "array",
+      "description": "filter by attribute 'state'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "DRAFT",
+        "PUBLISHED",
+        "REPLACED"
+       ]
+      }
+     },
+     "fields_accessibilityDeclarations": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type accessibilityDeclarations Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "deviceFamily",
+        "state",
+        "supportsAudioDescriptions",
+        "supportsCaptions",
+        "supportsDarkInterface",
+        "supportsDifferentiateWithoutColorAlone",
+        "supportsLargerText",
+        "supportsReducedMotion",
+        "supportsSufficientContrast",
+        "supportsVoiceControl",
+        "supportsVoiceover"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__analytics_report_requests__list",
+   "description": "List the analytics report requests belonging to an app. [GET /v1/apps/{id}/analyticsReportRequests]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_accessType": {
+      "type": "array",
+      "description": "filter by attribute 'accessType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ONE_TIME_SNAPSHOT",
+        "ONGOING"
+       ]
+      }
+     },
+     "fields_analyticsReportRequests": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type analyticsReportRequests Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "accessType",
+        "stoppedDueToInactivity",
+        "reports"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "reports"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__android_to_ios_app_mapping_details__list",
+   "description": "List the android to iOS app mapping details belonging to an app. [GET /v1/apps/{id}/androidToIosAppMappingDetails]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "fields_androidToIosAppMappingDetails": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type androidToIosAppMappingDetails Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "packageName",
+        "appSigningKeyPublicCertificateSha256Fingerprints"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__avail_v2__get",
+   "description": "Read the app availability (v2) for an app. [GET /v1/apps/{id}/appAvailabilityV2]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "territoryAvailabilities"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__infos__list",
+   "description": "List the app infos belonging to an app. [GET /v1/apps/{id}/appInfos]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "fields_appInfos": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appInfos Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "appStoreState",
+        "state",
+        "appStoreAgeRating",
+        "australiaAgeRating",
+        "brazilAgeRating",
+        "brazilAgeRatingV2",
+        "franceAgeRating",
+        "koreaAgeRating",
+        "app",
+        "ageRatingDeclaration",
+        "appInfoLocalizations",
+        "primaryCategory",
+        "primarySubcategoryOne",
+        "primarySubcategoryTwo",
+        "secondaryCategory",
+        "secondarySubcategoryOne",
+        "secondarySubcategoryTwo",
+        "territoryAgeRatings"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "app",
+        "ageRatingDeclaration",
+        "appInfoLocalizations",
+        "primaryCategory",
+        "primarySubcategoryOne",
+        "primarySubcategoryTwo",
+        "secondaryCategory",
+        "secondarySubcategoryOne",
+        "secondarySubcategoryTwo"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__asvs__list",
+   "description": "List App Store versions for an app, with their review state (e.g. PREPARE_FOR_SUBMISSION, WAITING_FOR_REVIEW, READY_FOR_SALE). [GET /v1/apps/{id}/appStoreVersions]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_platform": {
+      "type": "array",
+      "description": "filter by attribute 'platform'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "IOS",
+        "MAC_OS",
+        "TV_OS",
+        "VISION_OS"
+       ]
+      }
+     },
+     "filter_versionString": {
+      "type": "array",
+      "description": "filter by attribute 'versionString'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_appStoreState": {
+      "type": "array",
+      "description": "filter by attribute 'appStoreState'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ACCEPTED",
+        "DEVELOPER_REMOVED_FROM_SALE",
+        "DEVELOPER_REJECTED",
+        "IN_REVIEW",
+        "INVALID_BINARY",
+        "METADATA_REJECTED",
+        "PENDING_APPLE_RELEASE",
+        "PENDING_CONTRACT",
+        "PENDING_DEVELOPER_RELEASE",
+        "PREPARE_FOR_SUBMISSION",
+        "PREORDER_READY_FOR_SALE",
+        "PROCESSING_FOR_APP_STORE",
+        "READY_FOR_REVIEW",
+        "READY_FOR_SALE",
+        "REJECTED",
+        "REMOVED_FROM_SALE",
+        "WAITING_FOR_EXPORT_COMPLIANCE",
+        "WAITING_FOR_REVIEW",
+        "REPLACED_WITH_NEW_VERSION",
+        "NOT_APPLICABLE"
+       ]
+      }
+     },
+     "filter_appVersionState": {
+      "type": "array",
+      "description": "filter by attribute 'appVersionState'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ACCEPTED",
+        "DEVELOPER_REJECTED",
+        "IN_REVIEW",
+        "INVALID_BINARY",
+        "METADATA_REJECTED",
+        "PENDING_APPLE_RELEASE",
+        "PENDING_DEVELOPER_RELEASE",
+        "PREPARE_FOR_SUBMISSION",
+        "PROCESSING_FOR_DISTRIBUTION",
+        "READY_FOR_DISTRIBUTION",
+        "READY_FOR_REVIEW",
+        "REJECTED",
+        "REPLACED_WITH_NEW_VERSION",
+        "WAITING_FOR_EXPORT_COMPLIANCE",
+        "WAITING_FOR_REVIEW"
+       ]
+      }
+     },
+     "filter_id": {
+      "type": "array",
+      "description": "filter by id(s)",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fields_appStoreVersions": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appStoreVersions Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "platform",
+        "versionString",
+        "appStoreState",
+        "appVersionState",
+        "copyright",
+        "reviewType",
+        "releaseType",
+        "earliestReleaseDate",
+        "usesIdfa",
+        "downloadable",
+        "createdDate",
+        "app",
+        "appStoreVersionLocalizations",
+        "build",
+        "appStoreVersionPhasedRelease",
+        "gameCenterAppVersion",
+        "routingAppCoverage",
+        "appStoreReviewDetail",
+        "appStoreVersionSubmission",
+        "appClipDefaultExperience",
+        "appStoreVersionExperiments",
+        "appStoreVersionExperimentsV2",
+        "customerReviews",
+        "alternativeDistributionPackage"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "app",
+        "appStoreVersionLocalizations",
+        "build",
+        "appStoreVersionPhasedRelease",
+        "gameCenterAppVersion",
+        "routingAppCoverage",
+        "appStoreReviewDetail",
+        "appStoreVersionSubmission",
+        "appClipDefaultExperience",
+        "appStoreVersionExperiments",
+        "appStoreVersionExperimentsV2",
+        "alternativeDistributionPackage"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__tags__list",
+   "description": "List the app tags belonging to an app. [GET /v1/apps/{id}/appTags]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_visibleInAppStore": {
+      "type": "array",
+      "description": "filter by attribute 'visibleInAppStore'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "sort": {
+      "type": "array",
+      "description": "comma-separated list of sort expressions; resources will be sorted as specified",
+      "items": {
+       "type": "string",
+       "enum": [
+        "name",
+        "-name"
+       ]
+      }
+     },
+     "fields_appTags": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type appTags Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "name",
+        "visibleInAppStore",
+        "territories"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "territories"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__builds__list",
+   "description": "List builds uploaded for an app, newest first when sorted by -uploadedDate. [GET /v1/apps/{id}/builds]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "fields_builds": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type builds Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "version",
+        "uploadedDate",
+        "expirationDate",
+        "expired",
+        "minOsVersion",
+        "lsMinimumSystemVersion",
+        "computedMinMacOsVersion",
+        "computedMinVisionOsVersion",
+        "iconAssetToken",
+        "processingState",
+        "buildAudienceType",
+        "usesNonExemptEncryption",
+        "preReleaseVersion",
+        "individualTesters",
+        "betaGroups",
+        "betaBuildLocalizations",
+        "appEncryptionDeclaration",
+        "betaAppReviewSubmission",
+        "app",
+        "buildBetaDetail",
+        "appStoreVersion",
+        "icons",
+        "buildBundles",
+        "buildUpload",
+        "perfPowerMetrics",
+        "diagnosticSignatures"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__end_user_license_agreement__get",
+   "description": "Read the end user license agreement for an app. [GET /v1/apps/{id}/endUserLicenseAgreement]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__get",
+   "description": "Read one app by ID, including bundle ID, SKU and primary locale. [GET /v1/apps/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "fields_apps": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type apps Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "accessibilityUrl",
+        "name",
+        "bundleId",
+        "sku",
+        "primaryLocale",
+        "isOrEverWasMadeForKids",
+        "subscriptionStatusUrl",
+        "subscriptionStatusUrlVersion",
+        "subscriptionStatusUrlForSandbox",
+        "subscriptionStatusUrlVersionForSandbox",
+        "contentRightsDeclaration",
+        "streamlinedPurchasingEnabled",
+        "groupPurchaseInvitationMode",
+        "accessibilityDeclarations",
+        "appEncryptionDeclarations",
+        "appStoreIcon",
+        "ciProduct",
+        "betaTesters",
+        "betaGroups",
+        "appStoreVersions",
+        "appTags",
+        "preReleaseVersions",
+        "betaAppLocalizations",
+        "builds",
+        "betaLicenseAgreement",
+        "betaAppReviewDetail",
+        "appInfos",
+        "appClips",
+        "appPricePoints",
+        "endUserLicenseAgreement",
+        "appPriceSchedule",
+        "appAvailabilityV2",
+        "inAppPurchases",
+        "subscriptionGroups",
+        "retentionMessages",
+        "gameCenterEnabledVersions",
+        "performanceOverviews",
+        "perfPowerMetrics",
+        "appCustomProductPages",
+        "inAppPurchasesV2"
+       ]
+      }
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "appEncryptionDeclarations",
+        "appStoreIcon",
+        "ciProduct",
+        "betaGroups",
+        "appStoreVersions",
+        "preReleaseVersions",
+        "betaAppLocalizations",
+        "builds",
+        "betaLicenseAgreement",
+        "betaAppReviewDetail",
+        "appInfos",
+        "appClips",
+        "endUserLicenseAgreement",
+        "inAppPurchases",
+        "subscriptionGroups",
+        "retentionMessages",
+        "gameCenterEnabledVersions",
+        "appCustomProductPages",
+        "inAppPurchasesV2",
+        "promotedPurchases",
+        "appEvents",
+        "reviewSubmissions",
+        "subscriptionGracePeriod",
+        "gameCenterDetail",
+        "appStoreVersionExperimentsV2",
+        "androidToIosAppMappingDetails"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__iaps_v2__list",
+   "description": "List the in-app purchases (v2) belonging to an app. [GET /v1/apps/{id}/inAppPurchasesV2]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_productId": {
+      "type": "array",
+      "description": "filter by attribute 'productId'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_name": {
+      "type": "array",
+      "description": "filter by attribute 'name'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_state": {
+      "type": "array",
+      "description": "filter by attribute 'state'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "MISSING_METADATA",
+        "WAITING_FOR_UPLOAD",
+        "PROCESSING_CONTENT",
+        "READY_TO_SUBMIT",
+        "WAITING_FOR_REVIEW",
+        "IN_REVIEW",
+        "DEVELOPER_ACTION_NEEDED",
+        "PENDING_BINARY_APPROVAL",
+        "APPROVED",
+        "DEVELOPER_REMOVED_FROM_SALE",
+        "REMOVED_FROM_SALE",
+        "REJECTED"
+       ]
+      }
+     },
+     "filter_inAppPurchaseType": {
+      "type": "array",
+      "description": "filter by attribute 'inAppPurchaseType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "CONSUMABLE",
+        "NON_CONSUMABLE",
+        "NON_RENEWING_SUBSCRIPTION"
+       ]
+      }
+     },
+     "sort": {
+      "type": "array",
+      "description": "comma-separated list of sort expressions; resources will be sorted as specified",
+      "items": {
+       "type": "string",
+       "enum": [
+        "name",
+        "-name",
+        "inAppPurchaseType",
+        "-inAppPurchaseType"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "inAppPurchaseLocalizations",
+        "content",
+        "appStoreReviewScreenshot",
+        "promotedPurchase",
+        "iapPriceSchedule",
+        "inAppPurchaseAvailability",
+        "images",
+        "offerCodes",
+        "versions"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__list",
+   "description": "List all apps in your App Store Connect account. Start here when you need an app ID. [GET /v1/apps]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter_name": {
+      "type": "array",
+      "description": "filter by attribute 'name'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_bundleId": {
+      "type": "array",
+      "description": "filter by attribute 'bundleId'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_sku": {
+      "type": "array",
+      "description": "filter by attribute 'sku'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_appStoreVersions.appStoreState": {
+      "type": "array",
+      "description": "filter by attribute 'appStoreVersions.appStoreState'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ACCEPTED",
+        "DEVELOPER_REMOVED_FROM_SALE",
+        "DEVELOPER_REJECTED",
+        "IN_REVIEW",
+        "INVALID_BINARY",
+        "METADATA_REJECTED",
+        "PENDING_APPLE_RELEASE",
+        "PENDING_CONTRACT",
+        "PENDING_DEVELOPER_RELEASE",
+        "PREPARE_FOR_SUBMISSION",
+        "PREORDER_READY_FOR_SALE",
+        "PROCESSING_FOR_APP_STORE",
+        "READY_FOR_REVIEW",
+        "READY_FOR_SALE",
+        "REJECTED",
+        "REMOVED_FROM_SALE",
+        "WAITING_FOR_EXPORT_COMPLIANCE",
+        "WAITING_FOR_REVIEW",
+        "REPLACED_WITH_NEW_VERSION",
+        "NOT_APPLICABLE"
+       ]
+      }
+     },
+     "filter_appStoreVersions.platform": {
+      "type": "array",
+      "description": "filter by attribute 'appStoreVersions.platform'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "IOS",
+        "MAC_OS",
+        "TV_OS",
+        "VISION_OS"
+       ]
+      }
+     },
+     "filter_appStoreVersions.appVersionState": {
+      "type": "array",
+      "description": "filter by attribute 'appStoreVersions.appVersionState'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ACCEPTED",
+        "DEVELOPER_REJECTED",
+        "IN_REVIEW",
+        "INVALID_BINARY",
+        "METADATA_REJECTED",
+        "PENDING_APPLE_RELEASE",
+        "PENDING_DEVELOPER_RELEASE",
+        "PREPARE_FOR_SUBMISSION",
+        "PROCESSING_FOR_DISTRIBUTION",
+        "READY_FOR_DISTRIBUTION",
+        "READY_FOR_REVIEW",
+        "REJECTED",
+        "REPLACED_WITH_NEW_VERSION",
+        "WAITING_FOR_EXPORT_COMPLIANCE",
+        "WAITING_FOR_REVIEW"
+       ]
+      }
+     },
+     "filter_reviewSubmissions.state": {
+      "type": "array",
+      "description": "filter by attribute 'reviewSubmissions.state'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "READY_FOR_REVIEW",
+        "WAITING_FOR_REVIEW",
+        "IN_REVIEW",
+        "UNRESOLVED_ISSUES",
+        "CANCELING",
+        "COMPLETING",
+        "COMPLETE"
+       ]
+      }
+     },
+     "filter_reviewSubmissions.platform": {
+      "type": "array",
+      "description": "filter by attribute 'reviewSubmissions.platform'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "IOS",
+        "MAC_OS",
+        "TV_OS",
+        "VISION_OS"
+       ]
+      }
+     },
+     "filter_appStoreVersions": {
+      "type": "array",
+      "description": "filter by id(s) of related 'appStoreVersions' Takes a 'appStoreVersions' resource id, read from the call that lists them — not a name. A value that matches nothing returns 200 with an empty list rather than an error.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_id": {
+      "type": "array",
+      "description": "filter by id(s)",
+      "items": {
+       "type": "string"
+      }
+     },
+     "exists_gameCenterEnabledVersions": {
+      "type": "boolean",
+      "description": "filter by existence or non-existence of related 'gameCenterEnabledVersions'"
+     },
+     "sort": {
+      "type": "array",
+      "description": "comma-separated list of sort expressions; resources will be sorted as specified",
+      "items": {
+       "type": "string",
+       "enum": [
+        "name",
+        "-name",
+        "bundleId",
+        "-bundleId",
+        "sku",
+        "-sku"
+       ]
+      }
+     },
+     "fields_apps": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type apps Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "accessibilityUrl",
+        "name",
+        "bundleId",
+        "sku",
+        "primaryLocale",
+        "isOrEverWasMadeForKids",
+        "subscriptionStatusUrl",
+        "subscriptionStatusUrlVersion",
+        "subscriptionStatusUrlForSandbox",
+        "subscriptionStatusUrlVersionForSandbox",
+        "contentRightsDeclaration",
+        "streamlinedPurchasingEnabled",
+        "groupPurchaseInvitationMode",
+        "accessibilityDeclarations",
+        "appEncryptionDeclarations",
+        "appStoreIcon",
+        "ciProduct",
+        "betaTesters",
+        "betaGroups",
+        "appStoreVersions",
+        "appTags",
+        "preReleaseVersions",
+        "betaAppLocalizations",
+        "builds",
+        "betaLicenseAgreement",
+        "betaAppReviewDetail",
+        "appInfos",
+        "appClips",
+        "appPricePoints",
+        "endUserLicenseAgreement",
+        "appPriceSchedule",
+        "appAvailabilityV2",
+        "inAppPurchases",
+        "subscriptionGroups",
+        "retentionMessages",
+        "gameCenterEnabledVersions",
+        "performanceOverviews",
+        "perfPowerMetrics",
+        "appCustomProductPages",
+        "inAppPurchasesV2"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "appEncryptionDeclarations",
+        "appStoreIcon",
+        "ciProduct",
+        "betaGroups",
+        "appStoreVersions",
+        "preReleaseVersions",
+        "betaAppLocalizations",
+        "builds",
+        "betaLicenseAgreement",
+        "betaAppReviewDetail",
+        "appInfos",
+        "appClips",
+        "endUserLicenseAgreement",
+        "inAppPurchases",
+        "subscriptionGroups",
+        "retentionMessages",
+        "gameCenterEnabledVersions",
+        "appCustomProductPages",
+        "inAppPurchasesV2",
+        "promotedPurchases",
+        "appEvents",
+        "reviewSubmissions",
+        "subscriptionGracePeriod",
+        "gameCenterDetail",
+        "appStoreVersionExperimentsV2",
+        "androidToIosAppMappingDetails"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__perf_power_metrics__list",
+   "description": "List the perf power metrics belonging to an app. [GET /v1/apps/{id}/perfPowerMetrics]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_platform": {
+      "type": "array",
+      "description": "filter by attribute 'platform'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "IOS"
+       ]
+      }
+     },
+     "filter_metricType": {
+      "type": "array",
+      "description": "filter by attribute 'metricType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "DISK",
+        "HANG",
+        "BATTERY",
+        "LAUNCH",
+        "MEMORY",
+        "ANIMATION",
+        "TERMINATION",
+        "STORAGE"
+       ]
+      }
+     },
+     "filter_deviceType": {
+      "type": "array",
+      "description": "filter by attribute 'deviceType'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__performance_overviews__list",
+   "description": "List the performance overviews belonging to an app. [GET /v1/apps/{id}/performanceOverviews]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_deviceType": {
+      "type": "array",
+      "description": "filter by attribute 'deviceType'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "apps__sub_groups__list",
+   "description": "List the subscription groups belonging to an app. [GET /v1/apps/{id}/subscriptionGroups]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "App name, bundle ID (com.example.app) or numeric Apple ID."
+     },
+     "filter_referenceName": {
+      "type": "array",
+      "description": "filter by attribute 'referenceName'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_subscriptions.state": {
+      "type": "array",
+      "description": "filter by attribute 'subscriptions.state'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "MISSING_METADATA",
+        "READY_TO_SUBMIT",
+        "WAITING_FOR_REVIEW",
+        "IN_REVIEW",
+        "DEVELOPER_ACTION_NEEDED",
+        "PENDING_BINARY_APPROVAL",
+        "APPROVED",
+        "DEVELOPER_REMOVED_FROM_SALE",
+        "REMOVED_FROM_SALE",
+        "REJECTED"
+       ]
+      }
+     },
+     "sort": {
+      "type": "array",
+      "description": "comma-separated list of sort expressions; resources will be sorted as specified",
+      "items": {
+       "type": "string",
+       "enum": [
+        "referenceName",
+        "-referenceName"
+       ]
+      }
+     },
+     "fields_subscriptionGroups": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type subscriptionGroups Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "referenceName",
+        "subscriptions",
+        "subscriptionGroupLocalizations",
+        "versions"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subscriptions",
+        "subscriptionGroupLocalizations",
+        "versions"
+       ]
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "builds__diagnostic_signatures__list",
+   "description": "List the diagnostic signatures belonging to a build. [GET /v1/builds/{id}/diagnosticSignatures]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "filter_diagnosticType": {
+      "type": "array",
+      "description": "filter by attribute 'diagnosticType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "DISK_WRITES",
+        "HANGS",
+        "LAUNCHES"
+       ]
+      }
+     },
+     "fields_diagnosticSignatures": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type diagnosticSignatures Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "diagnosticType",
+        "signature",
+        "weight",
+        "insight",
+        "logs"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "builds__perf_power_metrics__list",
+   "description": "List the perf power metrics belonging to a build. [GET /v1/builds/{id}/perfPowerMetrics]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "filter_platform": {
+      "type": "array",
+      "description": "filter by attribute 'platform'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "IOS"
+       ]
+      }
+     },
+     "filter_metricType": {
+      "type": "array",
+      "description": "filter by attribute 'metricType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "DISK",
+        "HANG",
+        "BATTERY",
+        "LAUNCH",
+        "MEMORY",
+        "ANIMATION",
+        "TERMINATION",
+        "STORAGE"
+       ]
+      }
+     },
+     "filter_deviceType": {
+      "type": "array",
+      "description": "filter by attribute 'deviceType'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "diagnostic_signatures__logs__list",
+   "description": "List the logs belonging to a diagnostic signature. [GET /v1/diagnosticSignatures/{id}/logs]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "end_user_license_agreements__get",
+   "description": "Read one end user license agreement by ID. [GET /v1/endUserLicenseAgreements/{id}]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_endUserLicenseAgreements": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type endUserLicenseAgreements Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "agreementText",
+        "app",
+        "territories"
+       ]
+      }
+     },
+     "include": {
+      "type": "array",
+      "description": "comma-separated list of relationships to include Pull related records in the same call. Without it, checking a relationship costs one extra call per row returned.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "app",
+        "territories"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "end_user_license_agreements__terrs__list",
+   "description": "List the territories belonging to an end user license agreement. [GET /v1/endUserLicenseAgreements/{id}/territories]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "ID from the matching list call."
+     },
+     "fields_territories": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type territories Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "currency"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "finance_reports__list",
+   "description": "Download the monthly financial report — what Apple actually paid, by region and currency, for a fiscal period. This is the money report, as opposed to units sold. Needs ASC_VENDOR_NUMBER and a Finance role on the API key. [GET /v1/financeReports] Set parse=true to receive decoded rows instead of the raw gzipped blob.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter_vendorNumber": {
+      "type": "array",
+      "description": "filter by attribute 'vendorNumber'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_reportType": {
+      "type": "array",
+      "description": "filter by attribute 'reportType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "FINANCIAL",
+        "FINANCE_DETAIL"
+       ]
+      }
+     },
+     "filter_regionCode": {
+      "type": "array",
+      "description": "filter by attribute 'regionCode'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_reportDate": {
+      "type": "array",
+      "description": "filter by attribute 'reportDate'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     },
+     "parse": {
+      "type": "boolean",
+      "description": "When true, gunzip and decode the TSV payload into structured rows ({ headers, rows, totalRows, truncated }) instead of returning the raw base64 blob. Defaults to false — unparsed, byte-for-byte identical to the raw response."
+     },
+     "max_rows": {
+      "type": "number",
+      "description": "Maximum number of data rows to include when parse=true (default 200, hard cap 1000). Ignored when parse is not true. Use truncated/totalRows in the response to tell whether more rows exist."
+     }
+    },
+    "required": [
+     "filter_vendorNumber",
+     "filter_reportType",
+     "filter_regionCode",
+     "filter_reportDate"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "sales_reports__list",
+   "description": "Download a sales or subscription report as gzipped TSV. Requires ASC_VENDOR_NUMBER and a Finance or Sales role on the API key. Apple stopped producing the INSTALLS type on 2026-11-04; only earlier dates still download. [GET /v1/salesReports] Set parse=true to receive decoded rows instead of the raw gzipped blob.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter_vendorNumber": {
+      "type": "array",
+      "description": "filter by attribute 'vendorNumber'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_reportType": {
+      "type": "array",
+      "description": "filter by attribute 'reportType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SALES",
+        "PRE_ORDER",
+        "NEWSSTAND",
+        "SUBSCRIPTION",
+        "SUBSCRIPTION_EVENT",
+        "SUBSCRIBER",
+        "SUBSCRIPTION_OFFER_CODE_REDEMPTION",
+        "INSTALLS",
+        "FIRST_ANNUAL",
+        "WIN_BACK_ELIGIBILITY"
+       ]
+      }
+     },
+     "filter_reportSubType": {
+      "type": "array",
+      "description": "filter by attribute 'reportSubType'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SUMMARY",
+        "DETAILED",
+        "SUMMARY_INSTALL_TYPE",
+        "SUMMARY_TERRITORY",
+        "SUMMARY_CHANNEL"
+       ]
+      }
+     },
+     "filter_frequency": {
+      "type": "array",
+      "description": "filter by attribute 'frequency'",
+      "items": {
+       "type": "string",
+       "enum": [
+        "DAILY",
+        "WEEKLY",
+        "MONTHLY",
+        "YEARLY"
+       ]
+      }
+     },
+     "filter_reportDate": {
+      "type": "array",
+      "description": "filter by attribute 'reportDate'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filter_version": {
+      "type": "array",
+      "description": "filter by attribute 'version'",
+      "items": {
+       "type": "string"
+      }
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     },
+     "parse": {
+      "type": "boolean",
+      "description": "When true, gunzip and decode the TSV payload into structured rows ({ headers, rows, totalRows, truncated }) instead of returning the raw base64 blob. Defaults to false — unparsed, byte-for-byte identical to the raw response."
+     },
+     "max_rows": {
+      "type": "number",
+      "description": "Maximum number of data rows to include when parse=true (default 200, hard cap 1000). Ignored when parse is not true. Use truncated/totalRows in the response to tell whether more rows exist."
+     }
+    },
+    "required": [
+     "filter_vendorNumber",
+     "filter_reportType",
+     "filter_reportSubType",
+     "filter_frequency"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "terrs__list",
+   "description": "List territories. [GET /v1/territories]",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields_territories": {
+      "type": "array",
+      "description": "the fields to include for returned resources of type territories Return only these attributes. A full row set can exceed 200 KB.",
+      "items": {
+       "type": "string",
+       "enum": [
+        "currency"
+       ]
+      }
+     },
+     "limit": {
+      "type": "number",
+      "description": "maximum resources per page"
+     },
+     "next_url": {
+      "type": "string",
+      "description": "Absolute links.next URL from a previous response."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  }
+ ]
+}

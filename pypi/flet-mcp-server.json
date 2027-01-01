@@ -1,0 +1,663 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "flet-mcp-server",
+ "version": "1.1.1",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/nwokike/flet-mcp-server",
+ "started": [
+  "flet-mcp-server"
+ ],
+ "tools": [
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Verify Flet code"
+   },
+   "description": "\nVerify Flet code against the INSTALLED flet — ALWAYS call this before\ndelivering Flet code to the user. Two passes: (1) static analysis for\nunknown controls, invalid constructor properties, enum typos, deprecated\nusage and undefined event handlers, each with line numbers and hints;\n(2) sandboxed execution that constructs the controls (app launchers are\nneutralized, nothing opens) and fires flet's own validators, catching\nerrors that only appear at runtime (e.g. Slider(min > max)). Fix every\ndiagnostic and re-verify until status == 'passed'.\n\nArgs:\n    code: Complete, runnable Flet app code (a main(page) function plus\n          ft.run(main) is ideal — main is invoked against a mock page).\n    timeout_secs: Execution timeout for the sandbox (default 15, max 60).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "timeout_secs": {
+      "default": 15,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "name": "verify_flet_code",
+   "outputSchema": {
+    "$defs": {
+     "Diagnostic": {
+      "properties": {
+       "line": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "severity": {
+        "enum": [
+         "error",
+         "warning"
+        ],
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "message": {
+        "type": "string"
+       },
+       "hint": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "required": [
+       "severity",
+       "code",
+       "message"
+      ],
+      "title": "Diagnostic",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "status": {
+      "enum": [
+       "passed",
+       "errors",
+       "timeout"
+      ],
+      "type": "string"
+     },
+     "flet_version": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "controls_verified": {
+      "type": "integer"
+     },
+     "duration_ms": {
+      "type": "integer"
+     },
+     "diagnostics": {
+      "items": {
+       "$ref": "#/$defs/Diagnostic"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "status",
+     "flet_version",
+     "checks",
+     "controls_verified",
+     "duration_ms",
+     "diagnostics"
+    ],
+    "title": "VerifyReport",
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Get flet version"
+   },
+   "description": "\nReport which flet version the source tools read, and from where.\nCall this first when a Flet API question matters — Flet changes faster than\nmodel training data, so the installed source is the only truth.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "get_flet_version",
+   "outputSchema": {
+    "properties": {
+     "flet_version": {
+      "type": "string"
+     },
+     "package_path": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "flet_version",
+     "package_path",
+     "source"
+    ],
+    "title": "FletVersionInfo",
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Inspect a flet control"
+   },
+   "description": "\nGet the exact, current API of any Flet control straight from the installed\nsource: every property with its type and default (inherited ones marked),\nevents (on_*), deprecation warnings, the class hierarchy, and the full class\nsource with per-property docstrings. ALWAYS use this before writing Flet UI\ncode — control APIs in training data are often outdated.\n\nArgs:\n    control_name: Public flet class name, e.g. 'Button', 'TextField',\n                  'CupertinoSwitch', 'Page', 'View'.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "control_name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "control_name"
+    ]
+   },
+   "name": "inspect_flet_control",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Search flet source"
+   },
+   "description": "\nSearch the installed flet source code (every .py file in the flet package).\nClass and function definitions rank first, then assignments, then comments.\nUse this to find where anything is defined, which modules exist, or how a\nfeature is actually implemented in the CURRENT version.\n\nArgs:\n    query: Case-insensitive substring, e.g. 'Snackbar', 'on_route_change',\n           'adaptive', 'cupertino_switch'.\n    max_results: Maximum matches to return (default 25).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "max_results": {
+      "default": 25,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_flet_source",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Read flet source"
+   },
+   "description": "\nRead the actual installed source of a flet module (numbered lines). This is\nthe ground truth when docs and training data disagree.\n\nArgs:\n    module: Dotted module or path relative to the flet package, e.g.\n            'controls/material/button.py', 'flet.controls.page', 'controls/types'.\n    symbol: Optional class or function to extract instead of the whole file\n            (e.g. 'Button', 'Page', 'Button.style' or 'app').\n    max_lines: Line cap when reading a whole file (default 400).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "module": {
+      "type": "string"
+     },
+     "symbol": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_lines": {
+      "default": 400,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "module"
+    ]
+   },
+   "name": "read_flet_source",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "List flet API"
+   },
+   "description": "\nList every public name in the installed flet (the true flet.__all__), grouped\nby category: Material/Cupertino/Core controls, Services, Components & hooks,\ntypes. Use this to discover what exists in the CURRENT version before\nguessing control or API names.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_flet_api",
+   "outputSchema": {
+    "additionalProperties": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Search flet icons"
+   },
+   "description": "\nSearch valid flet icon names for ft.Icons.* / ft.CupertinoIcons.*. NEVER\ninvent icon names — models consistently hallucinate them. This reads the\nicon database of the installed flet version.\n\nArgs:\n    query: Icon name fragment, e.g. 'home', 'arrow_back', 'delete_outline'.\n    icon_set: 'material' (ft.Icons, default) or 'cupertino' (ft.CupertinoIcons).\n    max_results: Maximum names to return (default 50).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "icon_set": {
+      "default": "material",
+      "type": "string"
+     },
+     "max_results": {
+      "default": 50,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_flet_icons",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Search flet colors"
+   },
+   "description": "\nSearch valid flet color constants (ft.Colors.*, incl. shades like AMBER_500,\nand ft.CupertinoColors.*). Use this instead of guessing color names.\n\nArgs:\n    query: Color name fragment, e.g. 'amber', 'teal', 'primary', 'error'.\n    max_results: Maximum names to return (default 50).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "max_results": {
+      "default": 50,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_flet_colors",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Search flet docs"
+   },
+   "description": "\nSearch the official Flet documentation index for a specific topic or control.\nAlways use this first to find the correct file path before calling get_flet_doc.\nDocs explain intent and cookbook patterns; use the source tools for exact APIs.\n\nArgs:\n    query: The keyword to search for (e.g., 'dropdown', 'navigation', 'layout').\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_flet_docs",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Get flet doc page"
+   },
+   "description": "\nFetch the Markdown documentation for a specific Flet control or topic, paged\nto keep responses small. Long pages are cut off with a hint for the next\n`offset` — page through instead of dumping huge docs into the conversation.\n\nArgs:\n    doc_path: The exact path of the doc file, usually obtained from search_flet_docs\n              (e.g., 'website/docs/controls/dropdown/index.md').\n    offset: Line to start from (default 0; the response tells you the next offset).\n    max_lines: Maximum lines to return per call (default 400).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "doc_path": {
+      "type": "string"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "max_lines": {
+      "default": 400,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "doc_path"
+    ]
+   },
+   "name": "get_flet_doc",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Search flet examples"
+   },
+   "description": "\nSearch the official Flet example apps in the flet repo (counter, todo, 7guis,\nrouting, games, declarative components, …) by keyword. Each result is a\nrunnable project; fetch its full source with get_flet_example. Reading a real\nexample is the fastest way to learn correct Flet idioms for a pattern.\n\nArgs:\n    query: Keywords describing the app or pattern (e.g., 'counter', 'todo',\n           'routing', 'drag', 'animation', 'form validation').\n    max_results: Maximum results (default 5).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "max_results": {
+      "default": 5,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_flet_examples",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Get flet example source"
+   },
+   "description": "\nFetch the full source of an official Flet example app (from\nsearch_flet_examples): pyproject.toml plus its Python files, bundled with a\ncharacter budget so huge examples page gracefully.\n\nArgs:\n    example_id: Example id from search_flet_examples (e.g., 'counter' or\n                '7guis/flight_booker').\n    max_chars: Total character budget for the returned source (default 24000).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "example_id": {
+      "type": "string"
+     },
+     "max_chars": {
+      "default": 24000,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "example_id"
+    ]
+   },
+   "name": "get_flet_example",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "List documented controls"
+   },
+   "description": "\nGet a list of all Flet UI controls that have a documentation page.\nFor the complete programmatic API surface of the installed version\n(including undocumented controls, services and hooks), use list_flet_api.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_flet_controls",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "List official packages"
+   },
+   "description": "\nGet a list of all official Flet extension packages (e.g. flet-audio, flet-video).\nUse this to see what official extra capabilities Flet supports outside the core library.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_official_packages",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Search flet ecosystem"
+   },
+   "description": "\nSearch the open-source community for third-party Flet packages and components.\nUse this when the user wants to add a feature (e.g., 'calendar', 'table', 'auth')\nthat might not be in the core Flet library.\n\nArgs:\n    query: The keyword to search for (e.g., 'calendar').\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_flet_ecosystem",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": true,
+    "title": "Get package details"
+   },
+   "description": "\nFetch PyPI details, current version, and installation instructions for a specific Flet package.\n\nArgs:\n    package_name: The exact name of the package on PyPI (e.g., 'flet-audio').\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "package_name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "package_name"
+    ]
+   },
+   "name": "get_package_details",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object"
+   }
+  }
+ ]
+}

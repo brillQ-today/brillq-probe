@@ -1,0 +1,331 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "unslop-channel",
+ "version": "0.6.15",
+ "downloads": "6450",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/udify-hq/unslop-channel",
+ "started": [
+  "unslop-channel",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "audit_channel",
+   "title": "Check a channel",
+   "description": "Check a YouTube channel against the published monetization policies on inauthentic and reused content. Results are computed by code and reproducible. Returns a compact summary to read first (the result: No flags, Needs fixing or Not enough data; counts of high-risk and low-risk findings; rules flagged with evidence videos, fixes as checklist lines, what was read), then each rule's result, how far calibration backs it, and the top three fixes. There is no score: present the verdict, the flagged rules and the fixes, never a number out of 100 or a prediction of monetization. Low risk still needs fixing: never present it as safe or optional. Works without an API key: the upload history, preview frames, viewer comments and transcripts for a sample of videos are read from public YouTube pages (transcripts through a hidden Chrome with a temporary profile when YouTube serves them to browsers only). Set feedOnly to read only the public feed. Also writes the full HTML report (with a share card the user fills) to a local file and returns its path; hosts with MCP Apps show the result inline.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "channel": {
+      "description": "@handle, channel ID (UC...), channel URL, or a link to one of the channel's videos",
+      "type": "string"
+     },
+     "snapshotPath": {
+      "description": "Path to a saved channel snapshot JSON, instead of fetching",
+      "type": "string"
+     },
+     "transcriptsDir": {
+      "description": "Folder of transcripts named <videoId>.txt|.md|.srt|.vtt",
+      "type": "string"
+     },
+     "configPath": {
+      "type": "string"
+     },
+     "lang": {
+      "description": "Language of the report's words: en (default) or vi. Results are the same in every language; the HTML report and the inline view hold both, with a switch",
+      "type": "string",
+      "enum": [
+       "en",
+       "vi"
+      ]
+     },
+     "feedOnly": {
+      "description": "Read only the public feed and thumbnails: no upload history page, no preview frames, no comments, no transcripts",
+      "type": "boolean"
+     },
+     "noBrowser": {
+      "description": "Never start the Chrome installed on this machine (hidden, temporary profile) to read transcript panels of public video pages",
+      "type": "boolean"
+     },
+     "genre": {
+      "description": "Override the detected genre. Only factual channels are asked for sources",
+      "type": "string",
+      "enum": [
+       "factual",
+       "story",
+       "music"
+      ]
+     },
+     "format": {
+      "default": "json",
+      "description": "json for the full report, md for a one-page summary",
+      "type": "string",
+      "enum": [
+       "json",
+       "md"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://unslop/report.html"
+    },
+    "ui/resourceUri": "ui://unslop/report.html"
+   }
+  },
+  {
+   "name": "open_report",
+   "title": "Open the full report",
+   "description": "Open an HTML report written by audit_channel or check_video_draft in the user's browser. Only for the inline report view.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://unslop/report.html",
+     "visibility": [
+      "app"
+     ]
+    },
+    "ui/resourceUri": "ui://unslop/report.html"
+   }
+  },
+  {
+   "name": "check_video_draft",
+   "title": "Check a video draft",
+   "description": "Check a video draft before it is published. Give path: a draft folder, a script file (.md, .txt, .docx, .srt, .vtt) or a link to an unlisted YouTube video, which is compared with its channel's published videos. Nothing is required beyond the path: the title and sources are taken from the script, and what cannot be determined comes back as notes that never change the result. Pass vs only for competing videos you actually opened, and the declarations (voice, presenter, footage, aiLabel) only when the user already said them; never ask the user for them. Pass channel (the creator's @handle) when known, so a local draft's outline is compared with the channel's recent videos. Returns No flags, Needs fixing or Not enough data, with each finding marked High risk or Low risk (both need fixing), the result per stage, up to three fixes (each with its time in the script and the earlier video it matches), what is the creator's own (measured), notes, an ads section that never changes the result, the script in timed segments with marks, and the 10 questions for a reviewer. On a rerun of the same draft it also returns history: before and after, fixed, open and new fixes. Present the fixes with their times and suggest a rewrite for each in your own words; the tool writes none. Then answer the 10 questions yourself from the script and call again with answers: they are shown as the agent's judgment and never change the result. Never call the result a pass, safe or a guarantee. Low risk still needs fixing: never present it as safe or optional. Also writes the full HTML report to a local file and returns its path; hosts with MCP Apps show it inline. With stage, runs that one stage of the old gate on a folder of pitch.yaml / script.md + sources.csv / manifest.yaml instead.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "description": "Draft folder, script file or unlisted video link",
+      "type": "string"
+     },
+     "stage": {
+      "description": "Run one stage of the old gate on dir instead",
+      "type": "string",
+      "enum": [
+       "pitch",
+       "script",
+       "cut"
+      ]
+     },
+     "dir": {
+      "description": "Draft folder, for stage",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "idea": {
+      "description": "The video's question or point of view, in one sentence",
+      "type": "string"
+     },
+     "vs": {
+      "description": "Links to 1-3 competing videos you opened",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "voice": {
+      "type": "string",
+      "enum": [
+       "human",
+       "ai",
+       "cloned"
+      ]
+     },
+     "presenter": {
+      "type": "string",
+      "enum": [
+       "none",
+       "self",
+       "ai-avatar",
+       "real-person"
+      ]
+     },
+     "footage": {
+      "type": "string",
+      "enum": [
+       "none",
+       "stock",
+       "third-party"
+      ]
+     },
+     "aiLabel": {
+      "type": "string",
+      "enum": [
+       "on",
+       "off"
+      ]
+     },
+     "previousDir": {
+      "description": "Folder of earlier scripts, to catch a reused outline",
+      "type": "string"
+     },
+     "channel": {
+      "description": "The creator's channel (@handle or link), to compare a local draft's outline with its recent videos",
+      "type": "string"
+     },
+     "noSearch": {
+      "description": "Do not search YouTube for competing videos; only vs links are compared",
+      "type": "boolean"
+     },
+     "judgmentsPath": {
+      "type": "string"
+     },
+     "answers": {
+      "description": "Your answers to the 10 reviewer questions, by id from judgments: pass (yes), review (unsure) or fail (no), with a one-line reason. Shown labelled as the agent's judgment; never change the result",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "verdict": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "review",
+          "fail"
+         ]
+        },
+        "note": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "verdict",
+        "note"
+       ]
+      }
+     },
+     "fresh": {
+      "description": "Start a new history for this draft instead of comparing with earlier checks",
+      "type": "boolean"
+     },
+     "configPath": {
+      "type": "string"
+     },
+     "lang": {
+      "description": "Language of the report's words: en (default) or vi. Results are the same in every language; the HTML report and the inline view hold both, with a switch",
+      "type": "string",
+      "enum": [
+       "en",
+       "vi"
+      ]
+     },
+     "format": {
+      "default": "json",
+      "description": "json for the full report, md for a one-page summary",
+      "type": "string",
+      "enum": [
+       "json",
+       "md"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://unslop/report.html"
+    },
+    "ui/resourceUri": "ui://unslop/report.html"
+   }
+  },
+  {
+   "name": "compare_scripts",
+   "title": "Compare scripts",
+   "description": "Measure how much phrasing two or more scripts or transcripts share once names and numbers are masked. Catches one outline reused with the subject swapped.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "paths": {
+      "minItems": 2,
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Paths to .txt, .md, .srt or .vtt files"
+     },
+     "configPath": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "paths"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "explain_signal",
+   "title": "Explain a signal",
+   "description": "How a signal or gate stage is computed, its thresholds, and its known false positives. Call with no id to list all.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "configPath": {
+      "type": "string"
+     },
+     "lang": {
+      "description": "Language of the report's words: en (default) or vi. Results are the same in every language; the HTML report and the inline view hold both, with a switch",
+      "type": "string",
+      "enum": [
+       "en",
+       "vi"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

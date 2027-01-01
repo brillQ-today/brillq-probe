@@ -1,0 +1,772 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "mattermost-mcp-server",
+ "version": "1.1.0",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/toffguy77/mattermost-mcp",
+ "started": [
+  "mattermost-mcp-server"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "List all Mattermost channels the authenticated user is a member of.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional team ID to filter channels. If omitted, returns channels from all teams."
+     },
+     "include_dm": {
+      "default": true,
+      "type": "boolean",
+      "description": "Whether to include direct message channels. Default: True."
+     },
+     "include_muted": {
+      "default": true,
+      "type": "boolean",
+      "description": "If False, drop channels muted in the sidebar. Default: True."
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Filter by sidebar category display name (case-insensitive), e.g. \"Favorites\"."
+     }
+    }
+   },
+   "name": "list_channels",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "List Channels"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get recent posts from a Mattermost channel, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "channel_id": {
+      "type": "string",
+      "description": "The channel ID (use list_channels or get_channel to find it)."
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "ISO 8601 datetime — only return posts created after this timestamp."
+     },
+     "limit": {
+      "default": 30,
+      "type": "integer",
+      "description": "Maximum number of posts to return. Default: 30."
+     },
+     "before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A post ID — return posts older than it, to page back through history."
+     }
+    },
+    "required": [
+     "channel_id"
+    ]
+   },
+   "name": "get_channel_posts",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Channel Posts"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get a post and all its replies.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "The root post ID."
+     }
+    },
+    "required": [
+     "post_id"
+    ]
+   },
+   "name": "get_thread",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Thread"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Full-text search across Mattermost posts, newest first.\n\nSupports Mattermost search syntax (from:username, in:channel-name,\nbefore:/after:/on:YYYY-MM-DD, \"exact phrase\", -excluded). By default skips\nchannels the user has muted in the sidebar — pass include_muted=True to\nwiden the search.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search terms."
+     },
+     "channel_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional channel ID to scope the search to a single channel."
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Sidebar category display name to restrict results\n(case-insensitive), e.g. \"Favorites\"."
+     },
+     "include_muted": {
+      "default": false,
+      "type": "boolean",
+      "description": "If True, also search muted channels. Default: False."
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "description": "Maximum number of results. Default: 20."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "name": "search_posts",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Search Posts"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get direct message history with a specific user, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "username": {
+      "type": "string",
+      "description": "The Mattermost username (without @)."
+     },
+     "limit": {
+      "default": 30,
+      "type": "integer",
+      "description": "Maximum number of messages to return. Default: 30."
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "ISO 8601 datetime — only return messages after this timestamp."
+     },
+     "before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A post ID — return messages older than it, to page back through history."
+     }
+    },
+    "required": [
+     "username"
+    ]
+   },
+   "name": "get_direct_messages",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Direct Messages"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get posts that mention the authenticated user, newest first.\n\nMentions in muted channels are included by default — mute hides unread\nbadges, not @-mentions. Pass include_muted=False to exclude them.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "ISO 8601 datetime — only return mentions after this timestamp."
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "description": "Maximum number of mentions to return. Default: 20."
+     },
+     "include_muted": {
+      "default": true,
+      "type": "boolean",
+      "description": "If False, drop mentions from muted channels. Default: True."
+     }
+    }
+   },
+   "name": "get_mentions",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Mentions"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get unread counts and mention badges per channel.\n\nBy default skips channels muted in the sidebar (same behavior as the\nclient unread badge). Pass include_muted=True to see every unread.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "include_muted": {
+      "default": false,
+      "type": "boolean",
+      "description": "If True, include muted channels in the result. Default: False."
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Filter by sidebar category (case-insensitive), e.g. \"Favorites\"."
+     }
+    }
+   },
+   "name": "get_unread",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Unread"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get a Mattermost user's profile by username.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "username": {
+      "type": "string",
+      "description": "The Mattermost username (without @)."
+     }
+    },
+    "required": [
+     "username"
+    ]
+   },
+   "name": "get_user",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get User"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get the authenticated user and what this server is allowed to do.\n\nReturns {id, username, first_name, last_name, email, status, nickname,\nposition, auth_mode, write_enabled}. auth_mode is \"token\" or \"cookie\";\nwrite_enabled tells whether posting/editing tools are available.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "get_me",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Me"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "List the teams the authenticated user belongs to.\n\nReturns list of {id, name, display_name}.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "list_teams",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "List Teams"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get a single post by ID.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "post_id": {
+      "type": "string",
+      "description": "The post ID."
+     }
+    },
+    "required": [
+     "post_id"
+    ]
+   },
+   "name": "get_post",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Post"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Look up a channel by ID, or by its name (the URL slug, e.g. \"town-square\").\n\nPass channel_id, or name. With name alone, searches the channels you are\na member of; add team_id or team_name to look up any channel in a team.\n\nReturns {id, name, display_name, type, team_id, header, purpose}.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "channel_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "team_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "team_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "get_channel",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Channel"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Find users by username, full name, nickname or email prefix.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "term": {
+      "type": "string",
+      "description": "Text to search for."
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "description": "Maximum number of users. Default: 20."
+     }
+    },
+    "required": [
+     "term"
+    ]
+   },
+   "name": "search_users",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Search Users"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get the posts pinned in a channel.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "channel_id": {
+      "type": "string",
+      "description": "The channel ID."
+     }
+    },
+    "required": [
+     "channel_id"
+    ]
+   },
+   "name": "get_pinned_posts",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Get Pinned Posts"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get metadata of a file attached to a post (see a post's file_ids).\n\nThe file content is not downloaded.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_id": {
+      "type": "string",
+      "description": "The file ID."
+     }
+    },
+    "required": [
+     "file_id"
+    ]
+   },
+   "name": "get_file_info",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get File Info"
+  }
+ ]
+}

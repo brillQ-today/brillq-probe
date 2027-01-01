@@ -1,0 +1,401 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@walshard/airecall",
+ "version": "1.0.0",
+ "downloads": "4951",
+ "licence": "MIT",
+ "source": "https://github.com/vladcioaba/airecall",
+ "started": [
+  "airecall",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_projects",
+   "description": "List all local AI coding projects across Claude Code, Codex, Copilot, Gemini CLI, Antigravity CLI, OpenCode, Qwen, Kimi, Goose, and Cline, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter": {
+      "type": "string",
+      "description": "Optional case-insensitive filter matching project name, path, or tool id."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "description": "Maximum projects to return (default 50)."
+     },
+     "refresh": {
+      "type": "boolean",
+      "description": "Force a fresh disk scan instead of using the short cache."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_project",
+   "description": "Get details for one project: recent sessions (with titles, models, last prompt/reply, cost, transcript paths), memory files, instruction files, plans, todos, and git status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "Project name, path, or id from list_projects."
+     },
+     "sessionLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Max sessions to return (default 20)."
+     },
+     "includeMemoryContent": {
+      "type": "boolean",
+      "description": "Include redacted memory file contents (default true)."
+     }
+    },
+    "required": [
+     "project"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_history",
+   "description": "Full-text search across project paths, session titles, memory files, plans, and every user prompt, optionally filtered by date range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search terms to find across projects and history."
+     },
+     "period": {
+      "type": "string",
+      "description": "Named date period (today, yesterday, 7d, 2w, 3m, 1y, past-3-months, this-week, last-week, this-month, last-month, this-quarter, last-quarter, q1..q4, 2026-q3, this-year, last-year, 2026, 2026-11)."
+     },
+     "from": {
+      "type": "string",
+      "description": "Start local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "to": {
+      "type": "string",
+      "description": "End local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Number of recent days."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Max projects to return (default 15)."
+     },
+     "hitsPerProject": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Max matching snippets per project (default 4)."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_history",
+   "description": "Date-range activity report across projects (or one project): sessions, prompts, last replies, git commits, active time, cost, and transcript paths. Default range: last 7 days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "Optional project name/path filter."
+     },
+     "period": {
+      "type": "string",
+      "description": "Named date period (today, yesterday, 7d, 2w, 3m, 1y, past-3-months, this-week, last-week, this-month, last-month, this-quarter, last-quarter, q1..q4, 2026-q3, this-year, last-year, 2026, 2026-11)."
+     },
+     "from": {
+      "type": "string",
+      "description": "Start local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "to": {
+      "type": "string",
+      "description": "End local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Number of recent days."
+     },
+     "brief": {
+      "type": "boolean",
+      "description": "Overview without individual request lines (recommended for ranges over a month)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000,
+      "description": "Max requests included in markdown output (default 60)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "json"
+      ],
+      "description": "Output format (default markdown)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_stats",
+   "description": "Token usage and estimated API-equivalent cost aggregated by tool, model, project, and day.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "Optional project name/path filter."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Limit to the last N days (omit for all time)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_health",
+   "description": "Agent observability report: tool and MCP server failure/denial rates, grouped recurring issues, model/version comparison, and active alerts (budgets, spikes, loops). Default range: last 30 days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "Optional project name/path filter."
+     },
+     "period": {
+      "type": "string",
+      "description": "Named date period (today, yesterday, 7d, 2w, 3m, 1y, past-3-months, this-week, last-week, this-month, last-month, this-quarter, last-quarter, q1..q4, 2026-q3, this-year, last-year, 2026, 2026-11)."
+     },
+     "from": {
+      "type": "string",
+      "description": "Start local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "to": {
+      "type": "string",
+      "description": "End local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Number of recent days."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_timesheet",
+   "description": "Active coding hours per project per day, computed from transcript activity gaps up to 15 minutes. Default range: last 7 days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "Optional project name/path filter."
+     },
+     "period": {
+      "type": "string",
+      "description": "Named date period (today, yesterday, 7d, 2w, 3m, 1y, past-3-months, this-week, last-week, this-month, last-month, this-quarter, last-quarter, q1..q4, 2026-q3, this-year, last-year, 2026, 2026-11)."
+     },
+     "from": {
+      "type": "string",
+      "description": "Start local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "to": {
+      "type": "string",
+      "description": "End local date (YYYY-MM-DD, today, or yesterday)."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Number of recent days."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "text",
+       "json"
+      ],
+      "description": "Output format (default text)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_skills",
+   "description": "Inventory of installed agent skills across tools: usage counts, context token cost, enabled/disabled state, and update/deprecation/removal flags.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter": {
+      "type": "string",
+      "description": "Optional text filter matching skill name, description, or path."
+     },
+     "project": {
+      "type": "string",
+      "description": "Optional project name/path/id to scope project skills and overrides."
+     },
+     "only": {
+      "type": "string",
+      "enum": [
+       "unused",
+       "updates",
+       "deprecated",
+       "removable"
+      ],
+      "description": "Filter to skills with a specific status or flag."
+     },
+     "includeProjectSkills": {
+      "type": "boolean",
+      "description": "Include project-level skills across all projects when project is omitted (default false)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_session_trace",
+   "description": "Turn-by-turn model and tool call timeline (timing, tokens, cost, errors, denials) for a Claude Code session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Claude Code session id (or unique 6+ character prefix)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "description": "Max recent turns in text format (default 30)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "text",
+       "json"
+      ],
+      "description": "Output format (default text)."
+     }
+    },
+    "required": [
+     "sessionId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_transcript",
+   "description": "A conversation as readable markdown (prompts, replies, tool calls; secrets hidden): Claude Code, Codex, Copilot CLI, and conversations kept in AI Recall's archive. Other tools give their prompts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id (or unique 6+ character prefix)."
+     },
+     "maxChars": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 100000,
+      "description": "Keep at most this many characters, from the end (default 40000)."
+     }
+    },
+    "required": [
+     "sessionId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

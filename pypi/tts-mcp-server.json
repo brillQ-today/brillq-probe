@@ -1,0 +1,645 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "tts-mcp-server",
+ "version": "0.1.1",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/rty2345rr/miragea-voice-mcp",
+ "started": [
+  "tts-mcp-server"
+ ],
+ "tools": [
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Get the live voice-engine capabilities for this API key: voice models (expressive, standard), emotion/style tags per model, voice sources, audio formats, speed range, max characters per request, and subtitle formats and upload limits. Read-only. Call this first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "include_raw": {
+      "default": false,
+      "type": "boolean"
+     }
+    }
+   },
+   "name": "miragea_get_capabilities",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "List the voices (actors) saved in the user's Miragea account, with actor_id, name and language. Use `search` to find a voice by name across pages. Pass the actor_id to the voiceover tools. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     }
+    }
+   },
+   "name": "miragea_list_voices",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false
+   },
+   "description": "Generate a voiceover audio file from text (Miragea voice engine) and save it locally. Choose a voice with `actor_id` (from miragea_list_voices) OR `reference_audio_url` (public URL to clone from; add its exact transcript in `reference_text` for the most faithful clone). Optional: model ('expressive' or 'standard'), tags (emotion/style labels from capabilities), speed 0.25-4, format. Returns the saved file path and task_id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "actor_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reference_audio_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reference_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "format": {
+      "anyOf": [
+       {
+        "enum": [
+         "mp3",
+         "wav",
+         "flac",
+         "opus",
+         "aac",
+         "pcm"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "speed": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "wait": {
+      "default": true,
+      "type": "boolean"
+     },
+     "wait_timeout_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "idempotency_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "miragea_text_to_speech",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false
+   },
+   "description": "Create subtitles from a local audio or video file (mp3, wav, m4a, mp4, mov, ...) with Miragea speech recognition. Saves SRT by default; also VTT, TXT or JSON (text, language, timed segments). `max_caption_chars` splits long cues for short-form video (e.g. 32-42).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "formats": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "srt",
+          "vtt",
+          "txt",
+          "json"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_caption_chars": {
+      "default": 0,
+      "type": "integer"
+     },
+     "expected_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "wait": {
+      "default": true,
+      "type": "boolean"
+     },
+     "wait_timeout_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "idempotency_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "miragea_transcribe",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false
+   },
+   "description": "One shot for video creators: turn a script into a voiceover audio file PLUS matching captions (SRT and VTT by default) ready for CapCut, Premiere, DaVinci Resolve, YouTube or Shorts/TikTok/Reels. Generates speech with Miragea, then times captions by running Miragea recognition on the new audio. caption_text='script' (default) keeps your exact script wording (brand names spelled right) on the recognized timing. Set captions=false for audio only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "script": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "script_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "actor_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reference_audio_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reference_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "format": {
+      "default": "mp3",
+      "enum": [
+       "mp3",
+       "wav",
+       "flac",
+       "opus",
+       "aac",
+       "pcm"
+      ],
+      "type": "string"
+     },
+     "speed": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "captions": {
+      "default": true,
+      "type": "boolean"
+     },
+     "caption_formats": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "srt",
+          "vtt",
+          "txt",
+          "json"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "caption_text": {
+      "default": "script",
+      "enum": [
+       "script",
+       "recognized"
+      ],
+      "type": "string"
+     },
+     "max_caption_chars": {
+      "default": 42,
+      "type": "integer"
+     },
+     "output_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "wait_timeout_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "miragea_script_to_voiceover",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": false
+   },
+   "description": "Check a Miragea task by task_id and optionally wait for it and save its output (audio file, or subtitles in srt/vtt/txt/json). Use this to resume after a timeout instead of resubmitting.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string"
+     },
+     "wait": {
+      "default": false,
+      "type": "boolean"
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "caption_formats": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "srt",
+          "vtt",
+          "txt",
+          "json"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "wait_timeout_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   },
+   "name": "miragea_get_task",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "List recent Miragea tasks (voiceovers and subtitle jobs) for this account, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     }
+    }
+   },
+   "name": "miragea_list_tasks",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   }
+  }
+ ]
+}

@@ -1,0 +1,350 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "querido-diario-mcp-server",
+ "version": "0.1.0",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/lucaspmgomess/querido-diario-mcp-server",
+ "started": [
+  "querido-diario-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "Find Brazilian municipalities indexed by Querido Diário and resolve their 7-digit IBGE territory IDs.\n\nCall this FIRST whenever a request names a city but you don't already have its\nnumeric territory ID — both `get_city` and `search_gazettes` require that ID, not\na city name. For example, to answer \"find gazettes about ACME in Porto Alegre\",\nfirst call search_cities(city_name=\"Porto Alegre\") to get its territory_id, then\npass that ID to search_gazettes.\n\nMatching is by partial, case-insensitive name similarity (as implemented by the\nupstream API), not exact string equality, so it tolerates minor spelling\nvariation. `state_code` is an optional two-letter Brazilian state/UF filter\n(e.g. \"RS\", \"SP\") applied after the upstream search, useful for disambiguating\ncities that share a name across different states.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "city_name": {
+      "type": "string"
+     },
+     "state_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "city_name"
+    ]
+   },
+   "name": "search_cities",
+   "outputSchema": {
+    "$defs": {
+     "City": {
+      "description": "A Brazilian municipality known to Querido Diário.",
+      "properties": {
+       "territory_id": {
+        "type": "string"
+       },
+       "territory_name": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "publication_urls": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "level": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "availability_date": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "required": [
+       "territory_id",
+       "territory_name",
+       "state_code"
+      ],
+      "title": "City",
+      "type": "object"
+     }
+    },
+    "description": "Response body of `GET /cities`.",
+    "properties": {
+     "cities": {
+      "items": {
+       "$ref": "#/$defs/City"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "cities"
+    ],
+    "title": "CitiesResponse",
+    "type": "object"
+   }
+  },
+  {
+   "description": "Retrieve one Brazilian municipality by its 7-digit IBGE territory ID.\n\nUse this when the exact territory_id is already known (from `search_cities`, or\nsupplied directly) and you need that city's details: name, state, Querido Diário\navailability date, and known official publication URLs. If you only have a city\nname, call `search_cities` instead.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "territory_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "territory_id"
+    ]
+   },
+   "name": "get_city",
+   "outputSchema": {
+    "description": "A Brazilian municipality known to Querido Diário.",
+    "properties": {
+     "territory_id": {
+      "type": "string"
+     },
+     "territory_name": {
+      "type": "string"
+     },
+     "state_code": {
+      "type": "string"
+     },
+     "publication_urls": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "availability_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "territory_id",
+     "territory_name",
+     "state_code"
+    ],
+    "title": "City",
+    "type": "object"
+   }
+  },
+  {
+   "description": "Search the text of published Brazilian municipal official gazettes.\n\nEach result is one gazette (one city's official publication, one edition, one\ndate) with a short excerpt showing where `query` matched. This searches gazette\n*content*, not city metadata — resolve a city name to its territory_id with\n`search_cities` first.\n\n`query` uses OpenSearch's \"simple query string syntax\": bare words are OR'd\ntogether, a leading `+` requires a term, a leading `-` excludes it, and double\nquotes match an exact phrase — e.g. '\"João da Silva\"' for an exact name, or\n'+licitação +pregão' to require both terms together. An empty query returns\nmatching gazettes' metadata without excerpts.\n\n`territory_ids` restricts the search to specific cities by their 7-digit IBGE ID\n(from `search_cities` or `get_city`); omit it to search across all available\ncities. `published_since` / `published_until` are inclusive ISO dates\n(YYYY-MM-DD) bounding the gazette's publication date — leave both unset to search\nthe full available history. `size` is capped at 50 results per call; use `offset`\nto page through more. `sort_by` defaults to relevance; use \"descending_date\" or\n\"ascending_date\" to sort chronologically instead.\n\nExample: to find mentions of \"Empresa X\" in Porto Alegre gazettes published\nbetween January and July 2026, once territory_id \"4314902\" is known, call\nsearch_gazettes(query='\"Empresa X\"', territory_ids=[\"4314902\"],\npublished_since=\"2026-01-01\", published_until=\"2026-07-31\").\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "default": "",
+      "type": "string"
+     },
+     "territory_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "published_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "published_until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "size": {
+      "default": 10,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "sort_by": {
+      "default": "relevance",
+      "enum": [
+       "relevance",
+       "descending_date",
+       "ascending_date"
+      ],
+      "type": "string"
+     }
+    }
+   },
+   "name": "search_gazettes",
+   "outputSchema": {
+    "$defs": {
+     "Gazette": {
+      "description": "A single official gazette matching a search, with excerpts of matched text.",
+      "properties": {
+       "territory_id": {
+        "type": "string"
+       },
+       "territory_name": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "date": {
+        "format": "date",
+        "type": "string"
+       },
+       "scraped_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "url": {
+        "type": "string"
+       },
+       "excerpts": {
+        "default": [],
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "edition": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "is_extra_edition": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "txt_url": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "required": [
+       "territory_id",
+       "territory_name",
+       "state_code",
+       "date",
+       "scraped_at",
+       "url"
+      ],
+      "title": "Gazette",
+      "type": "object"
+     }
+    },
+    "description": "Response body of `GET /gazettes`.",
+    "properties": {
+     "total_gazettes": {
+      "type": "integer"
+     },
+     "gazettes": {
+      "items": {
+       "$ref": "#/$defs/Gazette"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "total_gazettes",
+     "gazettes"
+    ],
+    "title": "GazetteSearchResponse",
+    "type": "object"
+   }
+  }
+ ]
+}

@@ -1,0 +1,278 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "mcp-server-akf",
+ "version": "1.6.2",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/hmakt99/akf",
+ "started": [
+  "mcp-server-akf"
+ ],
+ "tools": [
+  {
+   "description": "Replay-verify a stamp's falsifiable probe recipe. Default inspects only: shows the recorded command and whether the claim's inputs drifted since issuance. With run=true, EXECUTES the recorded command (arbitrary code — only for files you trust) and returns CONFIRMED / CONFIRMED_DRIFTED (succeeded against diverged inputs) / REFUTED / UNREPLAYABLE.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the stamped file"
+     },
+     "run": {
+      "type": "boolean",
+      "default": false,
+      "description": "Execute the recorded command (review it first)"
+     }
+    }
+   },
+   "name": "replay_file"
+  },
+  {
+   "description": "One-line trust check before building on a file. Returns OK (fresh stamp, trust above threshold — skip re-verification), LOW (trust below threshold), STALE (modified after stamping or claims expired — re-verify), or UNSTAMPED (no metadata). Use this before re-reading, re-testing, or re-deriving work another agent already verified.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the file to check"
+     },
+     "threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.6,
+      "description": "Trust threshold for OK vs LOW"
+     }
+    }
+   },
+   "name": "check_file"
+  },
+  {
+   "description": "Create an AKF claim with trust metadata. Returns a JSON object with the claim, trust score, and provenance.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "content",
+     "confidence"
+    ],
+    "properties": {
+     "content": {
+      "type": "string",
+      "description": "The factual claim to create"
+     },
+     "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Trust score 0.0-1.0"
+     },
+     "source": {
+      "type": "string",
+      "description": "Information source (e.g., 'SEC 10-Q')"
+     },
+     "ai_generated": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this claim is AI-generated"
+     }
+    }
+   },
+   "name": "create_claim"
+  },
+  {
+   "description": "Validate an .akf file against the AKF specification. Returns validity status, validation level (0-3), errors, and warnings.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the .akf file to validate"
+     }
+    }
+   },
+   "name": "validate_file"
+  },
+  {
+   "description": "Security scan any file for AKF trust metadata. Works with .akf, .docx, .pdf, .html, .md, .json, images, and any format with a sidecar.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the file to scan"
+     }
+    }
+   },
+   "name": "scan_file"
+  },
+  {
+   "description": "Compute the effective trust score for a claim using AKF's trust computation engine. Factors in confidence, authority tier, and temporal decay.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "content",
+     "confidence"
+    ],
+    "properties": {
+     "content": {
+      "type": "string",
+      "description": "The claim to score"
+     },
+     "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Base confidence score"
+     },
+     "authority_tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 3,
+      "description": "Authority tier 1-5 (1=official records, 5=AI inference)"
+     }
+    }
+   },
+   "name": "trust_score"
+  },
+  {
+   "description": "Stamp AKF trust metadata onto any file. Supports DOCX, PDF, images, Markdown, code, and 20+ formats. Use this after creating or modifying files.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the file to stamp"
+     },
+     "agent": {
+      "type": "string",
+      "default": "mcp-agent",
+      "description": "Agent identity (e.g., 'claude-code', 'copilot')"
+     },
+     "classification": {
+      "type": "string",
+      "default": "internal",
+      "description": "Security classification: public, internal, confidential, restricted"
+     },
+     "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.85,
+      "description": "Confidence score"
+     },
+     "evidence": {
+      "type": "string",
+      "description": "Comma-separated evidence (e.g., 'tests pass, docs reviewed')"
+     }
+    }
+   },
+   "name": "stamp_file"
+  },
+  {
+   "description": "Run compliance audit on an AKF file against regulatory frameworks (EU AI Act, SOX, HIPAA, GDPR, NIST AI RMF, ISO 42001).",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the .akf file to audit"
+     },
+     "regulation": {
+      "type": "string",
+      "description": "Target regulation: eu_ai_act, sox, hipaa, gdpr, nist_ai, iso_42001"
+     }
+    }
+   },
+   "name": "audit_file"
+  },
+  {
+   "description": "Embed AKF trust metadata into any supported file format (DOCX, PDF, HTML, images, Markdown, etc.).",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path",
+     "content"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the file to embed metadata into"
+     },
+     "content": {
+      "type": "string",
+      "description": "The factual claim to embed"
+     },
+     "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.85,
+      "description": "Confidence score"
+     },
+     "source": {
+      "type": "string",
+      "description": "Information source"
+     },
+     "classification": {
+      "type": "string",
+      "default": "internal",
+      "description": "Security classification"
+     }
+    }
+   },
+   "name": "embed_file"
+  },
+  {
+   "description": "Extract AKF trust metadata from any supported file format. Returns claims, classification, provenance, and trust scores.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the file to extract metadata from"
+     }
+    }
+   },
+   "name": "extract_file"
+  },
+  {
+   "description": "Run 10 AI-specific security detections on an AKF file: hallucination risk, knowledge laundering, classification downgrade, trust degradation, and more.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the .akf file to analyze"
+     }
+    }
+   },
+   "name": "detect_threats"
+  }
+ ]
+}

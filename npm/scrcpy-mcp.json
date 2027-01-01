@@ -1,0 +1,2638 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "scrcpy-mcp",
+ "version": "0.8.0",
+ "downloads": "5580",
+ "licence": "MIT",
+ "source": "https://github.com/juancf/scrcpy-mcp",
+ "started": [
+  "scrcpy-mcp"
+ ],
+ "tools": [
+  {
+   "name": "start_session",
+   "description": "Start a scrcpy session for fast input control and screenshots. When a session is active, tap/swipe/text/screenshot are 10-50x faster. Requires scrcpy-server to be installed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     },
+     "maxSize": {
+      "default": 1024,
+      "description": "Max screen dimension in pixels (default 1024)",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "maxFps": {
+      "default": 30,
+      "description": "Max frames per second (default 30)",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "audio": {
+      "default": false,
+      "description": "Enable audio capture (opt-in; default false). The default source output mutes the device speakers while capturing.",
+      "type": "boolean"
+     },
+     "audioSource": {
+      "default": "output",
+      "description": "Audio source",
+      "type": "string",
+      "enum": [
+       "output",
+       "playback",
+       "mic",
+       "mic-unprocessed",
+       "mic-camcorder",
+       "mic-voice-recognition",
+       "mic-voice-communication",
+       "voice-call",
+       "voice-call-uplink",
+       "voice-call-downlink",
+       "voice-performance"
+      ]
+     },
+     "audioDup": {
+      "default": false,
+      "description": "Keep device playback audible when using playback source (Android 13+)",
+      "type": "boolean"
+     },
+     "stayAwake": {
+      "default": false,
+      "description": "Keep the device on while the session lasts (scrcpy --stay-awake). Only applies while the device is plugged in; the original setting is restored when the session ends.",
+      "type": "boolean"
+     },
+     "screenOffTimeout": {
+      "description": "Screen-off timeout in seconds to apply while the session lasts (scrcpy --screen-off-timeout). Works on battery too, unlike stayAwake. Needs scrcpy 2.5+; the original timeout is restored when the session ends.",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "annotations": {
+    "title": "Start scrcpy Session",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Session status (e.g. 'connected')"
+     },
+     "serial": {
+      "type": "string",
+      "description": "Resolved device serial"
+     },
+     "screenSize": {
+      "type": "object",
+      "properties": {
+       "width": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991,
+        "description": "Native display width"
+       },
+       "height": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991,
+        "description": "Native display height"
+       }
+      },
+      "required": [
+       "width",
+       "height"
+      ],
+      "additionalProperties": false,
+      "description": "Native display resolution in the device's current orientation (width and height swap when it rotates; when videoAvailable is false the rotation cannot be detected and this stays the natural-orientation size) — tap/swipe use these native coordinates, matching ui_dump / ui_find_element bounds directly (no scaling)"
+     },
+     "videoAvailable": {
+      "type": "boolean",
+      "description": "Whether the scrcpy video stream is up. When false, the session still works for input/clipboard but screenshots fall back to adb screencap."
+     },
+     "audioAvailable": {
+      "type": "boolean",
+      "description": "Whether audio capture is active. When false, audio was unavailable (Android < 11 or capture failure)."
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "status",
+     "serial",
+     "screenSize",
+     "videoAvailable",
+     "audioAvailable",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "stop_session",
+   "description": "Stop the active scrcpy session. Tools will fall back to ADB commands.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Stop scrcpy Session",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the session was stopped"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "version",
+   "description": "Report the version of the scrcpy-server a session pushes, and where it came from: the SCRCPY_SERVER_VERSION environment variable, the scrcpy client of the same install, or a built-in default.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Scrcpy Version",
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "version": {
+      "type": "string",
+      "description": "Scrcpy version string (e.g. '4.0', '2.7')"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "env",
+       "binary",
+       "server-sibling",
+       "package-manager",
+       "default"
+      ],
+      "description": "Which rung resolved the install: 'env' (SCRCPY_SERVER_VERSION env var), 'binary' (the scrcpy client found on PATH), 'server-sibling' (the client belonging to the server SCRCPY_SERVER_PATH names), 'package-manager' (the client of an install reported by dpkg/pacman/rpm/apk/brew), or 'default' (built-in constant)"
+     }
+    },
+    "required": [
+     "version",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "device_list",
+   "description": "List all connected Android devices with their serial numbers, state, and model",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "List Devices",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "count": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Number of connected devices"
+     },
+     "devices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "serial": {
+         "type": "string",
+         "description": "Device serial number"
+        },
+        "state": {
+         "type": "string",
+         "description": "Connection state (device, unauthorized, offline, ...)"
+        },
+        "model": {
+         "description": "Device model",
+         "type": "string"
+        },
+        "product": {
+         "description": "Product name",
+         "type": "string"
+        },
+        "transportId": {
+         "description": "ADB transport id",
+         "type": "string"
+        }
+       },
+       "required": [
+        "serial",
+        "state"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Connected devices"
+     }
+    },
+    "required": [
+     "count",
+     "devices"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "device_info",
+   "description": "Get detailed info about a device: model, Android version, screen size, SDK level, battery level",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number. If omitted, uses the only connected device.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Device Info",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "type": "string",
+      "description": "Resolved device serial"
+     },
+     "model": {
+      "description": "Device model",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "brand": {
+      "description": "Device brand",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "manufacturer": {
+      "description": "Device manufacturer",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "androidVersion": {
+      "description": "Android release version",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sdkLevel": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Android SDK API level"
+     },
+     "screenWidth": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Screen width in pixels"
+     },
+     "screenHeight": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Screen height in pixels"
+     },
+     "batteryLevel": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Battery level percentage"
+     }
+    },
+    "required": [
+     "serial",
+     "model",
+     "brand",
+     "manufacturer",
+     "androidVersion",
+     "sdkLevel",
+     "screenWidth",
+     "screenHeight",
+     "batteryLevel"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "screen_on",
+   "description": "Wake the device screen (turn screen on)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Turn Screen On",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the action succeeded"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "screen_off",
+   "description": "Turn the device screen off",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Turn Screen Off",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the action succeeded"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "connect_wifi",
+   "description": "Switch the device to ADB over Wi-Fi and connect to it. The device must be on Wi-Fi and plugged in over USB. Returns the address to use as serial from then on. When it returns the Wi-Fi link is up and the USB cable can be unplugged; tell the user. After unplugging, device_list shows the device only at that address. ADB restarts on the device, which stops an active scrcpy session: start a new one with the returned address.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "port": {
+      "default": 5555,
+      "description": "TCP port for ADB connection (default: 5555)",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Connect over Wi-Fi",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the wireless connection was established"
+     },
+     "address": {
+      "description": "The host:port the device was connected on; use it as serial",
+      "type": "string"
+     },
+     "sessionStopped": {
+      "description": "Whether a scrcpy session was stopped to make the switch",
+      "type": "boolean"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "disconnect_wifi",
+   "description": "Disconnect from a wireless ADB device",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Device address (e.g., 192.168.1.100:5555)"
+     }
+    },
+    "required": [
+     "address"
+    ]
+   },
+   "annotations": {
+    "title": "Disconnect Wi-Fi",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the action succeeded"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "rotate_device",
+   "description": "Rotate the device screen between portrait and landscape (requires active scrcpy session). When the session has video, it returns once the screen has turned, at most 3 s, and the message says if it did not (the app in front may be locked to one orientation); without video it returns as soon as the rotation is sent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Rotate Device",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the action succeeded"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "expand_notifications",
+   "description": "Expand the notification panel (requires active scrcpy session)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Expand Notifications",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the action succeeded"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "expand_settings",
+   "description": "Expand the quick settings panel (requires active scrcpy session)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Expand Quick Settings",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the action succeeded"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "collapse_panels",
+   "description": "Collapse all open panels (notification, settings) (requires active scrcpy session)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Collapse Panels",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the action succeeded"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "screenshot",
+   "description": "Take a screenshot of the Android device screen. Returns the image as base64. With a scrcpy session, right after an input (tap, key, text, rotation, app start) it first waits for the screen to settle, at most 2 s over USB and 3 s over Wi-Fi, so the image shows the result of that input.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "maxSize": {
+      "description": "Fit the image within this many pixels on its long side (default: the session's frame, else 1024). Image tokens grow with the pixel count: 1024 is about 630 tokens, 800 about 380, 640 about 250",
+      "type": "integer",
+      "minimum": 160,
+      "maximum": 4096
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Screenshot",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "mimeType": {
+      "type": "string",
+      "description": "MIME type of the returned image"
+     },
+     "encoding": {
+      "type": "string",
+      "description": "Encoding of the image data in the content block"
+     },
+     "source": {
+      "type": "string",
+      "description": "Capture path used (scrcpy frame or adb screencap)"
+     }
+    },
+    "required": [
+     "mimeType",
+     "encoding",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "screen_record_start",
+   "description": "Start recording the screen. Recording continues until screen_record_stop is called.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     },
+     "remotePath": {
+      "default": "/sdcard/scrcpy-mcp-recording.mp4",
+      "description": "Path on device to save recording",
+      "type": "string"
+     },
+     "duration": {
+      "description": "Max recording duration in seconds (optional, device limit usually 180s)",
+      "type": "number"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Start Screen Recording",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether recording was started"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     },
+     "remotePath": {
+      "description": "Path on the device where the recording is saved",
+      "type": "string"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "screen_record_stop",
+   "description": "Stop screen recording and optionally pull the file to the host.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     },
+     "pullToHost": {
+      "default": false,
+      "description": "Pull the recording to the host machine",
+      "type": "boolean"
+     },
+     "localPath": {
+      "description": "Local path to save recording (only if pullToHost is true)",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Stop Screen Recording",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether recording was stopped"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     },
+     "localPath": {
+      "description": "Host path the recording was pulled to, if requested",
+      "type": "string"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tap",
+   "description": "Tap at the specified screen coordinates",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "X coordinate"
+     },
+     "y": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Y coordinate"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ]
+   },
+   "annotations": {
+    "title": "Tap Screen",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the input action was dispatched to the device"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the action performed"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "scrcpy",
+       "adb"
+      ],
+      "description": "Mechanism that delivered the input (scrcpy session or adb)"
+     }
+    },
+    "required": [
+     "success",
+     "message",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "swipe",
+   "description": "Perform a swipe gesture from one point to another",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x1": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Start X coordinate"
+     },
+     "y1": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Start Y coordinate"
+     },
+     "x2": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "End X coordinate"
+     },
+     "y2": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "End Y coordinate"
+     },
+     "duration": {
+      "default": 300,
+      "description": "Duration in milliseconds",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "x1",
+     "y1",
+     "x2",
+     "y2"
+    ]
+   },
+   "annotations": {
+    "title": "Swipe Gesture",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the input action was dispatched to the device"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the action performed"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "scrcpy",
+       "adb"
+      ],
+      "description": "Mechanism that delivered the input (scrcpy session or adb)"
+     }
+    },
+    "required": [
+     "success",
+     "message",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "long_press",
+   "description": "Perform a long press at the specified coordinates",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "X coordinate"
+     },
+     "y": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Y coordinate"
+     },
+     "duration": {
+      "default": 500,
+      "description": "Duration in milliseconds",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ]
+   },
+   "annotations": {
+    "title": "Long Press",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the input action was dispatched to the device"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the action performed"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "scrcpy",
+       "adb"
+      ],
+      "description": "Mechanism that delivered the input (scrcpy session or adb)"
+     }
+    },
+    "required": [
+     "success",
+     "message",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "drag_drop",
+   "description": "Perform a drag and drop gesture from one point to another. Uses input draganddrop on Android 8.0+ (API 26), falls back to swipe on older versions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "startX": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Start X coordinate"
+     },
+     "startY": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Start Y coordinate"
+     },
+     "endX": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "End X coordinate"
+     },
+     "endY": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "End Y coordinate"
+     },
+     "duration": {
+      "default": 300,
+      "description": "Duration in milliseconds",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "startX",
+     "startY",
+     "endX",
+     "endY"
+    ]
+   },
+   "annotations": {
+    "title": "Drag and Drop",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the input action was dispatched to the device"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the action performed"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "scrcpy",
+       "adb"
+      ],
+      "description": "Mechanism that delivered the input (scrcpy session or adb)"
+     }
+    },
+    "required": [
+     "success",
+     "message",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "input_text",
+   "description": "Type text into the currently focused input field",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Text to type"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Type Text",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the input action was dispatched to the device"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the action performed"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "scrcpy",
+       "adb"
+      ],
+      "description": "Mechanism that delivered the input (scrcpy session or adb)"
+     }
+    },
+    "required": [
+     "success",
+     "message",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "key_event",
+   "description": "Send a key event to the device. Supports keycodes like HOME, BACK, ENTER, DELETE, MOVE_HOME, MOVE_END, VOLUME_UP, etc. (Android's KEYCODE_ prefix is optional), or any Android keycode number.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keycode": {
+      "description": "Keycode name (e.g., 'HOME', 'BACK') or numeric value",
+      "type": [
+       "string",
+       "number"
+      ]
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "keycode"
+    ]
+   },
+   "annotations": {
+    "title": "Send Key Event",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the input action was dispatched to the device"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the action performed"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "scrcpy",
+       "adb"
+      ],
+      "description": "Mechanism that delivered the input (scrcpy session or adb)"
+     }
+    },
+    "required": [
+     "success",
+     "message",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "scroll",
+   "description": "Scroll at the specified position, like a mouse wheel: positive dy reveals the content below, negative dy the content above. dx and dy are scroll amounts in the -1 to 1 range (one wheel notch each way); without a session they become a short ADB swipe.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "X coordinate to scroll at"
+     },
+     "y": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Y coordinate to scroll at"
+     },
+     "dx": {
+      "type": "number",
+      "description": "Horizontal scroll amount (negative=left, positive=right: reveals the content to the right)"
+     },
+     "dy": {
+      "type": "number",
+      "description": "Vertical scroll amount (negative=up, positive=down: reveals the content below)"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "dx",
+     "dy"
+    ]
+   },
+   "annotations": {
+    "title": "Scroll",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the input action was dispatched to the device"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the action performed"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "scrcpy",
+       "adb"
+      ],
+      "description": "Mechanism that delivered the input (scrcpy session or adb)"
+     }
+    },
+    "required": [
+     "success",
+     "message",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "app_start",
+   "description": "Launch an app on the device. Uses scrcpy START_APP when a session is active for faster launch, falls back to ADB `am start`. An app already running comes back as it was left; prefix the package with + to force-stop it and start it in a fresh task instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "packageName": {
+      "type": "string",
+      "description": "Package name to launch (e.g., 'com.example.app'). Prefix with '+' to force-stop the app and clear its task first, so it opens on its start screen (e.g., '+com.example.app')"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "packageName"
+    ]
+   },
+   "annotations": {
+    "title": "Launch App",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the app was launched"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     },
+     "source": {
+      "description": "Mechanism used to launch the app (scrcpy or adb)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "app_stop",
+   "description": "Force-stop an app on the device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "packageName": {
+      "type": "string",
+      "description": "Package name to force-stop (e.g., 'com.example.app')"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "packageName"
+    ]
+   },
+   "annotations": {
+    "title": "Force-Stop App",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the app was force-stopped"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "app_install",
+   "description": "Install an APK file on the device from the host machine. Returns the package name the APK declares, for app_start and the other app tools.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "apkPath": {
+      "type": "string",
+      "description": "Absolute path to the APK file on the host machine"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "apkPath"
+    ]
+   },
+   "annotations": {
+    "title": "Install APK",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the APK installed successfully"
+     },
+     "message": {
+      "type": "string",
+      "description": "Install result or error output from adb"
+     },
+     "packageName": {
+      "description": "Package name the APK declares, when it could be read",
+      "type": "string"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "app_uninstall",
+   "description": "Uninstall an app from the device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "packageName": {
+      "type": "string",
+      "description": "Package name to uninstall (e.g., 'com.example.app')"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "packageName"
+    ]
+   },
+   "annotations": {
+    "title": "Uninstall App",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the app was uninstalled"
+     },
+     "message": {
+      "type": "string",
+      "description": "Uninstall result or error output from adb"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "app_list",
+   "description": "List installed packages on the device. Optionally filter by name or restrict to system/third-party apps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter": {
+      "description": "Filter packages by name (partial match, case-insensitive)",
+      "type": "string"
+     },
+     "system": {
+      "description": "true = system apps only, false = third-party only, omit = all",
+      "type": "boolean"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "List Installed Apps",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "count": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Number of packages returned"
+     },
+     "packages": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Installed package names"
+     }
+    },
+    "required": [
+     "count",
+     "packages"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "app_current",
+   "description": "Get the currently foregrounded app package name and activity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Current Foreground App",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "packageName": {
+      "type": "string",
+      "description": "Package name of the foreground app"
+     },
+     "activity": {
+      "description": "Foreground activity name, if resolvable",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "packageName",
+     "activity"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "clipboard_get",
+   "description": "Get the current clipboard content from the device. Uses scrcpy GET_CLIPBOARD when a session is active (works on Android 10+), falls back to ADB clipboard commands. Right after an input (such as a tap on Copy) it first waits until 1 s after that input, so the app has written the clipboard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Get Clipboard",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "content": {
+      "type": "string",
+      "description": "Current clipboard text on the device"
+     },
+     "source": {
+      "type": "string",
+      "description": "Mechanism used to read the clipboard (scrcpy or adb)"
+     },
+     "truncated": {
+      "description": "True when the text reached scrcpy's size limit (about 256 KB) and may be only the start of the clipboard",
+      "type": "boolean"
+     },
+     "note": {
+      "description": "Explanation when truncated is true",
+      "type": "string"
+     }
+    },
+    "required": [
+     "content",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "clipboard_set",
+   "description": "Set the clipboard content on the device. Uses scrcpy SET_CLIPBOARD when a session is active (with optional paste flag), falls back to ADB clipboard commands.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Text to set in the clipboard"
+     },
+     "paste": {
+      "default": false,
+      "description": "Also simulate paste action (scrcpy only)",
+      "type": "boolean"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Set Clipboard",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the clipboard was set"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable description of the result"
+     },
+     "source": {
+      "description": "Mechanism used to set the clipboard (scrcpy or adb)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "ui_dump",
+   "description": "Dump the UI hierarchy of the current screen, by default one line per element indented by nesting: class, \"text\", desc=, hint=, id=, bounds, and the flags that are true (clickable, scrollable, checked, focused, ...), leaving out layout-only containers. format='xml' returns uiautomator's raw XML, about five times larger. ui_find_element gives tap coordinates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "default": "compact",
+      "description": "compact (default): one line per element; xml: uiautomator's raw XML",
+      "type": "string",
+      "enum": [
+       "compact",
+       "xml"
+      ]
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Dump UI Hierarchy",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "compact",
+       "xml"
+      ]
+     },
+     "compact": {
+      "description": "The hierarchy, one line per element (format compact)",
+      "type": "string"
+     },
+     "xml": {
+      "description": "The hierarchy as a uiautomator XML document (format xml)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "format"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "ui_find_element",
+   "description": "Find UI elements on screen by text, resource ID, class name, or content description. Returns matching elements with their tap coordinates (empty resourceId and contentDesc are left out). At least one search criterion must be provided.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "description": "Text content to search for (partial match, case-insensitive)",
+      "type": "string"
+     },
+     "resourceId": {
+      "description": "Resource ID to match exactly (e.g., 'com.app:id/button')",
+      "type": "string"
+     },
+     "className": {
+      "description": "Class name to match exactly, fully qualified ('android.widget.Button') or simple ('Button', as ui_dump shows it)",
+      "type": "string"
+     },
+     "contentDesc": {
+      "description": "Content description to search for (partial match, case-insensitive)",
+      "type": "string"
+     },
+     "maxResults": {
+      "default": 30,
+      "description": "List at most this many matches (default 30); count still reports them all",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Find UI Element",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "count": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Number of matching elements"
+     },
+     "truncated": {
+      "description": "Present when more elements matched than maxResults lists",
+      "type": "boolean"
+     },
+     "elements": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "text": {
+         "type": "string",
+         "description": "Visible text of the element"
+        },
+        "resourceId": {
+         "description": "Resource ID of the element, when it has one",
+         "type": "string"
+        },
+        "className": {
+         "type": "string",
+         "description": "Widget class name"
+        },
+        "contentDesc": {
+         "description": "Content description (accessibility label), when it has one",
+         "type": "string"
+        },
+        "bounds": {
+         "type": "string",
+         "description": "Raw bounds string [x1,y1][x2,y2]"
+        },
+        "tapX": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991,
+         "description": "X coordinate of the element center"
+        },
+        "tapY": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991,
+         "description": "Y coordinate of the element center"
+        },
+        "clickable": {
+         "type": "boolean",
+         "description": "Whether the element is clickable"
+        }
+       },
+       "required": [
+        "text",
+        "className",
+        "bounds",
+        "tapX",
+        "tapY",
+        "clickable"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Matching UI elements with tap coordinates"
+     }
+    },
+    "required": [
+     "count",
+     "elements"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "shell_exec",
+   "description": "Execute an arbitrary ADB shell command on the device and return the output. Use this for any device operation not covered by other tools. Long output is cut to its last maxOutputChars characters; filter it on the device (grep, tail -n) rather than reading it all. A command that exits non-zero still returns its output, after an [exit status N] line.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string",
+      "description": "Shell command to execute on the device"
+     },
+     "maxOutputChars": {
+      "default": 8000,
+      "description": "Keep at most this many characters of output, from the end (default 8000, about 2000 tokens; 0 for no limit)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "command"
+    ]
+   },
+   "annotations": {
+    "title": "ADB Shell Command",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "output": {
+      "type": "string",
+      "description": "Combined stdout/stderr text from the command"
+     },
+     "exitCode": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The command's exit status (null if it could not be read)"
+     },
+     "truncated": {
+      "type": "boolean",
+      "description": "Whether the output was cut to maxOutputChars"
+     }
+    },
+    "required": [
+     "output",
+     "exitCode",
+     "truncated"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "file_push",
+   "description": "Push a file from the host machine to the device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "localPath": {
+      "type": "string",
+      "description": "Absolute path to the file on the host machine"
+     },
+     "remotePath": {
+      "type": "string",
+      "description": "Destination path on the device (e.g., /sdcard/myfile.txt)"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "localPath",
+     "remotePath"
+    ]
+   },
+   "annotations": {
+    "title": "Push File to Device",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the file was pushed"
+     },
+     "message": {
+      "type": "string",
+      "description": "adb push result or a confirmation message"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "file_pull",
+   "description": "Pull a file from the device to the host machine.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "remotePath": {
+      "type": "string",
+      "description": "Path to the file on the device (e.g., /sdcard/myfile.txt)"
+     },
+     "localPath": {
+      "type": "string",
+      "description": "Destination absolute path on the host machine"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "remotePath",
+     "localPath"
+    ]
+   },
+   "annotations": {
+    "title": "Pull File from Device",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the file was pulled"
+     },
+     "message": {
+      "type": "string",
+      "description": "adb pull result or a confirmation message"
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "file_list",
+   "description": "List directory contents on the device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute path to the directory on the device (e.g., /sdcard/)"
+     },
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "title": "List Directory",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "The directory that was listed"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Number of entries returned"
+     },
+     "entries": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Entry name"
+        },
+        "permissions": {
+         "type": "string",
+         "description": "Permission string (e.g. -rw-r--r--)"
+        },
+        "owner": {
+         "type": "string",
+         "description": "Owner user"
+        },
+        "group": {
+         "type": "string",
+         "description": "Owner group"
+        },
+        "size": {
+         "type": "number",
+         "description": "Size in bytes (0 for special files)"
+        },
+        "date": {
+         "type": "string",
+         "description": "Modification date/time"
+        },
+        "isDirectory": {
+         "type": "boolean",
+         "description": "Whether the entry is a directory"
+        }
+       },
+       "required": [
+        "name",
+        "permissions",
+        "owner",
+        "group",
+        "size",
+        "date",
+        "isDirectory"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Directory entries"
+     }
+    },
+    "required": [
+     "path",
+     "count",
+     "entries"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "start_video_stream",
+   "description": "Start an HTTP MJPEG video stream of the device screen and open a viewer window (ffplay). Starts a scrcpy session automatically if needed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     },
+     "port": {
+      "default": 7183,
+      "description": "HTTP port for the MJPEG stream (default 7183)",
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+     }
+    }
+   },
+   "annotations": {
+    "title": "Start Video Stream",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Stream status (e.g. 'started')"
+     },
+     "url": {
+      "type": "string",
+      "description": "HTTP URL of the MJPEG stream"
+     },
+     "screenSize": {
+      "type": "object",
+      "properties": {
+       "width": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991,
+        "description": "Native display width"
+       },
+       "height": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991,
+        "description": "Native display height"
+       }
+      },
+      "required": [
+       "width",
+       "height"
+      ],
+      "additionalProperties": false,
+      "description": "Native display resolution in the device's current orientation (width and height swap when it rotates; if the session has no video stream the rotation cannot be detected and this stays the natural-orientation size) — tap/swipe use these native coordinates (no scaling)"
+     },
+     "viewer": {
+      "type": "string",
+      "description": "Viewer status message"
+     }
+    },
+    "required": [
+     "status",
+     "url",
+     "screenSize",
+     "viewer"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "stop_video_stream",
+   "description": "Stop the HTTP MJPEG video stream and close the viewer window for a device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Stop Video Stream",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Stream status (e.g. 'stopped')"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "status",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "audio_record_start",
+   "description": "Start recording device audio to a file on the host, stopped automatically after maxDuration seconds (default 300). Requires Android 11+. The default source, REMOTE_SUBMIX, MUTES the device's speakers while recording; audioSource='playback' with audioDup=true (Android 13+) keeps the device audible. Restarts the scrcpy session if it was started without audio.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     },
+     "localPath": {
+      "description": "Host path for the recording (default ./scrcpy-mcp-audio-<timestamp>.wav)",
+      "type": "string"
+     },
+     "format": {
+      "default": "wav",
+      "description": "Recording format: wav (default) or opus",
+      "type": "string",
+      "enum": [
+       "wav",
+       "opus"
+      ]
+     },
+     "maxDuration": {
+      "default": 300,
+      "description": "Maximum recording duration in seconds (default 300)",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 3600
+     },
+     "audioSource": {
+      "default": "output",
+      "description": "Audio source",
+      "type": "string",
+      "enum": [
+       "output",
+       "playback",
+       "mic",
+       "mic-unprocessed",
+       "mic-camcorder",
+       "mic-voice-recognition",
+       "mic-voice-communication",
+       "voice-call",
+       "voice-call-uplink",
+       "voice-call-downlink",
+       "voice-performance"
+      ]
+     },
+     "audioDup": {
+      "default": false,
+      "description": "Keep device playback audible when using playback source (Android 13+)",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Start Audio Recording",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Recording status"
+     },
+     "localPath": {
+      "type": "string",
+      "description": "Host path the recording is being written to"
+     },
+     "format": {
+      "type": "string",
+      "description": "Recording format"
+     },
+     "maxDuration": {
+      "type": "number",
+      "description": "Maximum recording duration in seconds"
+     },
+     "deviceMuted": {
+      "type": "boolean",
+      "description": "Whether the device's own speakers are muted"
+     },
+     "sessionRestarted": {
+      "type": "boolean",
+      "description": "Whether the scrcpy session was restarted to enable audio"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "status",
+     "localPath",
+     "format",
+     "maxDuration",
+     "deviceMuted",
+     "sessionRestarted",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "audio_record_stop",
+   "description": "Stop capturing device audio and finalise the file on the host. Returns the file path, size, and duration.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Stop Audio Recording",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Recording status"
+     },
+     "localPath": {
+      "type": "string",
+      "description": "Host path of the recording"
+     },
+     "sizeBytes": {
+      "type": "number",
+      "description": "Final file size in bytes"
+     },
+     "durationSeconds": {
+      "type": "number",
+      "description": "Estimated duration in seconds"
+     },
+     "stoppedReason": {
+      "type": "string",
+      "enum": [
+       "user",
+       "maxDuration",
+       "deviceLost"
+      ],
+      "description": "Why the recording stopped"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "status",
+     "localPath",
+     "sizeBytes",
+     "durationSeconds",
+     "stoppedReason",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "start_audio_stream",
+   "description": "Stream device audio to the host's speakers via ffplay. Requires Android 11+. The default source, REMOTE_SUBMIX, MUTES the device's speakers while streaming; audioSource='playback' with audioDup=true (Android 13+) keeps the device audible. Restarts the scrcpy session if it was started without audio.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     },
+     "audioSource": {
+      "default": "output",
+      "description": "Audio source",
+      "type": "string",
+      "enum": [
+       "output",
+       "playback",
+       "mic",
+       "mic-unprocessed",
+       "mic-camcorder",
+       "mic-voice-recognition",
+       "mic-voice-communication",
+       "voice-call",
+       "voice-call-uplink",
+       "voice-call-downlink",
+       "voice-performance"
+      ]
+     },
+     "audioDup": {
+      "default": false,
+      "description": "Keep device playback audible when using playback source (Android 13+)",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Start Audio Stream",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Stream status"
+     },
+     "audioSource": {
+      "type": "string",
+      "description": "Audio source"
+     },
+     "format": {
+      "type": "string",
+      "description": "Audio format"
+     },
+     "deviceMuted": {
+      "type": "boolean",
+      "description": "Whether the device's own speakers are muted"
+     },
+     "sessionRestarted": {
+      "type": "boolean",
+      "description": "Whether the scrcpy session was restarted to enable audio"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "status",
+     "audioSource",
+     "format",
+     "deviceMuted",
+     "sessionRestarted",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "stop_audio_stream",
+   "description": "Stop streaming device audio to the host's speakers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Stop Audio Stream",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Stream status"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "status",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "audio_capture",
+   "description": "Capture a short clip of device audio and return it as an audio content block (for a long capture to a file on the host, use audio_record_start). Requires Android 11+. The default source, REMOTE_SUBMIX, MUTES the device's speakers while capturing; audioSource='playback' with audioDup=true (Android 13+) keeps the device audible. Restarts the scrcpy session if it was started without audio.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serial": {
+      "description": "Device serial number",
+      "type": "string"
+     },
+     "durationSeconds": {
+      "description": "Capture duration in seconds (default 5; halved to 2.5 when libopus is unavailable and WAV fallback is used)",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 30
+     },
+     "audioSource": {
+      "description": "Audio source (default: the running audio session's source, so an active recording or stream is not interrupted; otherwise output)",
+      "type": "string",
+      "enum": [
+       "output",
+       "playback",
+       "mic",
+       "mic-unprocessed",
+       "mic-camcorder",
+       "mic-voice-recognition",
+       "mic-voice-communication",
+       "voice-call",
+       "voice-call-uplink",
+       "voice-call-downlink",
+       "voice-performance"
+      ]
+     },
+     "audioDup": {
+      "description": "Keep device playback audible when using playback source (Android 13+; default: the running audio session's setting, otherwise false)",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Capture Audio Clip",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Capture status: captured, or truncated when the device audio stream ended before the requested duration"
+     },
+     "durationSeconds": {
+      "type": "number",
+      "description": "Actual captured duration in seconds"
+     },
+     "sizeBytes": {
+      "type": "number",
+      "description": "Encoded clip size in bytes"
+     },
+     "mimeType": {
+      "type": "string",
+      "description": "MIME type of the returned audio (audio/ogg or audio/wav)"
+     },
+     "audioSource": {
+      "type": "string",
+      "description": "Audio source"
+     },
+     "deviceMuted": {
+      "type": "boolean",
+      "description": "Whether the device's own speakers are muted"
+     },
+     "sessionRestarted": {
+      "type": "boolean",
+      "description": "Whether the scrcpy session was restarted to enable audio"
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable status message"
+     }
+    },
+    "required": [
+     "status",
+     "durationSeconds",
+     "sizeBytes",
+     "mimeType",
+     "audioSource",
+     "deviceMuted",
+     "sessionRestarted",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

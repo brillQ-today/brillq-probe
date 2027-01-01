@@ -1,0 +1,429 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "mcp-gtags-server",
+ "version": "2.0.0",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/harshithsunku/mcp-gtags-server",
+ "started": [
+  "mcp-gtags-server"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "anthropic/alwaysLoad": true
+   },
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Go to definition: where a C/C++ symbol (function, struct, macro,\ntypedef, enum) is defined, with a usage summary — the best first query.\n\nEach definition carries its #if/#ifdef guard stack (several guarded\ndefinitions = a config choice) and ctags kind/signature. The summary\ngives reference and file counts, the hottest files and the\nEXPORT_SYMBOL* variant. Macro-generated symbols resolve (\"sys_read\" ->\nSYSCALL_DEFINE3(read, ...), DEFINE_SPINLOCK names), and definitions the\nindex parser missed are recovered from their EXPORT_SYMBOL* site —\nboth flagged resolved_via. A miss suggests similarly named symbols.\n\nJSON: results are {symbol, path, line, col, kind, typeref, scope,\nsignature, guard, snippet} records; the envelope adds definition_count,\nguard_variants, reference_count, file_count, top_files, exported.\n\nArgs:\n    symbol: Exact symbol name, e.g. \"tcp_v4_rcv\".\n    case_insensitive: Match ignoring case (skips the usage summary).\n    active_config: Kernel .config path or macro list like\n        \"CONFIG_SMP,BITS_PER_LONG=64,!CONFIG_DEBUG\"; drops definitions\n        whose guard stack is definitely false under it (count reported\n        as config_filtered). Unknown macros never drop anything.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "case_insensitive": {
+      "default": false,
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 100,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "active_config": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "name": "find_definition",
+   "title": "Find definition"
+  },
+  {
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Find all references / usages of a C/C++ symbol — every call and use site.\n\nOnly real reference sites from the index, each with its #if/#ifdef guard\nstack. Very widely used symbols (more than 200 sites, e.g. kmalloc) come\nback grouped by file with counts — see where usage concentrates, then\nnarrow with path_prefix. Symbols with no in-tree definition (libc calls,\nsome variables) work too, flagged \"fallback\": \"symbol_usages\".\n\nArgs:\n    symbol: Exact symbol name.\n    case_insensitive: Match ignoring case.\n    active_config: Kernel .config path or macro list; drops references\n        whose guard stack is definitely false under it (config_filtered).\n    group_by: \"auto\" (default: per-file counts above 200 references),\n        \"line\" (always individual sites) or \"file\" (always per-file counts).\n    path_prefix: Only references under this directory, e.g. \"fs/ext4\".\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "case_insensitive": {
+      "default": false,
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 100,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "active_config": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "group_by": {
+      "default": "auto",
+      "enum": [
+       "auto",
+       "line",
+       "file"
+      ],
+      "type": "string"
+     },
+     "path_prefix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "name": "find_references",
+   "title": "Find references"
+  },
+  {
+   "_meta": {
+    "anthropic/alwaysLoad": true
+   },
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Read a symbol's source: the full body of a function, struct or macro\ndefinition, without reading the whole file.\n\nExtracts only the definition's lines, so a one-screen function never\ncosts a 5000-line file read. Macro-generated and parser-missed\n(EXPORT_SYMBOL-recovered) definitions resolve too, flagged resolved_via.\nJSON results: {path, line, body} items.\n\nArgs:\n    symbol: Exact symbol name.\n    max_definitions: Return at most this many bodies when the symbol is\n        multiply defined (default 3).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_definitions": {
+      "default": 3,
+      "type": "integer"
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "name": "get_symbol_body",
+   "title": "Get symbol body"
+  },
+  {
+   "_meta": {
+    "anthropic/alwaysLoad": true
+   },
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Who calls this function? Callers / call hierarchy / incoming calls,\ndeduplicated per calling function with call counts.\n\nEach reference is mapped to its enclosing function and shown with the\nsource line of its first call site, so there is nothing to re-grep. The\nhighest signal-to-noise \"who uses this?\" view for impact analysis;\niterate it to walk the caller graph upward. JSON results: {caller, path,\nsites, call} items (call = source of the first site).\n\nArgs:\n    symbol: Exact symbol name whose callers you want.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 100,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "name": "find_callers",
+   "title": "Find callers"
+  },
+  {
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "What does this function call? Callees / outgoing calls of a function.\n\nShows a function's dependencies without reading any file: call sites\nare detected in its body and verified against the index, split into\nin-tree functions (with locations) and external/unresolved names.\nMacro-generated and parser-missed (EXPORT_SYMBOL-recovered) definitions\nresolve too, flagged resolved_via. JSON results:\n{in_tree: [{symbol, path, line}], external: [names]}.\n\nArgs:\n    symbol: Exact name of the function to analyze.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "name": "find_callees",
+   "title": "Find callees"
+  },
+  {
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Call path / call chain: does FROM transitively call TO, and through\nwhich functions?\n\nUse this instead of chaining find_callers rounds when the question is\n\"can this function end up in that one?\". BFS over the caller graph\nreturns the SHORTEST chain, each hop with the call site's file:line.\nJSON results: {path_found, hops, depth, nodes_explored}; hops run from\nfrom_symbol to to_symbol. Static analysis cannot follow function\npointers (ops structs, callbacks).\n\nArgs:\n    from_symbol: The caller end (\"can this reach ...\").\n    to_symbol: The callee end (\"... this function?\").\n    max_depth: Longest chain to consider, in calls (1-12, default 8).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from_symbol": {
+      "type": "string"
+     },
+     "to_symbol": {
+      "type": "string"
+     },
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_depth": {
+      "default": 8,
+      "type": "integer"
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_symbol",
+     "to_symbol"
+    ]
+   },
+   "name": "reachability",
+   "title": "Call-path reachability"
+  },
+  {
+   "annotations": {
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Outline of one source file: every function, struct and macro it\ndefines (document symbols), with kind, signature and #ifdef guards.\n\nUse this INSTEAD of reading a file when you only need its API surface.\n\nArgs:\n    file_path: Source file, relative to the project root or absolute.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 100,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "list_file_symbols",
+   "title": "List file symbols"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Refresh the code index synchronously after editing files — the\nguaranteed-freshness barrier.\n\nQuery tools refresh the index automatically in the background, so\nresults can lag very recent edits by a few seconds. Call this right\nafter editing files when the very next query must see the changes.\n\nArgs:\n    full: Rebuild the index from scratch instead of refreshing it\n        incrementally (rarely needed — large branch switch, suspected\n        corruption).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project_root": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "full": {
+      "default": false,
+      "type": "boolean"
+     },
+     "format": {
+      "default": "text",
+      "enum": [
+       "json",
+       "text"
+      ],
+      "type": "string"
+     }
+    }
+   },
+   "name": "update_index",
+   "title": "Update index"
+  }
+ ]
+}

@@ -1,0 +1,724 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@flyingrobots/graft",
+ "version": "0.14.0",
+ "downloads": "5385",
+ "licence": "Apache-2.0",
+ "source": "https://github.com/flyingrobots/graft",
+ "started": [
+  "graft"
+ ],
+ "tools": [
+  {
+   "name": "safe_read",
+   "description": "Policy-enforced file read. Returns full content for small files, structural outline with jump table for large files, or refusal with reason code for banned files. Detects re-reads and returns cached outlines or structural diffs.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "intent": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_edit",
+   "description": "Perform one governed exact string replacement in a repo file. Requires path, old_string, and new_string. Refuses missing or ambiguous old_string matches and policy-denied paths.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "old_string": {
+      "type": "string"
+     },
+     "new_string": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "old_string",
+     "new_string"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "file_outline",
+   "description": "Structural skeleton of a file — function signatures, class shapes, exports. Includes a jump table mapping each symbol to its line range for targeted read_range follow-ups.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "read_range",
+   "description": "Read a bounded range of lines from a file. Maximum 250 lines. Use jump table entries from file_outline or safe_read to target specific symbols.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "start": {
+      "type": "number"
+     },
+     "end": {
+      "type": "number"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "start",
+     "end"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "changed_since",
+   "description": "Check if a file changed since it was last read. Returns structural diff (added/removed/changed symbols) or 'unchanged'. Peek mode by default; pass consume: true to update the observation cache.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "consume": {
+      "type": "boolean"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_diff",
+   "description": "Structural diff between two git refs. Shows added, removed, and changed symbols per file — not line hunks. Defaults to working tree vs HEAD.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "base": {
+      "type": "string"
+     },
+     "head": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "run_capture",
+   "description": "Execute a shell command and return the last N lines of output (default 60). Responses include an explicit policy boundary. Persisted logs can be disabled and obvious secrets are redacted before writing to .graft/logs/capture.log.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string"
+     },
+     "tail": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "command"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "state_save",
+   "description": "Save session working state (max 8 KB). Use for session bookmarks: current task, files modified, next planned actions.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "content": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "content"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "state_load",
+   "description": "Load previously saved session state. Returns null if no state has been saved.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "doctor",
+   "description": "Runtime health check. Shows project root, parser status, active thresholds, session depth, message count, and burden summary.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "sludge": {
+      "type": "boolean"
+     },
+     "path": {
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "activity_view",
+   "description": "Inspect recent bounded local artifact history for the active workspace, anchored to the current commit when possible.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 50
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "causal_status",
+   "description": "Inspect the active causal workspace and persisted local-history posture.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "causal_attach",
+   "description": "Explicitly declare lawful continuation or handoff for the current causal workspace.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "actor_kind": {
+      "type": "string",
+      "enum": [
+       "human",
+       "agent"
+      ]
+     },
+     "actor_id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "from_actor_id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "note": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "actor_kind"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "workspace_open",
+   "description": "Open a git worktree path in this MCP session and optionally make it the active workspace.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "cwd": {
+      "type": "string"
+     },
+     "activate": {
+      "type": "boolean"
+     },
+     "runCapture": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "cwd"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "workspace_list_opened",
+   "description": "List workspaces opened in this MCP session and identify the active workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "workspace_status",
+   "description": "Return the current daemon workspace binding state and resolved capability profile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stats",
+   "description": "Decision metrics for the current session. Total reads, outlines, refusals, cache hits, bytes avoided, and burden by tool kind.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "explain",
+   "description": "Explain a graft reason code. Returns human-readable meaning and recommended next action for any reason code returned by graft tools.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "set_budget",
+   "description": "Declare a context byte budget for this session. Graft tightens read thresholds as the budget drains — no single read may consume more than 5% of remaining budget. Call once at session start.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "bytes": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "bytes"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_since",
+   "description": "Structural changes since a git ref. Shows symbols added, removed, and changed per file — not line hunks. Includes per-file summary lines for quick triage. Defaults to HEAD as the comparison target.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "base": {
+      "type": "string"
+     },
+     "head": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "base"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_map",
+   "description": "Structural map of a directory — all files and their symbols (function signatures, class shapes, exports) in one call. Uses tree-sitter to parse the working tree directly.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "code_show",
+   "description": "Focus on a symbol by name and return its source code in one call. Provide a path to target a specific file, or omit to search the project. Returns source, signature, and location.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "ref": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "code_find",
+   "description": "Search for symbols across the project by approximate name or glob pattern. Returns matches with file path, kind, signature, and line range. Use code_show to read the source of a specific match.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "code_refs",
+   "description": "Search for import sites, callsites, property access, or literal text references across the working tree. Returns explicit text-fallback matches with the engine, pattern, and scope used.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "text",
+       "import",
+       "call",
+       "property"
+      ]
+     },
+     "path": {
+      "type": "string"
+     },
+     "cwd": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_churn",
+   "description": "Structural churn report — which symbols change most frequently? Identifies maintenance hotspots by walking indexed commits and counting per-symbol change frequency.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_exports",
+   "description": "Export surface diff — what changed in the public API between two refs? Identifies added, removed, and signature-changed exported symbols and derives semver impact.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "base": {
+      "type": "string"
+     },
+     "head": {
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_log",
+   "description": "Structural git log — shows symbol-level changes (added, removed, changed) per commit. Like `git log` but for code structure, not lines.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_blame",
+   "description": "Symbol-level blame: who last changed a symbol's signature, when it was created, and its full change history. Returns creation commit, last signature change, change count, reference count, and chronological history.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_difficulty",
+   "description": "Refactor difficulty score for a symbol. Combines WARP aggregate churn curvature with WARP reference-edge friction so agents can choose refactor vs workaround.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "symbol"
+    ]
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_review",
+   "description": "Zero-noise structural PR review. Categorizes changed files as structural, formatting, test, docs, or config. Detects breaking changes (removed exports, changed signatures) with impact counts.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "base": {
+      "type": "string"
+     },
+     "head": {
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_import_diagnostics",
+   "description": "Report first-party import bindings whose lexical shadows exclude qualified reference inference.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ref": {
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_test_coverage",
+   "description": "Structural/reference test coverage map. Reports exported source symbols with or without obvious references in the configured test directory, without claiming execution coverage.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "sourcePath": {
+      "type": "string"
+     },
+     "testPath": {
+      "type": "string"
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "graft_dead_symbols",
+   "description": "Dead symbol detection. Lists symbols removed in recent indexed commits that were not re-added, using WARP graph history only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "maxCommits": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "knowledge_map",
+   "description": "Session knowledge map — answers \"what do I already know?\" Lists all files and symbols observed this session, flags stale files (changed since last read), and shows directory coverage. Use before reading more files to avoid redundant context consumption.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

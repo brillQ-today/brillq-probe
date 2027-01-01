@@ -1,0 +1,2149 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "appdyno",
+ "version": "1.7.1",
+ "downloads": "5215",
+ "licence": "MIT",
+ "source": "https://github.com/fatihcimen/appdyno",
+ "started": [
+  "appdyno",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_devices",
+   "title": "List devices",
+   "description": "List connected phones, simulators and emulators. Returns each one's serial, state, model and holder, what blocks it and the fix. To drive one: use_device; to boot one: manage_simulator.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "selected": {
+      "description": "only the one in use, with its OS",
+      "type": "boolean"
+     },
+     "cloud": {
+      "description": "BrowserStack, TestMu: pixel 16",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "use_device",
+   "title": "Use device",
+   "description": "Select the device later calls drive, and the app under test; with one connected no call is needed. as names a second to hold beside it, for any tool's device. Serials: list_devices. One another process holds is refused unless share. Returns its model, OS and screen.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "device": {
+      "type": "string",
+      "description": "serial; pool:ios, pool:android: a free one"
+     },
+     "as": {
+      "description": "a name, letter first",
+      "type": "string"
+     },
+     "app": {
+      "description": "id, for later calls",
+      "type": "string"
+     },
+     "share": {
+      "description": "even if held",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "device"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "manage_simulator",
+   "title": "Simulators and emulators",
+   "description": "Boot, shut down, create or download simulators and Android emulators, only when asked to. What runs: list_devices; to drive one: use_device. None is deleted, apps and data stay. A download is gigabytes: it asks the person. Returns the list or the serial.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "boot",
+       "create",
+       "shutdown",
+       "systems",
+       "download"
+      ],
+      "description": "systems: OS images, here and to download"
+     },
+     "name": {
+      "description": "create: a model or system; shutdown, none: all started here",
+      "type": "string"
+     },
+     "device": {
+      "description": "old word for name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_device",
+   "title": "Device conditions",
+   "description": "Set or read a device condition: dark mode, landscape, GPS location, clipboard, Face ID or fingerprint, memory warning, shake, text size, locale, slow network, battery. No value reads it. Settings go back by restore or at the session's end; the clipboard and one-time acts do not. App permissions: manage_app; the device to drive: use_device. Returns the value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "enum": [
+       "orientation",
+       "location",
+       "clipboard",
+       "dark_mode",
+       "text_size",
+       "reduce_motion",
+       "increase_contrast",
+       "bold_text",
+       "reduce_transparency",
+       "animations",
+       "locale",
+       "network",
+       "proxy",
+       "battery",
+       "airplane",
+       "wifi",
+       "mobile_data",
+       "fold",
+       "thermal",
+       "voiceover",
+       "color_filter",
+       "status_bar",
+       "liquid_glass",
+       "show_borders",
+       "standby",
+       "doze",
+       "battery_saver",
+       "standby_bucket",
+       "background",
+       "compat",
+       "display",
+       "sensor",
+       "web_inspector",
+       "auto_lock",
+       "assistive_touch",
+       "certificate",
+       "restore",
+       "preset",
+       "passcode",
+       "biometric",
+       "call",
+       "sms",
+       "keychain",
+       "memory_warning",
+       "shake",
+       "unlock"
+      ],
+      "description": "restore: all back"
+     },
+     "value": {
+      "description": "on, off, landscape_left; location: 41.01,28.98; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; battery: 0-100; biometric: match, nomatch; call: a number; keychain: reset; preset: dark_mode=on locale=tr-TR",
+      "type": "string"
+     },
+     "title": {
+      "description": "sms: sender; preset: its name",
+      "type": "string"
+     },
+     "app": {
+      "description": "for locale",
+      "type": "string"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "read_screen",
+   "title": "Read screen",
+   "description": "Read the screen as text: the accessibility tree, or with views the native view hierarchy. Actions already answer with it: read only what none has shown. Assert or wait: check_element; looks: take_screenshot; a web view: inspect_app. Returns ref role \"label\" x,y flags, a line each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "selector": {
+      "description": "only these, with bounds; text: part of a label",
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "index": {
+        "type": "number"
+       }
+      }
+     },
+     "raw": {
+      "description": "every node, as data",
+      "type": "boolean"
+     },
+     "views": {
+      "description": "with selector: its constraints",
+      "type": "boolean"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "take_screenshot",
+   "title": "Screenshot",
+   "description": "Take an image of the screen, only to judge looks: read_screen is cheaper and gives refs. An unchanged screen is not sent again. Against a saved image: check_screen; video: record_session. Returns it, to 800 px, with its scale to tap units.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "points": {
+      "description": "1 pixel a tap unit",
+      "type": "boolean"
+     },
+     "width": {
+      "description": "in pixels",
+      "type": "integer"
+     },
+     "watchMs": {
+      "description": "what moves, in words",
+      "type": "integer"
+     },
+     "strip": {
+      "description": "watchMs: frames too",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "save full size: .png, .jpg",
+      "type": "string"
+     },
+     "overwrite": {
+      "description": "replace the file",
+      "type": "boolean"
+     },
+     "inline": {
+      "description": "false: file only",
+      "type": "boolean"
+     },
+     "ref": {
+      "description": "crop to it",
+      "type": "string"
+     },
+     "marks": {
+      "description": "draw refs",
+      "type": "boolean"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_element",
+   "title": "Check or wait for an element",
+   "description": "Assert or wait for one element, touching nothing: that it exists, is absent, enabled, has a text, moves. Looks once, or with timeoutMs until it holds, at most 15000. Only to look: read_screen; the whole screen: check_screen. Returns a line, after a wait the screen too; fails with CHECK_FAILED and what it found.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ref": {
+      "description": "of a read: @k3f9",
+      "type": "string"
+     },
+     "selector": {
+      "description": "text: part of a label",
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "index": {
+        "type": "number"
+       }
+      }
+     },
+     "check": {
+      "default": "exists",
+      "description": "what must hold",
+      "type": "string",
+      "enum": [
+       "exists",
+       "absent",
+       "text",
+       "enabled",
+       "checked",
+       "selected",
+       "focused",
+       "moves"
+      ]
+     },
+     "equals": {
+      "description": "check text: all of it",
+      "type": "string"
+     },
+     "expect": {
+      "default": true,
+      "description": "false: must not hold",
+      "type": "boolean"
+     },
+     "timeoutMs": {
+      "default": 0,
+      "description": "0 looks once",
+      "type": "integer"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_screen",
+   "title": "Check the whole screen",
+   "description": "Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression against a saved image, or differences from a Figma frame. One element: check_element. Touches nothing in the app; a baseline or dir writes files. Returns what fails, what a person must judge and what was not tested.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "check": {
+      "type": "string",
+      "enum": [
+       "accessibility",
+       "visual",
+       "visual_baseline",
+       "accessibility_baseline",
+       "design"
+      ],
+      "description": "a _baseline saves what the others compare with"
+     },
+     "name": {
+      "description": "of the image",
+      "type": "string"
+     },
+     "dir": {
+      "description": "of images or details",
+      "type": "string"
+     },
+     "tolerance": {
+      "default": 0.1,
+      "description": "visual: % of pixels",
+      "type": "number"
+     },
+     "masks": {
+      "description": "not compared",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "x": {
+         "type": "number"
+        },
+        "y": {
+         "type": "number"
+        },
+        "w": {
+         "type": "number"
+        },
+        "h": {
+         "type": "number"
+        },
+        "text": {
+         "type": "string"
+        },
+        "id": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "types": {
+      "description": "only these findings",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "contrast",
+        "elementDetection",
+        "hitRegion",
+        "sufficientElementDescription",
+        "dynamicType",
+        "textClipped",
+        "trait",
+        "imageContrast",
+        "duplicateLabel"
+       ]
+      }
+     },
+     "maxIssues": {
+      "default": 50,
+      "description": "accessibility: to list",
+      "type": "integer"
+     },
+     "standard": {
+      "description": "for accessibility",
+      "type": "string",
+      "enum": [
+       "wcag22-aa",
+       "wcag21-aa",
+       "wcag20-aa",
+       "wcag22-aaa"
+      ]
+     },
+     "settings": {
+      "description": "audit under each",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "text",
+        "dark",
+        "contrast",
+        "bold",
+        "landscape"
+       ]
+      }
+     },
+     "baseline": {
+      "description": "file of known findings",
+      "type": "string"
+     },
+     "design": {
+      "description": "Figma link or JSON file",
+      "type": "string"
+     },
+     "node": {
+      "description": "the frame's id",
+      "type": "string"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "check"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "tap_screen",
+   "title": "Tap",
+   "description": "Tap, double tap or long press a target: ref, else selector, else x,y. Swipe, scroll, drag: swipe_screen; a system alert: answer_alert. Several matches are refused with their refs. Returns the screen after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ref": {
+      "description": "of a read: @k3f9",
+      "type": "string"
+     },
+     "x": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "y": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "selector": {
+      "description": "text: part of a label",
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "index": {
+        "type": "number"
+       }
+      }
+     },
+     "count": {
+      "description": "2: double tap",
+      "type": "number"
+     },
+     "holdMs": {
+      "description": "a long press",
+      "type": "integer"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "swipe_screen",
+   "title": "Swipe, scroll, drag, pinch",
+   "description": "Swipe, scroll to an element, drag, pinch or draw. Give one: direction, a single swipe; until, swipes until that element shows; to, drags there; scale, a pinch; pointers, free paths. Starts at ref, else selector, else x,y, else the middle. A touch in place: tap_screen. Returns the screen after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "direction": {
+      "description": "up shows what is below",
+      "type": "string",
+      "enum": [
+       "up",
+       "down",
+       "left",
+       "right"
+      ]
+     },
+     "ref": {
+      "description": "of a read: @k3f9",
+      "type": "string"
+     },
+     "x": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "y": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "selector": {
+      "description": "text: part of a label",
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "index": {
+        "type": "number"
+       }
+      }
+     },
+     "until": {
+      "description": "as { text: Settings }",
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "index": {
+        "type": "number"
+       }
+      }
+     },
+     "maxSwipes": {
+      "description": "for until",
+      "type": "integer"
+     },
+     "distance": {
+      "description": "in tap units",
+      "type": "number"
+     },
+     "exact": {
+      "description": "no fling",
+      "type": "boolean"
+     },
+     "to": {
+      "description": "ref, selector or x,y",
+      "type": "object",
+      "properties": {
+       "ref": {
+        "type": "string"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "selector": {
+        "type": "object",
+        "properties": {
+         "text": {
+          "type": "string"
+         },
+         "id": {
+          "type": "string"
+         },
+         "role": {
+          "type": "string"
+         },
+         "index": {
+          "type": "number"
+         }
+        }
+       }
+      }
+     },
+     "durationMs": {
+      "description": "default 300, sideways 200",
+      "type": "integer"
+     },
+     "holdMs": {
+      "description": "to: first, to lift a row",
+      "type": "integer"
+     },
+     "scale": {
+      "description": "over 1 zooms in",
+      "type": "number"
+     },
+     "pointers": {
+      "description": "a path a finger, t in ms",
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         },
+         "t": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y",
+         "t"
+        ]
+       }
+      }
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "type_text",
+   "title": "Type text",
+   "description": "Type up to 500 characters of text into the focused field, or a target, focused first: ref, else selector, else x,y. It adds to the field unless replace. A key, or to close the keyboard: press_key. Returns the screen after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "characters, no keys"
+     },
+     "ref": {
+      "description": "of a read: @k3f9",
+      "type": "string"
+     },
+     "x": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "y": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "selector": {
+      "description": "text: part of a label",
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "index": {
+        "type": "number"
+       }
+      }
+     },
+     "replace": {
+      "description": "clear it first",
+      "type": "boolean"
+     },
+     "submit": {
+      "description": "press enter after",
+      "type": "boolean"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "press_key",
+   "title": "Press key",
+   "description": "Press a key or button: back, home, enter, delete, tab, escape, arrow_down, volume_up, power, app_switch, notification_center, a letter. hide_keyboard closes the keyboard; a wrong key is told them all. Text: type_text; a control on the screen: tap_screen. Returns the screen after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "description": "held keys first: command+a"
+     },
+     "count": {
+      "description": "times",
+      "type": "integer"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "run_steps",
+   "title": "Run steps",
+   "description": "Run several known actions in one call, at most 30, where no answer is needed to choose the next. A test to keep: run_flow. All are checked before the first acts; the first failure stops the rest, what ran stands. Returns each step's answer and the screen after the last.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "tool": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tool"
+       ],
+       "additionalProperties": {}
+      },
+      "description": "each { tool, ...its arguments }, as { tool: tap_screen, selector: { text: OK } }, or { tool: wait, ms }"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "steps"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "answer_alert",
+   "title": "System alert",
+   "description": "Read or answer the open system alert, as a permission prompt; an app's own dialog: tap_screen. No answer reads its text and buttons. Returns the screen after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "answer": {
+      "description": "allow (once, the least), deny or a button's label",
+      "type": "string"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ask_person",
+   "title": "Ask the person",
+   "description": "Ask your person to do what no tool can, as Face ID on a phone or a passcode, and wait until done. They read reason on this Mac. A system alert: answer_alert. On TIMEOUT call again: it waits on. Returns when done or unanswered.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "description": "what to do"
+     },
+     "timeoutS": {
+      "default": 300,
+      "description": "to wait",
+      "type": "integer"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "show_mirror",
+   "title": "Live window",
+   "description": "Open a live screen mirror window on this Mac, for your person to watch and touch. It shows you nothing: read_screen, take_screenshot; to film: record_session. It stays until close. Returns each window's state, what blocks it and the fix.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "open",
+       "close",
+       "status",
+       "stats"
+      ],
+      "description": "stats: frame rates"
+     },
+     "quality": {
+      "default": "auto",
+      "description": "of the picture",
+      "type": "string",
+      "enum": [
+       "auto",
+       "high",
+       "standard"
+      ]
+     },
+     "wifi": {
+      "default": false,
+      "description": "a paired iPhone",
+      "type": "boolean"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "launch_app",
+   "title": "Launch app",
+   "description": "Launch an app by id or name. One that runs comes to the front as it was; restart, args, env and language end it first, and only what was in memory is lost. A screen by its link: open_link; stop, install, reset: manage_app. Returns the screen once still.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "restart": {
+      "description": "end it first",
+      "type": "boolean"
+     },
+     "args": {
+      "description": "Android: key=value",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "env": {
+      "description": "iOS",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "language": {
+      "description": "tr; en-XA: long words, ar-XB: right to left",
+      "type": "string"
+     },
+     "probe": {
+      "description": "for read_screen views",
+      "type": "boolean"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "manage_app",
+   "title": "Manage apps",
+   "description": "Install, stop, reset and list apps, set their permissions, or build one and run it. To start one: launch_app; its files and preferences: transfer_files. uninstall, clear and fresh delete its data for good and ask the person, as do revoke and a build; stop and an update keep it. Returns the list or state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "state",
+       "install",
+       "uninstall",
+       "clear",
+       "grant",
+       "revoke",
+       "reset_permission",
+       "run_job",
+       "build_and_run",
+       "stop",
+       "suspend",
+       "resume",
+       "signal",
+       "await_exit"
+      ],
+      "description": "run_job: Android; suspend, resume, signal, await_exit: iPhone"
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "path": {
+      "description": "install: .apk .aab .ipa .zip, none: builds found; build_and_run: the project",
+      "type": "string"
+     },
+     "files": {
+      "description": "split APKs",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fresh": {
+      "description": "install: uninstall first",
+      "type": "boolean"
+     },
+     "service": {
+      "description": "location, photos… or job id",
+      "type": "string"
+     },
+     "scheme": {
+      "description": "or Gradle module",
+      "type": "string"
+     },
+     "configuration": {
+      "description": "as Debug",
+      "type": "string"
+     },
+     "args": {
+      "description": "of build_and_run; signal: SIGTERM",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "env": {
+      "description": "of build_and_run",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "all": {
+      "default": false,
+      "description": "system apps too",
+      "type": "boolean"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "background": {
+      "description": "stop: as the system, state kept",
+      "type": "boolean"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "transfer_files",
+   "title": "Transfer files",
+   "description": "File transfer between this Mac and a device: download or upload an app's data, look into it, or add photos. push replaces all the app's data and asks the person: pull first to keep the old. One value or table: prefs, sql. Preferences go back at the session's end. To install: manage_app. Returns what moved or was read.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "pull",
+       "push",
+       "media",
+       "list",
+       "prefs",
+       "sql"
+      ],
+      "description": "pull: into folder path; push: from it; media: photos, videos"
+     },
+     "path": {
+      "description": "on this Mac; list, prefs, sql: in the app's data",
+      "type": "string"
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "key": {
+      "description": "prefs: which",
+      "type": "string"
+     },
+     "value": {
+      "description": "prefs: to set, null removes; sql: a SELECT; list: levels",
+      "type": [
+       "string",
+       "number",
+       "boolean",
+       "null"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "open_link",
+   "title": "Open link",
+   "description": "Open a deep link, universal link, App Link or web URL, or a page of Settings, to reach a screen without tapping there; an app's first screen: launch_app. A link that installs an app, runs a shortcut or places a call asks the person. Returns the screen after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "description": "https://… or myapp://cart/3",
+      "type": "string"
+     },
+     "settings": {
+      "description": "a page, as privacy",
+      "type": "string"
+     },
+     "links": {
+      "description": "app id: list its links",
+      "type": "string"
+     },
+     "verify": {
+      "description": "links: check them again",
+      "type": "boolean"
+     },
+     "restart": {
+      "description": "end the app first",
+      "type": "boolean"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "send_push",
+   "title": "Send push notification",
+   "description": "Send the app a push notification as its server would, by APNs or FCM, to test how it takes one; those it posted: read_logs. Bare, it sends nothing and lists the types this device takes, with their fields. Returns what was sent and the screen after.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "type": {
+      "description": "alert, background, rich, live_activity, tapped, voip, widgets",
+      "type": "string"
+     },
+     "title": {
+      "description": "of the alert",
+      "type": "string"
+     },
+     "body": {
+      "description": "its text",
+      "type": "string"
+     },
+     "image": {
+      "description": "rich: a URL",
+      "type": "string"
+     },
+     "data": {
+      "description": "{ orderId: '42' }",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "payload": {
+      "description": "the whole JSON instead",
+      "type": "string"
+     },
+     "read": {
+      "default": "diff",
+      "description": "screen after",
+      "type": "string",
+      "enum": [
+       "diff",
+       "full",
+       "none"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "read_logs",
+   "title": "Logs and crashes",
+   "description": "Read what an app left when it misbehaved: its log (logcat), its crash, ANR and exit reports, or notifications it posted (Android), by source. The log is its own since the last action, newest last. On the screen: read_screen; its requests: capture_network. Returns lines, or a crash's summary and its report's path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "default": "app",
+      "description": "app: its log",
+      "type": "string",
+      "enum": [
+       "app",
+       "crashes",
+       "notifications"
+      ]
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "since": {
+      "description": "ISO time or 5m",
+      "type": "string"
+     },
+     "level": {
+      "default": "info",
+      "description": "and worse",
+      "type": "string",
+      "enum": [
+       "verbose",
+       "debug",
+       "info",
+       "warn",
+       "error"
+      ]
+     },
+     "contains": {
+      "description": "only with these words",
+      "type": "string"
+     },
+     "limit": {
+      "description": "newest, default 200",
+      "type": "integer"
+     },
+     "symbols": {
+      "description": ".dSYM or folder of .so",
+      "type": "string"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "capture_network",
+   "title": "Network traffic",
+   "description": "Capture, mock and throttle an app's network traffic. paths tells what each way sees; then start, act, read: earlier requests are not there. stop takes back rules, throttle and proxy, and drops what save did not keep. With no server: mock from a .har. The whole device's network: set_device. Returns requests, bounded.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "paths",
+       "start",
+       "read",
+       "stop",
+       "mock",
+       "throttle",
+       "check",
+       "release",
+       "send"
+      ],
+      "description": "read: a list, or one by id; check: wait for one, or none; release: a held one; send: one by id again, or new by edit, for real"
+     },
+     "via": {
+      "description": "start: probe: restarts a debuggable app; proxy: connects the device, a real phone too, to appdyno's proxy, or to proxy's; set_device certificate appdyno then opens its HTTPS; dart: Flutter; trace: iPhone, read at stop; packets, bytes: only counts",
+      "type": "string",
+      "enum": [
+       "proxy",
+       "probe",
+       "packets",
+       "bytes",
+       "trace",
+       "dart"
+      ]
+     },
+     "proxy": {
+      "description": "yours, host:port",
+      "type": "string"
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "bodies": {
+      "description": "keep them, for has, path, shape, diff, from",
+      "type": "boolean"
+     },
+     "har": {
+      "description": "a file to read",
+      "type": "string"
+     },
+     "id": {
+      "description": "from read",
+      "type": "integer"
+     },
+     "ids": {
+      "description": "read, save: only these",
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "path": {
+      "description": "of id: a value, data.items[0].id",
+      "type": "string"
+     },
+     "shape": {
+      "description": "of id: keys and types",
+      "type": "boolean"
+     },
+     "diff": {
+      "description": "of id: against this one",
+      "type": "integer"
+     },
+     "after": {
+      "description": "past this id",
+      "type": "integer"
+     },
+     "contains": {
+      "description": "part of the URL",
+      "type": "string"
+     },
+     "method": {
+      "description": "as POST",
+      "type": "string"
+     },
+     "status": {
+      "description": "404, 4xx, failed",
+      "type": "string"
+     },
+     "limit": {
+      "description": "default 50",
+      "type": "integer"
+     },
+     "save": {
+      "description": "to this .har",
+      "type": "string"
+     },
+     "overwrite": {
+      "description": "replace the file",
+      "type": "boolean"
+     },
+     "rules": {
+      "description": "each 'host/path* method=POST status=500 body={…}', or delayMs=, fail=offline, to=host, hold, set=path=value. [] clears",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "add": {
+      "description": "keep other rules",
+      "type": "boolean"
+     },
+     "rule": {
+      "description": "id to replace, [] removes",
+      "type": "string"
+     },
+     "has": {
+      "description": "path=value or text in a body; first 'response: ' or 'header: Name=': only there",
+      "type": "string"
+     },
+     "edit": {
+      "description": "url= method= body= status= Name: value a.b=value",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "timeoutMs": {
+      "description": "check: to wait",
+      "type": "integer"
+     },
+     "absent": {
+      "description": "check: none may come",
+      "type": "boolean"
+     },
+     "count": {
+      "description": "check: exactly",
+      "type": "integer"
+     },
+     "from": {
+      "description": "mock: request id, .har or .rules",
+      "type": "string"
+     },
+     "unmatched": {
+      "description": "fail: nothing else goes out",
+      "type": "string",
+      "enum": [
+       "pass",
+       "fail"
+      ]
+     },
+     "strict": {
+      "description": "fail on a failed request",
+      "type": "boolean"
+     },
+     "throttle": {
+      "description": "slow, 3g, offline, flaky, bytes/s; full: none",
+      "type": "string"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "inspect_app",
+   "title": "Inside an app",
+   "description": "Reach inside an app where read_screen cannot: web_, a web view's page (simulator, debuggable Android); rn_, a React Native debug app by Metro; ax_, an iPhone with no test runner. A native element: tap_screen. web_click, web_eval, rn_reload and ax_press act on the app, with no undo. Returns the listing or value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "web_pages",
+       "web_elements",
+       "web_click",
+       "web_eval",
+       "web_measure",
+       "rn_targets",
+       "rn_logs",
+       "rn_reload",
+       "rn_dev_menu",
+       "ax_list",
+       "ax_press"
+      ],
+      "description": "web_elements: the DOM; web_measure: boxes, style; rn_logs: JS console"
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "page": {
+      "description": "id, title or URL",
+      "type": "string"
+     },
+     "selector": {
+      "description": "CSS, as #buy",
+      "type": "string"
+     },
+     "js": {
+      "description": "web_eval: code",
+      "type": "string"
+     },
+     "metro": {
+      "default": "localhost:8081",
+      "description": "rn_: its address",
+      "type": "string"
+     },
+     "target": {
+      "description": "from rn_targets",
+      "type": "string"
+     },
+     "ms": {
+      "default": 3000,
+      "description": "rn_logs: to listen",
+      "type": "integer"
+     },
+     "name": {
+      "description": "from ax_list",
+      "type": "string"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "debug_app",
+   "title": "Debug an app",
+   "description": "A debugger (LLDB) on the running app. stacks: what each thread does now, as in a hang. break (iOS): a breakpoint; then act with the other tools: the call that meets it returns the stack and variables, as at a crash. Stopped, the app takes no input until continue or detach. evaluate runs code in the app. Returns where it stands. A past crash: read_logs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "stacks",
+       "break",
+       "clear",
+       "wait",
+       "variables",
+       "evaluate",
+       "over",
+       "into",
+       "out",
+       "continue",
+       "detach"
+      ],
+      "description": "over, into, out: step"
+     },
+     "at": {
+      "description": "Cart.swift:31, a function, or throw; clear: none is all",
+      "type": "string"
+     },
+     "when": {
+      "description": "break: a condition",
+      "type": "string"
+     },
+     "hits": {
+      "description": "break: from this time on",
+      "type": "integer"
+     },
+     "expression": {
+      "description": "evaluate: as items.count",
+      "type": "string"
+     },
+     "frame": {
+      "description": "its # in the stack",
+      "type": "integer"
+     },
+     "seconds": {
+      "description": "wait: at most",
+      "type": "number"
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "record_session",
+   "title": "Video and report",
+   "description": "Keep evidence as files for a person: a video of the screen, a test report, the last seconds before a crash. start, do the steps, stop: nothing from before is in it. Secrets are hidden in text, not in pictures. One image: take_screenshot; a test to replay: run_flow. Returns the files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "video",
+       "report",
+       "timeline",
+       "flight",
+       "measure",
+       "bug"
+      ],
+      "description": "report: steps, video, logs; timeline: video, touches, frames, requests, log on one clock; flight: the last seconds, kept on a crash or stall; measure: crashes, busy time; bug: by write"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "stop",
+       "write"
+      ],
+      "description": "write: save it now"
+     },
+     "file": {
+      "description": "video: .mp4, .mov",
+      "type": "string"
+     },
+     "overwrite": {
+      "description": "replace the file",
+      "type": "boolean"
+     },
+     "maxSeconds": {
+      "default": 1800,
+      "description": "video: then stops",
+      "type": "integer"
+     },
+     "dir": {
+      "description": "for other kinds",
+      "type": "string"
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "scenario": {
+      "description": "kept under this name",
+      "type": "string"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "measure_performance",
+   "title": "Measure performance",
+   "description": "Measure an app's performance by metric: startup time, jank and slow frames, CPU, memory leaks. With scenario it judges the run and keeps it for compare_performance. A whole journey: run_flow iterations. Open the screen first: launch starts the app anew, scroll swipes its list, the others record it. Returns numbers, findings and a trace's path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "metric": {
+      "type": "string",
+      "enum": [
+       "snapshot",
+       "launch",
+       "scroll",
+       "frames",
+       "cpu",
+       "heap"
+      ],
+      "description": "frames: why slow, hangs; heap: leaks; snapshot: CPU, memory now"
+     },
+     "app": {
+      "description": "id, else selected",
+      "type": "string"
+     },
+     "cpuWindowMs": {
+      "default": 2000,
+      "description": "snapshot: CPU read",
+      "type": "integer"
+     },
+     "also": {
+      "description": "snapshot; startInfo: why it last started; surface: a game",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "threads",
+        "network",
+        "energy",
+        "anonMemory",
+        "startInfo",
+        "surface",
+        "battery",
+        "exits",
+        "size"
+       ]
+      }
+     },
+     "batteryWindowMs": {
+      "default": 30000,
+      "description": "also battery: to read",
+      "type": "integer"
+     },
+     "scenario": {
+      "description": "to keep it under",
+      "type": "string"
+     },
+     "remeasure": {
+      "description": "more if undecided, to 3",
+      "type": "integer"
+     },
+     "mode": {
+      "default": "cold",
+      "description": "cold ends the app",
+      "type": "string",
+      "enum": [
+       "cold",
+       "warm",
+       "hot"
+      ]
+     },
+     "repeats": {
+      "description": "launch: starts; scroll: rounds",
+      "type": "integer"
+     },
+     "compile": {
+      "description": "Android: before launch",
+      "type": "string",
+      "enum": [
+       "speed",
+       "speed-profile",
+       "verify"
+      ]
+     },
+     "trace": {
+      "description": "launch: where time went",
+      "type": "boolean"
+     },
+     "baselineProfile": {
+      "description": "Android: starts with and without",
+      "type": "boolean"
+     },
+     "probe": {
+      "description": "iOS simulator: frame probe, by itself for scroll, frames; restarts the app",
+      "type": "boolean"
+     },
+     "baseline": {
+      "description": "launch: 3 runs, as compare_performance's baseline",
+      "type": "boolean"
+     },
+     "direction": {
+      "description": "frames, cpu: scroll meanwhile",
+      "type": "string",
+      "enum": [
+       "up",
+       "down"
+      ]
+     },
+     "swipes": {
+      "description": "scroll: in a round",
+      "type": "integer"
+     },
+     "x": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "y": {
+      "description": "tap units",
+      "type": "number"
+     },
+     "selector": {
+      "description": "the list",
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "index": {
+        "type": "number"
+       }
+      }
+     },
+     "seconds": {
+      "description": "to record",
+      "type": "number"
+     },
+     "what": {
+      "default": "frames",
+      "description": "xct_: Apple tests",
+      "type": "string",
+      "enum": [
+       "frames",
+       "hangs",
+       "xct_hitches",
+       "xct_launch"
+      ]
+     },
+     "dsym": {
+      "description": ".dSYM or folder",
+      "type": "string"
+     },
+     "profile": {
+      "description": "Android heap: top allocations",
+      "type": "string",
+      "enum": [
+       "java_hprof",
+       "heapprofd"
+      ]
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "metric"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_performance",
+   "title": "Performance baseline and gate",
+   "description": "Performance regression gate: did a change make the app slower? It judges the runs measure_performance kept, by a baseline and budgets. baseline the good build's runs, measure the new build under the same scenario, compare. why and reference replay a flow and restart the app; prune deletes old traces for good. Returns PASS, REGRESSION or INCONCLUSIVE (measure again) with the numbers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "default": "compare",
+      "description": "baseline: add the last runs, 3 needed; budget: set kind's max, min; why: a regression's cause; reference: the good build, for why; functions: diff cpu runs; query: a trace",
+      "type": "string",
+      "enum": [
+       "compare",
+       "why",
+       "reference",
+       "budget",
+       "baseline",
+       "dashboard",
+       "functions",
+       "prune",
+       "query"
+      ]
+     },
+     "limitGb": {
+      "description": "prune: to keep",
+      "type": "number"
+     },
+     "dryRun": {
+      "description": "prune: delete nothing",
+      "type": "boolean"
+     },
+     "from": {
+      "description": "functions: earlier run",
+      "type": "string"
+     },
+     "to": {
+      "description": "functions: later run",
+      "type": "string"
+     },
+     "app": {
+      "description": "none: last measured",
+      "type": "string"
+     },
+     "scenario": {
+      "description": "it was kept under",
+      "type": "string"
+     },
+     "deviceClass": {
+      "description": "runs of one kind",
+      "type": "string"
+     },
+     "last": {
+      "default": 1,
+      "description": "newest runs",
+      "type": "integer"
+     },
+     "replace": {
+      "description": "baseline: anew",
+      "type": "boolean"
+     },
+     "kind": {
+      "description": "launch.ttid_ms, iOS launch.until_ms, frames.p95_ms; a wrong one lists them",
+      "type": "string"
+     },
+     "max": {
+      "description": "in kind's unit",
+      "type": "number"
+     },
+     "min": {
+      "description": "in kind's unit",
+      "type": "number"
+     },
+     "format": {
+      "default": "text",
+      "description": "junit: for CI",
+      "type": "string",
+      "enum": [
+       "text",
+       "json",
+       "junit"
+      ]
+     },
+     "dsym": {
+      "description": "why, iOS: a .dSYM",
+      "type": "string"
+     },
+     "trace": {
+      "description": "query: its file",
+      "type": "string"
+     },
+     "sql": {
+      "description": "of a .pftrace",
+      "type": "string"
+     },
+     "table": {
+      "description": "of a .trace",
+      "type": "string"
+     },
+     "limit": {
+      "default": 50,
+      "description": "query: rows",
+      "type": "integer"
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "run_flow",
+   "title": "Record and replay a flow",
+   "description": "Record your calls as a repeatable test, a .flow file, and replay it with no model. record, do the steps, stop with file. run replays one, to the first step that fails; test runs a file or folder to one verdict and report. A few actions now: run_steps; with no server: capture_network mock from a .har first. Returns steps, times or verdict, and why it failed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "record",
+       "stop",
+       "save",
+       "run",
+       "test",
+       "export",
+       "import"
+      ],
+      "description": "save: one stopped with no file; export, import: Maestro YAML"
+     },
+     "file": {
+      "description": "import: a .yaml or folder",
+      "type": "string"
+     },
+     "to": {
+      "description": "test: report folder; export: .yaml; import: folder, none only shows",
+      "type": "string"
+     },
+     "from": {
+      "description": "first step, from 1",
+      "type": "number"
+     },
+     "params": {
+      "description": "NAME=value, ${NAME} in the file",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "envFile": {
+      "description": "NAME=value lines",
+      "type": "string"
+     },
+     "overwrite": {
+      "description": "replace the file",
+      "type": "boolean"
+     },
+     "iterations": {
+      "description": "times, for compare_performance",
+      "type": "integer"
+     },
+     "remeasure": {
+      "description": "more if undecided, to 3",
+      "type": "integer"
+     },
+     "retries": {
+      "description": "test: of a failed flow",
+      "type": "integer"
+     },
+     "tags": {
+      "description": "flows with any",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "scenario": {
+      "description": "kept under this name",
+      "type": "string"
+     },
+     "devices": {
+      "description": "run, test: several at once, serials",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "device": {
+      "description": "serial",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  }
+ ]
+}

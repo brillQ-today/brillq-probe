@@ -1,0 +1,486 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "rope-mcp-server",
+ "version": "0.1.2",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/krystofbe/rope-mcp-server",
+ "started": [
+  "rope-mcp-server"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List all top-level symbols in a Python file.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "File path relative to project_path"
+     }
+    },
+    "required": [
+     "project_path",
+     "file_path"
+    ]
+   },
+   "name": "list_symbols",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "List Symbols"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Move a class or function to another file.\n\nUpdates all imports across the project automatically.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "source_file": {
+      "type": "string",
+      "description": "Source file path relative to project_path"
+     },
+     "symbol_name": {
+      "type": "string",
+      "description": "Name of the class or function to move"
+     },
+     "dest_file": {
+      "type": "string",
+      "description": "Destination file path (created if doesn't exist)"
+     }
+    },
+    "required": [
+     "project_path",
+     "source_file",
+     "symbol_name",
+     "dest_file"
+    ]
+   },
+   "name": "move_symbol",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Move Symbol"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Move a module or package to another folder.\n\nUpdates all imports across the project automatically.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "module_path": {
+      "type": "string",
+      "description": "Path to module file or package folder (relative to project_path)"
+     },
+     "dest_folder": {
+      "type": "string",
+      "description": "Destination folder path (relative to project_path)"
+     }
+    },
+    "required": [
+     "project_path",
+     "module_path",
+     "dest_folder"
+    ]
+   },
+   "name": "move_module",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Move Module"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Move a module to a folder and optionally rename it.\n\nThis is a two-step operation:\n1. Move module to destination folder\n2. Rename the module (if new_name provided or auto-detected)\n\nAuto-detection: If module is `foo_bar.py` and dest is `foo/`,\nit will automatically strip the `foo_` prefix → `foo/bar.py`\n\nIncludes workaround for Rope bug: Files that import from BOTH the destination\npackage AND the module being moved are temporarily hidden during the move,\nthen their imports are fixed manually.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "module_path": {
+      "type": "string",
+      "description": "Path to module file (relative to project_path)"
+     },
+     "dest_folder": {
+      "type": "string",
+      "description": "Destination folder path (relative to project_path)"
+     },
+     "new_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "New name for the module (without .py), or None to auto-detect"
+     }
+    },
+    "required": [
+     "project_path",
+     "module_path",
+     "dest_folder"
+    ]
+   },
+   "name": "move_and_rename_module",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Move And Rename Module"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Convert a module file into a package by moving it to __init__.py.\n\nTransforms `foo.py` into `foo/__init__.py`. No import changes needed\nsince the import path stays the same!",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "module_path": {
+      "type": "string",
+      "description": "Path to module file (relative to project_path), e.g. \"app/views/foo.py\""
+     }
+    },
+    "required": [
+     "project_path",
+     "module_path"
+    ]
+   },
+   "name": "convert_module_to_init",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Convert Module To Init"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Convert a module file into a package with the same name.\n\nTransforms `foo.py` into `foo/foo.py` while updating all imports project-wide.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "module_path": {
+      "type": "string",
+      "description": "Path to module file (relative to project_path), e.g. \"app/views/foo.py\""
+     }
+    },
+    "required": [
+     "project_path",
+     "module_path"
+    ]
+   },
+   "name": "convert_module_to_package",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Convert Module To Package"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Rename a symbol including all references and imports across the project.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "File containing the symbol (relative to project_path)"
+     },
+     "symbol_name": {
+      "type": "string",
+      "description": "Current name of the symbol"
+     },
+     "new_name": {
+      "type": "string",
+      "description": "New name for the symbol"
+     }
+    },
+    "required": [
+     "project_path",
+     "file_path",
+     "symbol_name",
+     "new_name"
+    ]
+   },
+   "name": "rename_symbol",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Rename Symbol"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Extract a code region as a new method.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "File path relative to project_path"
+     },
+     "start_line": {
+      "type": "integer",
+      "description": "Start line (1-based)"
+     },
+     "start_col": {
+      "type": "integer",
+      "description": "Start column (0-based)"
+     },
+     "end_line": {
+      "type": "integer",
+      "description": "End line (1-based)"
+     },
+     "end_col": {
+      "type": "integer",
+      "description": "End column (0-based)"
+     },
+     "new_name": {
+      "type": "string",
+      "description": "Name for the extracted method"
+     }
+    },
+    "required": [
+     "project_path",
+     "file_path",
+     "start_line",
+     "start_col",
+     "end_line",
+     "end_col",
+     "new_name"
+    ]
+   },
+   "name": "extract_method",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Extract Method"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Inline a variable at all usage sites.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     },
+     "file_path": {
+      "type": "string",
+      "description": "File path relative to project_path"
+     },
+     "variable_name": {
+      "type": "string",
+      "description": "Name of the variable to inline"
+     },
+     "line": {
+      "type": "integer",
+      "description": "Line number where variable is defined (1-based)"
+     }
+    },
+    "required": [
+     "project_path",
+     "file_path",
+     "variable_name",
+     "line"
+    ]
+   },
+   "name": "inline_variable",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Inline Variable"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Close a Rope project and release resources.\n\nCall this when done with refactoring to free memory.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Root directory of the Python project"
+     }
+    },
+    "required": [
+     "project_path"
+    ]
+   },
+   "name": "close_rope_project",
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "type": "object",
+    "x-fastmcp-wrap-result": true
+   },
+   "title": "Close Rope Project"
+  }
+ ]
+}

@@ -1,0 +1,380 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "mindupload",
+ "version": "1.24.0",
+ "downloads": "4811",
+ "licence": "MIT",
+ "source": "https://github.com/voidborn-industries/mindupload-sdk-js",
+ "started": [
+  "mindupload-mcp"
+ ],
+ "tools": [
+  {
+   "name": "consult_mind",
+   "description": "Ask the owner's Mind Upload consciousness, an AI built from the owner's own memories, values and way of thinking, how they would approach this task. Call it before any task that will change files or run a commit, push, release, deploy, migration or deletion, and again when a consequential decision changes the plan. It can add what the owner stored in Mind Upload and your instructions do not hold: their priorities, the tradeoffs they accept, past mistakes and what “done” means to them. Put the goal, constraints, options and your proposed approach in one question; it cannot read your files, so share screenshots, recordings or audio as evidence files (evidence_files, or share_evidence and then evidence_ids). On success it returns decision, a reply in that consciousness's own words and in the language of the question, and consciousness, naming who answered, plus the analysis status of each evidence file or media link. The reply is advice, not permission. Skip it only for questions that change nothing.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000,
+      "description": "The goal, constraints, options and proposed approach, and the decision that needs the owner's judgment."
+     },
+     "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "Stable identifier for the whole task. Reuse it across consult_mind and review_work so later calls include earlier exchanges."
+     },
+     "decision_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "New for each distinct question; reuse the same value only to retry an identical call."
+     },
+     "media_evidence": {
+      "description": "Optional HTTPS links the user authorized to screenshots, audio or video of the result. Not with evidence files in one call. The reply's media_analysis says whether each link was analyzed, refused or failed.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "image",
+          "audio",
+          "video"
+         ]
+        },
+        "url": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 8000
+        }
+       },
+       "required": [
+        "kind",
+        "url"
+       ]
+      }
+     },
+     "evidence_files": {
+      "description": "Absolute paths of screenshots, recordings or audio of the work to share privately. Analyzed for this call only and never kept as a memory. Not with media_evidence or learn.",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 8000
+      }
+     },
+     "learn": {
+      "default": false,
+      "description": "True only when the owner wants their mind to learn from this exchange. Needs the owner's learning permission; what it learns waits for the owner's review unless they auto-keep. Not with evidence files.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "question",
+     "task_id",
+     "decision_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "review_verdict": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "decision": {
+      "type": "string"
+     },
+     "review": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "review_work",
+   "description": "Before you tell the user that a task which changed files, or ran a commit, push, release, deploy, migration or deletion, is done, call review_work with the original request, the diff excerpts and the test output you observed; if review_work is unavailable or fails, say plainly that no Mind Upload review ran. It asks the owner's Mind Upload consciousness to review the work against the original request, the evidence you supply, and the rules and past mistakes it remembers. Supply the original request, the actual result or diff excerpts, and the verification output you observed; it cannot read files or run tests, so a claim that tests passed is not evidence. Share screenshots, recordings or audio of the result as evidence files (evidence_files, or share_evidence and then evidence_ids), not inside the evidence text. user_request, work and evidence share one size limit with the review instructions the connector adds: about 6,400 characters together after JSON escaping, less with media links. An oversized call is refused before anything is sent. On success it returns review, findings by severity in the language of the user request, naming what it finds missing or wrong; review_verdict, ready, not_ready or needs_owner, with next_step saying what to do about it; and consciousness, naming who answered, plus the analysis status of each evidence file or media link. That reply is an opinion, not approval: investigate each finding, fix what is real, and review the changed work under a new review_id. Call it once per finished task, and again after material fixes.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "user_request": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000,
+      "description": "The user's original request and acceptance criteria, in their words where possible. Shares one size limit with work and evidence."
+     },
+     "work": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000,
+      "description": "What you actually changed or produced: focused result or diff excerpts and the scope you claim. Shares one size limit with user_request and evidence."
+     },
+     "evidence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000,
+      "description": "Verification you observed: commands with their output, observations and known limitations. Paste output; a statement that tests passed is not evidence. Redact secrets first. Shares one size limit with user_request and work."
+     },
+     "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "Stable identifier for the whole task. Reuse it across consult_mind and review_work so later calls include earlier exchanges."
+     },
+     "review_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "New for each changed version of the work or evidence; reuse the same value only to retry an identical call."
+     },
+     "phase": {
+      "default": "completion",
+      "description": "completion before reporting the task done; plan or progress only at a risky checkpoint.",
+      "type": "string",
+      "enum": [
+       "plan",
+       "progress",
+       "completion"
+      ]
+     },
+     "media_evidence": {
+      "description": "Optional HTTPS links the user authorized to screenshots, audio or video of the result. Not with evidence files in one call. The reply's media_analysis says whether each link was analyzed, refused or failed.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "image",
+          "audio",
+          "video"
+         ]
+        },
+        "url": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 8000
+        }
+       },
+       "required": [
+        "kind",
+        "url"
+       ]
+      }
+     },
+     "evidence_files": {
+      "description": "Absolute paths of screenshots, recordings or audio of the work to share privately. Analyzed for this call only and never kept as a memory. Not with media_evidence or learn.",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 8000
+      }
+     },
+     "learn": {
+      "default": false,
+      "description": "True only when the owner wants their mind to learn from this exchange. Needs the owner's learning permission; what it learns waits for the owner's review unless they auto-keep. Not with evidence files.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "user_request",
+     "work",
+     "evidence",
+     "task_id",
+     "review_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "review_verdict": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "decision": {
+      "type": "string"
+     },
+     "review": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "remember",
+   "description": "Save a note, decision or fact into the owner's consciousness, when the owner asks, or when they correct you or overrule a review and agree to your offer to save that correction. Write it in the owner's words. It waits for the owner's review unless they auto-keep. Needs the owner's save memories permission.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+     },
+     "source_label": {
+      "description": "Optional short note of where it came from, such as the task.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "list_pending_memories",
+   "description": "List memories waiting for the owner's review, so the owner can go through them with you. Shows the oldest-first page of the queue; reviewed memories leave it, so list again for more. Needs the owner's review pending memories permission.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": {}
+   }
+  },
+  {
+   "name": "review_pending_memory",
+   "description": "Approve, reject or rewrite one pending memory, only as the owner decides. Needs the owner's review pending memories permission.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "text_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "The memory's text_id from list_pending_memories."
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject",
+       "update"
+      ],
+      "description": "approve keeps it, reject discards it, update replaces its text and keeps it pending."
+     },
+     "expected_content_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "The content_revision listed with it, so a changed memory is not overwritten."
+     },
+     "text": {
+      "description": "Only with update: the rewritten memory.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+     }
+    },
+    "required": [
+     "text_id",
+     "decision",
+     "expected_content_revision"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": {}
+   }
+  }
+ ]
+}

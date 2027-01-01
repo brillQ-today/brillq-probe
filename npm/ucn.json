@@ -1,0 +1,410 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "ucn",
+ "version": "5.9.2",
+ "downloads": "6101",
+ "licence": "MIT",
+ "source": "https://github.com/mleoca/ucn",
+ "started": [
+  "ucn-mcp"
+ ],
+ "tools": [
+  {
+   "name": "ucn",
+   "description": "Auditable AST code intelligence for JavaScript/TypeScript, Python, Go, Rust, Java, C, C++, C#, and HTML.\n\nUse UCN for semantic questions involving ambiguous references, callers and callees, rename review, change impact, test selection, dependencies, APIs and entry points. Use grep/ripgrep for simple literals, error messages, configuration, filenames, Markdown and unsupported languages. Use UCN search for AST structure or code-only filtering.\n\n18 task-oriented commands:\n- repo: repository overview; sections=summary,files,stats,health selects detail. Reports skipped unsupported source explicitly and hands it to grep/language-native tooling.\n- show: one symbol; sections=summary,callers,callees,source,dependencies,tests,types,example,related.\n- find/usages/search/source: locate definitions, literal-name occurrences, literal text (regex=true selects the linear-time RE2-compatible engine), AST structure, or exact source. Find activity is pinned confirmed + visible-unverified candidates; proved other-target calls are separate.\n- trace: direction=callees or callers; to=entrypoints follows callers to roots.\n- impact: symbol impact when name is set; Git-diff impact when it is omitted.\n- tests: static direct links by default; depth>0 includes transitive affected links. Each test is named by its file, suites and name, with the command that runs it where the runner is proven. Empty results are not runtime coverage proof.\n- deps/api/entrypoints/endpoints: architecture and public surfaces.\n- check: symbol signature check when name is set; precommit check when omitted (per changed symbol: BLOCKED = static checks found a conflict, REVIEW = change exposure, or a changed call that cannot be settled and reaches lines the change did not write, READY = no unresolved exposure in the modeled checks on lines the change did not write, not compiler or runtime proof; staged=true reads the git index, not the worktree). plan previews the selected declaration plus indexed call/import/export edits; with delete=true it assesses deleting the declaration (no-static-dependents, has-static-dependents, or review with the reason), by the rule deadcode applies to every name. A .ucn.json \"kind\": \"application\" lets exported symbols be assessed.\n- deadcode/audit_async/stacktrace: focused audits and runtime evidence. Computed dispatch is reported as a health/deletion blind spot; unknown decorators and member-assigned handlers are withheld from default dead-code claims.\n\nCONFIRMED carries target-identity evidence. UNVERIFIED is possible and requires review; when same-name definitions compete, show returns their stable handles once above the sites. ACCOUNT conserves observed literal-name lines; an observed-text zero never claims semantic completeness or safe deletion. CONTRACT is a state: text-complete means every literal-name line of project source was classified, never that aliases, indirect calls, generated code or runtime dispatch are absent. Source UCN reads without analyzing (bundles, paths excluded in .ucn.json, oversized files, unsupported languages) is searched for each name and listed only when the name occurs there; a path that cannot be read degrades every account. repo health states the scope once. Evidence weights are ordinal, not probabilities. Warnings, excluded reasons, and contract metadata remain visible when caller evidence is returned. Releases are gated on pinned real repositories: sampled callers, callees, value references, and dead-code claims are compared with ts-morph, Pyright, gopls, rust-analyzer, JDT LS, Roslyn, and clangd, and one handle's claims must agree across find, show, source, impact, tests, check, and caller trace.\nACCEPTED FLAGS PER COMMAND (follow_symlinks, include_bundled, max_chars, max_files always accepted; flags not listed below are ignored):\n  show: name, file, exclude, class_name, line, sections, include_methods, include_tests, top, all, with_types, min_confidence, show_confidence, unreachable_only, compact, git, diverse, lines\n  find: name, file, exclude, class_name, include_tests, limit, all, exact, in, compact, type, with_source, lines\n  usages: name, file, exclude, class_name, exclude_tests, limit, code_only, context, in, compact, all, lines\n  search: term, file, exclude, include_tests, top, limit, code_only, case_sensitive, context, regex, in, type, param, receiver, returns, decorator, exported, unused, lines\n  source: name, file, class_name, line, range, all, max_lines, raw\n  trace: name, file, exclude, class_name, line, direction, to, include_methods, depth, all, expand_unverified\n  impact: name, file, exclude, class_name, line, include_methods, top, unreachable_only, compact, base, staged, limit, all, lines\n  tests: name, file, exclude, class_name, line, calls_only, depth, include_methods, all\n  check: name, file, class_name, line, include_methods, base, staged, limit, strict, all\n  plan: name, file, class_name, line, add_param, remove_param, rename_to, default_value, delete\n  repo: file, exclude, top, limit, all, detailed, top_level, in, functions, hot, deep, sections\n  deps: file, exclude, depth, direction, all, detailed, cycles\n  api: file, in, limit, include_tests\n  entrypoints: file, exclude, include_tests, exclude_tests, limit, type, framework\n  endpoints: file, in, exclude, exclude_tests, limit, framework, bridge, server_only, client_only, unmatched, method, prefix, hide_uncertain\n  deadcode: file, exclude, include_tests, include_exported, include_decorated, limit, in\n  audit_async: file, exclude, limit\n  stacktrace: stack",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string",
+      "description": "UCN task command. One of: show, find, usages, search, source, trace, impact, tests, check, plan, repo, deps, api, entrypoints, endpoints, deadcode, audit_async, stacktrace.",
+      "enum": [
+       "show",
+       "find",
+       "usages",
+       "search",
+       "source",
+       "trace",
+       "impact",
+       "tests",
+       "check",
+       "plan",
+       "repo",
+       "deps",
+       "api",
+       "entrypoints",
+       "endpoints",
+       "deadcode",
+       "audit_async",
+       "stacktrace"
+      ]
+     },
+     "project_dir": {
+      "type": "string",
+      "description": "Non-empty absolute path, or a path relative to the MCP server process working directory, identifying the project to analyze.",
+      "minLength": 1
+     },
+     "name": {
+      "type": "string",
+      "description": "Symbol name or stable path:line:name handle. Used by show/find/usages/source/trace/impact/tests/check/plan."
+     },
+     "file": {
+      "type": "string",
+      "description": "File target for source/deps/api or a symbol-disambiguation filter."
+     },
+     "sections": {
+      "type": "string",
+      "description": "Comma-separated projection. show: summary,callers,callees,source,dependencies,tests,types,example,related. show with lines: callers,callees. repo: summary,files,stats,health. Omitted: show summary,callers,callees; show with lines callers; repo summary; repo with deep summary,health."
+     },
+     "exclude": {
+      "type": "string",
+      "description": "Comma-separated exclusions. A trailing slash matches a directory path (e.g. \"tests/\"). Bare words also match delimited filename parts."
+     },
+     "include_tests": {
+      "type": "boolean",
+      "description": "Search omits test files by default. Set true for whole-project search. find definitions and show relationships include tests by default. Set false to omit them."
+     },
+     "exclude_tests": {
+      "type": "boolean",
+      "description": "Exclude test files: the default for entrypoints (include_tests=true lists them); usages and endpoints list test files unless exclude_tests=true."
+     },
+     "include_methods": {
+      "type": "boolean",
+      "description": "Include method callees where receiver evidence permits. Caller-bearing views always tier method sites."
+     },
+     "expand_unverified": {
+      "type": "boolean",
+      "description": "trace callers: follow unverified edges; downstream nodes remain marked possible, never confirmed."
+     },
+     "min_confidence": {
+      "type": "number",
+      "description": "Minimum ordinal evidence weight (legacy name; not a probability) for caller/callee edges, from 0 to 1 (omitted: 0).",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "show_confidence": {
+      "type": "boolean",
+      "description": "show: resolution-evidence labels default to visible (omitted: true); set false to hide them. Numeric weights are ordinal, not probabilities."
+     },
+     "unreachable_only": {
+      "type": "boolean",
+      "description": "show/impact: retain only relationships unreachable from detected entry points."
+     },
+     "with_types": {
+      "type": "boolean",
+      "description": "show: include related type definitions."
+     },
+     "with_source": {
+      "type": "boolean",
+      "description": "Attach exact source to find results."
+     },
+     "detailed": {
+      "type": "boolean",
+      "description": "repo files: show symbols per file; deps: include import declarations and importers."
+     },
+     "exact": {
+      "type": "boolean",
+      "description": "Exact name match only (no substring matching)"
+     },
+     "in": {
+      "type": "string",
+      "description": "Only search in this directory path (e.g. \"src/core\")"
+     },
+     "top": {
+      "type": "integer",
+      "description": "Rows per list: a positive integer up to 10000. Omitted, confirmed caller and callee lists are complete, each unverified list prints 10 rows and repo stats lists 10 hot functions. On search it bounds matches as limit does.",
+      "exclusiveMinimum": 0,
+      "maximum": 10000
+     },
+     "depth": {
+      "type": "integer",
+      "description": "Levels to follow: an integer from 0 to 100. Omitted: trace 3; trace with to=entrypoints 5; deps 2; tests 0. tests at depth 0 lists direct links only.",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "code_only": {
+      "type": "boolean",
+      "description": "Exclude matches in comments and strings"
+     },
+     "context": {
+      "type": "integer",
+      "description": "Lines of context around each match: an integer from 0 to 1000 (omitted: 0).",
+      "minimum": 0,
+      "maximum": 1000
+     },
+     "include_exported": {
+      "type": "boolean",
+      "description": "Include exported symbols in deadcode results"
+     },
+     "include_decorated": {
+      "type": "boolean",
+      "description": "Include decorated/annotated symbols in deadcode results"
+     },
+     "calls_only": {
+      "type": "boolean",
+      "description": "tests: show direct invocation candidates and their test cases. Omit callable-value references."
+     },
+     "max_lines": {
+      "type": "integer",
+      "description": "source: maximum lines per declaration, a positive integer up to 1000000; raw mode discloses any truncation.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000
+     },
+     "direction": {
+      "type": "string",
+      "description": "trace: callees, callers. deps: imports, importers, both. Omitted: trace callees; deps both.",
+      "enum": [
+       "callees",
+       "callers",
+       "imports",
+       "importers",
+       "both"
+      ]
+     },
+     "to": {
+      "type": "string",
+      "description": "trace with direction=callers: continue toward entry points. trace: entrypoints.",
+      "enum": [
+       "entrypoints"
+      ]
+     },
+     "cycles": {
+      "type": "boolean",
+      "description": "deps: report circular imports instead of a file graph."
+     },
+     "term": {
+      "type": "string",
+      "description": "Literal search term by default. Set regex=true only for regular-expression syntax."
+     },
+     "regex": {
+      "type": "boolean",
+      "description": "Treat a text search term as a regular expression. Omitted, text search is literal. Structural search uses name wildcards instead. Unsafe nested repetition is rejected."
+     },
+     "functions": {
+      "type": "boolean",
+      "description": "repo stats: include per-function line counts sorted by size."
+     },
+     "hot": {
+      "type": "boolean",
+      "description": "repo stats: include the top N most-called functions."
+     },
+     "diverse": {
+      "type": "boolean",
+      "description": "show example: return representatives from distinct argument shapes."
+     },
+     "lines": {
+      "type": "boolean",
+      "description": "show/find/usages/search/impact: path:line:text listings without default row caps; explicit top/limit still apply. show lists the sections its sections parameter names. Tier tags follow a tab; accounting and notes follow as \"# \" lines. Under an output budget the rows that fit are printed and one \"# truncated\" line counts the rest."
+     },
+     "raw": {
+      "type": "boolean",
+      "description": "source: code text without a header or line-number gutter, including full large classes. Notes follow as \"# \" lines; MCP transport budgets still apply."
+     },
+     "git": {
+      "type": "boolean",
+      "description": "show summary: attach last-modified, author, and recent-change metadata."
+     },
+     "add_param": {
+      "type": "string",
+      "description": "Parameter name to add (plan command)"
+     },
+     "remove_param": {
+      "type": "string",
+      "description": "Parameter name to remove (plan command)"
+     },
+     "rename_to": {
+      "type": "string",
+      "description": "New name for the selected declaration (plan command)"
+     },
+     "default_value": {
+      "type": "string",
+      "description": "Default value for added parameter (plan command)"
+     },
+     "delete": {
+      "type": "boolean",
+      "description": "plan: assess deleting the declaration. Returns no-static-dependents, has-static-dependents or review with its basis; static evidence, never a deletion guarantee."
+     },
+     "stack": {
+      "type": "string",
+      "description": "The stack trace text to parse (stacktrace command)"
+     },
+     "range": {
+      "type": "string",
+      "description": "source line range, e.g. \"10-20\" or \"15\", of the file given as file or name."
+     },
+     "base": {
+      "type": "string",
+      "description": "Git ref (omitted: HEAD). impact/check without a symbol: diff against it; check with a symbol: compare the declaration with its version there. E.g. \"HEAD~3\", \"main\", a commit SHA"
+     },
+     "staged": {
+      "type": "boolean",
+      "description": "impact/check without a symbol: analyze staged changes."
+     },
+     "strict": {
+      "type": "boolean",
+      "description": "check without a symbol: REVIEW_REQUIRED fails too (trust.passes=false), not only BLOCKED."
+     },
+     "deep": {
+      "type": "boolean",
+      "description": "repo: include health and sample the ordinal resolution-evidence profile, not accuracy."
+     },
+     "compact": {
+      "type": "boolean",
+      "description": "Compact output. Omitted: show, impact true; find, usages false; set the opposite value to change that command's presentation."
+     },
+     "case_sensitive": {
+      "type": "boolean",
+      "description": "Case-sensitive search; omitted, the search ignores case."
+     },
+     "all": {
+      "type": "boolean",
+      "description": "Lift formatter and result caps where supported."
+     },
+     "top_level": {
+      "type": "boolean",
+      "description": "repo files: show only top-level functions."
+     },
+     "class_name": {
+      "type": "string",
+      "description": "Class name to scope method analysis (e.g. \"MarketDataFetcher\" for close)"
+     },
+     "line": {
+      "type": "integer",
+      "description": "Definition line pin. Resolves the symbol defined at this exact line (the middle component of a file:line:name handle). Disambiguates same-file same-name definitions.",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Max results: a positive integer up to 1000000. Omitted: find, search, api, repo, deadcode 500; structural search 50; other commands and lines listings have no cap. For repo it bounds the files section. find text shows the top 5 in detail and counts the rest; limit raises both.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000
+     },
+     "max_files": {
+      "type": "integer",
+      "description": "Max files to index: a positive integer up to 10000000 (omitted: 50000). Use for very large codebases.",
+      "exclusiveMinimum": 0,
+      "maximum": 10000000
+     },
+     "max_chars": {
+      "type": "integer",
+      "description": "Max output characters, not UTF-8 bytes, including notes and preserved metadata: a positive integer up to 100000. Omitted: check, repo, deps, entrypoints, endpoints, deadcode, audit_async 3000; other commands 10000. all=true lifts formatter caps but keeps the 100000 transport ceiling.",
+      "exclusiveMinimum": 0,
+      "maximum": 100000
+     },
+     "type": {
+      "type": "string",
+      "description": "Kind filter. search: function, class, call, method, type, constructor, state, field, constant, macro, variable, interface, enum, struct, trait, record, namespace. find: type, function, class, variable, state, constant, field, macro, method, constructor, interface, enum, struct, trait, record, namespace. entrypoints: cli, di, events, http, jobs, runtime, test. On search it selects structural, index-based search.",
+      "enum": [
+       "function",
+       "class",
+       "call",
+       "method",
+       "type",
+       "constructor",
+       "state",
+       "field",
+       "constant",
+       "macro",
+       "variable",
+       "interface",
+       "enum",
+       "struct",
+       "trait",
+       "record",
+       "namespace",
+       "cli",
+       "di",
+       "events",
+       "http",
+       "jobs",
+       "runtime",
+       "test"
+      ]
+     },
+     "param": {
+      "type": "string",
+      "description": "Filter by parameter name or type (structural search). E.g. \"Request\", \"ctx\"."
+     },
+     "receiver": {
+      "type": "string",
+      "description": "Filter calls by receiver (structural search, type=call). E.g. \"db\", \"http\"."
+     },
+     "returns": {
+      "type": "string",
+      "description": "Filter by return type (structural search). E.g. \"Promise\", \"error\"."
+     },
+     "decorator": {
+      "type": "string",
+      "description": "Filter by decorator/annotation (structural search). E.g. \"Route\", \"Test\"."
+     },
+     "exported": {
+      "type": "boolean",
+      "description": "Only exported/public symbols (structural search)."
+     },
+     "unused": {
+      "type": "boolean",
+      "description": "Only symbols with zero callers (structural search)."
+     },
+     "framework": {
+      "type": "string",
+      "description": "Framework label filter for entrypoints (comma-separated for several) and endpoints, e.g. \"express\", \"spring\", \"flask\". An unknown label is refused with the labels the command knows."
+     },
+     "follow_symlinks": {
+      "type": "boolean",
+      "description": "Follow symlinks within the project root during file discovery (omitted: true)."
+     },
+     "include_bundled": {
+      "type": "boolean",
+      "description": "Index *.min.js and *.bundle.js files; omitted, they are searched for each name and not indexed. Source maps remain disclosed but unindexed. Bypasses the shared cache."
+     },
+     "bridge": {
+      "type": "boolean",
+      "description": "Match server routes to client requests. Each match counts once toward limit. Use unmatched to select only the server or client side of a bridge analysis."
+     },
+     "server_only": {
+      "type": "boolean",
+      "description": "Only list server routes (endpoints command)."
+     },
+     "client_only": {
+      "type": "boolean",
+      "description": "Only list client requests (endpoints command)."
+     },
+     "unmatched": {
+      "type": "boolean",
+      "description": "Only show unmatched routes/requests (endpoints command)."
+     },
+     "method": {
+      "type": "string",
+      "description": "Filter by HTTP method, in any letter case. endpoints: GET, POST, PUT, DELETE, PATCH, OPTIONS, HEAD, ALL, USE."
+     },
+     "prefix": {
+      "type": "string",
+      "description": "Filter routes/requests by path prefix (endpoints command)."
+     },
+     "hide_uncertain": {
+      "type": "boolean",
+      "description": "Hide uncertain (interpolated-path) bridges (endpoints command)."
+     }
+    },
+    "required": [
+     "command",
+     "project_dir"
+    ],
+    "additionalProperties": {}
+   },
+   "annotations": {
+    "title": "Universal Code Navigator",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

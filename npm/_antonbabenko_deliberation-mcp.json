@@ -1,0 +1,1632 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@antonbabenko/deliberation-mcp",
+ "version": "4.11.0",
+ "downloads": "4845",
+ "licence": "MIT",
+ "source": "https://github.com/antonbabenko/deliberation",
+ "started": [
+  "deliberation-mcp"
+ ],
+ "tools": [
+  {
+   "name": "ask-all",
+   "description": "Fan out one question to GPT, Gemini, Grok, and any configured OpenRouter models in parallel for independent second opinions, then return all results (advisory, no cross-contamination). Pass `expert` to apply a persona to every delegate. Calls external LLM providers (each needs its key/CLI; provider rate limits apply); returns a text-wrapped JSON envelope { results[], omitted[] } and persists a session record only when sessions.persist is enabled (default off).",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "consensus",
+   "description": "Run the FULL multi-round consensus convergence loop server-side with a provider arbiter (blind pass + peer fan-out -> adjudicate -> revise) and return the converged verdict. Default depth is `consensus.maxRounds` (config, default 5); pass `maxRounds` to override. Pass `synthesizeAlways:true` for a SINGLE arbiter synthesis pass instead of the loop (best for open questions, not plan convergence): it returns a free-text `synthesis` and `maxRounds` is ignored. Configure the arbiter via `consensus.arbiter` - a concrete provider/openrouter alias runs server-side; `host` mode returns the opinions for YOU to synthesize. Advisory; pass `expert` to apply a persona. Calls external providers (keys/CLI; rate limits apply); returns a text-wrapped JSON envelope (split verdict/synthesis, loop fields nullable) and persists a session record only when sessions.persist is enabled (default off). NOTE (Claude Code): use the `/consensus` slash command for the transcript-visible host-arbiter loop (it drives `consensus-step`); this tool is the provider-arbiter path for any host.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "maxRounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Override consensus.maxRounds for this call (loop mode only; ignored when synthesizeAlways is true). Clamped to 50."
+     },
+     "synthesizeAlways": {
+      "type": "boolean",
+      "description": "Run ONE arbiter synthesis pass instead of the convergence loop. Returns a free-text `synthesis` (verdict/converged/confidence are null, rounds is 1). Best for open questions."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "consensus-step",
+   "description": "Client-driven consensus loop where YOU (the host model) are the arbiter, one action per call: init (returns sessionId + blind prompt) -> record_blind (your pre-commit verdict) -> dispatch_peers (server fans out to the providers) -> submit_adjudication (your verdict + per-issue accept/dismiss/defer) -> submit_revision (your revised plan), looping until converged or consensus.maxRounds rounds (default 5). Only the dispatch_peers action calls external providers; the others are local transitions on the ephemeral per-session loop store (keyed by sessionId, lost on server restart). Each call returns a text-wrapped JSON envelope with the next status/round (plus blindPrompt, opinions[], or finalReport by action). Advisory to the outside world, but mutates server loop state on every call.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "init",
+       "record_blind",
+       "dispatch_peers",
+       "submit_adjudication",
+       "submit_revision"
+      ],
+      "description": "Which loop step to run this call, in order: init -> record_blind -> dispatch_peers -> submit_adjudication -> submit_revision."
+     },
+     "sessionId": {
+      "type": "string",
+      "description": "Loop id returned by init; required on every action except init."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "init only: the plan/proposal under review."
+     },
+     "expert": {
+      "type": "string",
+      "description": "init only: optional persona for the peer panel (see the expert tools)."
+     },
+     "blindVerdict": {
+      "type": "string",
+      "description": "record_blind only: your pre-commit verdict text, written before the panel is revealed."
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "APPROVE",
+       "REQUEST_CHANGES",
+       "REJECT"
+      ],
+      "description": "submit_adjudication only: your adjudicated verdict after weighing the panel."
+     },
+     "decisions": {
+      "type": "array",
+      "description": "submit_adjudication only: per-issue rulings, each { source, category, description, action: accept|dismiss|defer, reason }; dismiss/defer require a reason."
+     },
+     "revisedPlan": {
+      "type": "string",
+      "description": "submit_revision only: the full revised plan addressing accepted issues."
+     },
+     "diffSummary": {
+      "type": "string",
+      "description": "submit_revision only: one line summarizing what changed."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "init: the review root, required when `files` is given (files resolve against it). dispatch_peers: working directory the peer providers run in; with review files it must be the init root (omit it to use that root)."
+     },
+     "files": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "init only: up to 20 files under review, as paths relative to `cwd`. Each dispatch_peers reads them fresh (256 KiB per file, 1 MiB in total, UTF-8 text only) and sends the same text to every file-blind voice; voices that read the repo get the path list. Any unreadable file fails the dispatch before any provider is called.",
+      "items": {
+       "type": "object",
+       "required": [
+        "path"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "path": {
+         "type": "string",
+         "minLength": 1,
+         "description": "File path relative to the init cwd; must stay inside it."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "codex-login",
+   "description": "Start (or join) the ChatGPT device login for GPT (Codex) and return its link + one-time code WITHOUT asking GPT anything. Use it when GPT has no login on this machine (e.g. Claude Code on the web): show the returned `message` to the user as-is; GPT answers once they approve in the browser. A host with MCP elicitation also gets a dialog. At most one `codex login --device-auth` runs per server; credentials are never read or copied. Returns a text-wrapped JSON envelope { status: authenticated|pending|starting|declined|failed|unavailable, message, url?, code?, expiresAt? }.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "panel",
+   "description": "Return the names of the providers `ask-all` WOULD dispatch for the current config + expert (enabled built-ins + eligible OpenRouter aliases, fanout cap applied), WITHOUT calling them. Use this to discover the panel, then issue one `ask-one` call per provider in parallel for visible per-provider progress. Pass `for: \"consensus\"` for the /consensus panel instead. `needsLogin` lists panel members with no login yet (codex on a fresh machine): run `codex-login` and let the user approve BEFORE dispatching, so they answer from the first call. No provider calls and never starts a login; when the dashboard journal is enabled (`dashboard.enabled`) it writes one local journal line opening a fan-out run and returns its `runId` - pass that to every `ask-one`. Returns a text-wrapped JSON envelope { providers[], omitted[], unavailable[], needsLogin[], runId? }.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "expert": {
+      "type": "string",
+      "description": "Optional persona to preview the panel for; affects which providers/aliases are eligible."
+     },
+     "for": {
+      "type": "string",
+      "enum": [
+       "ask-all",
+       "consensus"
+      ],
+      "description": "Which panel to echo: `ask-all` (default, fanout cap applied) or `consensus` (uncapped consensus delegates)."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Optional: the question about to be fanned out. Recorded on the dashboard run only (when the dashboard journal is on); panel never sends it to a provider."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ask-one",
+   "description": "Second opinion from ONE named provider in the active panel (e.g. `codex`, `gemini`, `grok`, `openrouter:<alias>` - get the names from `panel`). Issue N in parallel (one per panel name) so each renders independently as it lands. For `codex` with no login, the call itself starts a device login and returns its link + code (errorKind auth): never skip it for that reason. Better: when `panel` lists codex in `needsLogin`, run `codex-login` first so GPT answers from this call. Calls one external LLM provider (needs its key/CLI; rate limits apply); returns a text-wrapped JSON envelope { result }, or { error, panel } when the name is not in the panel. Advisory, single-shot.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "provider",
+     "prompt"
+    ],
+    "properties": {
+     "fanoutId": {
+      "type": "string",
+      "description": "Ephemeral group ID from panel. Rejects invalid, duplicate or expired joins."
+     },
+     "provider": {
+      "type": "string",
+      "description": "A name from `panel` (e.g. \"codex\", \"gemini\", \"grok\", \"openrouter:<alias>\")."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     },
+     "runId": {
+      "type": "string",
+      "description": "Optional run id from `panel`; groups parallel calls into one dashboard run. An id this server's `panel` did not open is ignored."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "analyze",
+   "description": "Analyze recent runs from the opt-in debug log (latency/tokens/reasoning-effort per model) plus the session store (verdict agreement rate), and return advisory tuning suggestions (disable a slow/redundant model in ask-all, lower an OpenRouter model's reasoning, adjust maxFanout). Two lenses reported side by side - timing and agreement are NOT joined (no shared run id). Requires `debug.enabled` for the timing lens. Local and read-only (no provider calls, writes nothing); returns a text-wrapped JSON envelope with the two lenses + suggestions. The `/deliberation:analyze` slash command renders this for humans.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "configId": {
+      "type": "string",
+      "description": "Full recorded config ID, or unknown for legacy."
+     },
+     "activationId": {
+      "type": "string",
+      "description": "Optional activation UUID."
+     },
+     "groupBy": {
+      "type": "string",
+      "enum": [
+       "config"
+      ],
+      "description": "Historical config groups ignore current-model filtering."
+     },
+     "sessions": {
+      "type": "integer",
+      "description": "How many recent session records to read for the agreement lens. Default -1 (no caller cap), still bounded to 500 parsed records; truncation is reported in meta.truncated.sessions."
+     },
+     "limitBytes": {
+      "type": "integer",
+      "description": "Tail size of the debug log to read, in bytes (default 1048576, or 33554432 when `since` is set). Clamped to 33554432."
+     },
+     "since": {
+      "type": "string",
+      "description": "Only analyze runs newer than this window, e.g. \"30m\", \"24h\", \"7d\", or a bare number of seconds. Gates BOTH lenses so timing and agreement cover the same period. Omit for all time. Max 10 years; an invalid or out-of-range value is an error, never a silent fallback."
+     },
+     "configuredOnly": {
+      "type": "boolean",
+      "description": "Report only models present in the current config (default true). Excluded rows and the reason each was dropped are listed in meta.excluded. Set false to include retired/unconfigured models."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ping-models",
+   "description": "Send one tiny prompt (reply \"pong\") to every model that takes part in ask-all or consensus: the enabled built-ins and every model record with askAll or consensus on, whatever its experts list and routing.maxFanout. Each call uses the model's configured settings (model, reasoning effort, timeout, maxTokens) and skips the result cache, so it checks config, credentials, auth and timeouts for real. A CLI with no login yet is reported, never logged in. Calls every listed model once, plus one retry on a transient error (tokens are billed; rate limits apply); models queued after a cancellation or a spent host cap are not called, though a call already running may still be billed. Returns a text-wrapped JSON envelope { results[] (name, context, model, reasoningEffort, timeoutMs, maxTokens, ms, ok, errorKind?, message?, called, deadlineMs and deadlineSource (the deadline the call ran under and what set it: own timeout, host cap, outer or shared deadline), tokensIn, tokensOut, reply?, pong?), unavailable[], summary { ok, failed, notCalled, unavailable } }. The `/deliberation:ping-models` slash command renders this for humans.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "doctor",
+   "description": "Health check for this deliberation install: config validity (config/config.schema.json), provider CLIs and keys (codex, agy, XAI_API_KEY, OpenRouter key, local providers), sessions/debug flags, the host tool-call cap, the session store dir and, when `shellSessionsDir` is passed, path drift between your shell and this server. Local and read-only: stat/env probes plus `codex --version`, no provider API calls, no login, writes nothing. Returns a text-wrapped JSON envelope { findings[] (check, status ok|warn|fail|info, message, fix?), summary, paths }. The `/deliberation:doctor` slash command renders this for humans.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "shellSessionsDir": {
+      "type": "string",
+      "description": "Optional: the session store dir your shell resolves (DELIBERATION_SESSIONS, else $XDG_CACHE_HOME or ~/.cache, then deliberation/sessions). When set, doctor reports drift against the dir this server uses."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ask-gpt",
+   "description": "Single-provider second opinion via codex (advisory, single-shot). Pass `expert` to apply one of the expert personas. Calls the external codex provider (via the Codex CLI; rate limits apply) and returns a text-wrapped JSON envelope { result }. With no codex login, this call itself starts a device login and returns its link + code (errorKind auth): never skip it for that reason. `codex-login` does only the login; when `panel` lists codex in `needsLogin`, run it first so GPT answers from this call.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     },
+     "runId": {
+      "type": "string",
+      "description": "Optional run id from `panel`; groups parallel calls into one dashboard run. An id this server's `panel` did not open is ignored."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ask-gemini",
+   "description": "Single-provider second opinion via gemini (advisory, single-shot). Pass `expert` to apply one of the expert personas. Calls the external gemini provider (via the Gemini CLI; rate limits apply) and returns a text-wrapped JSON envelope { result }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     },
+     "runId": {
+      "type": "string",
+      "description": "Optional run id from `panel`; groups parallel calls into one dashboard run. An id this server's `panel` did not open is ignored."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ask-grok",
+   "description": "Single-provider second opinion via grok (advisory, single-shot). Pass `expert` to apply one of the expert personas. Calls the external grok provider (needs XAI_API_KEY; rate limits apply) and returns a text-wrapped JSON envelope { result }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     },
+     "runId": {
+      "type": "string",
+      "description": "Optional run id from `panel`; groups parallel calls into one dashboard run. An id this server's `panel` did not open is ignored."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ask-openrouter",
+   "description": "Single-provider second opinion via openrouter (advisory, single-shot). Pass `expert` to apply one of the expert personas. Calls the external openrouter provider (needs the OpenRouter API key env; rate limits apply) and returns a text-wrapped JSON envelope { result }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     },
+     "runId": {
+      "type": "string",
+      "description": "Optional run id from `panel`; groups parallel calls into one dashboard run. An id this server's `panel` did not open is ignored."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "architect",
+   "description": "Software architect for system design, tradeoff analysis, and complex decisions. Use for architecture, API/schema design, multi-service interactions, or when a fix has failed twice and needs a fresh perspective. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "plan-reviewer",
+   "description": "Work-plan reviewer that verifies a plan is executable before anyone builds. Use to validate an implementation plan for clarity, completeness, and gaps before starting significant work. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "scope-analyst",
+   "description": "Pre-planning consultant that catches ambiguities, hidden requirements, and pitfalls before planning begins. Use when a request is vague or could be interpreted multiple ways. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "code-reviewer",
+   "description": "Senior engineer doing code review for bugs, security holes, and maintainability - not style nitpicks. Use to review a diff or file before merging. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "security-analyst",
+   "description": "Security engineer for threat modeling and vulnerability assessment. Use for auth/authorization changes, untrusted input handling, new endpoints, or a focused security audit. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "researcher",
+   "description": "Research specialist for external libraries, frameworks, APIs, and open-source code. Use for 'how do I use X', best-practice, or 'why does this dependency behave this way' questions, with evidence and honest unverified flags. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "debugger",
+   "description": "Debugging specialist that produces ranked root-cause hypotheses and the smallest safe fix from a bug report, logs, and code - or says honestly that the evidence shows no bug. Use for crashes, failing tests, or wrong output. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "writing-editor",
+   "description": "Line editor for prose - posts, articles, promo copy, landing pages, READMEs. Checks that the opening tells its reader what it is and who it is for, flags machine-sounding patterns and returns line edits plus a rewritten text that keeps every fact, claim, and the author's voice; asks for missing specifics instead of inventing them. Use for any draft that reads generic or machine-written, and for landing or launch copy even when strings are pinned. Fans out to the configured provider panel with this persona (advisory; each provider needs its key/CLI, rate limits apply) and returns a text-wrapped JSON envelope { results[] }.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "The question or task for the provider(s)/expert."
+     },
+     "expert": {
+      "type": "string",
+      "description": "Optional persona: architect, plan-reviewer, scope-analyst, code-reviewer, security-analyst, researcher, debugger, or writing-editor. On a named expert tool the tool's own persona wins and this is ignored."
+     },
+     "developerInstructions": {
+      "type": "string",
+      "description": "Optional system/developer instructions injected verbatim; overrides the built-in persona for `expert`."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "Working directory the provider runs in (used to resolve relative file refs). Defaults to the server process directory."
+     },
+     "reasoningEffort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "none"
+      ],
+      "description": "Reasoning depth where the provider supports it (Grok, OpenRouter): low, medium, high, or none. CLI providers (Codex, Gemini) ignore it."
+     },
+     "preset": {
+      "type": "string",
+      "description": "OpenRouter preset id or slug (e.g. 'cheapest-first') to route request or override parameters."
+     },
+     "files": {
+      "type": "array",
+      "description": "Optional attachments for providers that read files (Grok/OpenRouter; inlined as context for Codex/Gemini). Each item is EXACTLY ONE of path/dir/file_id/file_url.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to a single file to attach (resolved against cwd)."
+        },
+        "dir": {
+         "type": "string",
+         "description": "Directory to attach; expanded recursively by providers that support it."
+        },
+        "file_id": {
+         "type": "string",
+         "description": "Id of a file already uploaded to the provider (e.g. Grok Files API)."
+        },
+        "file_url": {
+         "type": "string",
+         "description": "Public URL for the provider to fetch."
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "auto",
+          "inline",
+          "upload"
+         ],
+         "description": "Delivery: auto (size-based), inline (embed as text), or upload (provider Files API)."
+        },
+        "headBytes": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Path entries only: send only the first N bytes, cut at a line break and marked as truncated (inline; not with mode upload)."
+        }
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session-get",
+   "description": "Fetch a persisted consensus/ask-all session record by id (opinions, verdict, arbiter, annotations). Requires sessions.persist; local and read-only (no provider calls). Returns a text-wrapped JSON envelope { session }, or { error } when persistence is off or the id is unknown.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "sessionId"
+    ],
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Id of a persisted session record."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "session-revisit only: working directory for resolving the original file refs on the re-run; session-get ignores it."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "session-revisit",
+   "description": "Re-run a persisted session's ORIGINAL question with the CURRENT providers/config, linking the new run to its source by parentId. Requires sessions.persist; re-runs through the original tool path (which dispatches external providers) and persists a linked child record on success. Returns a text-wrapped JSON envelope (the re-run payload + parentId), or { error } when persistence is off or the id is unknown.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "sessionId"
+    ],
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Id of a persisted session record."
+     },
+     "cwd": {
+      "type": "string",
+      "description": "session-revisit only: working directory for resolving the original file refs on the re-run; session-get ignores it."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session-annotate",
+   "description": "Append a freeform note to a persisted session's audit trail - an additive local write, no provider calls. Requires sessions.persist. Returns a text-wrapped JSON envelope { session } (the updated record), or { error } when persistence is off or the id is unknown.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "sessionId",
+     "note"
+    ],
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Id of the persisted session record to annotate."
+     },
+     "note": {
+      "type": "string",
+      "description": "Freeform text appended to the record's audit trail."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

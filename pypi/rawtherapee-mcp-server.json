@@ -1,0 +1,2191 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "rawtherapee-mcp-server",
+ "version": "1.0.4",
+ "downloads": "",
+ "licence": "MIT",
+ "source": "https://github.com/lucamarien/rawtherapee-mcp-server",
+ "started": [
+  "rawtherapee-mcp-server"
+ ],
+ "tools": [
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Check RawTherapee installation status and server configuration.\n\nUse this to verify RT is installed, check its version, and view the\nconfigured output directories. Call this first when troubleshooting.\nReturns: dict with installed, cli_path, version, platform, and directory paths.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "check_rt_status",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Check Rt Status"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Scan a directory for supported RAW image files.\n\nUse this to discover which RAW files are available for processing.\nReturns: dict with files list (path, size, extension) and count.\nParams: directory, recursive (default: false)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "directory": {
+      "type": "string"
+     },
+     "recursive": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "directory"
+    ]
+   },
+   "name": "list_raw_files",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "List Raw Files"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Read EXIF metadata from a RAW image file.\n\nReturns camera settings (ISO, aperture, shutter speed, focal length, etc.)\nused when the photo was taken. Use this to make better decisions about\nprocessing parameters like noise reduction, lens correction, and white balance.\nParams: file_path",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "read_exif",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Read Exif"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Create a PP3 processing profile from parameters.\n\nUse this to generate a new processing profile for RAW development.\nStart with a base_template (e.g. \"neutral\", \"warm_portrait\") and\noverride specific parameters, or build from scratch with parameters only.\n\nWhen device_preset is specified with file_path, the profile uses\naspect-ratio-based cropping (correct behavior). Without file_path,\nit falls back to resize-only which may produce different results.\nParams: name, base_template, parameters, device_preset, file_path, description",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "base_template": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "parameters": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "device_preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "name": "generate_pp3_profile",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Generate Pp3 Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Process a RAW file with a PP3 processing profile.\n\nUse this to convert a RAW file to JPEG, TIFF, or PNG using a PP3 profile.\nThe profile controls all processing parameters (exposure, white balance,\nsharpening, etc.). Returns an inline thumbnail when include_preview is True.\nParams: file_path, profile_path, output_format, output_path, jpeg_quality, bit_depth,\ninclude_preview, preview_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "type": "string"
+     },
+     "output_format": {
+      "default": "jpeg",
+      "type": "string"
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "jpeg_quality": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "bit_depth": {
+      "default": 16,
+      "type": "integer"
+     },
+     "include_preview": {
+      "default": true,
+      "type": "boolean"
+     },
+     "preview_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path",
+     "profile_path"
+    ]
+   },
+   "name": "process_raw",
+   "title": "Process Raw"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Generate a small preview JPEG for visual analysis.\n\nUse this to create a quick preview of how a RAW file will look with\nspecific processing settings. The preview is a small JPEG suitable for\nvisual inspection of composition, exposure, and color. When return_image\nis True, the preview image is returned inline for the LLM to see.\nParams: file_path, profile_path, max_width, return_image",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_width": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "return_image": {
+      "default": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "preview_raw",
+   "title": "Preview Raw"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List all available PP3 processing templates (built-in and custom).\n\nUse this to discover which templates are available for apply_template\nor as a base_template for generate_pp3_profile.\nReturns: dict with built_in and custom template lists.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "list_templates",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "List Templates"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Apply a built-in or custom PP3 template to a RAW file and process it.\n\nUse this for quick processing with a predefined style. Optionally apply\na device preset for crop/resize on top of the template. Returns an inline\nthumbnail when include_preview is True.\nParams: file_path, template_name, output_format, output_dir, device_preset,\ninclude_preview, preview_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "template_name": {
+      "type": "string"
+     },
+     "output_format": {
+      "default": "jpeg",
+      "type": "string"
+     },
+     "output_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "device_preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "include_preview": {
+      "default": true,
+      "type": "boolean"
+     },
+     "preview_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path",
+     "template_name"
+    ]
+   },
+   "name": "apply_template",
+   "title": "Apply Template"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List all device/format crop and resize presets.\n\nUse this to discover available presets for mobile wallpapers, desktop\nwallpapers, and photo aspect ratios. Presets can be applied when\ngenerating profiles or processing images.\nReturns: dict with presets grouped by category (mobile, desktop, photo_formats, custom).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "name": "list_device_presets",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "List Device Presets"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Modify specific parameters in an existing PP3 profile.\n\nUse this to tweak individual settings without recreating the entire profile.\nOnly the specified parameters are changed; all other settings are preserved.\n\nAccepts both friendly parameter names (e.g. {\"crop\": {\"width\": 3108}}) and\nraw PP3 section/key pairs (e.g. {\"Crop\": {\"W\": \"3108\", \"H\": \"6732\"}}).\nUnrecognized group names are treated as raw PP3 section names.\nParams: profile_path, adjustments, save_as",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "adjustments": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "save_as": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path",
+     "adjustments"
+    ]
+   },
+   "name": "adjust_profile",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Adjust Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Display contents of a PP3 profile in human-readable format.\n\nUse this to inspect what settings a profile contains before applying it.\nReturns all active sections and their key-value pairs.\nParams: profile_path",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile_path"
+    ]
+   },
+   "name": "read_profile",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Read Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Compare two PP3 profiles and show the differences.\n\nUse this to understand how two profiles differ before choosing between them,\nor to see what changed after adjustments. When file_path and include_preview\nare provided, renders both profiles as inline images for visual comparison.\nParams: profile_a, profile_b, file_path, include_preview, preview_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_a": {
+      "type": "string"
+     },
+     "profile_b": {
+      "type": "string"
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "include_preview": {
+      "default": false,
+      "type": "boolean"
+     },
+     "preview_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "profile_a",
+     "profile_b"
+    ]
+   },
+   "name": "compare_profiles",
+   "title": "Compare Profiles"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Save an existing PP3 profile as a reusable custom template.\n\nUse this to save a tuned profile so it can be reused later with\napply_template or as a base_template for generate_pp3_profile.\nParams: profile_path, name, description",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path",
+     "name"
+    ]
+   },
+   "name": "save_template",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Save Template"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Create a new PP3 template from a natural language style description.\n\nUse this to create a template when the user describes a look in words\n(e.g. \"warm golden hour tones, film-like grain\"). You (Claude) interpret\nthe description and call generate_pp3_profile with appropriate parameters.\nThis tool creates a neutral base template with the given name and description.\nParams: name, description, reference_image_path",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "reference_image_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "name",
+     "description"
+    ]
+   },
+   "name": "create_template_from_description",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Create Template From Description"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Delete a custom PP3 template.\n\nUse this to remove a custom template that is no longer needed.\nBuilt-in templates cannot be deleted.\nParams: template_name",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "template_name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "template_name"
+    ]
+   },
+   "name": "delete_template",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Delete Template"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Create and persist a custom device/format preset for cropping and resizing.\n\nUse this to add a preset for a device or format not in the built-in list.\nCustom presets are saved to disk and available in future sessions.\nParams: preset_id, name, width, height, category",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "preset_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "width": {
+      "type": "integer"
+     },
+     "height": {
+      "type": "integer"
+     },
+     "category": {
+      "default": "custom",
+      "type": "string"
+     }
+    },
+    "required": [
+     "preset_id",
+     "name",
+     "width",
+     "height"
+    ]
+   },
+   "name": "add_device_preset_tool",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Add Device Preset Tool"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Delete a custom device preset.\n\nUse this to remove a custom device preset. Built-in presets cannot be deleted.\nParams: preset_id",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "preset_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "preset_id"
+    ]
+   },
+   "name": "delete_device_preset",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Delete Device Preset"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Process multiple RAW files with the same PP3 profile.\n\nUse this for bulk processing of a set of RAW files with identical settings.\nParams: file_paths, profile_path, output_format, output_dir, device_preset",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_paths": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile_path": {
+      "type": "string"
+     },
+     "output_format": {
+      "default": "jpeg",
+      "type": "string"
+     },
+     "output_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "device_preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "file_paths",
+     "profile_path"
+    ]
+   },
+   "name": "batch_process",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Batch Process"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List processed output files in the output directory.\n\nUse this to see what images have been processed and are available.\nParams: directory, format_filter (jpeg, tiff, png)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "directory": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "format_filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "list_output_files",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "List Output Files"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Get technical information about a processed image file.\n\nUse this to check dimensions, format, file size, and bit depth of\nJPEG, TIFF, or PNG output files. When include_thumbnail is True,\nreturns an inline thumbnail for visual verification.\nParams: file_path, include_thumbnail, thumbnail_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "include_thumbnail": {
+      "default": true,
+      "type": "boolean"
+     },
+     "thumbnail_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "get_image_info",
+   "title": "Get Image Info"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Compute RGB histogram and image statistics for a processed image.\n\nAnalyzes the tonal distribution of a JPEG, TIFF, or PNG image. Returns\nper-channel histograms (256 bins), statistics (mean, median, std_dev,\nmin, max), and clipping percentages. Optionally includes an SVG\nvisualization.\nParams: file_path, include_svg",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "include_svg": {
+      "default": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "get_histogram",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Get Histogram"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Generate before/after preview images to compare processing effects.\n\nRenders a RAW file twice: once with default (neutral) settings and once\nwith the specified profile. Returns both images inline for the LLM to\nvisually compare the difference.\nParams: file_path, profile_path, max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "type": "string"
+     },
+     "max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path",
+     "profile_path"
+    ]
+   },
+   "name": "preview_before_after",
+   "title": "Preview Before After"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Reposition an existing crop within the source image bounds.\n\nMoves the crop area defined in a PP3 profile to a new position. Accepts\nnamed positions ('left', 'center', 'right' for horizontal; 'top',\n'center', 'bottom' for vertical) or pixel offsets as strings.\nThe profile is updated in-place.\nParams: profile_path, file_path, horizontal, vertical, include_preview,\npreview_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string"
+     },
+     "horizontal": {
+      "default": "center",
+      "type": "string"
+     },
+     "vertical": {
+      "default": "center",
+      "type": "string"
+     },
+     "include_preview": {
+      "default": true,
+      "type": "boolean"
+     },
+     "preview_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "profile_path",
+     "file_path"
+    ]
+   },
+   "name": "adjust_crop_position",
+   "title": "Adjust Crop Position"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Simulate exposure bracketing by rendering multiple EV previews.\n\nGenerates preview images at different exposure compensation values.\nUseful for determining the optimal exposure before committing to a\nfull-resolution render.\nParams: file_path, profile_path, stops, max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "stops": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "preview_exposure_bracket",
+   "title": "Preview Exposure Bracket"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Preview different white balance presets on a RAW file.\n\nRenders the same image with multiple white balance settings so the LLM\ncan compare and recommend the best one. Each preview includes an\napproximate Kelvin temperature for reference.\nParams: file_path, profile_path, presets, max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "presets": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "preview_white_balance",
+   "title": "Preview White Balance"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Export a RAW file optimized for multiple devices in one call.\n\nProcesses the same RAW file with device-specific crop/resize for each\ntarget device. Output filenames include the device name. Set\ninclude_previews=True to return inline thumbnails per export.\nParams: file_path, profile_path, device_presets, output_format, output_dir,\ninclude_previews, preview_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "type": "string"
+     },
+     "device_presets": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "output_format": {
+      "default": "jpeg",
+      "type": "string"
+     },
+     "output_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "include_previews": {
+      "default": false,
+      "type": "boolean"
+     },
+     "preview_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path",
+     "profile_path",
+     "device_presets"
+    ]
+   },
+   "name": "export_multi_device",
+   "title": "Export Multi Device"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Generate small preview thumbnails for multiple RAW files.\n\nCreates a batch of preview images for quick visual scanning. Useful for\nselecting images from a series or verifying batch settings before\nfull-resolution processing. Set include_exif=True to attach a short EXIF\nsummary (ISO, aperture, shutter speed, focal length) per image.\nParams: file_paths, profile_path, max_width, max_images, include_exif",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_paths": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "max_width": {
+      "default": 300,
+      "type": "integer"
+     },
+     "max_images": {
+      "default": 12,
+      "type": "integer"
+     },
+     "include_exif": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "file_paths"
+    ]
+   },
+   "name": "batch_preview",
+   "title": "Batch Preview"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Comprehensive single-call analysis of a RAW or processed image.\n\nCombines EXIF metadata, structured processing recommendations, histogram\nstatistics, and an inline thumbnail into one response. Use this for the\ninitial assessment of an image before deciding on processing settings.\nParams: file_path, include_histogram, include_thumbnail, thumbnail_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "include_histogram": {
+      "default": true,
+      "type": "boolean"
+     },
+     "include_thumbnail": {
+      "default": true,
+      "type": "boolean"
+     },
+     "thumbnail_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "analyze_image",
+   "title": "Analyze Image"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Blend two PP3 profiles by linear interpolation.\n\nNumeric values are interpolated (factor=0.0 gives profile A, factor=1.0\ngives profile B). Non-numeric values are taken from the nearer profile.\nUseful for creating intermediate looks between two processing styles.\nParams: profile_a, profile_b, factor, output_name, file_path,\ninclude_preview, preview_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_a": {
+      "type": "string"
+     },
+     "profile_b": {
+      "type": "string"
+     },
+     "factor": {
+      "default": 0.5,
+      "type": "number"
+     },
+     "output_name": {
+      "default": "interpolated",
+      "type": "string"
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "include_preview": {
+      "default": false,
+      "type": "boolean"
+     },
+     "preview_max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "profile_a",
+     "profile_b"
+    ]
+   },
+   "name": "interpolate_profiles",
+   "title": "Interpolate Profiles"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Batch analysis of multiple images with EXIF, recommendations, and stats.\n\nA lightweight alternative to calling analyze_image N times. Returns per-image\nEXIF data, processing recommendations, and summary histogram statistics\n(mean, clipping) without full 256-bin channel data or SVG. Optionally\nincludes small thumbnails.\nParams: file_paths, max_images, include_thumbnails, thumbnail_max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_paths": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "max_images": {
+      "default": 20,
+      "type": "integer"
+     },
+     "include_thumbnails": {
+      "default": true,
+      "type": "boolean"
+     },
+     "thumbnail_max_width": {
+      "default": 200,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_paths"
+    ]
+   },
+   "name": "batch_analyze",
+   "title": "Batch Analyze"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Add a luminance-based local adjustment to a PP3 profile.\n\nCreates a Locallab spot that targets a specific luminance range (shadows,\nmidtones, highlights, or custom). The adjustment only affects pixels\nwithin the specified brightness range, enabling selective edits like\nshadow recovery or highlight compression without affecting the rest.\n\nadjustment_type: \"shadows\" (0-30%), \"midtones\" (25-75%),\n\"highlights\" (70-100%), or \"custom\" (requires luminance_range).\n\nparameters: Processing adjustments to apply in the selected range.\nKeys: exposure (-2 to +2 EV), contrast (-100 to +100),\nsaturation (-100 to +100), brightness (-100 to +100), black (0-500),\nhighlight_compression (0-500), sharpening (0-100), denoise_luma (0-100),\ndenoise_chroma (0-100), white_balance_shift (Kelvin, -500 to +500).\n\nluminance_range (custom only): {\"lower\": 0-100, \"upper\": 0-100,\n\"lower_transition\": 0-100, \"upper_transition\": 0-100}.\n\nParams: profile_path, adjustment_type, parameters, luminance_range,\ntransition, strength, spot_name, save_as",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "adjustment_type": {
+      "type": "string"
+     },
+     "parameters": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "luminance_range": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "transition": {
+      "default": 30,
+      "type": "integer"
+     },
+     "strength": {
+      "default": 100,
+      "type": "integer"
+     },
+     "spot_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "save_as": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path",
+     "adjustment_type",
+     "parameters"
+    ]
+   },
+   "name": "add_luminance_adjustment",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Add Luminance Adjustment"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Preview a luminance mask showing which image areas are affected by a local adjustment.\n\nGenerates a grayscale mask image: white = full effect, black = no effect,\ngray = transition zone. Use this to verify the luminance range targets\nthe correct tonal areas before processing.\n\nParams: file_path, profile_path, spot_index, max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "type": "string"
+     },
+     "spot_index": {
+      "default": 0,
+      "type": "integer"
+     },
+     "max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path",
+     "profile_path"
+    ]
+   },
+   "name": "preview_luminance_mask",
+   "title": "Preview Luminance Mask"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List all Locallab (local adjustment) spots in a PP3 profile.\n\nShows each spot's name, type, luminance range, active parameters,\nand enabled state. Use this to inspect the local adjustments before\npreviewing or modifying them.\n\nParams: profile_path",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile_path"
+    ]
+   },
+   "name": "list_local_adjustments",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "List Local Adjustments"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Modify parameters of an existing Locallab spot in a PP3 profile.\n\nChange processing parameters, luminance range, strength, or\nenable/disable a spot without removing and re-adding it.\n\nParams: profile_path, spot_index, parameters, luminance_range,\nstrength, enabled, save_as",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "spot_index": {
+      "type": "integer"
+     },
+     "parameters": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "luminance_range": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "strength": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "save_as": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path",
+     "spot_index"
+    ]
+   },
+   "name": "adjust_local_spot",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Adjust Local Spot"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Remove a Locallab spot from a PP3 profile.\n\nDeletes the spot at the given index and re-indexes remaining spots.\n\nParams: profile_path, spot_index, save_as",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "spot_index": {
+      "type": "integer"
+     },
+     "save_as": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path",
+     "spot_index"
+    ]
+   },
+   "name": "remove_local_adjustment",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Remove Local Adjustment"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Preview a RAW file with all active local adjustments applied.\n\nRenders a preview JPEG using RT CLI with the full profile including\nLocallab spots. Optionally includes histogram statistics for the\nprocessed result. Use this after add_luminance_adjustment or\napply_local_preset to verify the effect visually.\n\nParams: file_path, profile_path, max_width, include_histogram",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "profile_path": {
+      "type": "string"
+     },
+     "max_width": {
+      "default": 600,
+      "type": "integer"
+     },
+     "include_histogram": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "file_path",
+     "profile_path"
+    ]
+   },
+   "name": "preview_with_adjustments",
+   "title": "Preview With Adjustments"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Apply a predefined local adjustment preset to a PP3 profile.\n\nAvailable presets: shadow_recovery, highlight_protection,\nsplit_tone_warm_cool, midtone_contrast, shadow_desaturation,\namoled_optimize, hdr_natural.\n\nintensity scales all parameters: 50 = default, 25 = half, 100 = double.\n\nParams: profile_path, preset, intensity, save_as",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "preset": {
+      "type": "string"
+     },
+     "intensity": {
+      "default": 50,
+      "type": "integer"
+     },
+     "save_as": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path",
+     "preset"
+    ]
+   },
+   "name": "apply_local_preset",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Apply Local Preset"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Apply Lensfun or Adobe LCP lens correction to a PP3 profile.\n\nWrites LensProfile section into the profile. Use mode='auto' for automatic\nLensfun correction (camera/lens detected from RAW EXIF), or mode='lcp' to\nspecify an Adobe Lens Correction Profile (.lcp file).\nParams: profile_path, mode ('auto'|'lcp'), lcp_file, correct_distortion,\ncorrect_vignetting, correct_ca, file_path (optional RAW for EXIF info), save_as",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "mode": {
+      "default": "auto",
+      "type": "string"
+     },
+     "lcp_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "correct_distortion": {
+      "default": true,
+      "type": "boolean"
+     },
+     "correct_vignetting": {
+      "default": true,
+      "type": "boolean"
+     },
+     "correct_ca": {
+      "default": false,
+      "type": "boolean"
+     },
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "save_as": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path"
+    ]
+   },
+   "name": "apply_lens_correction",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Apply Lens Correction"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Check whether a camera/lens combination has a Lensfun calibration profile.\n\nReads EXIF from a RAW file to detect camera/lens automatically, or accepts\nmanual camera_make, camera_model, lens_model parameters. Parses the local\nLensfun XML database (configured via RT_LENSFUN_DIR or auto-detected).\nParams: file_path (optional RAW for EXIF detection), camera_make, camera_model, lens_model",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "camera_make": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "camera_model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "lens_model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "check_lens_support",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Check Lens Support"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List available HaldCLUT film simulation LUT files.\n\nScans RT_HALDCLUT_DIR (or the optional directory parameter) for PNG/TIFF\nHaldCLUT files and groups them by subdirectory category (e.g. 'Fuji', 'Kodak').\nParams: directory (optional override), category (optional filter e.g. 'Fuji')",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "directory": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "list_luts",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "List Luts"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Apply a HaldCLUT film simulation LUT to a PP3 profile.\n\nWrites the [Film Simulation] section into the profile. lut_name is the\nrelative path from RT_HALDCLUT_DIR, e.g. 'Fuji/Fuji Velvia 50.png'.\nstrength controls blend intensity (0-100).\nParams: profile_path, lut_name, strength (0-100), save_as",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_path": {
+      "type": "string"
+     },
+     "lut_name": {
+      "type": "string"
+     },
+     "strength": {
+      "default": 100,
+      "type": "integer"
+     },
+     "save_as": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "profile_path",
+     "lut_name"
+    ]
+   },
+   "name": "apply_lut",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Apply Lut"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Render an inline preview of a RAW file with a HaldCLUT film simulation applied.\n\nOptionally merges onto an existing PP3 base_profile so WB, exposure, etc.\nare preserved. Returns an inline thumbnail image.\nParams: file_path, lut_name, base_profile (optional PP3 path), strength (0-100), max_width",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "lut_name": {
+      "type": "string"
+     },
+     "base_profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "strength": {
+      "default": 100,
+      "type": "integer"
+     },
+     "max_width": {
+      "default": 600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path",
+     "lut_name"
+    ]
+   },
+   "name": "preview_lut",
+   "title": "Preview Lut"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Render side-by-side inline previews for 2-5 HaldCLUT LUTs for quick comparison.\n\nRenders each LUT sequentially and returns all thumbnails in a single response.\nEach image is labeled with its LUT name. Typical render time: 2-5s per LUT.\nParams: file_path, lut_names (list of 2-5 LUT relative paths), base_profile,\nstrength (0-100), max_width (per image)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "lut_names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "base_profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "strength": {
+      "default": 100,
+      "type": "integer"
+     },
+     "max_width": {
+      "default": 300,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file_path",
+     "lut_names"
+    ]
+   },
+   "name": "preview_lut_comparison",
+   "title": "Preview Lut Comparison"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Create a child PP3 profile variant derived from a parent template.\n\nThe variant is generated by merging the parent PP3 with the given overrides\n(raw PP3 section -> key -> value dict). A single merged PP3 is written to\n_generated/<variant_name>.pp3. The parent-child relationship is tracked in\nprofile_hierarchy.json for update propagation.\nParams: parent_profile (template name or path), variant_name, overrides\n(e.g. {'White Balance': {'Temperature': '3800'}}), description",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "parent_profile": {
+      "type": "string"
+     },
+     "variant_name": {
+      "type": "string"
+     },
+     "overrides": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "parent_profile",
+     "variant_name",
+     "overrides"
+    ]
+   },
+   "name": "create_profile_variant",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Create Profile Variant"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "List profile variants tracked by the inheritance system.\n\nShows parent -> [variants] relationships with override summaries and\neffective PP3 paths. Optionally filter by parent_profile name.\nParams: parent_profile (optional filter)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "parent_profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   },
+   "name": "list_profile_variants",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "List Profile Variants"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Update a base PP3 template and optionally propagate changes to all its variants.\n\nApplies adjustments (raw PP3 section -> {key: value} dict, same format as\nadjust_profile) to the named template, then regenerates all child variants so\ntheir override-specific settings are preserved on top of the updated base.\nParams: profile_name (template name or path), adjustments, propagate (default True)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "profile_name": {
+      "type": "string"
+     },
+     "adjustments": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "propagate": {
+      "default": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "profile_name",
+     "adjustments"
+    ]
+   },
+   "name": "update_base_profile",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Update Base Profile"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Inspect EXIF metadata in an exported JPEG/TIFF and classify by sensitivity.\n\nReturns sensitive fields (GPS, serial numbers, owner), technical fields\n(camera, lens, ISO, aperture, shutter), processing info (software), rights\n(copyright, artist), and privacy recommendations for public sharing.\nParams: file_path (exported JPEG or TIFF)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "inspect_metadata",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Inspect Metadata"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Strip selected EXIF metadata from an exported JPEG file.\n\nOperates losslessly — only the EXIF APP1 segment is rewritten, the JPEG\nimage data is not recompressed. By default removes GPS and serial numbers.\nUse strip_all=True to remove everything except orientation (and copyright\nif keep_copyright=True).\nParams: file_path, strip_gps, strip_camera_serial, strip_lens_serial,\nstrip_software, strip_owner, strip_all, keep_copyright, keep_orientation,\noutput_path (None = in-place)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "strip_gps": {
+      "default": true,
+      "type": "boolean"
+     },
+     "strip_camera_serial": {
+      "default": true,
+      "type": "boolean"
+     },
+     "strip_lens_serial": {
+      "default": true,
+      "type": "boolean"
+     },
+     "strip_software": {
+      "default": false,
+      "type": "boolean"
+     },
+     "strip_owner": {
+      "default": false,
+      "type": "boolean"
+     },
+     "strip_all": {
+      "default": false,
+      "type": "boolean"
+     },
+     "keep_copyright": {
+      "default": true,
+      "type": "boolean"
+     },
+     "keep_orientation": {
+      "default": true,
+      "type": "boolean"
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "strip_metadata",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Strip Metadata"
+  },
+  {
+   "_meta": {
+    "fastmcp": {
+     "tags": []
+    }
+   },
+   "description": "Write copyright, artist, description, and keywords into an exported JPEG file.\n\nWrites metadata losslessly (EXIF APP1 segment only, no JPEG recompression).\nKeywords are stored as XPKeywords (UTF-16LE, semicolon-separated) for\ncompatibility with Windows Explorer and most DAM software.\nParams: file_path, copyright (e.g. '© 2026 Luca Marien'), artist, description,\nkeywords (list of strings), output_path (None = in-place)",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "copyright": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "artist": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "keywords": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "file_path"
+    ]
+   },
+   "name": "set_metadata",
+   "outputSchema": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Set Metadata"
+  }
+ ]
+}

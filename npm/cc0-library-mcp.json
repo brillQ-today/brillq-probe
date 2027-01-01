@@ -1,0 +1,933 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "cc0-library-mcp",
+ "version": "0.2.14",
+ "downloads": "4784",
+ "licence": "MIT",
+ "source": "https://github.com/sanghyole/cc0-library",
+ "started": [
+  "cc0-library-mcp"
+ ],
+ "tools": [
+  {
+   "name": "search_assets",
+   "title": "Search CC0 assets across 17 sources",
+   "description": "Find CC0 1.0 (public-domain dedication) images, audio, video, HDRIs, textures, 3D models and museum artworks by keyword, returning only items whose CC0 status was checked. Use it first to discover candidates; then call get_asset for download files and a fresh license re-check. Use list_sources instead to answer which sites are CC0. Do not use it for CC BY, CC BY-SA or other 'free' licenses: they are filtered out. Behavior: read-only, no API key, live HTTPS calls to each source; replies within 10 s. A failing source is listed in `errors` and a source still running at the deadline in `pending`, while the others still return. Results from uploader-driven sites (Openverse, Commons, Internet Archive, Sketchfab, WordPress Photo Directory, iNaturalist, PhyloPic, Zenodo, BlenderKit, GitHub, Hugging Face) carry licenseEvidence.declaredBy='uploader': tell the user to confirm the uploader owns the work; items with riskFlags name a franchise or brand and need that warning most. Show each item's servedBy credit with the results.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Keywords matched against titles and tags, e.g. 'rainy street' or 'brick wall'. Any language is accepted, but most sources index English titles and tags: translate the user's words to English for more results"
+     },
+     "kind": {
+      "default": "any",
+      "description": "Asset type. image: Openverse, Wikimedia Commons, Internet Archive, WordPress Photo Directory, iNaturalist and GBIF (nature photos), PhyloPic (organism silhouettes; search by taxon name), Iconify (CC0 icon sets), Zenodo (research figures). audio: Openverse, Commons, Internet Archive. video: Commons, Internet Archive, Zenodo. hdri, texture: Poly Haven, ambientCG, BlenderKit. model: Poly Haven, ambientCG, Sketchfab, BlenderKit. artwork: public-domain works from the Cleveland Museum of Art and The Met. collection: whole CC0 GitHub repositories and Hugging Face datasets (only when asked for; not part of 'any'). any (default): every kind except collection, interleaved.",
+      "type": "string",
+      "enum": [
+       "image",
+       "audio",
+       "video",
+       "hdri",
+       "texture",
+       "model",
+       "artwork",
+       "collection",
+       "any"
+      ]
+     },
+     "limit": {
+      "default": 10,
+      "description": "Maximum results to return, 1-20. Results are ranked by how many query words appear in the title or tags; ties alternate between sources",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "page": {
+      "default": 1,
+      "description": "1-based page; each source paginates independently. Request page 2+ only if `totals` shows more matches",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     },
+     "providers": {
+      "description": "Search only these sources. Leave out to search every source for `kind`. Useful picks: ['iconify'] for icons, ['polyhaven','ambientcg'] for studio-made textures and HDRIs, ['inaturalist','gbif'] for wildlife and specimens, ['cleveland','met'] for museum art, ['openverse'] for sound effects",
+      "minItems": 1,
+      "maxItems": 17,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "openverse",
+        "polyhaven",
+        "ambientcg",
+        "cleveland",
+        "met",
+        "commons",
+        "archive",
+        "sketchfab",
+        "wpphotos",
+        "inaturalist",
+        "gbif",
+        "phylopic",
+        "iconify",
+        "zenodo",
+        "huggingface",
+        "github",
+        "blenderkit"
+       ]
+      }
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Query as received"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "image",
+       "audio",
+       "video",
+       "hdri",
+       "texture",
+       "model",
+       "artwork",
+       "collection",
+       "any"
+      ],
+      "description": "Kind as received"
+     },
+     "page": {
+      "type": "number",
+      "description": "Page as received"
+     },
+     "assets": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "description": "Stable id to pass to get_asset, e.g. 'polyhaven:brown_planks_03' or 'met:436535'"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "image",
+          "audio",
+          "video",
+          "hdri",
+          "texture",
+          "model",
+          "artwork",
+          "collection"
+         ],
+         "description": "Asset type"
+        },
+        "title": {
+         "type": "string",
+         "description": "Title at the source"
+        },
+        "creator": {
+         "description": "Creator or uploader name, null if the source gives none",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "landingUrl": {
+         "type": "string",
+         "description": "Human-facing page at the source; link this when showing the item"
+        },
+        "fileUrl": {
+         "description": "Direct file or preview URL when the search response includes one; use get_asset for all files",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "thumbnailUrl": {
+         "description": "Small preview image URL, null for audio and some items",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "tags": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Up to 20 source tags or categories"
+        },
+        "provider": {
+         "type": "string",
+         "enum": [
+          "openverse",
+          "polyhaven",
+          "ambientcg",
+          "cleveland",
+          "met",
+          "commons",
+          "archive",
+          "sketchfab",
+          "wpphotos",
+          "inaturalist",
+          "gbif",
+          "phylopic",
+          "iconify",
+          "zenodo",
+          "huggingface",
+          "github",
+          "blenderkit"
+         ],
+         "description": "API that served the item"
+        },
+        "origin": {
+         "type": "string",
+         "description": "Site the item originally came from (e.g. flickr, freesound, metmuseum.org)"
+        },
+        "licenseEvidence": {
+         "type": "object",
+         "properties": {
+          "license": {
+           "type": "string",
+           "const": "CC0-1.0",
+           "description": "Always CC0-1.0; non-CC0 items are never returned"
+          },
+          "licenseUrl": {
+           "type": "string",
+           "description": "CC0 1.0 deed URL"
+          },
+          "method": {
+           "type": "string",
+           "enum": [
+            "per-item-license-field",
+            "whole-library-cc0"
+           ],
+           "description": "per-item-license-field: the item's own record says CC0; whole-library-cc0: the site publishes everything as CC0"
+          },
+          "source": {
+           "type": "string",
+           "description": "The exact field or policy page the check used, with its URL"
+          },
+          "declaredBy": {
+           "type": "string",
+           "enum": [
+            "library",
+            "institution",
+            "uploader"
+           ],
+           "description": "Who declared CC0. library = the studio that made it; institution = the museum holding the work; uploader = a site user, unreviewed and sometimes wrong (warn the user to verify ownership)"
+          }
+         },
+         "required": [
+          "license",
+          "licenseUrl",
+          "method",
+          "source",
+          "declaredBy"
+         ],
+         "additionalProperties": false,
+         "description": "How CC0 status was verified for this item"
+        },
+        "servedBy": {
+         "type": "string",
+         "description": "Credit line required by the serving API's terms; show it next to results"
+        },
+        "riskFlags": {
+         "description": "Present only on uploader-declared items whose title or tags name a known franchise, character or brand, or say the work is fan-made or copied (e.g. 'franchise-name: star wars'). CC0 from an uploader does not clear the franchise owner's rights: tell the user before suggesting it. Absence does not mean the item is safe",
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "title",
+        "creator",
+        "landingUrl",
+        "fileUrl",
+        "thumbnailUrl",
+        "tags",
+        "provider",
+        "origin",
+        "licenseEvidence",
+        "servedBy"
+       ],
+       "additionalProperties": false
+      },
+      "description": "CC0 results, at most `limit`; may be fewer when sources drop non-CC0 items"
+     },
+     "totals": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Upstream match count per source job (before CC0 re-checks); useful to decide whether to page"
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Sources that failed this time, e.g. 'met: The Met returned HTTP 503'; other sources still returned results"
+     },
+     "pending": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Sources that had not answered within 10 s and were left out; search again (or narrow with providers) to include them"
+     }
+    },
+    "required": [
+     "query",
+     "kind",
+     "page",
+     "assets",
+     "totals",
+     "errors",
+     "pending"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_asset",
+   "title": "Get one CC0 asset with download files",
+   "description": "Fetch one asset's details and download files by an id from search_assets, re-checking at the source that it is still CC0. Use it after search_assets when the user wants to download or inspect an item; it cannot search, so call search_assets first if you have no id. Returns an error (do not retry the same id) when the id is malformed, the item was removed, or the source no longer reports CC0. Behavior: read-only, no API key, one or two live HTTPS calls. Poly Haven lists up to 60 resolution/format variants; ambientCG returns zip packs; Sketchfab returns only the model page because its downloads need the user's own login.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Asset id exactly as returned by search_assets: openverse:image:<uuid>, openverse:audio:<uuid>, polyhaven:<slug>, ambientcg:<assetId>, cleveland:<number>, met:<number>, commons:<pageid>, archive:<identifier>, sketchfab:<uid>, wpphotos:<number>, inaturalist:<number>, gbif:<number>, phylopic:<uuid>, iconify:<set>:<icon>, zenodo:<number>, github:<owner>/<repo>, huggingface:<owner>/<dataset> or blenderkit:<uuid>"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Stable id to pass to get_asset, e.g. 'polyhaven:brown_planks_03' or 'met:436535'"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "image",
+       "audio",
+       "video",
+       "hdri",
+       "texture",
+       "model",
+       "artwork",
+       "collection"
+      ],
+      "description": "Asset type"
+     },
+     "title": {
+      "type": "string",
+      "description": "Title at the source"
+     },
+     "creator": {
+      "description": "Creator or uploader name, null if the source gives none",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "landingUrl": {
+      "type": "string",
+      "description": "Human-facing page at the source; link this when showing the item"
+     },
+     "fileUrl": {
+      "description": "Direct file or preview URL when the search response includes one; use get_asset for all files",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "thumbnailUrl": {
+      "description": "Small preview image URL, null for audio and some items",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Up to 20 source tags or categories"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "openverse",
+       "polyhaven",
+       "ambientcg",
+       "cleveland",
+       "met",
+       "commons",
+       "archive",
+       "sketchfab",
+       "wpphotos",
+       "inaturalist",
+       "gbif",
+       "phylopic",
+       "iconify",
+       "zenodo",
+       "huggingface",
+       "github",
+       "blenderkit"
+      ],
+      "description": "API that served the item"
+     },
+     "origin": {
+      "type": "string",
+      "description": "Site the item originally came from (e.g. flickr, freesound, metmuseum.org)"
+     },
+     "licenseEvidence": {
+      "type": "object",
+      "properties": {
+       "license": {
+        "type": "string",
+        "const": "CC0-1.0",
+        "description": "Always CC0-1.0; non-CC0 items are never returned"
+       },
+       "licenseUrl": {
+        "type": "string",
+        "description": "CC0 1.0 deed URL"
+       },
+       "method": {
+        "type": "string",
+        "enum": [
+         "per-item-license-field",
+         "whole-library-cc0"
+        ],
+        "description": "per-item-license-field: the item's own record says CC0; whole-library-cc0: the site publishes everything as CC0"
+       },
+       "source": {
+        "type": "string",
+        "description": "The exact field or policy page the check used, with its URL"
+       },
+       "declaredBy": {
+        "type": "string",
+        "enum": [
+         "library",
+         "institution",
+         "uploader"
+        ],
+        "description": "Who declared CC0. library = the studio that made it; institution = the museum holding the work; uploader = a site user, unreviewed and sometimes wrong (warn the user to verify ownership)"
+       }
+      },
+      "required": [
+       "license",
+       "licenseUrl",
+       "method",
+       "source",
+       "declaredBy"
+      ],
+      "additionalProperties": false,
+      "description": "How CC0 status was verified for this item"
+     },
+     "servedBy": {
+      "type": "string",
+      "description": "Credit line required by the serving API's terms; show it next to results"
+     },
+     "riskFlags": {
+      "description": "Present only on uploader-declared items whose title or tags name a known franchise, character or brand, or say the work is fan-made or copied (e.g. 'franchise-name: star wars'). CC0 from an uploader does not clear the franchise owner's rights: tell the user before suggesting it. Absence does not mean the item is safe",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "description": {
+      "description": "Source description or credit line, if any",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "description": "Variant, e.g. '2K-JPG (zip)', 'hdri / 4k / exr', 'primary'"
+        },
+        "url": {
+         "type": "string",
+         "description": "Direct download URL (Sketchfab: model page, login required)"
+        },
+        "sizeBytes": {
+         "description": "File size in bytes when the source reports it",
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "includes": {
+         "description": "Companion files (a glTF's .bin and textures). Save each at `path` relative to the main file, or the main file will not open",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string"
+           },
+           "url": {
+            "type": "string"
+           },
+           "sizeBytes": {
+            "type": [
+             "number",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "path",
+           "url",
+           "sizeBytes"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "label",
+        "url",
+        "sizeBytes"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Downloadable files, at most 60; empty when the source offers none"
+     },
+     "filesNote": {
+      "description": "Present when files were truncated",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "creator",
+     "landingUrl",
+     "fileUrl",
+     "thumbnailUrl",
+     "tags",
+     "provider",
+     "origin",
+     "licenseEvidence",
+     "servedBy",
+     "description",
+     "files"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "download_asset",
+   "title": "Download a CC0 asset with a license receipt",
+   "description": "Save chosen files of one asset to a local folder, re-checking at the source that it is still CC0 first. Creates <dir>/<asset id>/, saves each file there with its companions (a glTF's .bin and textures) at the relative paths the main file expects, and writes cc0.json recording the source, creator, license evidence, riskFlags and download time, so the project keeps proof of where the asset came from. Use it after search_assets (and get_asset when the asset has several files, to read their labels) when the user wants the asset in their project; use get_asset instead when they only want links. Pages that need the user's login (Sketchfab, BlenderKit, Freesound originals) are not downloaded and come back in `skipped`. Zip packs (ambientCG) are saved as-is, not extracted. Behavior: writes files under `dir` only, overwriting same-named files from an earlier download of the same asset; live HTTPS downloads, up to 1 GB per file.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Asset id exactly as returned by search_assets"
+     },
+     "dir": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "Folder to save into, normally inside the user's project (e.g. 'assets/cc0'). A subfolder named after the asset id is created. Relative paths resolve against the server's working directory"
+     },
+     "files": {
+      "description": "Exact file labels from get_asset, e.g. ['gltf / 1k / gltf'] or ['1K-JPG (zip)']. Leave out only when the asset has a single file; otherwise the call fails and lists the labels",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     }
+    },
+    "required": [
+     "id",
+     "dir"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "description": "Absolute path of the folder created for this asset"
+     },
+     "saved": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "description": "File label from get_asset; companions read '<main label> + <path>'"
+        },
+        "path": {
+         "type": "string",
+         "description": "Path relative to `folder`"
+        },
+        "url": {
+         "type": "string",
+         "description": "Where it was downloaded from"
+        },
+        "bytes": {
+         "type": "number"
+        },
+        "sha256": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "path",
+        "url",
+        "bytes",
+        "sha256"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Files written, including each model's companion files at their relative paths"
+     },
+     "skipped": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "url": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "url",
+        "reason"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Files not saved and why, e.g. a page that needs the user's login; tell the user and give them landingUrl"
+     },
+     "receipt": {
+      "type": "string",
+      "description": "Absolute path of cc0.json: id, title, creator, source URLs, license evidence, riskFlags and download time"
+     }
+    },
+    "required": [
+     "folder",
+     "saved",
+     "skipped",
+     "receipt"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_sources",
+   "title": "List verified CC0 source sites",
+   "description": "Look up the curated catalog of CC0 asset sites, each with its license page, scope and dated evidence, plus popular 'free' sites that are NOT CC0 (e.g. Unsplash, Pixabay) and candidates still pending verification. Use it to answer 'is site X CC0?' (pass the site name or domain as `query`) or to suggest sites to browse by hand (pass `kind`, and a topic as `query`); use search_assets instead to find actual assets. The catalog holds several hundred sites, so each of the three lists returns one page of `limit` entries and `totals` gives the full match counts. Behavior: reads a bundled JSON file, so no network access, instant and deterministic.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "kind": {
+      "default": "any",
+      "description": "Keep only sources offering this asset type ('font' is catalog-only); 'any' (default) keeps all. Does not filter the notCc0 and pending lists",
+      "type": "string",
+      "enum": [
+       "image",
+       "audio",
+       "video",
+       "hdri",
+       "texture",
+       "model",
+       "artwork",
+       "collection",
+       "font",
+       "any"
+      ]
+     },
+     "query": {
+      "description": "Site name, domain or topic words, e.g. 'unsplash', 'kenney.nl' or 'pixel art'. Keeps entries in all three lists whose id, name, URL, notes or reason contain every word (case-insensitive). Leave out to page through everything",
+      "type": "string",
+      "maxLength": 200
+     },
+     "limit": {
+      "default": 10,
+      "description": "Maximum entries per list, 1-50",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "page": {
+      "default": 1,
+      "description": "1-based page, applied to each list; request page 2+ only if `totals` shows more matches",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "url": {
+         "type": "string",
+         "description": "Where to browse the source"
+        },
+        "kinds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "image",
+           "audio",
+           "video",
+           "hdri",
+           "texture",
+           "model",
+           "artwork",
+           "collection",
+           "font"
+          ]
+         }
+        },
+        "scope": {
+         "type": "string",
+         "enum": [
+          "whole-library",
+          "filter-only"
+         ],
+         "description": "whole-library: everything is CC0; filter-only: only CC0-labeled items qualify"
+        },
+        "searchable": {
+         "type": "boolean",
+         "description": "true if search_assets queries this source"
+        },
+        "licensePage": {
+         "type": "string"
+        },
+        "notes": {
+         "type": "string"
+        },
+        "verified": {
+         "type": "object",
+         "properties": {
+          "date": {
+           "type": "string",
+           "description": "YYYY-MM-DD"
+          },
+          "evidence": {
+           "type": "string",
+           "description": "Text or field that was checked"
+          }
+         },
+         "required": [
+          "date",
+          "evidence"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "url",
+        "kinds",
+        "scope",
+        "searchable",
+        "licensePage",
+        "notes",
+        "verified"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Verified CC0 sources on this page"
+     },
+     "notCc0": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "url": {
+         "type": "string",
+         "description": "Site URL"
+        },
+        "reason": {
+         "type": "string",
+         "description": "Why it is listed here"
+        }
+       },
+       "required": [
+        "name",
+        "url",
+        "reason"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Popular 'free' sites that are NOT CC0, on this page"
+     },
+     "pendingVerification": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "url": {
+         "type": "string",
+         "description": "Site URL"
+        },
+        "reason": {
+         "type": "string",
+         "description": "Why it is listed here"
+        }
+       },
+       "required": [
+        "name",
+        "url",
+        "reason"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Candidates whose license could not be verified yet, on this page"
+     },
+     "totals": {
+      "type": "object",
+      "properties": {
+       "sources": {
+        "type": "number"
+       },
+       "notCc0": {
+        "type": "number"
+       },
+       "pendingVerification": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "sources",
+       "notCc0",
+       "pendingVerification"
+      ],
+      "additionalProperties": false,
+      "description": "Matches per list before paging. When a total exceeds `limit`, narrow with `query` or request the next `page`"
+     }
+    },
+    "required": [
+     "sources",
+     "notCc0",
+     "pendingVerification",
+     "totals"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

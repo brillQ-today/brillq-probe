@@ -1,0 +1,2642 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "amiberry-mcp-server",
+ "version": "1.1.2",
+ "downloads": "",
+ "licence": "GPL-3.0-or-later",
+ "source": "https://github.com/blitterstudio/amiberry-mcp-server",
+ "started": [
+  "amiberry-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "list_configs",
+   "description": "List available Amiberry configuration files",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "include_legacy": {
+      "type": "boolean",
+      "description": "Ignored. Pre-8.4 conf/ files are listed when present."
+     }
+    }
+   }
+  },
+  {
+   "name": "get_config_content",
+   "description": "Read the contents of a specific configuration file",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config_name": {
+      "type": "string",
+      "description": "Name of the config file (e.g., 'A500.uae')"
+     }
+    },
+    "required": [
+     "config_name"
+    ]
+   }
+  },
+  {
+   "name": "list_disk_images",
+   "description": "Find ADF/HDF/DMS disk images in configured directories",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search_term": {
+      "type": "string",
+      "description": "Optional search term to filter results"
+     },
+     "image_type": {
+      "type": "string",
+      "enum": [
+       "all",
+       "floppy",
+       "hardfile",
+       "lha"
+      ],
+      "description": "Filter by image type (default: all)"
+     }
+    }
+   }
+  },
+  {
+   "name": "launch_amiberry",
+   "description": "Launch Amiberry with specified configuration and optional disk image or .lha file",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config": {
+      "type": "string",
+      "description": "Name of config file to use (e.g., 'A500.uae')"
+     },
+     "model": {
+      "type": "string",
+      "enum": [
+       "A1000",
+       "A500",
+       "A500P",
+       "A600",
+       "A2000",
+       "A3000",
+       "A1200",
+       "A4000",
+       "CD32",
+       "CDTV"
+      ],
+      "description": "Quickstart model. If set, this overrides the config file."
+     },
+     "disk_image": {
+      "type": "string",
+      "description": "Optional disk image path to mount in DF0:"
+     },
+     "lha_file": {
+      "type": "string",
+      "description": "Optional .lha archive file. Amiberry will auto-extract and configure it. Can be used alone without model or config."
+     },
+     "autostart": {
+      "type": "boolean",
+      "description": "Auto-start the emulation (default: true)"
+     },
+     "gdb_port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "description": "Start the GDB remote server on this TCP port (Amiberry 8.4.1 or later; passes -s debugging_features=gdbserver -s gdb_port=<port>). This replaces any other debugging_features values the configuration sets for this run. Connect with set endian big, set architecture m68k, target remote 127.0.0.1:<port>."
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "list_savestates",
+   "description": "List available savestate files",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search_term": {
+      "type": "string",
+      "description": "Optional search term to filter results"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_platform_info",
+   "description": "Get information about the current platform and Amiberry paths",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "launch_with_logging",
+   "description": "Launch Amiberry with console logging enabled, capturing output to a log file for debugging",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config": {
+      "type": "string",
+      "description": "Name of config file to use (e.g., 'A500.uae')"
+     },
+     "model": {
+      "type": "string",
+      "enum": [
+       "A1000",
+       "A500",
+       "A500P",
+       "A600",
+       "A2000",
+       "A3000",
+       "A1200",
+       "A4000",
+       "CD32",
+       "CDTV"
+      ],
+      "description": "Launch with a specific model configuration"
+     },
+     "disk_image": {
+      "type": "string",
+      "description": "Optional disk image path to mount in DF0:"
+     },
+     "lha_file": {
+      "type": "string",
+      "description": "Optional .lha archive file"
+     },
+     "autostart": {
+      "type": "boolean",
+      "description": "Auto-start the emulation (default: true)"
+     },
+     "gdb_port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "description": "Start the GDB remote server on this TCP port (Amiberry 8.4.1 or later; passes -s debugging_features=gdbserver -s gdb_port=<port>). This replaces any other debugging_features values the configuration sets for this run. Connect with set endian big, set architecture m68k, target remote 127.0.0.1:<port>."
+     },
+     "log_name": {
+      "type": "string",
+      "description": "Optional name for the log file (default: auto-generated timestamp)"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "parse_config",
+   "description": "Parse a .uae configuration file and return its contents as structured data with a summary",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config_name": {
+      "type": "string",
+      "description": "Name of the config file (e.g., 'A500.uae')"
+     },
+     "include_raw": {
+      "type": "boolean",
+      "description": "Include the raw key-value pairs in addition to the summary (default: false)"
+     }
+    },
+    "required": [
+     "config_name"
+    ]
+   }
+  },
+  {
+   "name": "modify_config",
+   "description": "Modify specific options in an existing .uae configuration file",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config_name": {
+      "type": "string",
+      "description": "Name of the config file to modify (e.g., 'A500.uae')"
+     },
+     "modifications": {
+      "type": "object",
+      "description": "Dictionary of options to modify. Set value to null to remove an option.",
+      "additionalProperties": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    },
+    "required": [
+     "config_name",
+     "modifications"
+    ]
+   }
+  },
+  {
+   "name": "create_config",
+   "description": "Create a new .uae configuration file from a built-in template",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config_name": {
+      "type": "string",
+      "description": "Name for the new config file (e.g., 'MyConfig.uae')"
+     },
+     "template": {
+      "type": "string",
+      "enum": [
+       "A500",
+       "A500P",
+       "A600",
+       "A1200",
+       "A4000",
+       "CD32",
+       "CDTV"
+      ],
+      "description": "Template to base the config on (default: A500)"
+     },
+     "overrides": {
+      "type": "object",
+      "description": "Optional settings to override from the template",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "config_name"
+    ]
+   }
+  },
+  {
+   "name": "launch_whdload",
+   "description": "Search for and launch a WHDLoad game (.lha file) by name",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search_term": {
+      "type": "string",
+      "description": "Game name to search for"
+     },
+     "exact_path": {
+      "type": "string",
+      "description": "Exact path to the .lha file (alternative to search_term)"
+     },
+     "model": {
+      "type": "string",
+      "enum": [
+       "A500",
+       "A1200",
+       "A4000"
+      ],
+      "description": "Amiga model to use (default: auto-detect or A1200)"
+     },
+     "autostart": {
+      "type": "boolean",
+      "description": "Auto-start the emulation (default: true)"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "launch_cd",
+   "description": "Launch a CD image (ISO/CUE/CHD) with automatic CD32 or CDTV detection",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cd_image": {
+      "type": "string",
+      "description": "Path to the CD image file (.iso, .cue, .chd)"
+     },
+     "search_term": {
+      "type": "string",
+      "description": "Search for CD image by name instead of providing exact path"
+     },
+     "model": {
+      "type": "string",
+      "enum": [
+       "CD32",
+       "CDTV"
+      ],
+      "description": "Force specific model (default: CD32)"
+     },
+     "autostart": {
+      "type": "boolean",
+      "description": "Auto-start the emulation (default: true)"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "set_disk_swapper",
+   "description": "Configure the disk swapper with multiple floppy images for multi-disk games",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "disk_images": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "List of disk image paths to include in the swapper"
+     },
+     "model": {
+      "type": "string",
+      "enum": [
+       "A1000",
+       "A500",
+       "A500P",
+       "A600",
+       "A2000",
+       "A3000",
+       "A1200",
+       "A4000",
+       "CD32",
+       "CDTV"
+      ],
+      "description": "Amiga model to use (default: A500)"
+     },
+     "config": {
+      "type": "string",
+      "description": "Config file to use instead of model preset"
+     },
+     "autostart": {
+      "type": "boolean",
+      "description": "Auto-start the emulation (default: true)"
+     }
+    },
+    "required": [
+     "disk_images"
+    ]
+   }
+  },
+  {
+   "name": "list_cd_images",
+   "description": "Find CD images (ISO/CUE/CHD) in configured directories",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search_term": {
+      "type": "string",
+      "description": "Optional search term to filter results"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_log_content",
+   "description": "Read the content of a captured log file",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "log_name": {
+      "type": "string",
+      "description": "Name of the log file to read"
+     },
+     "tail_lines": {
+      "type": "integer",
+      "description": "Only return the last N lines (default: all)"
+     }
+    },
+    "required": [
+     "log_name"
+    ]
+   }
+  },
+  {
+   "name": "list_logs",
+   "description": "List available log files from previous launches with logging",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "inspect_savestate",
+   "description": "Inspect a .uss savestate file and extract metadata (CPU, memory, ROM, disks)",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "savestate_path": {
+      "type": "string",
+      "description": "Path to the .uss savestate file, or just the filename if in default savestates directory"
+     }
+    },
+    "required": [
+     "savestate_path"
+    ]
+   }
+  },
+  {
+   "name": "list_roms",
+   "description": "List and identify ROM files (Kickstart) in the ROMs directory",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "directory": {
+      "type": "string",
+      "description": "Optional custom directory to scan (default: Amiberry's Kickstarts folder)"
+     }
+    }
+   }
+  },
+  {
+   "name": "identify_rom",
+   "description": "Identify a specific ROM file by calculating its checksum and looking it up",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "rom_path": {
+      "type": "string",
+      "description": "Path to the ROM file"
+     }
+    },
+    "required": [
+     "rom_path"
+    ]
+   }
+  },
+  {
+   "name": "get_amiberry_version",
+   "description": "Get Amiberry version and build information",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "pause_emulation",
+   "description": "Pause a running Amiberry emulation. Requires Amiberry to be running with IPC enabled (USE_IPC_SOCKET).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "resume_emulation",
+   "description": "Resume a paused Amiberry emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "reset_emulation",
+   "description": "Reset the running Amiberry emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hard": {
+      "type": "boolean",
+      "description": "If true, perform a hard reset. Otherwise soft/keyboard reset (default: false)."
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_screenshot",
+   "description": "Take a screenshot of the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filename": {
+      "type": "string",
+      "description": "Filename for the screenshot (saved in Amiberry screenshots folder if not absolute path)."
+     }
+    },
+    "required": [
+     "filename"
+    ]
+   }
+  },
+  {
+   "name": "runtime_save_state",
+   "description": "Save the current emulation state while running. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state_file": {
+      "type": "string",
+      "description": "Path for the savestate file (.uss)"
+     },
+     "config_file": {
+      "type": "string",
+      "description": "Path for the associated config file (.uae)"
+     }
+    },
+    "required": [
+     "state_file",
+     "config_file"
+    ]
+   }
+  },
+  {
+   "name": "runtime_load_state",
+   "description": "Load a savestate into the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state_file": {
+      "type": "string",
+      "description": "Path to the savestate file (.uss)"
+     }
+    },
+    "required": [
+     "state_file"
+    ]
+   }
+  },
+  {
+   "name": "runtime_insert_floppy",
+   "description": "Insert a floppy disk image into a running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drive": {
+      "type": "integer",
+      "description": "Drive number (0-3 for DF0-DF3)",
+      "minimum": 0,
+      "maximum": 3
+     },
+     "image_path": {
+      "type": "string",
+      "description": "Path to the disk image file"
+     }
+    },
+    "required": [
+     "drive",
+     "image_path"
+    ]
+   }
+  },
+  {
+   "name": "runtime_insert_cd",
+   "description": "Insert a CD image into a running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "image_path": {
+      "type": "string",
+      "description": "Path to the CD image file"
+     }
+    },
+    "required": [
+     "image_path"
+    ]
+   }
+  },
+  {
+   "name": "runtime_disk_swap",
+   "description": "Insert a disk from the swapper list into a floppy drive. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "disk_num": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 19,
+      "description": "Index in the disk swapper list (0-19)"
+     },
+     "drive": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Target floppy drive (0-3)"
+     }
+    },
+    "required": [
+     "disk_num",
+     "drive"
+    ]
+   }
+  },
+  {
+   "name": "runtime_query_disk_swap",
+   "description": "Query which swapper-list disk is in a floppy drive. -1 means the inserted disk is not from the swapper. Requires IPC.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drive": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Floppy drive number (0-3)"
+     }
+    },
+    "required": [
+     "drive"
+    ]
+   }
+  },
+  {
+   "name": "get_runtime_status",
+   "description": "Get the current status of a running Amiberry emulation (paused state, loaded config, mounted disks). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_config",
+   "description": "Get a configuration option from the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "option": {
+      "type": "string",
+      "description": "Configuration option name (e.g., 'chipmem_size', 'cpu_model', 'floppy_speed')"
+     }
+    },
+    "required": [
+     "option"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_config",
+   "description": "Set a configuration option on the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "option": {
+      "type": "string",
+      "description": "Configuration option name"
+     },
+     "value": {
+      "type": "string",
+      "description": "New value for the option"
+     }
+    },
+    "required": [
+     "option",
+     "value"
+    ]
+   }
+  },
+  {
+   "name": "check_ipc_connection",
+   "description": "Check if Amiberry IPC is available and get connection status",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_eject_floppy",
+   "description": "Eject a floppy disk from a running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drive": {
+      "type": "integer",
+      "description": "Drive number (0-3 for DF0-DF3)",
+      "minimum": 0,
+      "maximum": 3
+     }
+    },
+    "required": [
+     "drive"
+    ]
+   }
+  },
+  {
+   "name": "runtime_eject_cd",
+   "description": "Eject the CD from a running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_list_floppies",
+   "description": "List all floppy drives and their contents in the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_list_configs",
+   "description": "List available configuration files from the running Amiberry. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_volume",
+   "description": "Set the master volume of the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "volume": {
+      "type": "integer",
+      "description": "Volume level (0-100)",
+      "minimum": 0,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "volume"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_volume",
+   "description": "Get the current volume of the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_mute",
+   "description": "Mute audio in the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_unmute",
+   "description": "Unmute audio in the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_toggle_fullscreen",
+   "description": "Toggle fullscreen mode in the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_warp",
+   "description": "Enable or disable warp mode (maximum speed) in the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "description": "True to enable warp mode, False to disable"
+     }
+    },
+    "required": [
+     "enabled"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_warp",
+   "description": "Get the current warp mode status of the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_version",
+   "description": "Get version information from the running Amiberry instance. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_frame_advance",
+   "description": "Advance emulation by a number of frames (when paused). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "frames": {
+      "type": "integer",
+      "description": "Number of frames to advance (1-100, default: 1)",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_send_mouse",
+   "description": "Send mouse input to the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dx": {
+      "type": "integer",
+      "description": "X movement delta"
+     },
+     "dy": {
+      "type": "integer",
+      "description": "Y movement delta"
+     },
+     "buttons": {
+      "type": "integer",
+      "description": "Button mask (bit 0=left, bit 1=right, bit 2=middle)",
+      "minimum": 0,
+      "maximum": 7
+     }
+    },
+    "required": [
+     "dx",
+     "dy"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_mouse_speed",
+   "description": "Set mouse sensitivity in the running emulation. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "speed": {
+      "type": "integer",
+      "description": "Mouse speed (10-200, default: 100)",
+      "minimum": 10,
+      "maximum": 200
+     }
+    },
+    "required": [
+     "speed"
+    ]
+   }
+  },
+  {
+   "name": "runtime_send_key",
+   "description": "Send keyboard input to the running emulation. Accepts a key name (e.g. 'space', 'return', 'f1', 'a') or numeric Amiga scancode. By default performs a press-and-release; set state to 'press' or 'release' for individual events. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "description": "Key name (e.g. 'space', 'return', 'escape', 'f1', 'a', 'up', 'ctrl') or numeric Amiga scancode (e.g. '68', '0x44'). Common keys: space, return/enter, escape/esc, backspace, delete/del, tab, up, down, left, right, f1-f10, ctrl, alt/lalt, left_shift/lshift, right_shift/rshift, left_amiga/lamiga, right_amiga/ramiga, help, a-z, 0-9."
+     },
+     "state": {
+      "type": "string",
+      "description": "Key state: 'press' (key down only), 'release' (key up only), or 'press_and_release' (full keypress, default). Use 'press'/'release' for modifier keys or key combinations.",
+      "enum": [
+       "press",
+       "release",
+       "press_and_release"
+      ]
+     }
+    },
+    "required": [
+     "key"
+    ]
+   }
+  },
+  {
+   "name": "runtime_send_text",
+   "description": "Send a string of text into the running emulation by pressing raw keys for each character. The guest's active AmigaOS keymap translates the raw keys, so the characters that arrive depend on that keymap: this tool assumes the US keymap unless you pass 'keymap' (or set AMIBERRY_KEYMAP) with a copy of the keymap file the guest uses. Handles Shift, Alt, dead-key accents, space, newline as Return, and tab. Characters the keymap cannot produce are skipped and named in the result. Use this for entering commands like 'dir' or filenames. For special keys like F1, use runtime_send_key; to insert longer text or characters this cannot type, use runtime_paste_text. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Text to type (ISO-8859-1 characters the keymap can produce). Example: 'dir\\n' types 'dir' and presses Return."
+     },
+     "keymap": {
+      "type": "string",
+      "description": "Host path to an AmigaOS keymap file matching the keymap active in the guest, for example a copy of DEVS:Keymaps/e or a file on a directory-mounted hard drive. Defaults to the AMIBERRY_KEYMAP environment variable, then to the US keymap. An unreadable or invalid file is an error."
+     },
+     "delay_ms": {
+      "type": "integer",
+      "description": "Delay in milliseconds between key events (default: 50). Increase for slower machines or if characters are dropped.",
+      "minimum": 10,
+      "maximum": 1000
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "runtime_paste_text",
+   "description": "Paste text into the running guest: the text is placed on the guest clipboard and Right Amiga+V is pressed. Unlike runtime_send_text this needs no keymap. The guest receives ISO-8859-1 text: typographic quotes and dashes become ASCII, other characters outside Latin-1 become '?'. The focused guest application must support pasting (a Shell does through ConClip). Needs an Amiberry with SET_CLIPBOARD support, clipboard sharing enabled, and the uae boot ROM/filesystem loaded in the guest. Does not change the host clipboard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Text to paste."
+     },
+     "press_return": {
+      "type": "boolean",
+      "description": "Press Return after pasting (default: false)."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "runtime_ping",
+   "description": "Test the IPC connection to a running Amiberry instance.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_help",
+   "description": "List the IPC commands the running Amiberry instance accepts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_monitor",
+   "description": "Send one GDB monitor command over IPC. JSON replies are one line. State-changing commands need PAUSE or a stopped debugger. Do not send step-over, checkpoint, or input sequence.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Monitor command text, for example 'tasks' or 'watch list'."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "runtime_execution_status",
+   "description": "Read CPU, host-pause, frame, and beam state without stopping the guest.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_tasks",
+   "description": "List current, ready, and waiting Exec tasks. Reports truncated if the reply was cut.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_segments",
+   "description": "List loaded AmigaDOS segments for the current process, or for a process address.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "process": {
+      "type": "integer",
+      "description": "Optional process address. Omit for the current process. Must be longword aligned."
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_memory",
+   "description": "Read the debugger memory map, or check that a physical range is writable chip or fast RAM.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "map",
+       "check"
+      ]
+     },
+     "address": {
+      "type": "integer"
+     },
+     "length": {
+      "type": "integer",
+      "description": "Bytes to check, 1..8MiB."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_exception",
+   "description": "Read the exception mask and last captured exception, or set the mask. Setting the mask requires PAUSE or a stopped debugger. Vectors 0 and 1 cannot be selected.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "status",
+       "mask"
+      ]
+     },
+     "mask": {
+      "type": [
+       "integer",
+       "string"
+      ],
+      "description": "64-bit hex mask. Bits 0 and 1 must be clear."
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_watch",
+   "description": "CPU/DMA watch predicates. add and range take nine hex fields: address, size, access (1 read, 2 write, 3 both; range also bit 2 fetch), source mask, value enabled, value, value mask, change-only, log-only. add, range, remove, and clear-events require PAUSE or a stopped debugger.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "add",
+       "range",
+       "list",
+       "remove",
+       "events",
+       "last",
+       "clear-events"
+      ]
+     },
+     "id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 19
+     },
+     "address": {
+      "type": "integer"
+     },
+     "size": {
+      "type": "integer"
+     },
+     "access": {
+      "type": "integer"
+     },
+     "sources": {
+      "type": "integer"
+     },
+     "value_enabled": {
+      "type": "integer",
+      "enum": [
+       0,
+       1
+      ]
+     },
+     "value": {
+      "type": "integer"
+     },
+     "value_mask": {
+      "type": "integer"
+     },
+     "change_only": {
+      "type": "integer",
+      "enum": [
+       0,
+       1
+      ]
+     },
+     "log_only": {
+      "type": "integer",
+      "enum": [
+       0,
+       1
+      ]
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_dma_watch",
+   "description": "DMA watches. add takes address, length, mode (1 read, 2 write, 3 both), and a non-CPU source mask. add and remove require PAUSE or a stopped debugger.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "add",
+       "list",
+       "remove"
+      ]
+     },
+     "id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 19
+     },
+     "address": {
+      "type": "integer"
+     },
+     "length": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "integer"
+     },
+     "mask": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_condition",
+   "description": "Conditional breakpoints on D0-A7, USP, MSP, ISP, VBR, or SR. Operators are ==, !=, <, >, <=, and >=. add and remove require PAUSE or a stopped debugger.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "add",
+       "list",
+       "remove"
+      ]
+     },
+     "id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 19
+     },
+     "register": {
+      "type": [
+       "string",
+       "integer"
+      ]
+     },
+     "operator": {
+      "type": [
+       "string",
+       "integer"
+      ]
+     },
+     "value": {
+      "type": "integer"
+     },
+     "mask": {
+      "type": "integer"
+     },
+     "signed": {
+      "type": "integer",
+      "enum": [
+       0,
+       1
+      ]
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_history",
+   "description": "Turn debugger execution history on or off, or read up to 128 entries. on and off require PAUSE or a stopped debugger.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "on",
+       "off",
+       "read"
+      ]
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_guest_output",
+   "description": "Capture uaelib debug messages. on, off, and clear require PAUSE or a stopped debugger. read works while the guest runs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "on",
+       "off",
+       "read",
+       "clear"
+      ]
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_process_break",
+   "description": "Arm a one-shot stop at an AmigaDOS program entry by name or task address. name, address, and clear require PAUSE or a stopped debugger.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "name",
+       "address",
+       "status",
+       "clear"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "address": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_input",
+   "description": "Inject one keyboard, relative mouse, or joystick event, or release held input. kind 0 is a key, 1 is a mouse axis, 2 is a joystick control. input sequence is refused.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "event",
+       "release",
+       "status"
+      ]
+     },
+     "kind": {
+      "type": "integer"
+     },
+     "port": {
+      "type": "integer"
+     },
+     "code": {
+      "type": "integer"
+     },
+     "value": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "runtime_quit",
+   "description": "Ask the running Amiberry instance to quit through IPC. This is a graceful quit, not a process kill.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "set_active_instance",
+   "description": "Set the active Amiberry instance to control (e.g. 0, 1, 2). Set to null to auto-discover.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "instance": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Instance number to control, or null to auto-discover."
+     }
+    },
+    "required": [
+     "instance"
+    ]
+   }
+  },
+  {
+   "name": "get_active_instance",
+   "description": "Get the currently active Amiberry instance being controlled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_quicksave",
+   "description": "Quick save to a slot (0-9). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slot": {
+      "type": "integer",
+      "description": "Slot number (0-9, default: 0)",
+      "minimum": 0,
+      "maximum": 9
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_quickload",
+   "description": "Quick load from a slot (0-9). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slot": {
+      "type": "integer",
+      "description": "Slot number (0-9, default: 0)",
+      "minimum": 0,
+      "maximum": 9
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_get_joyport_mode",
+   "description": "Get joystick port mode. Returns mode number and name. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "port": {
+      "type": "integer",
+      "description": "Port number (0-3)",
+      "minimum": 0,
+      "maximum": 3
+     }
+    },
+    "required": [
+     "port"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_joyport_mode",
+   "description": "Set joystick port mode. Modes: 0=default, 2=mouse, 3=joystick, 4=gamepad, 7=cd32. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "port": {
+      "type": "integer",
+      "description": "Port number (0-3)",
+      "minimum": 0,
+      "maximum": 3
+     },
+     "mode": {
+      "type": "integer",
+      "description": "Mode (0=default, 2=mouse, 3=joystick, 4=gamepad, 7=cd32)",
+      "minimum": 0,
+      "maximum": 8
+     }
+    },
+    "required": [
+     "port",
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_autofire",
+   "description": "Get autofire mode for a port. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "port": {
+      "type": "integer",
+      "description": "Port number (0-3)",
+      "minimum": 0,
+      "maximum": 3
+     }
+    },
+    "required": [
+     "port"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_autofire",
+   "description": "Set autofire mode for a port. Modes: 0=off, 1=normal, 2=toggle, 3=always, 4=toggle_noaf. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "port": {
+      "type": "integer",
+      "description": "Port number (0-3)",
+      "minimum": 0,
+      "maximum": 3
+     },
+     "mode": {
+      "type": "integer",
+      "description": "Autofire mode (0=off, 1=normal, 2=toggle, 3=always, 4=toggle_noaf)",
+      "minimum": 0,
+      "maximum": 4
+     }
+    },
+    "required": [
+     "port",
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_led_status",
+   "description": "Get all LED states (power, floppy drives, HD, CD, caps lock). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_list_harddrives",
+   "description": "List all mounted hard drives and directories. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_display_mode",
+   "description": "Set display mode. Modes: 0=window, 1=fullscreen, 2=fullwindow. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "integer",
+      "description": "Display mode (0=window, 1=fullscreen, 2=fullwindow)",
+      "minimum": 0,
+      "maximum": 2
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_display_mode",
+   "description": "Get current display mode. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_ntsc",
+   "description": "Set video mode to PAL or NTSC. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "description": "True for NTSC, False for PAL"
+     }
+    },
+    "required": [
+     "enabled"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_ntsc",
+   "description": "Get current video mode (PAL or NTSC). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_sound_mode",
+   "description": "Set sound mode. Modes: 0=off, 1=normal, 2=stereo, 3=best. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "integer",
+      "description": "Sound mode (0=off, 1=normal, 2=stereo, 3=best)",
+      "minimum": 0,
+      "maximum": 3
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_sound_mode",
+   "description": "Get current sound mode. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_toggle_mouse_grab",
+   "description": "Toggle mouse capture. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_mouse_speed",
+   "description": "Get current mouse speed. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_cpu_speed",
+   "description": "Set CPU speed. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "speed": {
+      "type": "integer",
+      "description": "CPU speed (-1=max, 0=cycle-exact, >0=percentage)"
+     }
+    },
+    "required": [
+     "speed"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_cpu_speed",
+   "description": "Get current CPU speed. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_toggle_rtg",
+   "description": "Toggle between RTG and chipset display. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "monid": {
+      "type": "integer",
+      "description": "Monitor ID (default 0)",
+      "minimum": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_set_floppy_speed",
+   "description": "Set floppy drive speed. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "speed": {
+      "type": "integer",
+      "description": "Floppy speed (0=turbo, 100=1x, 200=2x, 400=4x, 800=8x)",
+      "enum": [
+       0,
+       100,
+       200,
+       400,
+       800
+      ]
+     }
+    },
+    "required": [
+     "speed"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_floppy_speed",
+   "description": "Get current floppy speed. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_disk_write_protect",
+   "description": "Set write protection on a floppy disk. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drive": {
+      "type": "integer",
+      "description": "Drive number (0-3)",
+      "minimum": 0,
+      "maximum": 3
+     },
+     "protect": {
+      "type": "boolean",
+      "description": "True to protect, False to allow writes"
+     }
+    },
+    "required": [
+     "drive",
+     "protect"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_disk_write_protect",
+   "description": "Get write protection status for a floppy disk. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drive": {
+      "type": "integer",
+      "description": "Drive number (0-3)",
+      "minimum": 0,
+      "maximum": 3
+     }
+    },
+    "required": [
+     "drive"
+    ]
+   }
+  },
+  {
+   "name": "runtime_toggle_status_line",
+   "description": "Toggle on-screen status line (cycle: off/chipset/rtg/both). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_chipset",
+   "description": "Set chipset. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chipset": {
+      "type": "string",
+      "description": "Chipset name",
+      "enum": [
+       "OCS",
+       "ECS_AGNUS",
+       "ECS_DENISE",
+       "ECS",
+       "AGA"
+      ]
+     }
+    },
+    "required": [
+     "chipset"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_chipset",
+   "description": "Get current chipset. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_memory_config",
+   "description": "Get all memory sizes (chip, fast, bogo, z3, rtg). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_fps",
+   "description": "Get current frame rate and performance info. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_chip_mem",
+   "description": "Set Chip RAM size. Requires Amiberry to be running with IPC enabled. Note: Memory changes require a reset to take effect.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "size_kb": {
+      "type": "integer",
+      "description": "Chip RAM size in KB",
+      "enum": [
+       256,
+       512,
+       1024,
+       2048,
+       4096,
+       8192
+      ]
+     }
+    },
+    "required": [
+     "size_kb"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_fast_mem",
+   "description": "Set Fast RAM size. Requires Amiberry to be running with IPC enabled. Note: Memory changes require a reset to take effect.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "size_kb": {
+      "type": "integer",
+      "description": "Fast RAM size in KB",
+      "enum": [
+       0,
+       64,
+       128,
+       256,
+       512,
+       1024,
+       2048,
+       4096,
+       8192
+      ]
+     }
+    },
+    "required": [
+     "size_kb"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_slow_mem",
+   "description": "Set Slow RAM (Bogo) size. Requires Amiberry to be running with IPC enabled. Note: Memory changes require a reset to take effect.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "size_kb": {
+      "type": "integer",
+      "description": "Slow RAM size in KB",
+      "enum": [
+       0,
+       256,
+       512,
+       1024,
+       1536,
+       1792
+      ]
+     }
+    },
+    "required": [
+     "size_kb"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_z3_mem",
+   "description": "Set Zorro III Fast RAM size. Requires Amiberry to be running with IPC enabled. Note: Memory changes require a reset to take effect.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "size_mb": {
+      "type": "integer",
+      "description": "Z3 Fast RAM size in MB",
+      "enum": [
+       0,
+       1,
+       2,
+       4,
+       8,
+       16,
+       32,
+       64,
+       128,
+       256,
+       512,
+       1024
+      ]
+     }
+    },
+    "required": [
+     "size_mb"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_cpu_model",
+   "description": "Get CPU model information. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_cpu_model",
+   "description": "Set CPU model. Requires Amiberry to be running with IPC enabled. Note: CPU changes require a reset to take effect.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "CPU model",
+      "enum": [
+       "68000",
+       "68010",
+       "68020",
+       "68030",
+       "68040",
+       "68060"
+      ]
+     }
+    },
+    "required": [
+     "model"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_window_size",
+   "description": "Set window size. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "width": {
+      "type": "integer",
+      "description": "Window width (320-3840)",
+      "minimum": 320,
+      "maximum": 3840
+     },
+     "height": {
+      "type": "integer",
+      "description": "Window height (200-2160)",
+      "minimum": 200,
+      "maximum": 2160
+     }
+    },
+    "required": [
+     "width",
+     "height"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_window_size",
+   "description": "Get current window size. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_scaling",
+   "description": "Set scaling mode. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "integer",
+      "description": "Scaling mode (-1=auto, 0=nearest, 1=linear, 2=integer)",
+      "minimum": -1,
+      "maximum": 2
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_scaling",
+   "description": "Get current scaling mode. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_line_mode",
+   "description": "Set line mode (single/double/scanlines). Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "integer",
+      "description": "Line mode (0=single, 1=double, 2=scanlines)",
+      "minimum": 0,
+      "maximum": 2
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_line_mode",
+   "description": "Get current line mode. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_resolution",
+   "description": "Set display resolution. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "integer",
+      "description": "Resolution (0=lores, 1=hires, 2=superhires)",
+      "minimum": 0,
+      "maximum": 2
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_resolution",
+   "description": "Get current display resolution. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_set_autocrop",
+   "description": "Enable or disable automatic display cropping. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "description": "True to enable autocrop, False to disable"
+     }
+    },
+    "required": [
+     "enabled"
+    ]
+   }
+  },
+  {
+   "name": "runtime_get_autocrop",
+   "description": "Get current autocrop status. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_insert_whdload",
+   "description": "Load a WHDLoad game from an LHA archive or directory. Requires Amiberry to be running with IPC enabled. Note: A reset may be required for the game to start.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path to the LHA archive or WHDLoad game directory"
+     }
+    },
+    "required": [
+     "path"
+    ]
+   }
+  },
+  {
+   "name": "runtime_eject_whdload",
+   "description": "Eject the currently loaded WHDLoad game. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_whdload",
+   "description": "Get information about the currently loaded WHDLoad game. Requires Amiberry to be running with IPC enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_debug_activate",
+   "description": "Activate the built-in debugger. Requires Amiberry to be built with debugger support.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_debug_deactivate",
+   "description": "Deactivate the debugger and resume emulation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_debug_status",
+   "description": "Get debugger status. reason is present only while stopped=1.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_debug_step",
+   "description": "Single-step CPU instructions when debugger is active.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "count": {
+      "type": "integer",
+      "description": "Number of instructions to step (default: 1)",
+      "default": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_debug_continue",
+   "description": "Continue execution until next breakpoint when debugger is active.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_debug_gdb_server_status",
+   "description": "Report the state of Amiberry's GDB remote server: enabled (the preference), port, listening (listener socket open), connected (a GDB client is attached), and error when Amiberry could not open the port. Needs an Amiberry with the GDB_SERVER_* IPC commands. Older releases (8.4.1 or later) can start the server with the gdb_port launch argument or in the GUI's Miscellaneous panel.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_debug_gdb_server_enable",
+   "description": "Turn on the GDB remote server, optionally on another port (default 2345, or the configured gdb_port), then wait up to 3 seconds and report whether it is listening. If it is enabled but not listening, the port is in use or the emulation is not running; Amiberry's error text is included when present. Connect with m68k-amigaos-gdb, m68k-elf-gdb or gdb-multiarch: set endian big, set architecture m68k, target remote 127.0.0.1:<port>. The server listens on 127.0.0.1 only and has no authentication. While it is on, the CPU runs on the main thread. While a GDB client is connected, IPC monitor state changes (runtime_monitor and the typed monitor tools) are refused, and GDB connections are refused while IPC holds monitor state. This is a run-time preference like the GUI checkbox: it is kept only if the configuration is saved.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "description": "TCP port to listen on (optional)"
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_debug_gdb_server_disable",
+   "description": "Turn off the GDB remote server. An attached client is disconnected and emulation resumes, as when the GUI checkbox is unticked.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_cpu_regs",
+   "description": "Get all CPU registers (D0-D7, A0-A7, PC, SR, USP, ISP).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_custom_regs",
+   "description": "Get key custom chip registers (DMACON, INTENA, INTREQ, Copper addresses).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_disassemble",
+   "description": "Disassemble instructions at a memory address.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Memory address (hex e.g., '0xFC0000' or decimal)"
+     },
+     "count": {
+      "type": "integer",
+      "description": "Number of instructions to disassemble (default: 10)",
+      "default": 10
+     }
+    },
+    "required": [
+     "address"
+    ]
+   }
+  },
+  {
+   "name": "runtime_set_breakpoint",
+   "description": "Set a breakpoint at a memory address. Maximum 20 breakpoints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Memory address (hex e.g., '0x400' or decimal)"
+     },
+     "slot": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 19,
+      "description": "Breakpoint slot (0-19). Omit to use the first free slot."
+     }
+    },
+    "required": [
+     "address"
+    ]
+   }
+  },
+  {
+   "name": "runtime_clear_breakpoint",
+   "description": "Clear a breakpoint at a specific address or all breakpoints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Memory address (hex e.g., '0x400') or 'ALL' to clear all"
+     }
+    },
+    "required": [
+     "address"
+    ]
+   }
+  },
+  {
+   "name": "runtime_list_breakpoints",
+   "description": "List all active breakpoints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_copper_state",
+   "description": "Get Copper coprocessor state (addresses, enabled status).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_blitter_state",
+   "description": "Get Blitter state (busy status, channels, dimensions, addresses).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_drive_state",
+   "description": "Get floppy drive state (track, side, motor, disk inserted).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drive": {
+      "type": "integer",
+      "description": "Drive number 0-3 (default: all drives)"
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_get_audio_state",
+   "description": "Get audio channel states (volume, period, enabled).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_get_dma_state",
+   "description": "Get DMA channel states (bitplane, sprite, audio, disk, copper, blitter).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "check_process_alive",
+   "description": "Check if the Amiberry process is still running. Returns PID, running status, and exit code/signal if terminated.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_process_info",
+   "description": "Get detailed process information: PID, running status, exit code, crash detection (signal-based termination).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "kill_amiberry",
+   "description": "Force kill a running Amiberry process. Sends SIGTERM first, then SIGKILL after 5 seconds if needed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "wait_for_exit",
+   "description": "Wait for the Amiberry process to exit. Returns the exit code when done or times out.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "timeout": {
+      "type": "integer",
+      "description": "Maximum seconds to wait (default: 30)"
+     }
+    }
+   }
+  },
+  {
+   "name": "restart_amiberry",
+   "description": "Kill the existing Amiberry process and re-launch with the same command that was used previously.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_read_memory",
+   "description": "Read memory from the emulated Amiga at a given address. Returns the value in hex and decimal.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Memory address (hex e.g. '0xBFE001' or decimal)"
+     },
+     "width": {
+      "type": "integer",
+      "description": "Bytes to read: 1, 2, or 4",
+      "enum": [
+       1,
+       2,
+       4
+      ]
+     }
+    },
+    "required": [
+     "address",
+     "width"
+    ]
+   }
+  },
+  {
+   "name": "runtime_write_memory",
+   "description": "Write a value to the emulated Amiga memory at a given address.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Memory address (hex e.g. '0xBFE001' or decimal)"
+     },
+     "width": {
+      "type": "integer",
+      "description": "Bytes to write: 1, 2, or 4",
+      "enum": [
+       1,
+       2,
+       4
+      ]
+     },
+     "value": {
+      "type": "integer",
+      "description": "Value to write"
+     }
+    },
+    "required": [
+     "address",
+     "width",
+     "value"
+    ]
+   }
+  },
+  {
+   "name": "runtime_load_config",
+   "description": "Load a .uae configuration file into the running emulation. The config path can be absolute or just the filename if in the default config directory.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config_path": {
+      "type": "string",
+      "description": "Path to the .uae config file"
+     }
+    },
+    "required": [
+     "config_path"
+    ]
+   }
+  },
+  {
+   "name": "runtime_debug_step_over",
+   "description": "Step over subroutine calls (execute JSR/BSR as a single step). Requires the debugger to be active.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "runtime_screenshot_view",
+   "description": "Take a screenshot and return the image data so the AI assistant can see what is displayed on the emulation screen. Essential for debugging visual issues.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filename": {
+      "type": "string",
+      "description": "Optional filename for the screenshot (default: auto-generated)"
+     }
+    }
+   }
+  },
+  {
+   "name": "runtime_gui_move",
+   "description": "Move or hover using pixels from the exact preceding runtime_screenshot_view capture. Use its capture_id and obey the returned next_action; do not improvise retries.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "capture_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "x": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "y": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "dwell_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5000,
+      "default": 0
+     }
+    },
+    "required": [
+     "capture_id",
+     "request_id",
+     "x",
+     "y"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "runtime_gui_click",
+   "description": "Click or double-click using pixels from the exact preceding runtime_screenshot_view capture. Use its capture_id and obey the returned next_action; do not improvise retries.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "capture_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "x": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "y": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "button": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right",
+       "middle"
+      ],
+      "default": "left"
+     },
+     "click_count": {
+      "type": "integer",
+      "enum": [
+       1,
+       2
+      ],
+      "default": 1
+     }
+    },
+    "required": [
+     "capture_id",
+     "request_id",
+     "x",
+     "y"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "runtime_gui_drag",
+   "description": "Drag using pixels from the exact preceding runtime_screenshot_view capture. Use its capture_id and obey the returned next_action; do not improvise retries.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "capture_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "start_x": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "start_y": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "end_x": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "end_y": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "button": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right",
+       "middle"
+      ],
+      "default": "left"
+     }
+    },
+    "required": [
+     "capture_id",
+     "request_id",
+     "start_x",
+     "start_y",
+     "end_x",
+     "end_y"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tail_log",
+   "description": "Get new log lines since the last read of this log file. Efficient for monitoring ongoing output without re-reading the entire file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "log_name": {
+      "type": "string",
+      "description": "Name of the log file"
+     }
+    },
+    "required": [
+     "log_name"
+    ]
+   }
+  },
+  {
+   "name": "wait_for_log_pattern",
+   "description": "Wait for a specific pattern to appear in the log file. Useful for waiting until Amiberry has finished starting, or detecting specific events.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "log_name": {
+      "type": "string",
+      "description": "Name of the log file"
+     },
+     "pattern": {
+      "type": "string",
+      "description": "Regex pattern to search for"
+     },
+     "timeout": {
+      "type": "integer",
+      "description": "Maximum seconds to wait (default: 30)"
+     }
+    },
+    "required": [
+     "log_name",
+     "pattern"
+    ]
+   }
+  },
+  {
+   "name": "get_crash_info",
+   "description": "Detect if Amiberry crashed by checking process state and scanning logs for crash indicators (segfault, abort, assertion failures). Returns crash details if found.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "log_name": {
+      "type": "string",
+      "description": "Optional log file name to scan (default: most recent log)"
+     }
+    }
+   }
+  },
+  {
+   "name": "health_check",
+   "description": "Comprehensive health check: verifies Amiberry process is running, IPC socket is responsive, and returns basic emulation status. Use this before any debugging session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "launch_and_wait_for_ipc",
+   "description": "Launch Amiberry with logging enabled and wait until the IPC socket becomes available. Returns when ready for IPC commands or on timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config": {
+      "type": "string",
+      "description": "Config file name to use"
+     },
+     "model": {
+      "type": "string",
+      "description": "Quickstart model",
+      "enum": [
+       "A1000",
+       "A500",
+       "A500P",
+       "A600",
+       "A2000",
+       "A3000",
+       "A1200",
+       "A4000",
+       "CD32",
+       "CDTV"
+      ]
+     },
+     "disk_image": {
+      "type": "string",
+      "description": "Optional disk image to insert in DF0"
+     },
+     "lha_file": {
+      "type": "string",
+      "description": "Optional .lha file to launch"
+     },
+     "autostart": {
+      "type": "boolean",
+      "description": "Auto-start emulation (default: true)"
+     },
+     "gdb_port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "description": "Start the GDB remote server on this TCP port (Amiberry 8.4.1 or later; passes -s debugging_features=gdbserver -s gdb_port=<port>). This replaces any other debugging_features values the configuration sets for this run. Connect with set endian big, set architecture m68k, target remote 127.0.0.1:<port>."
+     },
+     "timeout": {
+      "type": "integer",
+      "description": "Max seconds to wait for IPC (default: 30)"
+     }
+    }
+   }
+  }
+ ]
+}

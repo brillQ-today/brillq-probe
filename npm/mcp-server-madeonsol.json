@@ -1,0 +1,1352 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "mcp-server-madeonsol",
+ "version": "4.4.0",
+ "downloads": "5153",
+ "licence": "MIT",
+ "source": "https://github.com/madeonsol/mcp-server-madeonsol",
+ "started": [
+  "mcp-server-madeonsol"
+ ],
+ "tools": [
+  {
+   "name": "madeonsol_kol_feed",
+   "description": "Get real-time Solana KOL trades from 1,000+ tracked wallets. Each trade includes the token's market cap (USD) at the moment of trade — sourced from our in-memory price tracker, accurate to the millisecond, faster than Dexscreener spot. PRO+ adds size/age/strategy/winrate filters.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "default": 10,
+      "description": "Number of trades to return (1-100)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "before": {
+      "description": "Cursor — ISO 8601 timestamp; returns trades strictly older than this. Pass next_before from the previous response for polling.",
+      "type": "string"
+     },
+     "action": {
+      "description": "Filter by trade type: buy or sell",
+      "type": "string",
+      "enum": [
+       "buy",
+       "sell"
+      ]
+     },
+     "kol": {
+      "description": "Filter by specific KOL wallet address (base58)",
+      "type": "string"
+     },
+     "min_sol": {
+      "description": "PRO+: minimum SOL size per trade",
+      "type": "number"
+     },
+     "token_age_max_min": {
+      "description": "PRO+: max token age in minutes at time of trade",
+      "type": "number"
+     },
+     "exclude_sells": {
+      "description": "PRO+: drop sell-side trades",
+      "type": "boolean"
+     },
+     "min_kol_winrate": {
+      "description": "PRO+: minimum 7d winrate of the KOL (0-100)",
+      "type": "number"
+     },
+     "strategy": {
+      "description": "PRO+: filter by auto-tagged strategy",
+      "type": "string",
+      "enum": [
+       "scalper",
+       "day_trader",
+       "swing_trader",
+       "hodler",
+       "mixed"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_coordination",
+   "description": "KOL convergence signals (v1.2) — tokens being accumulated by multiple KOLs. Response includes peak_kols/peak_buys (busiest window slice), exited_count (net-flow-negative wallets), 0-100 coordination_score, and (v1.2 / 2026-05-06) market_cap_usd_at_first_buy + market_cap_usd + last_price_usd so you can see whether the cluster formed at micro-cap or after the chart was already running. Blacklist filters WIF/BONK/stables by default.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "default": "24h",
+      "description": "Time period for coordination analysis",
+      "type": "string",
+      "enum": [
+       "1h",
+       "6h",
+       "24h",
+       "7d"
+      ]
+     },
+     "min_kols": {
+      "default": 3,
+      "description": "Minimum number of KOLs converging on the same token",
+      "type": "number",
+      "minimum": 2,
+      "maximum": 50
+     },
+     "limit": {
+      "default": 20,
+      "description": "Number of coordination signals to return",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "min_avg_winrate": {
+      "description": "PRO+: require cluster avg winrate_7d >= N (0-100)",
+      "type": "number"
+     },
+     "unique_strategies": {
+      "description": "PRO+: true = require the cluster's KOLs to span distinct strategies",
+      "type": "boolean"
+     },
+     "include_majors": {
+      "description": "v1.1: include major memecoins (WIF/BONK/POPCAT). Default false.",
+      "type": "boolean"
+     },
+     "window_minutes": {
+      "description": "v1.1: peak-density window (1-60). Default 15.",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 60
+     },
+     "min_score": {
+      "description": "v1.1: minimum composite coordination_score (0-100).",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_leaderboard",
+   "description": "Get KOL performance rankings by PnL and win rate. PRO+ can sort by alternative axes (winrate/volume/avg_roi/profit_factor/early_entry_pct/consistency).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "default": "7d",
+      "description": "Time period (trade retention is 180d)",
+      "type": "string",
+      "enum": [
+       "today",
+       "7d",
+       "30d",
+       "90d",
+       "180d"
+      ]
+     },
+     "limit": {
+      "default": 20,
+      "description": "Number of KOLs to return in ranking",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "sort": {
+      "description": "PRO+: sort axis (default 'pnl')",
+      "type": "string",
+      "enum": [
+       "pnl",
+       "winrate",
+       "volume",
+       "avg_roi",
+       "profit_factor",
+       "early_entry_pct",
+       "consistency"
+      ]
+     },
+     "strategy": {
+      "description": "PRO+: filter by strategy tag",
+      "type": "string",
+      "enum": [
+       "scalper",
+       "day_trader",
+       "swing_trader",
+       "hodler",
+       "mixed"
+      ]
+     },
+     "min_winrate": {
+      "description": "PRO+: minimum winrate cutoff (0-100)",
+      "type": "number"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_alerts",
+   "description": "Get real-time alerts from Pump.fun deployers with KOL buy enrichment. Filters: deployer tier, alert_type, priority, and min_kol_buys to gate out noise. Cursor-paginated via 'before' (preferred over 'offset' at scale).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "default": 10,
+      "description": "Number of deployer alerts to return (1-50)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "offset": {
+      "default": 0,
+      "description": "Legacy offset pagination (prefer 'before' for polling)",
+      "type": "number",
+      "minimum": 0
+     },
+     "before": {
+      "description": "Cursor — ISO 8601 timestamp; returns alerts strictly older than this. Pass next_before from the previous response.",
+      "type": "string"
+     },
+     "since": {
+      "description": "Only alerts after this ISO 8601 timestamp.",
+      "type": "string"
+     },
+     "tier": {
+      "description": "Filter by deployer tier. PRO/ULTRA only — BASIC callers receive HTTP 403.",
+      "type": "string",
+      "enum": [
+       "elite",
+       "good",
+       "moderate",
+       "rising",
+       "cold"
+      ]
+     },
+     "alert_type": {
+      "description": "Filter by alert_type (e.g. 'new_deploy', 'bonded').",
+      "type": "string"
+     },
+     "priority": {
+      "description": "Filter by alert priority.",
+      "type": "string",
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "min_kol_buys": {
+      "description": "Only alerts where at least N KOLs bought the token (1-100).",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_pairs",
+   "description": "KOL affinity matrix — discover which KOLs frequently co-trade the same tokens within a time window.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "default": "7d",
+      "description": "Time period: 7d or 30d",
+      "type": "string",
+      "enum": [
+       "7d",
+       "30d"
+      ]
+     },
+     "min_shared": {
+      "default": 3,
+      "description": "Minimum number of shared tokens to qualify as a pair",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "limit": {
+      "default": 20,
+      "description": "Number of KOL pairs to return",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_timing",
+   "description": "KOL entry/exit timing profile — hold duration, exit speed, and activity patterns for a specific KOL.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "KOL wallet address (base58)"
+     },
+     "period": {
+      "default": "30d",
+      "description": "Time period: 7d or 30d",
+      "type": "string",
+      "enum": [
+       "7d",
+       "30d"
+      ]
+     }
+    },
+    "required": [
+     "wallet"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_trajectory",
+   "description": "Deployer skill curve — streaks, rolling bond rate, improvement trend, and deployment cadence for a Pump.fun deployer. Works with an msk_ key (Pro/Ultra) or keyless via x402 ($0.01/call).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "Deployer wallet address (base58)"
+     }
+    },
+    "required": [
+     "wallet"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_stats",
+   "description": "Ecosystem-wide Pump.fun deployer stats — tracked_count (how many deployers we grade), signals_today, bonds_detected, the chain-wide bond_rate, and a per-tier count (elite/good/rising). Use this to size expectations before reading the leaderboard: a bond_rate of ~0.02 chain-wide is what makes an elite deployer's 0.30 meaningful. Requires an msk_ key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_leaderboard",
+   "description": "Pump.fun deployer reputation leaderboard, ranked by bonding rate, recent form, total bonded, or last deploy. Unranked deployers are excluded. IMPORTANT: compare bonding_rate (LIFETIME) against recent_bond_rate (ROLLING) — the gap between them is the signal, not either number alone; a deployer at 0.40 lifetime and 0.05 recent is cooling off. runner_rate (share of labeled tokens that ran rather than dumped) is only meaningful once labeled_tokens >= 3. Requires an msk_ key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "tier": {
+      "description": "Restrict to one reputation grade",
+      "type": "string",
+      "enum": [
+       "elite",
+       "good",
+       "moderate",
+       "rising",
+       "cold"
+      ]
+     },
+     "sort": {
+      "default": "bonding_rate",
+      "description": "Ranking axis",
+      "type": "string",
+      "enum": [
+       "bonding_rate",
+       "recent_bond_rate",
+       "total_bonded",
+       "last_deploy_at",
+       "post_bond_survival_rate"
+      ]
+     },
+     "limit": {
+      "default": 20,
+      "description": "Page size (1-50, default 20)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "offset": {
+      "default": 0,
+      "description": "Pagination offset",
+      "type": "number",
+      "minimum": 0
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_profile",
+   "description": "One Pump.fun deployer's profile. Returns is_deployer, deployer (tier, lifetime bonding_rate, recent_bond_rate, total_tokens_deployed, total_bonded, first_seen_at, last_deploy_at, avg_time_to_bond_minutes, runner_rate, labeled_tokens), pump_stats, pump_tokens and launchpad_tokens. NOTE: an untracked wallet returns HTTP 200 with is_deployer=false and deployer=null, NOT a 404, so check is_deployer and deployer.total_tokens_deployed before concluding anything about a wallet. Gate runner_rate on labeled_tokens >= 3. Requires an msk_ key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "Deployer wallet address (base58)"
+     }
+    },
+    "required": [
+     "wallet"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_tokens",
+   "description": "Every token deployed by one Pump.fun wallet, paginated — each row with deployed_at, bonded_at, time-to-bond and peak market cap. Use only_bonded to see just the graduations. Pair with madeonsol_deployer_profile to check whether a deployer's record comes from a few big winners or a consistent rate. Requires an msk_ key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "Deployer wallet address (base58)"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Page size (1-50, default 50)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "offset": {
+      "default": 0,
+      "description": "Pagination offset",
+      "type": "number",
+      "minimum": 0
+     },
+     "only_bonded": {
+      "default": false,
+      "description": "Return only tokens that graduated",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "wallet"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_alert_stats",
+   "description": "Deployer alert volume over a lookback window, with bond-rate and market-cap-multiplier distributions (pct_2x / pct_5x / pct_10x / pct_50x, avg and best) broken out per tier. This is the tool for sizing and monitoring deployer-hunter usage, and for answering 'how often does an elite-tier alert actually 10x?' with a number instead of a guess. Requires an msk_ key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "description": "Lookback window, e.g. '24h', '7d', '30d'",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_best_tokens",
+   "description": "Best-performing recent tokens launched by RANKED (non-unranked) Pump.fun deployers, by peak market cap multiple over the alert price. Each row carries the deployer wallet and tier alongside mc_at_bond, peak_market_cap and mc_multiplier. Requires an msk_ key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "default": "7d",
+      "description": "Lookback window, e.g. '24h', '7d', '30d' (default '7d')",
+      "type": "string"
+     },
+     "limit": {
+      "default": 5,
+      "description": "Rows to return (1-20, default 5)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 20
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_deployer_recent_bonds",
+   "description": "Tokens from tracked Pump.fun deployers that just graduated to Raydium, newest first, each with time_to_bond_minutes, mc_at_bond, peak market cap and the full deployer reputation block. POLL INCREMENTALLY: pass the previous response's next_since back as `since` to get only what bonded after it — do not re-fetch the whole window. Requires an msk_ key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "default": 20,
+      "description": "Page size (1-50, default 20)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "since": {
+      "description": "Incremental cursor — the previous response's next_since",
+      "type": "string"
+     },
+     "tier": {
+      "description": "Restrict to one deployer grade",
+      "type": "string",
+      "enum": [
+       "elite",
+       "good",
+       "moderate",
+       "rising",
+       "cold"
+      ]
+     },
+     "peak_mc_min": {
+      "description": "Floor on peak market cap (USD)",
+      "type": "number",
+      "minimum": 0
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_hot_tokens",
+   "description": "KOL momentum tokens — tokens with accelerating KOL buy interest, early signals before coordination triggers. PRO+ adds buyer-quality filters.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "default": "6h",
+      "description": "Time period: 1h or 6h",
+      "type": "string",
+      "enum": [
+       "1h",
+       "6h"
+      ]
+     },
+     "min_kols": {
+      "default": 1,
+      "description": "Minimum KOL buyers to include a token",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "limit": {
+      "default": 20,
+      "description": "Number of hot tokens to return",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "min_avg_winrate": {
+      "description": "PRO+: require avg winrate_7d of buyers >= N (0-100)",
+      "type": "number"
+     },
+     "unique_strategies": {
+      "description": "PRO+: true = require the buyers to span distinct strategies",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_token_entry_order",
+   "description": "Ranked KOL first-buyers for a specific token, ordered by entry timestamp. PRO+ adds percentile_pnl_7d per entry.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mint": {
+      "type": "string",
+      "description": "Token mint address (base58)"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Max ranked entries to return (1-100)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "mint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_compare_wallets",
+   "description": "Side-by-side comparison of 2-5 KOL wallets — strategy, winrates, ROI, percentile. PRO+ adds 30d overlap tokens (bought by 2+ of the wallets).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallets": {
+      "minItems": 2,
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "2-5 wallet addresses. BASIC=2, PRO=4, ULTRA=5."
+     }
+    },
+    "required": [
+     "wallets"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_alerts_recent",
+   "description": "Live KOL alert feed — consensus clusters, fresh-token KOL buys, and heating-up wallets in one unified stream.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "window": {
+      "default": "6h",
+      "description": "Lookback window (1h, 6h or 24h; default 6h)",
+      "type": "string",
+      "enum": [
+       "1h",
+       "6h",
+       "24h"
+      ]
+     },
+     "types": {
+      "description": "Filter to specific alert types",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "consensus_cluster",
+        "fresh_token_kol_buy",
+        "heating_up"
+       ]
+      }
+     },
+     "limit": {
+      "default": 30,
+      "description": "Max alerts to return (1-100)",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_pnl",
+   "description": "Deep per-wallet PnL breakdown — realized PnL, win rate, profit factor, max drawdown, daily equity curve, closed/open positions. BASIC: summary only. PRO: + curve + closed. ULTRA: + open positions.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "KOL wallet address (base58)"
+     },
+     "period": {
+      "default": "30d",
+      "description": "Time period for PnL calculation",
+      "type": "string",
+      "enum": [
+       "7d",
+       "30d",
+       "90d",
+       "180d"
+      ]
+     }
+    },
+    "required": [
+     "wallet"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_kol_trending_tokens",
+   "description": "Tokens ranked by KOL buy volume — pure capital-flow signal. Sub-hour periods (5m/15m/30m) require PRO/ULTRA.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "default": "1h",
+      "description": "Time window",
+      "type": "string",
+      "enum": [
+       "5m",
+       "15m",
+       "30m",
+       "1h",
+       "2h",
+       "4h",
+       "12h"
+      ]
+     },
+     "min_kols": {
+      "default": 1,
+      "description": "Minimum KOL buyers",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "limit": {
+      "default": 20,
+      "description": "Number of trending tokens to return",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_sniper_recent",
+   "description": "Early deploy instruction observations. Tier: ULTRA. ULTRA/BUSINESS/ENTERPRISE API key required; unavailable via x402. An observation is not proof of successful execution. No guaranteed lead time. Use action identity and separate execution status; footprint can be null.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "deployer_tier": {
+      "description": "Filter by deployer reputation tier (ULTRA)",
+      "type": "string",
+      "enum": [
+       "elite",
+       "good",
+       "moderate",
+       "rising",
+       "cold",
+       "unranked"
+      ]
+     },
+     "min_bond_rate": {
+      "description": "Minimum deployer lifetime bond rate (0-1)",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "since": {
+      "description": "ISO-8601 — only deploys detected after this timestamp",
+      "type": "string"
+     },
+     "watchlist": {
+      "description": "ULTRA (msk_ key only): narrow to your custom deployer watchlist (any tier)",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Max results",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 200
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_sniper_by_deployer",
+   "description": "Early deploy observations filtered to one deployer wallet. Tier: ULTRA. BUSINESS and ENTERPRISE are also eligible; execution is initially unknown.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "Deployer wallet address (base58)"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Max results",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 200
+     }
+    },
+    "required": [
+     "wallet"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_sniper_watchlist_list",
+   "description": "List your custom sniper watchlist (tracked deployer wallets, any tier). Tier: ULTRA. BUSINESS and ENTERPRISE are also eligible. Added 2026-09-10.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_sniper_watchlist_add",
+   "description": "Add one or many deployer wallets to your sniper watchlist — narrows madeonsol_sniper_recent(watchlist:true) to just these. Tier: ULTRA. BUSINESS and ENTERPRISE are also eligible. Added 2026-09-10.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "description": "Single deployer wallet address (base58) — provide this or `wallets`",
+      "type": "string"
+     },
+     "wallets": {
+      "description": "Multiple deployer wallet addresses (base58, up to 50) — provide this or `wallet`",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "label": {
+      "description": "Optional human-readable label",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_sniper_watchlist_remove",
+   "description": "Remove a deployer wallet from your sniper watchlist. Tier: ULTRA. BUSINESS and ENTERPRISE are also eligible. Added 2026-09-10.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "Deployer wallet address (base58) to remove"
+     }
+    },
+    "required": [
+     "wallet"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_discovery",
+   "description": "List all available MadeOnSol API endpoints with prices and parameter docs. Free, no auth required. Read the current keyless x402 catalog for available endpoints and prices. Examples: token candles ($0.01), almost-bonded ($0.01), top-traders ($0.02), cap-table ($0.02), token flow ($0.01), and deployer trajectory ($0.01).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_token_holders",
+   "description": "Read current Solana holders, up to 100 owners with coverage and supply concentration. Inspect source and as_of.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mint": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "index",
+       "census"
+      ]
+     },
+     "include_wallet_flags": {
+      "description": "API key only: enrich the disclosed owners",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "mint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_token_bundle_share",
+   "description": "Read current bundle holdings with broad same-slot and strict linked-wallet shares. A null share means unavailable.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mint": {
+      "type": "string"
+     },
+     "window": {
+      "default": "24h",
+      "type": "string",
+      "enum": [
+       "1h",
+       "6h",
+       "24h"
+      ]
+     },
+     "min_wallets": {
+      "default": 3,
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 20
+     }
+    },
+    "required": [
+     "mint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_token_get",
+   "description": "Comprehensive per-mint snapshot: price (VWAP), market cap, 24h volume, deployer reputation, KOL smart-money activity, first_seen_at + age_seconds, and blacklist status — all in one call. ULTRA adds individual KOL wallet addresses in top_buyers[]. Works with an msk_ key or keyless via x402 ($0.005/call).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mint": {
+      "type": "string",
+      "description": "Token mint address (base58)"
+     }
+    },
+    "required": [
+     "mint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_token_batch",
+   "description": "Bulk lookup of up to 50 mints in one request. Returns the same per-mint shape as madeonsol_token_get. DB queries batched with IN(...); dex-stream + RPC fan-outs run in parallel. ~10-20× cheaper than N sequential calls — ideal for sniper pipelines scoring many tokens at once. Works with an msk_ key (POST /token/batch) or keyless via x402 ($0.01/call, GET /api/x402/token/batch?mints=).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mints": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+      },
+      "description": "1–50 base58 Solana token mints"
+     }
+    },
+    "required": [
+     "mints"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_token_pools",
+   "description": "Per-venue liquidity map for a Solana token — every DEX pool it trades in (pump.fun/PumpSwap/Raydium/Meteora/Orca) with per-pool liquidity, live vs parked (is_active), plus a summary (total liquidity, pool/DEX counts, primary/deepest pool, top_pool_share_pct concentration). Shows WHERE liquidity sits and how fragmented it is, vs the single aggregate number from the token endpoint. Works with an msk_ key (PRO+) or keyless via x402 ($0.005/call).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mint": {
+      "type": "string",
+      "description": "Token mint address (base58)"
+     }
+    },
+    "required": [
+     "mint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_token_trades",
+   "description": "Mint-scoped trade tape — cursor-paginated raw trades for one token, newest first (the backfill/history complement to the live DEX firehose stream). Each trade: tx_signature, wallet_address, action (buy|sell), sol_amount|null (null = SOL consideration unproven, see event.price_status; 0 = measured zero), token_amount, price_sol|null, price_usd|null, market_price_sol|null, market_price_usd|null, early_buyer_rank|null, slot|null, block_time (unix sec), traded_at (ISO). TWO PRICES, and picking the wrong one gives wrong answers: price_sol is THIS trade's executed price (sol_amount / token_amount — the trader's all-in rate, including swap fee and any account rent, not the pool mid), while market_price_sol is the canonical pool price sampled near that slot and is SHARED by every trade in the slot. Use price_sol for cost basis, fills and PnL; use market_price_sol for a per-token price series independent of trade size and direction. Filters: action, wallet, since/until (unix seconds — defaults to FULL history, not 90d). Pass next_cursor from the previous response to page older trades; has_more tells you when to stop. Coverage honesty: capture starts 2026-04-12 and is pump.fun-pipeline scoped — the response carries coverage.history_start + coverage.scope so agents can reason about gaps. Works with an msk_ key (PRO/ULTRA) or keyless via x402 ($0.005/call).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mint": {
+      "type": "string",
+      "description": "Token mint address (base58)"
+     },
+     "limit": {
+      "default": 100,
+      "description": "Trades per page (1-500, default 100)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "cursor": {
+      "description": "Cursor from previous response's next_cursor field",
+      "type": "string"
+     },
+     "action": {
+      "description": "Filter to buys or sells only",
+      "type": "string",
+      "enum": [
+       "buy",
+       "sell"
+      ]
+     },
+     "wallet": {
+      "description": "Filter to a single wallet address (base58)",
+      "type": "string"
+     },
+     "since": {
+      "description": "Unix epoch seconds — default full history (2026-04-12 onward)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "until": {
+      "description": "Unix epoch seconds — default now",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "mint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_token_sell_quote",
+   "description": "Exact sell quote per venue (GET /tokens/{mint}/sell-quote, contract sell-quote.v1; msk_ key PRO+, or keyless via x402 at $0.01/call, free with _x402_charged false when no venue can quote): what a seller of `amount` RAW token units would receive on each known venue (up to 5, no route aggregation). Per venue: amount_out_raw = the NET amount after every venue fee, exact integer string in the quote mint's raw units, with quote_mint and quote_decimals; gross_out_raw and per-component fees in raw units; amount_out_sol_estimate and amount_out_usd_estimate are ESTIMATES from a price (null with estimate_status when no price) and never change amount_out_raw. Every quote is a SNAPSHOT at one confirmed slot (as_of_slot, head_slot, slots_behind_head at most 2, age_ms at most 2 s), price_semantics snapshot_not_guaranteed: execution is not guaranteed. A venue whose engine cannot prove the number is status refused with one closed reason and retryable, and every amount null (never 0 for unknown). best_pool_by_quote names the best ok pool per quote mint; different quote mints are never ranked against each other. Venues quoted today: pump.fun curve, LaunchLab curve, PumpSwap, Raydium AMM v4 / CPMM, Meteora DAMM v1 / v2; concentrated pools (Orca Whirlpool, Raydium CLMM, Meteora DLMM) mostly refuse pool_not_subscribed for now.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "mint": {
+      "type": "string",
+      "description": "Token mint address (base58)"
+     },
+     "amount": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "description": "Token amount to sell in RAW units: a positive integer string, at most u64 (no decimals, sign or exponent)"
+     }
+    },
+    "required": [
+     "mint",
+     "amount"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "madeonsol_wallet_holdings",
+   "description": "Verified CURRENT on-chain holdings for any wallet — reads the wallet's actual SPL + Token-2022 token accounts and SOL balance directly from chain, enriches each with our price/MC/name/symbol, and computes transfer_delta (on-chain amount − trade-derived net position, which exposes non-swap flows: airdrops, insider funding, wallet-hopping). Distinct from madeonsol_wallet_positions (trade-derived FIFO): holdings = what the wallet actually holds right now. Returns { address, sol_balance, holdings[], summary (token_accounts, non_zero, returned, priced, total_value_usd, truncated), verified_at, trade_window_days, cache_hit, ttl_seconds }; each holding: mint, symbol, name, amount, amount_raw, decimals, token_program (spl|token2022), price_usd, value_usd, market_cap_usd, is_bonded, trade_derived_amount, transfer_delta. Works with an msk_ key (ULTRA) or keyless via x402 ($0.01/call).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Solana wallet address (base58)"
+     },
+     "limit": {
+      "default": 200,
+      "description": "Max holdings to return (1-500, default 200)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "min_value_usd": {
+      "default": 0,
+      "description": "Only return holdings worth at least this many USD (default 0)",
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "address"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

@@ -1,0 +1,954 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@heyife/siftdata",
+ "version": "0.16.0",
+ "downloads": "5441",
+ "licence": "MIT",
+ "source": "https://github.com/heyifebuilds/sift",
+ "started": [
+  "siftdata"
+ ],
+ "tools": [
+  {
+   "name": "sift_profile",
+   "title": "Sift: profile a file or table",
+   "description": "Profile a file (CSV, Excel, JSON, Parquet) or database table: rows, columns, blanks per column, blank-like tokens, stray spaces and, with a rules file, values not in standard form per formatted column (fixable and flag-only). To learn what a field holds, topValues (1 to 20), optionally with columns, gives each column's number of distinct values and the most common ones with row counts. Only values on two or more rows are shown; personal fields (email, phone, names, addresses) show counts only unless allowPersonalFields is true and the person agreed. Read-only. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "description": "Absolute path to the file to profile: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+     },
+     "source": {
+      "type": "object",
+      "description": "Instead of file: a database, read-only. {\"type\":\"duckdb\",\"path\":\"/abs/x.duckdb\",\"table\":\"crm\"}, or {\"type\":\"postgres\"|\"mysql\",\"connection\":\"env:NAME\",\"table\":\"schema.table\"} (NAME is an environment variable holding the connection string; needs SIFT_ALLOW_DATABASES=1). table or one SELECT query, not both.",
+      "properties": {
+       "type": {
+        "type": "string",
+        "enum": [
+         "duckdb",
+         "postgres",
+         "mysql"
+        ]
+       },
+       "path": {
+        "type": "string"
+       },
+       "connection": {
+        "type": "string",
+        "description": "env:NAME, never the connection string."
+       },
+       "table": {
+        "type": "string"
+       },
+       "query": {
+        "type": "string",
+        "description": "One SELECT."
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "rules": {
+      "type": "string",
+      "description": "Optional. Absolute path to a Sift rules file (key fields, allowed values, formats, hands_off, definitions, row rules, as_of)."
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "memory",
+       "duckdb"
+      ],
+      "description": "auto (default): duckdb for databases and files over 100 MB, else memory. Same checks."
+     },
+     "topValues": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "List the most common values in each column, up to this many. Off by default."
+     },
+     "columns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "With topValues: which columns. Default every column."
+     },
+     "allowPersonalFields": {
+      "type": "boolean",
+      "description": "With topValues: show values of personal fields too. Only when the person agreed."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_count",
+   "title": "Sift: count duplicates, missing and invalid values",
+   "description": "Count duplicate rows on chosen fields (exact and after trim/lowercase; a duplicate repeats an earlier row's value, and nothing is removed), blanks in key fields, and values off an allowed list. Defaults come from the rules file. where counts the rows meeting a condition, with their share: sift_match's grammar with plain column names, e.g. {\"all\":[{\"field\":\"status\",\"op\":\"eq\",\"value\":\"Paying\"},{\"field\":\"last_activity_date\",\"op\":\"older_than_days\",\"value\":90}]}. sum adds up one column over those rows (all rows without where): total, average, and how many values were added or skipped as blank or not numbers (never counted as 0). With where, listKeys (1 to 100) lists the rows' IDs from keyField or the rules file's row_id_field. Dates use asOf or the rules file's as_of, never today's clock. Read-only. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "description": "Absolute path to the file: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+     },
+     "source": {
+      "type": "object",
+      "description": "Instead of file: a read-only database, as in sift_profile's source."
+     },
+     "rules": {
+      "type": "string",
+      "description": "Optional. Absolute path to a Sift rules file (key fields, allowed values, formats, hands_off, definitions, row rules, as_of)."
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "memory",
+       "duckdb"
+      ],
+      "description": "auto (default): duckdb for databases and files over 100 MB, else memory. Same checks."
+     },
+     "duplicates": {
+      "type": "object",
+      "description": "Which fields make rows duplicates. Defaults to the rules file's duplicates setting.",
+      "properties": {
+       "fields": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       },
+       "normalise": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "trim",
+          "lowercase"
+         ]
+        }
+       }
+      },
+      "required": [
+       "fields"
+      ]
+     },
+     "missing": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Fields that must not be blank. Defaults to the rules file's key_fields."
+     },
+     "invalid": {
+      "type": "array",
+      "description": "Fields with an allowed list of values. Defaults to stage (or status) against the rules file's allowed_stages.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "field": {
+         "type": "string"
+        },
+        "allowed": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "field",
+        "allowed"
+       ]
+      }
+     },
+     "where": {
+      "type": "object",
+      "description": "Optional. Count the rows that meet this condition. Fields are plain column names; the grammar is in sift_match's description. When the rules file has a definition for the term, ask for it by name, {\"definition\": \"active\"}, and don't write your own version."
+     },
+     "proposals": {
+      "type": "string",
+      "description": "Absolute path to a proposals file, to try a definition nobody has approved yet: where {\"proposed\": \"name\"}. The result is marked unapproved."
+     },
+     "sum": {
+      "type": "string",
+      "description": "Optional. A column to add up over the rows where selects (every row without where)."
+     },
+     "asOf": {
+      "type": "string",
+      "description": "\"Today\" for date conditions, YYYY-MM-DD. Default: the rules file's as_of."
+     },
+     "listKeys": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Optional, 1 to 100. Also list that many of the IDs of the rows where counted (needs where), in sorted order, with how many there are in all. IDs that look personal (emails, phones, names) are withheld unless allowPersonalFields is true."
+     },
+     "allowPersonalFields": {
+      "type": "boolean",
+      "description": "With listKeys: list IDs that look personal too. Only when the person agreed."
+     },
+     "keyField": {
+      "type": "string",
+      "description": "With listKeys: the column whose IDs to list. Defaults to the rules file's row_id_field."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_match",
+   "title": "Sift: match two files",
+   "description": "Join two files (any mix of CSV, Excel, JSON, Parquet) or database tables on one field each: distinct keys matched, left only and right only, the match rate (matched / left keys), and blank and repeated keys. checks count rows on either side that meet a condition across the join, e.g. CRM status is Paying but the product file has no order in 90 days. Condition grammar, shared by every Sift tool (sift_count, sift_check row_rules and expected use plain column names, no left./right.): {\"field\":\"left.<col>\"|\"right.<col>\",\"op\":...,\"value\":...}; op eq, neq, in, not_in (value a list), blank, not_blank, gt, gte, lt, lte, within_days N (0 to N days before asOf), older_than_days N (more than N days before), due_within_days N (0 to N days after asOf: due soon, not yet past). Combine with {\"all\":[...]}, {\"any\":[...]}, {\"not\":{...}}; {\"matched\":true|false} tests for a partner row. {\"days_between\":[\"right.signup_date\",\"right.first_order_date\"],\"op\":\"lte\",\"value\":30} compares two dates in one row, first to second (op eq, gt, gte, lt or lte; false when either is blank or unreadable), e.g. activation within 30 days. A condition on the other file's field is false for a row with no match; when a key repeats there, it holds if any matching row meets it. In a check, \"sum\":\"right.total_value\" adds up a column over the rows counted (total, average, values added, values skipped as blank or not numbers, never counted as 0), e.g. revenue at stake; \"days\":[\"right.signup_date\",\"right.first_order_date\"] gives the median, average, shortest and longest gap in days, with rows measured, skipped and negative, e.g. time to activation. Both on the side counted; for one file, pass it as left and right. listKeys (1 to 100) lists the keys behind the counts: left only, right only, and each check's customers. Dates use asOf or the rules file's as_of, never today's clock. Read-only. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "left": {
+      "type": "object",
+      "properties": {
+       "file": {
+        "type": "string",
+        "description": "Absolute path to the left file: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+       },
+       "source": {
+        "type": "object",
+        "description": "Instead of file: a read-only database, as in sift_profile's source."
+       },
+       "key": {
+        "type": "string",
+        "description": "Column to join on in the left file."
+       }
+      },
+      "required": [
+       "key"
+      ]
+     },
+     "right": {
+      "type": "object",
+      "properties": {
+       "file": {
+        "type": "string",
+        "description": "Absolute path to the right file: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+       },
+       "source": {
+        "type": "object",
+        "description": "Instead of file: a read-only database, as in sift_profile's source."
+       },
+       "key": {
+        "type": "string",
+        "description": "Column to join on in the right file."
+       }
+      },
+      "required": [
+       "key"
+      ]
+     },
+     "rules": {
+      "type": "string",
+      "description": "Optional. Absolute path to a Sift rules file (key fields, allowed values, formats, hands_off, definitions, row rules, as_of)."
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "memory",
+       "duckdb"
+      ],
+      "description": "auto (default): duckdb for databases and files over 100 MB, else memory. Same checks."
+     },
+     "asOf": {
+      "type": "string",
+      "description": "\"Today\" for date conditions, YYYY-MM-DD. Default: the rules file's as_of."
+     },
+     "normaliseKeys": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "trim",
+        "lowercase"
+       ]
+      },
+      "description": "Applied to both keys before comparing. Default exact."
+     },
+     "listKeys": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Optional, 1 to 100. Also list that many of the keys behind the counts: left only, right only, and each check's customers (keys as compared, so trimmed or lowercased when normaliseKeys says), in sorted order, with how many there are in all. IDs that look personal (emails, phones, names) are withheld unless allowPersonalFields is true."
+     },
+     "allowPersonalFields": {
+      "type": "boolean",
+      "description": "With listKeys: list IDs that look personal too. Only when the person agreed."
+     },
+     "checks": {
+      "type": "array",
+      "description": "Conditions to count across the join.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Short label, echoed back with the count."
+        },
+        "rows": {
+         "type": "string",
+         "enum": [
+          "left",
+          "right"
+         ],
+         "description": "Which file's rows are counted."
+        },
+        "where": {
+         "type": "object",
+         "description": "A condition, see the tool description for the grammar. A definition from the rules file: {\"definition\": \"active\", \"on\": \"left\"}."
+        },
+        "sum": {
+         "type": "string",
+         "description": "Optional. A column to add up over the counted rows, as left.<column> or right.<column>, on the side named in rows."
+        },
+        "days": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 2,
+         "maxItems": 2,
+         "description": "Optional. Two date columns on the side named in rows, from and to. Returns the median, average, shortest and longest gap in days."
+        }
+       },
+       "required": [
+        "name",
+        "rows",
+        "where"
+       ]
+      }
+     }
+    },
+    "required": [
+     "left",
+     "right"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_prepare_import",
+   "title": "Sift: hold rows back before an import",
+   "description": "Before importing a list into a sending tool or CRM, find the rows that should not go in: blank key, a key Sift flags (an unusable email), a repeat of an earlier row's key, and rows already in other files or tables. Give each file to check against a label, which becomes the reason: the sending tool's export (\"already in the sending tool\"), the CRM with a where such as {\"field\":\"right.status\",\"op\":\"eq\",\"value\":\"Cancelled\"}, an unsubscribe list. In where, right.<column> is that file and left.<column> the list (sift_match's grammar). Keys are compared trimmed and lowercased by default. Returns rows per reason, ready and held counts, and held row IDs, never values. write true (CSV lists only) writes two new files beside the list: ready (rows to import, each unchanged) and held (the rest, with a sift_reason column), every row in exactly one of them. The list itself is never changed. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list": {
+      "type": "object",
+      "properties": {
+       "file": {
+        "type": "string",
+        "description": "Absolute path to the list to import: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+       },
+       "source": {
+        "type": "object",
+        "description": "Instead of file: a read-only database, as in sift_profile's source."
+       },
+       "key": {
+        "type": "string",
+        "description": "The column that identifies a person, usually email."
+       }
+      },
+      "required": [
+       "key"
+      ]
+     },
+     "against": {
+      "type": "array",
+      "description": "Files or tables to check the list against. A row found in one is held back, with its label as the reason.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "description": "The reason shown for rows this holds back, e.g. already in the sending tool."
+        },
+        "file": {
+         "type": "string",
+         "description": "Absolute path to the file: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+        },
+        "source": {
+         "type": "object",
+         "description": "Instead of file: a read-only database, as in sift_profile's source."
+        },
+        "key": {
+         "type": "string",
+         "description": "The matching column in this file."
+        },
+        "where": {
+         "type": "object",
+         "description": "Optional condition on this file's matching rows, e.g. status is Cancelled."
+        }
+       },
+       "required": [
+        "label",
+        "key"
+       ]
+      }
+     },
+     "rules": {
+      "type": "string",
+      "description": "Optional. Absolute path to a Sift rules file (key fields, allowed values, formats, hands_off, definitions, row rules, as_of)."
+     },
+     "normaliseKeys": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "trim",
+        "lowercase"
+       ]
+      },
+      "description": "Default trim and lowercase."
+     },
+     "asOf": {
+      "type": "string",
+      "description": "\"Today\" for date conditions, YYYY-MM-DD. Default: the rules file's as_of."
+     },
+     "write": {
+      "type": "boolean",
+      "description": "Write the ready and held files. Default false: counts only."
+     },
+     "outputDir": {
+      "type": "string",
+      "description": "Absolute folder for this job's files. Default: SIFT_OUTPUT_DIR, else beside the input."
+     }
+    },
+    "required": [
+     "list",
+     "against"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_check",
+   "title": "Sift: pass or fail against the rules file's limits",
+   "description": "Check a file or table against the rules file's limits (largest share of rows allowed for duplicates, blanks, values off the allowed list, values not in standard form): pass or fail, with the count and share for each. It also counts the rows breaking each of the rules file's row_rules, the team's own rules: a name and a must condition in sift_count's where grammar, e.g. {\"name\":\"won deals have a close date\",\"must\":{\"any\":[{\"field\":\"stage\",\"op\":\"neq\",\"value\":\"Won\"},{\"field\":\"close_date\",\"op\":\"not_blank\"}]}}. A rule allows no breaks unless limits.row_rules gives it a share. When a person states a rule about their data, write it here once rather than judging rows yourself. With history, appends this run and says what moved since the last run of the same source. Use it before an import (on the ready file) and on a schedule. Without an agent: npx @heyife/siftdata@0.16.0 check <file> --rules <rules.json>, exit code 1 on a fail. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "description": "Absolute path to the file to check: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+     },
+     "source": {
+      "type": "object",
+      "description": "Instead of file: a read-only database, as in sift_profile's source."
+     },
+     "rules": {
+      "type": "string",
+      "description": "Path to the rules JSON file with a limits section, row_rules, or both. Use an absolute path."
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "memory",
+       "duckdb"
+      ],
+      "description": "auto (default): duckdb for databases and files over 100 MB, else memory. Same checks."
+     },
+     "history": {
+      "type": "string",
+      "description": "Optional path to a JSON Lines history file. Appended to, never rewritten. Each run is compared with the last run of the same file."
+     }
+    },
+    "required": [
+     "rules"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_sample",
+   "title": "Sift: sample customers and trace them through every file",
+   "description": "Pick a repeatable sample of customers and follow each one through every file or table you name, e.g. 20 new and 10 won customers through the CRM, product, comms and orders, to check nothing is dropped at a handover. Each group names its file, ID column, size and an optional where on its own rows (fields as left.<column>, sift_match's grammar; dates need asOf or the rules file's as_of). The sample is ranked by the SHA-256 of seed and ID, so the same seed gives the same customers: record it in the audit. At most 100 customers. For each customer and file: found or missing, the row count, and up to five distinct values for each field you list, in file order (repeats shown once, so not the first five rows). These are values from single records, so personal fields (email, phone, names, addresses) are refused unless allowPersonalFields is true and the person agreed. write true saves the trace as a CSV beside the first group's file, as audit evidence. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "seed": {
+      "type": "string",
+      "description": "Any text. Default sift. The same seed gives the same sample."
+     },
+     "asOf": {
+      "type": "string",
+      "description": "\"Today\" for date conditions, YYYY-MM-DD. Default: the rules file's as_of."
+     },
+     "groups": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "e.g. new or won."
+        },
+        "file": {
+         "type": "string",
+         "description": "Absolute path to the file to sample from: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+        },
+        "source": {
+         "type": "object",
+         "description": "Instead of file: a read-only database, as in sift_profile's source."
+        },
+        "key": {
+         "type": "string",
+         "description": "The customer ID column."
+        },
+        "size": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "where": {
+         "type": "object",
+         "description": "Optional condition on this file's rows, fields as left.<column>."
+        }
+       },
+       "required": [
+        "name",
+        "key",
+        "size"
+       ]
+      }
+     },
+     "trace": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "description": "e.g. CRM, comms, orders."
+        },
+        "file": {
+         "type": "string",
+         "description": "Absolute path to the file to follow the sample through: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+        },
+        "source": {
+         "type": "object",
+         "description": "Instead of file: a read-only database, as in sift_profile's source."
+        },
+        "key": {
+         "type": "string",
+         "description": "The customer ID column in this file."
+        },
+        "fields": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Columns whose values to show: dates, status, owner, journey. Not personal fields."
+        }
+       },
+       "required": [
+        "label",
+        "key"
+       ]
+      }
+     },
+     "rules": {
+      "type": "string",
+      "description": "Optional. Absolute path to a Sift rules file (key fields, allowed values, formats, hands_off, definitions, row rules, as_of)."
+     },
+     "normaliseKeys": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "trim",
+        "lowercase"
+       ]
+      },
+      "description": "Default trim."
+     },
+     "allowPersonalFields": {
+      "type": "boolean",
+      "description": "Only when the person agreed to send personal values through the model."
+     },
+     "write": {
+      "type": "boolean",
+      "description": "Save the trace as a CSV, as evidence."
+     },
+     "outputDir": {
+      "type": "string",
+      "description": "Absolute folder for this job's files. Default: SIFT_OUTPUT_DIR, else beside the input."
+     }
+    },
+    "required": [
+     "groups",
+     "trace"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_review_change",
+   "title": "Sift: review a change to records, before against after",
+   "description": "After work that changed records (an import, an agent's updates through a connector, a sync), check the change: give the records as they were before and as they are after, matched by record ID. Reports rows added, removed and changed and which fields changed on how many rows, and fails when a hands_off field changed or a record that met a row rule before breaks it now. With expected (the fields and rows the work was meant to change), it also fails on anything else that changed. Save the records before the work starts. It says a change was allowed and expected, not that each new value is right. Counts, field names and record IDs only, never a cell value. Read-only. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "before": {
+      "type": "string",
+      "description": "Absolute path to the records as they were before the work: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+     },
+     "after": {
+      "type": "string",
+      "description": "Absolute path to the records as they are after it: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+     },
+     "rules": {
+      "type": "string",
+      "description": "Optional. Absolute path to a Sift rules file (key fields, allowed values, formats, hands_off, definitions, row rules, as_of)."
+     },
+     "key": {
+      "type": "string",
+      "description": "The record ID column, unique on every row. Defaults to the rules file's row_id_field."
+     },
+     "expected": {
+      "type": "object",
+      "description": "What the work was meant to do. Anything else that changed fails.",
+      "properties": {
+       "fields": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The only fields it may change."
+       },
+       "where": {
+        "type": "object",
+        "description": "The only rows it may change: a condition on the row as it was before, in the sift_count grammar. A definition can be asked for by name."
+       },
+       "max_rows": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The most rows it may change."
+       },
+       "rows_added": {
+        "type": "boolean",
+        "description": "May it add rows? Default false."
+       },
+       "rows_removed": {
+        "type": "boolean",
+        "description": "May it remove rows? Default false."
+       }
+      },
+      "additionalProperties": false
+     },
+     "asOf": {
+      "type": "string",
+      "description": "\"Today\" for date conditions, YYYY-MM-DD. Default: the rules file's as_of."
+     },
+     "allowPersonalFields": {
+      "type": "boolean",
+      "description": "List record IDs even when they look personal. Only when the person agreed."
+     }
+    },
+    "required": [
+     "before",
+     "after"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_definitions",
+   "title": "Sift: the team's approved definitions",
+   "description": "What the team's own terms mean (\"active\", \"paying\", \"churned\"), as a person approved them. Call it before you count or report anything that uses one, and use the approved version, never your own. With rules alone: every definition, its meaning, source, when it was approved, and the exact approved query if it has one; run that query word for word with your own tool. With query: whether a query is an approved one. Sift compares the text, setting aside comments, spacing and capitals; it can't read what a query means, so another query is \"not approved\", never \"wrong\". With file and versions: when sources disagree about a term, count each version on the same file and how many rows each pair disagrees on, so the person can pick one. With term: look one term up by name. With sources: each source's wording as you read it now, against what was approved, to catch a source that changed; pass terms (Sift's terms file) too and the next session is told. With results and key: two saved results for one term, such as two files the hook saved: how many records are in both, in only one, and what each gap's records have in common. Sift connects to nothing here: you read the sources and run the queries. It changes no data. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "rules": {
+      "type": "string",
+      "description": "Absolute path to the rules file that holds the definitions. Not needed when Sift was set up with one."
+     },
+     "query": {
+      "type": "string",
+      "maxLength": 20000,
+      "description": "Optional. A query's text, to ask whether it is an approved one."
+     },
+     "file": {
+      "type": "string",
+      "description": "Absolute path to the data file to count versions on: CSV, TSV, Excel (.xlsx), JSON, JSON Lines or Parquet."
+     },
+     "versions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "description": "With file: the versions of one term to compare. where uses the sift_count grammar.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 200,
+         "description": "Where this version came from."
+        },
+        "where": {
+         "type": "object"
+        }
+       },
+       "required": [
+        "label",
+        "where"
+       ]
+      }
+     },
+     "asOf": {
+      "type": "string",
+      "description": "With versions that test dates: \"today\", YYYY-MM-DD."
+     },
+     "term": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Optional. A term's name or part of it, to list only the definitions that match."
+     },
+     "terms": {
+      "type": "string",
+      "description": "With sources: absolute path to Sift's terms file, to keep what the check found."
+     },
+     "results": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "With key: two saved results for one term, to compare record by record.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "file": {
+         "type": "string",
+         "description": "Absolute path."
+        }
+       },
+       "required": [
+        "label",
+        "file"
+       ]
+      }
+     },
+     "key": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "With results: the column that identifies a record in both, e.g. account_id."
+     },
+     "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "description": "Optional. Each source's wording as read now.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "definition": {
+         "type": "string"
+        },
+        "wording": {
+         "type": "string",
+         "maxLength": 5000
+        }
+       },
+       "required": [
+        "definition",
+        "wording"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sift_terms",
+   "title": "Sift: terms seen in use, and approving them",
+   "description": "The glossary builds from real work: Sift's hook notes each calculation a query names (count(*) AS activated_accounts) and says when one name is computed two ways. This tool acts on that. With terms alone: only what needs the person, the most used first: terms with two versions nobody has settled, and approved terms with no query. Pass rules so what the rules file answers is left out. With name: one term in full. With all: every name. With settle: record the person's answer about a term: keep (a version's id) for the version they mean, rename when a version is really another term, ignore when it is not one of their terms. Only record what the person said. With propose: put a seen term into the proposals file, ready for the person to approve. With approve: ask the person to approve proposals. Sift's hook makes Claude Code show the exact definitions with allow and deny; only their allow writes the rules file. Show them each count first. If it is refused, tell them the terminal command it gives. Never work around a refusal. It changes Sift's own files and, on approval, the rules file. Never your data. Use Sift, not your own reading, for any file over a few hundred rows, any count that will be quoted, and any check on a change to customer data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "terms": {
+      "type": "string",
+      "description": "Absolute path to Sift's terms file, as named in the hooks file (terms). Not needed with approve."
+     },
+     "rules": {
+      "type": "string",
+      "description": "Optional. Absolute path to the rules file. Not needed when Sift was set up with one."
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "One term, in full."
+     },
+     "all": {
+      "type": "boolean",
+      "description": "true: every term, one short line each."
+     },
+     "settle": {
+      "type": "object",
+      "description": "The person's answer about one term.",
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "keep": {
+        "type": "string",
+        "maxLength": 40,
+        "description": "The id of the version they mean."
+       },
+       "ignore": {
+        "type": "boolean",
+        "description": "true: this name is not one of their terms."
+       },
+       "rename": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "to": {
+          "type": "string",
+          "maxLength": 200
+         }
+        },
+        "required": [
+         "id",
+         "to"
+        ]
+       }
+      },
+      "required": [
+       "name"
+      ]
+     },
+     "propose": {
+      "type": "object",
+      "description": "Put a seen term into a proposals file.",
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "id": {
+        "type": "string",
+        "maxLength": 40,
+        "description": "Which version, when the term has more than one and none is settled."
+       },
+       "proposals": {
+        "type": "string",
+        "description": "Absolute path to the proposals file. Made if it is not there."
+       },
+       "rules": {
+        "type": "string",
+        "description": "Optional. Absolute path to the rules file, so the proposal is checked against what is approved."
+       }
+      },
+      "required": [
+       "name",
+       "proposals"
+      ]
+     },
+     "approve": {
+      "type": "object",
+      "description": "Ask the person to approve up to 5 proposals.",
+      "properties": {
+       "rules": {
+        "type": "string",
+        "description": "Absolute path to the rules file."
+       },
+       "proposals": {
+        "type": "string",
+        "description": "Absolute path to the proposals file."
+       },
+       "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+         "type": "string"
+        },
+        "description": "e.g. [\"definition:activated accounts\"]."
+       }
+      },
+      "required": [
+       "rules",
+       "proposals",
+       "items"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

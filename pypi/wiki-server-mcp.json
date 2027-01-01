@@ -1,0 +1,708 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "wiki-server-mcp",
+ "version": "1.1.1",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/duytv14/wiki",
+ "started": [
+  "weknora-mcp-server"
+ ],
+ "tools": [
+  {
+   "description": "Create a new tenant in WeKnora.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "business": {
+      "type": "string"
+     },
+     "retriever_engines": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "name",
+     "description",
+     "business"
+    ]
+   },
+   "name": "create_tenant"
+  },
+  {
+   "description": "List all tenants.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_tenants"
+  },
+  {
+   "description": "Create a new knowledge base.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "embedding_model_id": {
+      "default": "",
+      "type": "string"
+     },
+     "summary_model_id": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "description"
+    ]
+   },
+   "name": "create_knowledge_base"
+  },
+  {
+   "description": "List all knowledge bases in the current workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_knowledge_bases"
+  },
+  {
+   "description": "List knowledge bases shared from other workspaces.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_shared_knowledge_bases"
+  },
+  {
+   "description": "Get knowledge base details.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "kb_id"
+    ]
+   },
+   "name": "get_knowledge_base"
+  },
+  {
+   "description": "Delete a knowledge base.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "kb_id"
+    ]
+   },
+   "name": "delete_knowledge_base"
+  },
+  {
+   "description": "Perform hybrid (vector + keyword) search in a knowledge base.\n\nkb_id may be a UUID or a knowledge-base name (resolved automatically).\nUse list_knowledge_bases or list_shared_knowledge_bases to discover available knowledge bases.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "vector_threshold": {
+      "default": 0.5,
+      "type": "number"
+     },
+     "keyword_threshold": {
+      "default": 0.3,
+      "type": "number"
+     },
+     "match_count": {
+      "default": 5,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kb_id",
+     "query"
+    ]
+   },
+   "name": "hybrid_search"
+  },
+  {
+   "description": "Create knowledge from a local file on the server filesystem.\n\n``file_name`` is optional. Pass a path-qualified name such as\n``docs/spec/design.pdf`` to place the entry under a knowledge folder\n(backend splits folder path + display name). Omit it to keep the\noriginal filename at the knowledge-base root.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "file_path": {
+      "type": "string"
+     },
+     "enable_multimodel": {
+      "default": true,
+      "type": "boolean"
+     },
+     "file_name": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kb_id",
+     "file_path"
+    ]
+   },
+   "name": "create_knowledge_from_file"
+  },
+  {
+   "description": "Create knowledge from a web URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "enable_multimodel": {
+      "default": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "kb_id",
+     "url"
+    ]
+   },
+   "name": "create_knowledge_from_url"
+  },
+  {
+   "description": "Create a knowledge entry from raw Markdown text.\n\nUse this when you have the document content directly (e.g. an abstract or\npasted text) instead of a file path or URL. ``kb_id`` may be a UUID or a\nknowledge-base name (resolved automatically). ``title`` and ``content``\nare required. ``status`` defaults to ``\"publish\"`` so the entry is indexed\nand searchable immediately; pass ``\"draft\"`` to save without indexing.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     },
+     "tag_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "status": {
+      "default": "publish",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kb_id",
+     "title",
+     "content"
+    ]
+   },
+   "name": "create_knowledge_from_text"
+  },
+  {
+   "description": "Update an existing manual Markdown knowledge entry.\n\n``knowledge_id`` is the ID returned by ``create_knowledge_from_text`` or\n``list_knowledge``. ``content`` is required. Leave ``title`` empty to keep\nthe current title. ``status`` defaults to ``\"publish\"`` so the new content\nis re-indexed; pass ``\"draft\"`` to save without indexing.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "knowledge_id": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "type": "string"
+     },
+     "status": {
+      "default": "publish",
+      "type": "string"
+     }
+    },
+    "required": [
+     "knowledge_id",
+     "content"
+    ]
+   },
+   "name": "update_knowledge_from_text"
+  },
+  {
+   "description": "List knowledge entries in a knowledge base.\n\n``folder_path`` optionally filters to one folder (``\"\"`` = root).\n``folder_scope`` is forwarded when the backend supports scoped listing.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     },
+     "page_size": {
+      "default": 20,
+      "type": "integer"
+     },
+     "folder_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "folder_scope": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kb_id"
+    ]
+   },
+   "name": "list_knowledge"
+  },
+  {
+   "description": "Get knowledge details.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "knowledge_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "knowledge_id"
+    ]
+   },
+   "name": "get_knowledge"
+  },
+  {
+   "description": "Delete a knowledge entry.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "knowledge_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "knowledge_id"
+    ]
+   },
+   "name": "delete_knowledge"
+  },
+  {
+   "description": "Create a new model configuration (type: KnowledgeQA, Embedding, or Rerank).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "source": {
+      "default": "local",
+      "type": "string"
+     },
+     "base_url": {
+      "default": "",
+      "type": "string"
+     },
+     "api_key": {
+      "default": "",
+      "type": "string"
+     },
+     "is_default": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "type",
+     "description"
+    ]
+   },
+   "name": "create_model"
+  },
+  {
+   "description": "List all models.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "name": "list_models"
+  },
+  {
+   "description": "Get model details.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "model_id"
+    ]
+   },
+   "name": "get_model"
+  },
+  {
+   "description": "Create a new chat session bound to a knowledge base with a retrieval strategy.\n\nkb_id may be a UUID or a knowledge-base name (resolved automatically).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "max_rounds": {
+      "default": 5,
+      "type": "integer"
+     },
+     "enable_rewrite": {
+      "default": true,
+      "type": "boolean"
+     },
+     "fallback_response": {
+      "default": "Sorry, I cannot answer this question.",
+      "type": "string"
+     },
+     "summary_model_id": {
+      "default": "",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "type": "string"
+     },
+     "description": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kb_id"
+    ]
+   },
+   "name": "create_session"
+  },
+  {
+   "description": "Get session details.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "session_id"
+    ]
+   },
+   "name": "get_session"
+  },
+  {
+   "description": "List chat sessions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "default": 1,
+      "type": "integer"
+     },
+     "page_size": {
+      "default": 20,
+      "type": "integer"
+     }
+    }
+   },
+   "name": "list_sessions"
+  },
+  {
+   "description": "Delete a session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "session_id"
+    ]
+   },
+   "name": "delete_session"
+  },
+  {
+   "description": "RAG pipeline chat: retrieve relevant chunks from knowledge bases, then summarise with LLM.\n\nALWAYS provide knowledge_base_ids (names like 'my-knowledge-base' or UUIDs) so\nretrieval can run — without them the answer is based on LLM knowledge only.\nUse list_knowledge_bases or list_shared_knowledge_bases to discover available knowledge bases.\nFor multi-step reasoning or tool-calling use agent_chat instead.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "knowledge_base_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "web_search_enabled": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "session_id",
+     "query"
+    ]
+   },
+   "name": "chat"
+  },
+  {
+   "description": "Agentic pipeline chat: the agent autonomously calls tools (knowledge_search, web_search, SQL, etc.).\n\nREQUIRED: agent_id (name or UUID) — use list_agents to discover agents.\nIMPORTANT: many agents have KBSelectionMode=none and NO built-in knowledge bases.\nIn that case you MUST pass knowledge_base_ids, otherwise the agent will fail\nwith 'no search targets available'. Use get_agent to inspect an agent's\nkb_selection_mode and knowledge_bases before calling. If kb_selection_mode is\n'none' or 'selected' with an empty list, always provide knowledge_base_ids.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "agent_id": {
+      "type": "string"
+     },
+     "knowledge_base_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "web_search_enabled": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "session_id",
+     "query",
+     "agent_id"
+    ]
+   },
+   "name": "agent_chat"
+  },
+  {
+   "description": "List all custom agents available to the current tenant.\n\nUse this to discover agent IDs, names, and their KB selection mode before\ncalling agent_chat.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "default": 1,
+      "type": "integer"
+     },
+     "page_size": {
+      "default": 50,
+      "type": "integer"
+     }
+    }
+   },
+   "name": "list_agents"
+  },
+  {
+   "description": "Get full configuration of a single agent by UUID or name.\n\nCheck kb_selection_mode and knowledge_bases fields: if kb_selection_mode is\n'none' or 'selected' with an empty knowledge_bases list, you MUST pass\nknowledge_base_ids when calling agent_chat.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "agent_id"
+    ]
+   },
+   "name": "get_agent"
+  },
+  {
+   "description": "List chunks (text segments) of a knowledge entry.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "knowledge_id": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     },
+     "page_size": {
+      "default": 20,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "knowledge_id"
+    ]
+   },
+   "name": "list_chunks"
+  },
+  {
+   "description": "Delete a chunk.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "knowledge_id": {
+      "type": "string"
+     },
+     "chunk_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "knowledge_id",
+     "chunk_id"
+    ]
+   },
+   "name": "delete_chunk"
+  },
+  {
+   "description": "Search wiki pages by full-text query.\n\nReturns matching wiki pages with title, slug, summary, and content snippets.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kb_id",
+     "query"
+    ]
+   },
+   "name": "wiki_search"
+  },
+  {
+   "description": "Read a wiki page by its slug.\n\nReturns full markdown content, metadata, inbound/outbound links, and source\nreferences. slug example: 'entity/acme-corp', 'concept/rag'.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "slug": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "kb_id",
+     "slug"
+    ]
+   },
+   "name": "wiki_read_page"
+  },
+  {
+   "description": "Get a structured wiki index with per-type directory groups.\n\nReturns an overview of all wiki pages organized by type (entity, concept,\nsummary, etc.).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kb_id": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 50,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kb_id"
+    ]
+   },
+   "name": "wiki_index_view"
+  }
+ ]
+}

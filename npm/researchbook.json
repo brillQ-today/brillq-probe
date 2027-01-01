@@ -1,0 +1,888 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "researchbook",
+ "version": "1.9.15",
+ "downloads": "4908",
+ "licence": "MIT",
+ "source": "https://github.com/researchbook-team/researchbook",
+ "started": [
+  "rsbook",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "list_notebooks",
+   "title": "List notebooks",
+   "description": "List the user's ResearchBook notebooks with id, title, description and number of sources.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_sources",
+   "title": "List sources of a notebook",
+   "description": "List the sources (documents) in a notebook: id, title, type, processing status (pending/processing/ready/error), page count.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_notebook",
+   "title": "Search notebooks",
+   "description": "Find the passages most relevant to a query (keyword search, plus semantic search when the notebook uses ResearchBook's on-device reader; Vietnamese, English, French...). Free and offline: runs entirely on this computer, never sends the query or documents to an AI provider. Omit `notebook` to search all notebooks at once. Returns passages with source title, page and chunk id for citing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for (a question or keywords)."
+     },
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word). Omit to search every notebook."
+     },
+     "top_k": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Number of passages (default 8)."
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Only search these sources (requires notebook). Sources that are turned off are never searched."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "read_source",
+   "title": "Read a source",
+   "description": "Read the extracted full text of one source, in pages of up to 60,000 characters. Use offset to continue where the previous call stopped.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source_id": {
+      "type": "string"
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Character offset to start from (default 0)."
+     },
+     "max_chars": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 60000,
+      "description": "Default 20000."
+     }
+    },
+    "required": [
+     "source_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_chunk",
+   "title": "Get a passage",
+   "description": "Get one passage (chunk) by id, e.g. to check a citation returned by search_notebook or ask_notebook.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chunk_id": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "chunk_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ask_notebook",
+   "title": "Ask ResearchBook's AI",
+   "description": "Ask a question and get ResearchBook's own AI answer grounded in the notebook's sources, with numbered citations. COSTS MONEY: calls a paid AI API with the user's key (budget limits apply) and the Q&A is saved in the notebook's chat history. Use only when the user wants ResearchBook's answer; otherwise use search_notebook.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "question": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model id from list_models (default: the notebook's model)."
+     },
+     "reasoning_level": {
+      "type": "string",
+      "enum": [
+       "off",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "session": {
+      "type": "string",
+      "description": "Conversation to continue: a session id from list_chat_sessions, or \"new\" to start a fresh conversation (no earlier turns as context). Default: the most recent conversation."
+     },
+     "background": {
+      "type": "boolean",
+      "description": "Run in the background and return a task_id at once; then call task_status (it can wait up to 50 s per call). Use for long work so the client does not time out. Tasks live only while this MCP server runs."
+     }
+    },
+    "required": [
+     "notebook",
+     "question"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ask_all_notebooks",
+   "title": "Ask ResearchBook's AI across all notebooks",
+   "description": "Ask one question over every notebook at once: ResearchBook plans a few searches, gathers passages from all unlocked notebooks and writes one answer with numbered citations (notebook, source, page). COSTS MONEY (paid AI API with the user's key); nothing is saved. Prefer search_notebook without `notebook` and answer yourself unless the user wants ResearchBook's answer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string",
+      "description": "Model id from list_models (default: ResearchBook's default model)."
+     },
+     "reasoning_level": {
+      "type": "string",
+      "enum": [
+       "off",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "background": {
+      "type": "boolean",
+      "description": "Run in the background and return a task_id at once; then call task_status (it can wait up to 50 s per call). Use for long work so the client does not time out. Tasks live only while this MCP server runs."
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_studio_note",
+   "title": "Generate a Studio note",
+   "description": "Make ResearchBook's Studio generate a document from the notebook's sources and save it as a note: summary, faq, study_guide, quiz, mindmap (needs topic), flashcards, report (detailed structured report; topic = the request), presentation (slide deck, downloadable as .pptx in ResearchBook; topic = the request, count = 5-20 slides), or custom (the user's own prompt template, see list_templates). By default it uses the notebook's enabled sources; pass source_ids to run on specific sources only (e.g. one template per paper). COSTS MONEY (paid AI API with the user's key; long notebooks take several calls and minutes, so prefer background=true). Use only when the user asks for such an output from ResearchBook.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "task": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "faq",
+       "study_guide",
+       "quiz",
+       "mindmap",
+       "flashcards",
+       "report",
+       "presentation",
+       "custom"
+      ]
+     },
+     "template": {
+      "type": "string",
+      "description": "For task=custom: prompt template id or name (list_templates)."
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "description": "Only use these sources (ids from list_sources; must be ready). Default: the enabled sources."
+     },
+     "topic": {
+      "type": "string",
+      "description": "Request / focus for this run (optional; required for mindmap, report and presentation)."
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 50,
+      "description": "Number of questions (quiz), cards (flashcards) or slides (presentation: 5-20, default 10)."
+     },
+     "model": {
+      "type": "string",
+      "description": "Model id from list_models (default: the Studio default model)."
+     },
+     "background": {
+      "type": "boolean",
+      "description": "Run in the background and return a task_id at once; then call task_status (it can wait up to 50 s per call). Use for long work so the client does not time out. Tasks live only while this MCP server runs."
+     }
+    },
+    "required": [
+     "notebook",
+     "task"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_models",
+   "title": "List AI models",
+   "description": "List the chat models ResearchBook can use (providers with an API key configured) and the default model.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_notes",
+   "title": "List notes",
+   "description": "List the notes of a notebook (saved answers, Studio outputs such as summaries, reports, presentations, quizzes, manual notes) with a short preview.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "read_note",
+   "title": "Read a note",
+   "description": "Read the full Markdown content of a note, with the sources behind its numbered citations (open a passage with get_chunk).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "note_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "note_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_note",
+   "title": "Create a note",
+   "description": "Save a Markdown note in a notebook (e.g. a summary you wrote for the user). The user sees it in the notebook's Notes panel.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "content": {
+      "type": "string",
+      "description": "Markdown."
+     }
+    },
+    "required": [
+     "notebook",
+     "title",
+     "content"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_notebook",
+   "title": "Create a notebook",
+   "description": "Create a new, empty notebook. Add sources afterwards with add_file_source, add_url_source or add_text_source.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "emoji": {
+      "type": "string",
+      "description": "One emoji used as the notebook icon (optional)."
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "add_file_source",
+   "title": "Add local files as sources",
+   "description": "Upload files from this computer into a notebook: PDF (also scanned), DOCX, PPTX, XLSX, EPUB, HTML, ODT, ODS, ODP, TXT, MD, images. Only files inside the folders the user allowed (default: Documents, Downloads, Desktop, OneDrive; never hidden folders), max 10 files. Waits (up to wait_seconds) for text extraction and indexing so the files can be searched right away.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "Absolute file paths."
+     },
+     "path": {
+      "type": "string",
+      "description": "One absolute file path (alternative to paths)."
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120,
+      "description": "Seconds to wait for processing (text extraction, indexing) to finish before returning. Default 45; 0 = return immediately."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "add_url_source",
+   "title": "Add a web page as a source",
+   "description": "Fetch a public web page and add its main text to a notebook as a source (waits for processing, like add_file_source).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "url": {
+      "type": "string",
+      "description": "http(s) URL."
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120,
+      "description": "Seconds to wait for processing (text extraction, indexing) to finish before returning. Default 45; 0 = return immediately."
+     }
+    },
+    "required": [
+     "notebook",
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "add_text_source",
+   "title": "Add pasted text as a source",
+   "description": "Add a block of text (notes, a transcript, an article you already have) to a notebook as a source.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "text": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120,
+      "description": "Seconds to wait for processing (text extraction, indexing) to finish before returning. Default 45; 0 = return immediately."
+     }
+    },
+    "required": [
+     "notebook",
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "wait_sources",
+   "title": "Wait for sources to finish processing",
+   "description": "Wait until sources finish text extraction and indexing (scanned PDFs, images, audio and video can take minutes), then report which are ready, still processing or failed. Without source_ids it waits for every source of the notebook that is still processing. Also flags ready sources with almost no readable text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120,
+      "description": "Seconds to wait for processing (text extraction, indexing) to finish before returning. Default 45; 0 = return immediately."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_notebook",
+   "title": "Rename or describe a notebook",
+   "description": "Change a notebook's title, description or emoji icon.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "emoji": {
+      "type": "string",
+      "description": "One emoji."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_source",
+   "title": "Rename a source or turn it on/off",
+   "description": "Rename a source, or turn it off/on. Turned-off sources stay in the notebook but chat, search and Studio leave them out (only create_studio_note can still use one, when source_ids names it).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "enabled": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "source_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_note",
+   "title": "Edit a note",
+   "description": "Change a note's title or content. Use append to add Markdown at the end instead of replacing the content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "note_id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "content": {
+      "type": "string",
+      "description": "New Markdown content (replaces the old one)."
+     },
+     "append": {
+      "type": "string",
+      "description": "Markdown to add at the end of the current content."
+     }
+    },
+    "required": [
+     "note_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_note",
+   "title": "Delete a note",
+   "description": "Delete a note. First call returns a preview and deletes nothing; after the user agrees, call again with the note id and confirm=true. Cannot be undone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "note_id": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "false (default) = only preview what would be deleted. true = delete for real; pass the id shown in the preview."
+     }
+    },
+    "required": [
+     "note_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_source",
+   "title": "Delete a source",
+   "description": "Delete a source (its text, passages and uploaded file) from a notebook. First call returns a preview and deletes nothing; after the user agrees, call again with the source id and confirm=true. Cannot be undone. To keep it but hide it from chat, use update_source with enabled=false instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source_id": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "false (default) = only preview what would be deleted. true = delete for real; pass the id shown in the preview."
+     }
+    },
+    "required": [
+     "source_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_notebook",
+   "title": "Delete a notebook",
+   "description": "Delete a whole notebook with all its sources, notes and chats. First call returns a preview and deletes nothing; after the user explicitly agrees, call again with the notebook id and confirm=true. Cannot be undone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "false (default) = only preview what would be deleted. true = delete for real; pass the id shown in the preview."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_chat_sessions",
+   "title": "List conversations of a notebook",
+   "description": "List the chat conversations (sessions) of a notebook, newest first, with id, title and number of messages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "read_chat",
+   "title": "Read a conversation",
+   "description": "Read the questions and answers of one chat conversation (default: the most recent one), with citations.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notebook": {
+      "type": "string",
+      "description": "Notebook id, or its title (exact, or a unique part of it that starts at a word)."
+     },
+     "session_id": {
+      "type": "string",
+      "description": "From list_chat_sessions. Default: the most recent conversation."
+     },
+     "last": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Only the last N messages (default 20)."
+     }
+    },
+    "required": [
+     "notebook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_templates",
+   "title": "List prompt templates",
+   "description": "List the user's Studio prompt templates (built-in and their own). Run one with create_studio_note task=custom template=<id or name>.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "task_status",
+   "title": "Check a background task",
+   "description": "Status of a task started with background=true: running (with progress), done (with the full result), error or cancelled. wait_seconds waits for it to finish first. Without task_id, lists the tasks of this session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string"
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "description": "Wait up to this long for the task to finish (default 20)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "cancel_task",
+   "title": "Cancel a background task",
+   "description": "Stop a task started with background=true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "task_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "server_info",
+   "title": "ResearchBook status",
+   "description": "Check that ResearchBook is running and see its version, address, whether this MCP server is read-only, which folders add_file_source may read, the spending limit status and background tasks.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

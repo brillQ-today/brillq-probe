@@ -1,0 +1,881 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "@cablate/mcp-google-map",
+ "version": "0.0.69",
+ "downloads": "6133",
+ "licence": "MIT",
+ "source": "https://github.com/cablate/mcp-google-map",
+ "started": [
+  "mcp-google-map",
+  "--stdio"
+ ],
+ "tools": [
+  {
+   "name": "maps_search_nearby",
+   "description": "Find places near a specific location by type (e.g., restaurants, cafes, hotels). Use when the user wants to discover what's around a given address or coordinates, such as 'find coffee shops near Times Square' or 'what hotels are near the airport'. Supports filtering by place type, search radius, minimum rating, and whether currently open.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "center": {
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "string",
+        "description": "Address, landmark name, or coordinates (coordinate format: lat,lng)"
+       },
+       "isCoordinates": {
+        "type": "boolean",
+        "default": false,
+        "description": "Whether the value is coordinates"
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "additionalProperties": false,
+      "description": "Search center point (e.g. value: 49.3268778,-123.0585982, isCoordinates: true)"
+     },
+     "keyword": {
+      "type": "string",
+      "description": "Place type to search for (e.g., restaurant, cafe, hotel, gas_station, hospital)"
+     },
+     "radius": {
+      "type": "number",
+      "default": 1000,
+      "description": "Search radius in meters"
+     },
+     "openNow": {
+      "type": "boolean",
+      "default": false,
+      "description": "Only show places that are currently open"
+     },
+     "minRating": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Minimum rating requirement (0-5)"
+     }
+    },
+    "required": [
+     "center"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_place_details",
+   "description": "Get comprehensive details for a specific place using its Google Maps place_id. Use after search_nearby or maps_search_places to get reviews, phone, website, and hours. Reviews, photos, and AI summaries include source/disclosure metadata that must accompany end-user display. Set maxPhotos (1-10) to include photo URLs; omit or set 0 for none.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "placeId": {
+      "type": "string",
+      "description": "Google Maps place ID"
+     },
+     "maxPhotos": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Number of photo URLs to include (0 = none, max 10). Omit to skip photos and save tokens."
+     }
+    },
+    "required": [
+     "placeId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_geocode",
+   "description": "Convert an address, city name, or landmark into GPS coordinates (latitude/longitude). Use when you need coordinates for a location described in text — for example, to provide a center point for search_nearby or a starting point for maps_directions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "Address or place name to convert to coordinates"
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_reverse_geocode",
+   "description": "Convert GPS coordinates (latitude/longitude) into a human-readable street address. Use when you have coordinates from another tool's output or a user's shared location and need the actual address.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "description": "Latitude coordinate"
+     },
+     "longitude": {
+      "type": "number",
+      "description": "Longitude coordinate"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_distance_matrix",
+   "description": "Calculate travel distances and durations between multiple origins and destinations in a single request. Use for comparing travel options — e.g., 'which hotel is closest to the office?' or batch distance calculations. Supports driving, walking, bicycling, and transit modes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "origins": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "List of origin addresses or coordinates"
+     },
+     "destinations": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "List of destination addresses or coordinates"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "driving",
+       "walking",
+       "bicycling",
+       "transit"
+      ],
+      "default": "driving",
+      "description": "Travel mode for calculation"
+     },
+     "departure_time": {
+      "type": "string",
+      "description": "Departure time in ISO 8601 format (e.g. 2026-03-21T09:00:00Z). Enables traffic-aware duration estimates."
+     },
+     "avoid_tolls": {
+      "type": "boolean",
+      "description": "Avoid toll roads where reasonable. Only supported with mode \"driving\"."
+     },
+     "avoid_highways": {
+      "type": "boolean",
+      "description": "Avoid highways where reasonable. Only supported with mode \"driving\"."
+     }
+    },
+    "required": [
+     "origins",
+     "destinations"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_directions",
+   "description": "Get step-by-step navigation directions between two points with route details. Use when the user asks 'how do I get from A to B?' and needs the route summary, total distance, estimated travel time, or turn-by-turn instructions. Supports departure/arrival times and multiple travel modes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "origin": {
+      "type": "string",
+      "description": "Starting point address or coordinates"
+     },
+     "destination": {
+      "type": "string",
+      "description": "Destination address or coordinates"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "driving",
+       "walking",
+       "bicycling",
+       "transit"
+      ],
+      "default": "driving",
+      "description": "Travel mode for directions"
+     },
+     "departure_time": {
+      "type": "string",
+      "description": "Departure time (ISO string format)"
+     },
+     "arrival_time": {
+      "type": "string",
+      "description": "Arrival time (ISO string format)"
+     },
+     "avoid_tolls": {
+      "type": "boolean",
+      "description": "Avoid toll roads where reasonable. Only supported with mode \"driving\"."
+     },
+     "avoid_highways": {
+      "type": "boolean",
+      "description": "Avoid highways where reasonable. Only supported with mode \"driving\"."
+     }
+    },
+    "required": [
+     "origin",
+     "destination"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_elevation",
+   "description": "Get elevation (meters above sea level) for geographic coordinates. Use when the user asks 'how high is this place', 'is this area flood-prone', or needs altitude for hiking/cycling route profiles. Also useful for real estate risk assessment — low elevation near water suggests flood risk.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "locations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "latitude": {
+         "type": "number",
+         "description": "Latitude coordinate"
+        },
+        "longitude": {
+         "type": "number",
+         "description": "Longitude coordinate"
+        }
+       },
+       "required": [
+        "latitude",
+        "longitude"
+       ],
+       "additionalProperties": false
+      },
+      "description": "List of locations to get elevation data for"
+     }
+    },
+    "required": [
+     "locations"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_search_places",
+   "description": "Search for places using a free-text query like 'sushi restaurants in Tokyo' or 'best coffee shops near Central Park'. More flexible than search_nearby — supports natural language queries, optional location bias, rating filters, and open-now filtering. Use when the user describes what they're looking for in words rather than by type and coordinates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Text search query (e.g., 'Italian restaurants in Manhattan', 'hotels near Taipei 101')"
+     },
+     "locationBias": {
+      "type": "object",
+      "properties": {
+       "latitude": {
+        "type": "number",
+        "description": "Latitude to bias results toward"
+       },
+       "longitude": {
+        "type": "number",
+        "description": "Longitude to bias results toward"
+       },
+       "radius": {
+        "type": "number",
+        "description": "Bias radius in meters (default: 5000)"
+       }
+      },
+      "required": [
+       "latitude",
+       "longitude"
+      ],
+      "additionalProperties": false,
+      "description": "Optional location to bias results toward"
+     },
+     "openNow": {
+      "type": "boolean",
+      "description": "Only return places that are currently open"
+     },
+     "minRating": {
+      "type": "number",
+      "description": "Minimum rating filter (1.0 - 5.0)"
+     },
+     "includedType": {
+      "type": "string",
+      "description": "Filter by place type (e.g., restaurant, cafe, hotel)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_timezone",
+   "description": "Get the timezone and current local time for a location. Use when the user asks 'what time is it in Tokyo', needs to coordinate a meeting across timezones, or is planning travel across timezone boundaries. Returns timezone ID, UTC/DST offsets, and computed local time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "description": "Latitude coordinate"
+     },
+     "longitude": {
+      "type": "number",
+      "description": "Longitude coordinate"
+     },
+     "timestamp": {
+      "type": "number",
+      "description": "Unix timestamp in ms to query timezone at a specific moment (defaults to now)"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_weather",
+   "description": "Get weather for a location — current conditions, daily forecast (10 days), or hourly forecast (240 hours). Use when the user asks 'what's the weather in Paris', is planning outdoor activities, or needs to pack for a trip. Coverage: most regions supported, but China, Japan, South Korea, Cuba, Iran, North Korea, Syria are unavailable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "description": "Latitude coordinate"
+     },
+     "longitude": {
+      "type": "number",
+      "description": "Longitude coordinate"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "current",
+       "forecast_daily",
+       "forecast_hourly"
+      ],
+      "description": "current = right now, forecast_daily = multi-day outlook, forecast_hourly = hour-by-hour"
+     },
+     "forecastDays": {
+      "type": "number",
+      "description": "Number of forecast days (1-10, only for forecast_daily, default: 5)"
+     },
+     "forecastHours": {
+      "type": "number",
+      "description": "Number of forecast hours (1-240, only for forecast_hourly, default: 24)"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_explore_area",
+   "description": "Explore what's around a location in one call — searches multiple place types, gets details for the top results, and returns a categorized summary. Use when the user asks 'what's around here', 'explore the area near my hotel', or needs a quick overview of a neighborhood. Replaces the manual chain of geocode → search-nearby → place-details. For trip planning: use search_places first to get geographically spread anchor points, then call this tool around each anchor (e.g. 'Gion, Kyoto') — never pass just the city name, as it clusters all results in one area. After results, call static_map to visualize.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "location": {
+      "type": "string",
+      "description": "Address or landmark to explore around"
+     },
+     "types": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Place types to search (default: restaurant, cafe, tourist_attraction). Must be Places API (New) type names. Examples: hotel, bar, park, museum"
+     },
+     "radius": {
+      "type": "number",
+      "description": "Search radius in meters (default: 1000)"
+     },
+     "topN": {
+      "type": "number",
+      "description": "Number of top results per type to get details for (default: 3)"
+     }
+    },
+    "required": [
+     "location"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_plan_route",
+   "description": "Plan an optimized multi-stop route in one call — geocodes all stops, uses Routes API waypoint optimization (2 to 25 intermediate stops) to find the most efficient visit order, and returns directions for each leg. Use when the user says 'visit these 5 places efficiently', 'plan a route through A, B, C', or needs a multi-stop itinerary. Replaces the manual chain of geocode → distance-matrix → directions. Waypoint optimization requires at least 4 stops (2 intermediates); with 2 or 3 stops the route is returned in the original order. For multi-day trips: create one plan_route call per day with stops that follow a geographic arc (e.g. east→west) rather than mixing distant areas. After results, call static_map to visualize the route.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "stops": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "description": "List of addresses or landmarks to visit (minimum 2)"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "driving",
+       "walking",
+       "bicycling",
+       "transit"
+      ],
+      "description": "Travel mode (default: driving)"
+     },
+     "optimize": {
+      "type": "boolean",
+      "description": "Auto-optimize visit order via Routes API waypoint optimization (default: true). Requires at least 4 stops (2 intermediates) — ignored for 2-3 stops. Set false to keep original order. Not available for transit mode."
+     },
+     "departure_time": {
+      "type": "string",
+      "description": "Departure time in ISO 8601 format (e.g. 2026-03-21T09:00:00Z). Enables traffic-aware routing."
+     },
+     "avoid_tolls": {
+      "type": "boolean",
+      "description": "Avoid toll roads where reasonable. Only supported with mode \"driving\"."
+     },
+     "avoid_highways": {
+      "type": "boolean",
+      "description": "Avoid highways where reasonable. Only supported with mode \"driving\"."
+     }
+    },
+    "required": [
+     "stops"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_compare_places",
+   "description": "Compare multiple places side-by-side in one call — searches by query, gets details for each result, and optionally calculates distance from your location. Use when the user asks 'which restaurant should I pick', 'compare these hotels', or needs a decision table. Replaces the manual chain of search-places → place-details → distance-matrix.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search query (e.g., 'ramen near Shibuya', 'hotels in Taipei')"
+     },
+     "userLocation": {
+      "type": "object",
+      "properties": {
+       "latitude": {
+        "type": "number",
+        "description": "Your latitude"
+       },
+       "longitude": {
+        "type": "number",
+        "description": "Your longitude"
+       }
+      },
+      "required": [
+       "latitude",
+       "longitude"
+      ],
+      "additionalProperties": false,
+      "description": "Your current location — if provided, adds distance and drive time to each result"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max places to compare (default: 5)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_air_quality",
+   "description": "Get air quality for a location — AQI index, pollutant concentrations, and health recommendations by demographic group (elderly, children, athletes, pregnant women, etc.). Use when the user asks 'is the air safe', 'should I wear a mask', 'good for outdoor exercise', or is planning travel for someone with respiratory/heart conditions. Coverage: global including Japan (unlike weather). Returns both universal AQI and local index (EPA for US, AEROS for Japan, etc.).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "description": "Latitude coordinate"
+     },
+     "longitude": {
+      "type": "number",
+      "description": "Longitude coordinate"
+     },
+     "includeHealthRecommendations": {
+      "type": "boolean",
+      "description": "Include health advice per demographic group (default: true)"
+     },
+     "includePollutants": {
+      "type": "boolean",
+      "description": "Include individual pollutant concentrations — PM2.5, PM10, NO2, O3, CO, SO2 (default: false)"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_static_map",
+   "description": "Generate a map image with markers, paths, or routes — returned as an inline image the user can see directly in chat. PROACTIVELY call this tool after explore_area, plan_route, search_nearby, or directions to visualize results on a map — don't wait for the user to ask. Use markers from search results and path from route data. Supports roadmap, satellite, terrain, and hybrid views. Max 640x640 pixels.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "center": {
+      "type": "string",
+      "description": "Map center — \"lat,lng\" or address. Optional if markers or path are provided."
+     },
+     "zoom": {
+      "type": "number",
+      "description": "Zoom level 0-21 (0 = world, 15 = streets, 21 = buildings). Default: auto-fit."
+     },
+     "size": {
+      "type": "string",
+      "description": "Image size \"WxH\" in pixels. Default: \"600x400\". Max: \"640x640\"."
+     },
+     "maptype": {
+      "type": "string",
+      "enum": [
+       "roadmap",
+       "satellite",
+       "terrain",
+       "hybrid"
+      ],
+      "description": "Map style. Default: roadmap."
+     },
+     "markers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Marker descriptors. Each string: \"color:red|label:A|lat,lng\" or \"color:blue|address\". Multiple markers per string separated by |."
+     },
+     "path": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Path descriptors. Each string: \"color:0x0000ff|weight:3|lat1,lng1|lat2,lng2|...\" to draw lines/routes on the map."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_batch_geocode",
+   "description": "Geocode multiple addresses in one call — up to 50 addresses, returns coordinates for each. Use when the user provides a list of addresses and needs all their coordinates, e.g. 'geocode these 10 offices' or 'get coordinates for all these restaurants'. For more than 50, use the CLI batch-geocode command instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "description": "List of addresses or landmark names to geocode (max 50)"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_search_along_route",
+   "description": "Search for places along a route between two points — restaurants, cafes, gas stations, etc. ranked by minimal detour time. Use for trip planning to find meals, rest stops, or attractions between landmarks without backtracking. Internally computes the route, then searches along it. Essential for building itineraries where stops should feel 'on the way' rather than 'detour to'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "textQuery": {
+      "type": "string",
+      "description": "What to search for along the route (e.g. 'restaurant', 'coffee shop', 'temple')"
+     },
+     "origin": {
+      "type": "string",
+      "description": "Route start point — address or landmark name"
+     },
+     "destination": {
+      "type": "string",
+      "description": "Route end point — address or landmark name"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "driving",
+       "walking",
+       "bicycling",
+       "transit"
+      ],
+      "description": "Travel mode for the route (default: walking)"
+     },
+     "maxResults": {
+      "type": "number",
+      "description": "Max results to return (default: 5, max: 20)"
+     }
+    },
+    "required": [
+     "textQuery",
+     "origin",
+     "destination"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "maps_local_rank_tracker",
+   "description": "Track a business's local search ranking across a geographic grid (like LocalFalcon). Searches the same keyword(s) from multiple coordinates around a center point to see how rank varies by location. Supports up to 3 keywords for batch scanning. Returns rank at each grid point, top-3 competitors per point, and summary metrics (ARP, ATRP, SoLV). Useful for local SEO analysis.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keyword": {
+      "type": "string",
+      "description": "Single search keyword (e.g., 'dentist'). Use 'keywords' for multi-keyword scanning."
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 3,
+      "description": "Array of 1-3 keywords to scan (e.g., ['dentist', 'dental clinic', 'teeth cleaning']). Overrides 'keyword'."
+     },
+     "placeId": {
+      "type": "string",
+      "description": "Google Maps place_id of the target business to track"
+     },
+     "center": {
+      "type": "object",
+      "properties": {
+       "latitude": {
+        "type": "number",
+        "description": "Center latitude of the grid"
+       },
+       "longitude": {
+        "type": "number",
+        "description": "Center longitude of the grid"
+       }
+      },
+      "required": [
+       "latitude",
+       "longitude"
+      ],
+      "additionalProperties": false,
+      "description": "Center coordinate for the grid (typically the business location)"
+     },
+     "gridSize": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 7,
+      "description": "Grid dimension (3 = 3×3 = 9 points, 5 = 5×5 = 25 points, 7 = 7×7 = 49 points). Default: 3"
+     },
+     "gridSpacing": {
+      "type": "number",
+      "minimum": 100,
+      "maximum": 10000,
+      "description": "Distance between grid points in meters (100-10000). Default: 1000"
+     }
+    },
+    "required": [
+     "placeId",
+     "center"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

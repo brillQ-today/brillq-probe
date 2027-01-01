@@ -1,0 +1,1493 @@
+{
+ "list": "third",
+ "registry": "pypi",
+ "package": "xcode-mcp-server",
+ "version": "1.3.31",
+ "downloads": "",
+ "licence": "MIT License",
+ "source": "https://github.com/drewster99/drews-xcode-mcp",
+ "started": [
+  "xcode-mcp-server"
+ ],
+ "tools": [
+  {
+   "name": "version",
+   "description": "\nGet the current version of the Xcode MCP Server.\n\nReturns:\n    The version string of the server. When running from a source checkout\n    (the local dev server), a \"dev source <hash>\" suffix identifies the exact\n    source the process loaded, so you can confirm the running server matches\n    the code you just edited.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "title": "versionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "versionOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_xcode_projects",
+   "description": "\nFind Xcode projects and workspaces, grouped by how ready they are to build.\n\nReturns JSON grouped into three categories:\n- currently_open: projects open in Xcode right now, with their current\n  scheme and run destination, and exact ready-to-call commands to build\n  or build-and-run. Always returned in full -- never truncated by\n  max_results.\n- recent: projects from Xcode's recent-documents list that are not\n  currently open, with their available schemes.\n- other_projects: everything else found by a filesystem search.\n\nrecent and other_projects together are capped at max_results, with recent\ntaking precedence -- other_projects only fills remaining room after all\n(unfiltered) recents are counted.\n\nIf search_path is empty, searches all paths to which this tool has been\ngranted access. Uses `mdfind` (Spotlight indexing) to find files\nefficiently for the other_projects group.\n\nArgs:\n    search_path: Path to search for other_projects. If empty, searches all allowed folders.\n    max_search_depth: Maximum directory depth from search path (default: 3)\n                     Depth 0 = directly in search path, depth 1 = one level down, etc.\n    regex_filter: Optional regex pattern to filter results\n    max_results: Maximum combined number of recent + other_projects entries to return (default: 10)\n\nReturns:\n    JSON string: {\"result\": \"success\" | \"success_with_warnings\", \"warnings\": [...],\n    \"guidance\": \"...\", \"content\": {\"currently_open\": [...], \"recent\": [...], \"other_projects\": [...]}}\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "search_path": {
+      "default": "",
+      "description": "Path to search for other_projects. If empty, searches all allowed folders.",
+      "title": "Search Path",
+      "type": "string"
+     },
+     "max_search_depth": {
+      "default": 3,
+      "description": "Maximum directory depth from search path (default: 3) Depth 0 = directly in search path, depth 1 = one level down, etc.",
+      "title": "Max Search Depth",
+      "type": "integer"
+     },
+     "regex_filter": {
+      "default": null,
+      "description": "Optional regex pattern to filter results",
+      "title": "Regex Filter",
+      "type": "string"
+     },
+     "max_results": {
+      "default": 10,
+      "description": "Maximum combined number of recent + other_projects entries to return (default: 10)",
+      "title": "Max Results",
+      "type": "integer"
+     }
+    },
+    "title": "get_xcode_projectsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_xcode_projectsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_directory_tree",
+   "description": "\nGet a visual tree of directories (folders only) in the specified path.\n\nShows the folder structure as a tree diagram with box-drawing characters.\nDoes not include individual files - use get_directory_listing for file details.\n\nSpecial behavior: If directory_path ends with .xcodeproj or .xcworkspace,\nthe tree will show the parent directory structure (since these are typically\nat the root of a project folder).\n\nArgs:\n    directory_path: Path to directory to scan. Can also be a .xcodeproj or\n                   .xcworkspace path (will scan parent directory in that case).\n    max_depth: Maximum recursion depth (default 4, prevents excessive output).\n              Depth 1 = immediate subdirectories only, Depth 4 = up to 4 levels deep.\n\nReturns:\n    A visual tree representation showing only directories/folders, with a note\n    about using get_directory_listing for file-level details.\n\n    Example:\n    /Users/you/Projects/MyApp/\n    ├── Sources/\n    │   ├── Models/\n    │   └── Views/\n    ├── Tests/\n    └── Resources/\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "directory_path": {
+      "description": "Path to directory to scan. Can also be a .xcodeproj or .xcworkspace path (will scan parent directory in that case).",
+      "title": "Directory Path",
+      "type": "string"
+     },
+     "max_depth": {
+      "default": 4,
+      "description": "Maximum recursion depth (default 4, prevents excessive output). Depth 1 = immediate subdirectories only, Depth 4 = up to 4 levels deep.",
+      "title": "Max Depth",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "directory_path"
+    ],
+    "title": "get_directory_treeArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_directory_treeOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_directory_listing",
+   "description": "\nList contents of a directory with file metadata.\n\nArgs:\n    directory_path: Path to directory to list\n    regex_filter: Optional regex to filter filenames (applied to basename only)\n    sort_by: Sort by \"time\" (modification time) or \"name\" (alphabetical). Default: \"time\"\n    reverse: Reverse sort order. Default: True (most recent first / Z-A)\n    max_results: Maximum entries to return (default 50, hard limit 100)\n\nReturns:\n    Formatted listing with: name, type (file/dir), size, modified time.\n    Default behavior: 50 most recently modified files/folders.\n    Format: \"main.swift  [file]  2.5 KB  2025-10-01 14:30\"\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "directory_path": {
+      "description": "Path to directory to list",
+      "title": "Directory Path",
+      "type": "string"
+     },
+     "regex_filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional regex to filter filenames (applied to basename only)",
+      "title": "Regex Filter"
+     },
+     "sort_by": {
+      "default": "time",
+      "description": "Sort by \"time\" (modification time) or \"name\" (alphabetical). Default: \"time\"",
+      "title": "Sort By",
+      "type": "string"
+     },
+     "reverse": {
+      "default": true,
+      "description": "Reverse sort order. Default: True (most recent first / Z-A)",
+      "title": "Reverse",
+      "type": "boolean"
+     },
+     "max_results": {
+      "default": 50,
+      "description": "Maximum entries to return (default 50, hard limit 100)",
+      "title": "Max Results",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "directory_path"
+    ],
+    "title": "get_directory_listingArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_directory_listingOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_project_schemes",
+   "description": "\nGet the available build schemes for the specified Xcode project or workspace.\n\nArgs:\n    project_path: Path to an Xcode project/workspace directory, which must\n    end in '.xcodeproj' or '.xcworkspace' and must exist.\n\nReturns:\n    A newline-separated list of scheme names, with the active scheme listed first.\n    If no schemes are found, returns an empty string.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project/workspace directory, which must end in '.xcodeproj' or '.xcworkspace' and must exist.",
+      "title": "Project Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "get_project_schemesArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_project_schemesOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "build_project",
+   "description": "\n    Build the specified Xcode project or workspace.\n\n    Builds run for up to `timeout` seconds (default 600, i.e. 10 minutes) before\n    timing out, which guards against a build that hangs indefinitely. Raise it\n    for large projects whose cold build exceeds the default.\n\n    Args:\n        project_path: Path to an Xcode project or workspace directory.\n        scheme: Name of the scheme to build. If not provided, uses the active scheme.\n        include_warnings: Include warnings in build output. If not provided, uses global setting.\n        regex_filter: Optional regex to filter error/warning lines\n        max_lines: Maximum number of error/warning lines to show (default 25)\n        timeout: Maximum seconds to wait for the build to complete. If not\n            provided, defaults to 600. Must be a positive integer.\n\n    Returns:\n        Always returns JSON with format:\n        {\n            \"full_log_path\": \"~/Library/Caches/xcode-mcp-server/logs/build-{hash}.txt\",\n            \"summary\": {\"total_errors\": N, \"total_warnings\": M, \"showing_errors\": X, \"showing_warnings\": Y},\n            \"errors_and_warnings\": \"Build failed with N errors...\nerror: ...\n...\"\n        }\n        The errors_and_warnings field contains a summary message followed by the actual errors/warnings.\n        Errors are prioritized over warnings - errors are shown first, then warnings fill remaining slots.\n    ",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project or workspace directory.",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Name of the scheme to build. If not provided, uses the active scheme.",
+      "title": "Scheme"
+     },
+     "include_warnings": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Include warnings in build output. If not provided, uses global setting.",
+      "title": "Include Warnings"
+     },
+     "regex_filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional regex to filter error/warning lines",
+      "title": "Regex Filter"
+     },
+     "max_lines": {
+      "default": 25,
+      "description": "Maximum number of error/warning lines to show (default 25)",
+      "title": "Max Lines",
+      "type": "integer"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum seconds to wait for the build to complete. If not provided, defaults to 600. Must be a positive integer.",
+      "title": "Timeout"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "build_projectArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "build_projectOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "run_project_with_user_interaction",
+   "description": "\nRun the app and display an alert dialog for you to interact with it.\n\nThe app will run in Xcode/Simulator. Once confirmed running, an alert dialog\nwill appear with an \"I'm finished - Terminate App\" button.\n\n- Click the button when you're done testing → app will be force-stopped\n- If the app terminates on its own → no force-stop needed\n\nIn either case, runtime logs are extracted and returned after a 2-second wait.\n\nPerfect for: Interactive testing, manual QA, debugging UI flows\n\nArgs:\n    project_path: Path to an Xcode project/workspace directory\n    scheme: Optional scheme to run. If not provided, uses the active scheme.\n    regex_filter: Optional regex pattern to find matching lines in the output\n    max_lines: Maximum number of matching lines to return (default 20)\n\nReturns:\n    JSON string with structured console output\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project/workspace directory",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional scheme to run. If not provided, uses the active scheme.",
+      "title": "Scheme"
+     },
+     "regex_filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional regex pattern to find matching lines in the output",
+      "title": "Regex Filter"
+     },
+     "max_lines": {
+      "default": 20,
+      "description": "Maximum number of matching lines to return (default 20)",
+      "title": "Max Lines",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "run_project_with_user_interactionArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "run_project_with_user_interactionOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "run_project_until_terminated",
+   "description": "\nRun the app and wait for it to terminate naturally (up to `timeout` seconds).\n\nThe app will run in Xcode/Simulator. If it doesn't terminate within `timeout`\nseconds (default 600, i.e. 10 minutes), it will be force-stopped and runtime\nlogs will be extracted.\n\nNo user interaction required - fully automated.\n\nPerfect for: Automated tests, CLI tools, apps with defined exit points\n\nArgs:\n    project_path: Path to an Xcode project/workspace directory\n    scheme: Optional scheme to run. If not provided, uses the active scheme.\n    regex_filter: Optional regex pattern to find matching lines in the output\n    max_lines: Maximum number of matching lines to return (default 20)\n    timeout: Maximum seconds to wait for the app to terminate before\n        force-stopping it. If not provided, defaults to 600. Must be a\n        positive integer.\n\nReturns:\n    JSON string with structured console output\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project/workspace directory",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional scheme to run. If not provided, uses the active scheme.",
+      "title": "Scheme"
+     },
+     "regex_filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional regex pattern to find matching lines in the output",
+      "title": "Regex Filter"
+     },
+     "max_lines": {
+      "default": 20,
+      "description": "Maximum number of matching lines to return (default 20)",
+      "title": "Max Lines",
+      "type": "integer"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum seconds to wait for the app to terminate before force-stopping it. If not provided, defaults to 600. Must be a positive integer.",
+      "title": "Timeout"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "run_project_until_terminatedArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "run_project_until_terminatedOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "run_project_unmonitored",
+   "description": "\nBuild the project, then launch the app in Xcode and return without waiting\nfor it to finish.\n\nThe app will continue running until you stop it manually in Xcode.\nNo runtime monitoring, no automatic termination, no log extraction.\n\nUse get_runtime_output later (after manual termination) to retrieve logs.\n\nPerfect for: Long-running apps, servers, apps needing extended manual testing\n\nIf the build fails the app is not launched, and structured build errors are\nreturned in the same JSON shape build_project produces.\n\nArgs:\n    project_path: Path to an Xcode project/workspace directory\n    scheme: Optional scheme to run. If not provided, uses the active scheme.\n    include_warnings: Include warnings in build output when the build fails.\n        If not provided, uses the global setting.\n    max_lines: Maximum number of error/warning lines to show (default 25)\n    timeout: Maximum seconds to wait for the build before giving up. If not\n        provided, defaults to 600. Must be a positive integer. This bounds\n        the build only — the app itself is never waited on.\n\nReturns:\n    A success message once the app has been launched, or JSON describing the\n    build failure that prevented launch.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project/workspace directory",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional scheme to run. If not provided, uses the active scheme.",
+      "title": "Scheme"
+     },
+     "include_warnings": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Include warnings in build output when the build fails. If not provided, uses the global setting.",
+      "title": "Include Warnings"
+     },
+     "max_lines": {
+      "default": 25,
+      "description": "Maximum number of error/warning lines to show (default 25)",
+      "title": "Max Lines",
+      "type": "integer"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum seconds to wait for the build before giving up. If not provided, defaults to 600. Must be a positive integer. This bounds the build only — the app itself is never waited on.",
+      "title": "Timeout"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "run_project_unmonitoredArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "run_project_unmonitoredOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_build_errors",
+   "description": "\n    Get the build errors from the last build for the specified Xcode project or workspace.\n\n    Args:\n        project_path: Path to an Xcode project or workspace directory.\n        include_warnings: Include warnings in output. If not provided, uses global setting.\n        regex_filter: Optional regex to filter error/warning lines\n        max_lines: Maximum number of error/warning lines to show (default 25)\n\n    Returns:\n        If no build has been performed: Returns plain text message.\n        Otherwise, returns JSON string with format:\n        {\n            \"full_log_path\": \"~/Library/Caches/xcode-mcp-server/logs/build-{hash}.txt\",\n            \"summary\": {\"total_errors\": N, \"total_warnings\": M, \"showing_errors\": X, \"showing_warnings\": Y},\n            \"errors_and_warnings\": \"Build succeeded/failed with N errors...\nerror: ...\n...\"\n        }\n        Output is filtered using regex patterns to match compiler errors/warnings, with errors\n        prioritized over warnings. Includes full unfiltered log file for complete analysis.\n    ",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project or workspace directory.",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "include_warnings": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Include warnings in output. If not provided, uses global setting.",
+      "title": "Include Warnings"
+     },
+     "regex_filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional regex to filter error/warning lines",
+      "title": "Regex Filter"
+     },
+     "max_lines": {
+      "default": 25,
+      "description": "Maximum number of error/warning lines to show (default 25)",
+      "title": "Max Lines",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "get_build_errorsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_build_errorsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "clean_project",
+   "description": "\nClean the specified Xcode project or workspace.\n\nArgs:\n    project_path: Path to an Xcode project/workspace directory.\n    timeout: Maximum seconds to wait for the clean to complete. If not\n        provided, defaults to 600. Must be a positive integer.\n\nReturns:\n    Output message\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project/workspace directory.",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum seconds to wait for the clean to complete. If not provided, defaults to 600. Must be a positive integer.",
+      "title": "Timeout"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "clean_projectArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "clean_projectOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stop_project",
+   "description": "\nStop the currently running build or run operation for the specified Xcode project or workspace.\n\nArgs:\n    project_path: Path to an Xcode project/workspace directory, which must\n    end in '.xcodeproj' or '.xcworkspace' and must exist.\n\nReturns:\n    A message indicating whether the stop was successful\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project/workspace directory, which must end in '.xcodeproj' or '.xcworkspace' and must exist.",
+      "title": "Project Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "stop_projectArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "stop_projectOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_runtime_output",
+   "description": "\nFetches and returns the most relevant runtime console output from the project's\nmost recent run.\n\nOutput becomes available 2 seconds after the app terminates.\n\nArgs:\n    project_path: Path to an Xcode project (`*.xcproject`) or workspace (`*.xcworkspace`)\n    regex_filter: Optional regex pattern to find matching lines in the output\n    max_lines: Maximum number of matching lines to return (default 20)\n\nReturns:\n    JSON string with structured console output including errors, warnings, context,\n    and full_log_path pointing to the complete unfiltered plaintext log file.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project (`*.xcproject`) or workspace (`*.xcworkspace`)",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "regex_filter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional regex pattern to find matching lines in the output",
+      "title": "Regex Filter"
+     },
+     "max_lines": {
+      "default": 20,
+      "description": "Maximum number of matching lines to return (default 20)",
+      "title": "Max Lines",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "get_runtime_outputArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_runtime_outputOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_booted_simulators",
+   "description": "\nList all currently booted iOS, iPadOS, tvOS, and watchOS simulators.\n\nReturns:\n    A formatted list of booted simulators with their names, UDIDs, and OS versions.\n    Returns \"No booted simulators found\" if none are running.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "title": "list_booted_simulatorsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "list_booted_simulatorsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "take_xcode_screenshot",
+   "description": "\nTake a screenshot of the Xcode window for the specified project.\n\nArgs:\n    project_path: Path to an Xcode project/workspace directory.\n\nReturns:\n    The file path to the saved screenshot.\n\nRaises:\n    XCodeMCPError: If Xcode window is not found or screenshot fails.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project/workspace directory.",
+      "title": "Project Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "take_xcode_screenshotArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "take_xcode_screenshotOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "take_simulator_screenshot",
+   "description": "\nTake a screenshot of a booted iOS simulator.\n\nArgs:\n    udid: UDID (device identifier) of the simulator to screenshot, exactly as\n          reported by `list_booted_simulators` (for example\n          \"D9A710C8-CEF1-4C5B-8CCA-0CB97DCABE2C\"). May be omitted only when a\n          single simulator is booted; when several are booted it is required,\n          and the call fails listing the candidates rather than guessing.\n\nReturns:\n    The file path to the saved screenshot.\n\nRaises:\n    XCodeMCPError: If no booted simulators found, if `udid` was omitted while\n        several simulators are booted, or if the screenshot fails.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "udid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "UDID (device identifier) of the simulator to screenshot, exactly as reported by `list_booted_simulators` (for example \"D9A710C8-CEF1-4C5B-8CCA-0CB97DCABE2C\"). May be omitted only when a single simulator is booted; when several are booted it is required, and the call fails listing the candidates rather than guessing.",
+      "title": "Udid"
+     }
+    },
+    "title": "take_simulator_screenshotArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "take_simulator_screenshotOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_running_mac_apps",
+   "description": "\nList all currently running macOS applications.\n\nReturns:\n    A formatted list of running applications with their name, bundle ID,\n    and status flags (frontmost/visible/hidden).\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "title": "list_running_mac_appsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "list_running_mac_appsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_mac_app_windows",
+   "description": "\nList all on-screen macOS application windows with their CGWindow IDs.\nThese window IDs can be used to capture screenshots of a given window\nor app with `take_app_screenshot` or `take_window_screenshot`.\n\nReturns:\n    A formatted list of windows grouped by application, including window IDs\n    that can be used with `take_window_screenshot`.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "title": "list_mac_app_windowsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "list_mac_app_windowsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "take_window_screenshot",
+   "description": "\nTake a screenshot of a window by ID or name (case-insensitive substring match).\nWindow IDs can be obtained by calling `list_mac_app_windows`, or you can simply\npass a partial (or complete) window title, like \"News\" for the News app.\nIf multiple windows match the provided name, screenshots will be taken for up to\nthe first 5 of them.\n\nNote: Only on-screen windows can be found by name.\n\nArgs:\n    window_id_or_name: Window ID number or partial window title to match.\n\nReturns:\n    Path(s) to saved screenshot file(s), one per line if multiple matches.\n\nRaises:\n    XCodeMCPError: If no matching windows found or screenshot fails.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "window_id_or_name": {
+      "description": "Window ID number or partial window title to match.",
+      "title": "Window Id Or Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "window_id_or_name"
+    ],
+    "title": "take_window_screenshotArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "take_window_screenshotOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "take_app_screenshot",
+   "description": "\nTake screenshots of all windows for an app (case-insensitive substring match).\nIf the app has more than one window, screenshots will be taken for up to 5 of them.\n\nNote: Only apps with at least one on-screen window can be found by this tool.\n\nArgs:\n    app_name: Full or partial app name to match.\n\nReturns:\n    Path(s) to saved screenshot file(s), one per line (max 5 windows).\n    If multiple apps match, returns an error with the full window list.\n\nRaises:\n    XCodeMCPError: If no matching app found, multiple apps match, or screenshot fails.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "app_name": {
+      "description": "Full or partial app name to match.",
+      "title": "App Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "app_name"
+    ],
+    "title": "take_app_screenshotArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "take_app_screenshotOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_project_tests",
+   "description": "\nList the tests in an Xcode project or workspace by asking xcodebuild to\nenumerate them.\n\nIMPORTANT: This may take a few minutes on the first call (or after a clean),\nbecause xcodebuild must build the project for testing before it can\nenumerate the tests — there is no accurate way to discover XCTest and Swift\nTesting tests without building the test bundle. The build reuses Xcode's\nnormal DerivedData, so it is incremental: once built, subsequent calls\nreturn in a second or two, and a build the user already did in Xcode is\nreused rather than repeated. Tests are NOT executed during enumeration.\n\nArgs:\n    project_path: Path to Xcode project/workspace directory.\n    scheme: Scheme to enumerate. If not provided, the active scheme (top of\n        Xcode's scheme menu) is used, falling back to the first scheme.\n    timeout: Maximum seconds to wait for the build-for-testing plus\n        enumeration. If not provided, defaults to 600 (10 minutes). Raise it\n        for large projects whose first build exceeds the default.\n\nReturns:\n    A newline-separated list of test identifiers in the format\n    Bundle/Class/testMethod(), directly usable with run_project_tests.\n    Disabled tests, if any, are listed separately. Returns a clear message\n    if the scheme has no test target or the build fails.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to Xcode project/workspace directory.",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Scheme to enumerate. If not provided, the active scheme (top of Xcode's scheme menu) is used, falling back to the first scheme.",
+      "title": "Scheme"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum seconds to wait for the build-for-testing plus enumeration. If not provided, defaults to 600 (10 minutes). Raise it for large projects whose first build exceeds the default.",
+      "title": "Timeout"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "list_project_testsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "list_project_testsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "run_project_tests",
+   "description": "\nRun tests for the specified Xcode project or workspace.\n\nTests run for up to `timeout` seconds (default 600, i.e. 10 minutes) before\ntiming out, which guards against a test run hanging indefinitely. Raise it\nfor large projects whose build-for-testing alone exceeds the default.\n\nArgs:\n    project_path: Path to Xcode project/workspace directory\n    scheme: Optional scheme to test (uses active scheme if not specified)\n    timeout: Maximum seconds to wait for the build-for-testing plus test run\n        to complete. If not provided, defaults to 600. Must be a positive integer.\n\nReturns:\n    JSON with test results if tests complete, otherwise plain text status message.\n    Success format:\n    {\n        \"xcresult_path\": \"...\",\n        \"summary\": {\"total_tests\": N, \"passed\": M, \"failed\": K, \"skipped\": L},\n        \"failed_tests\": [{\"test_name\": \"...\", \"failure_message\": \"...\", ...}]\n    }\n    Timeout: Plain text message indicating timeout\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to Xcode project/workspace directory",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional scheme to test (uses active scheme if not specified)",
+      "title": "Scheme"
+     },
+     "timeout": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum seconds to wait for the build-for-testing plus test run to complete. If not provided, defaults to 600. Must be a positive integer.",
+      "title": "Timeout"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "run_project_testsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "run_project_testsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_latest_test_results",
+   "description": "\nGet the test results from the most recent test run.\n\nArgs:\n    project_path: Path to Xcode project/workspace directory\n\nReturns:\n    JSON with test results or plain text error message.\n    Success format:\n    {\n        \"xcresult_path\": \"...\",\n        \"summary\": {\"total_tests\": N, \"passed\": M, \"failed\": K, \"skipped\": L},\n        \"failed_tests\": [{\"test_name\": \"...\", \"failure_message\": \"...\", ...}]\n    }\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to Xcode project/workspace directory",
+      "title": "Project Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "get_latest_test_resultsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_latest_test_resultsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "debug_list_notification_history",
+   "description": "\nList all notifications that have been posted since the server started.\nThis is a debugging tool to help understand notification behavior.\n\nReturns:\n    A formatted list of all notifications with timestamps, titles, messages, and subtitles.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "title": "debug_list_notification_historyArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "debug_list_notification_historyOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_build_results",
+   "description": "\nGet aggregated build errors and warnings from all builds since the last clean operation.\n\nThis tool addresses the issue where incremental builds only show warnings for recompiled files.\nIt parses the build log manifest (LogStoreManifest.plist) and aggregates warnings from all\nbuilds since the last clean, excluding warnings from files that were subsequently recompiled.\n\nStrategy:\n1. Locate the project's DerivedData/Logs/Build directory\n2. Parse LogStoreManifest.plist to find all builds since last clean\n3. For each build, parse the .xcactivitylog file to extract:\n   - Warnings and errors with file/line/column/message\n   - List of files compiled in that build\n4. Aggregate warnings, keeping only the most recent warning for each file\n5. If a file was recompiled in a later build, use warnings from that later build\n\nThis ensures you see all current warnings even after incremental builds.\n\nArgs:\n    project_path: Path to an Xcode project or workspace directory\n    max_warnings: Maximum number of warnings to show in response (default 50)\n\nReturns:\n    JSON string with format:\n    {\n        \"derived_data_path\": \"/path/to/DerivedData/...\",\n        \"summary\": {\n            \"total_builds\": N,\n            \"builds_since_clean\": M,\n            \"builds_analyzed\": K,\n            \"clean_info\": \"...\",\n            \"total_warnings\": X,\n            \"warnings_by_type\": {\"warnings\": W, \"errors\": E},\n            \"unique_files_with_warnings\": F,\n            \"files_recompiled_multiple_times\": R\n        },\n        \"aggregated_warnings\": [\n            {\n                \"file\": \"/path/to/File.swift\",\n                \"line\": 123,\n                \"column\": 45,\n                \"message\": \"...\",\n                \"type\": \"warning\"\n            }\n        ],\n        \"files_with_multiple_builds\": [\n            {\n                \"file\": \"/path/to/File.swift\",\n                \"builds\": 3,\n                \"warnings_excluded\": 2\n            }\n        ],\n        \"builds_analyzed\": [\n            {\n                \"uuid\": \"...\",\n                \"title\": \"Build FunVoice\",\n                \"time\": 782185536.0,\n                \"warnings_found\": 4,\n                \"files_compiled\": 26\n            }\n        ]\n    }\n\n    Note: Only the first max_warnings warnings are included in aggregated_warnings.\n    The summary counts reflect the total before limiting.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project or workspace directory",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "max_warnings": {
+      "default": 50,
+      "description": "Maximum number of warnings to show in response (default 50)",
+      "title": "Max Warnings",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "get_build_resultsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_build_resultsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_project",
+   "description": "\nCreate a new Xcode project with a SwiftUI app template.\n\nCreates a complete, buildable Xcode project with a SwiftUI app entry point,\nContentView, and asset catalog. The project uses the modern Xcode 16+ format\n(objectVersion 77) with automatic file discovery.\n\nArgs:\n    parent_directory: Directory where the project folder will be created.\n        Must be within the allowed folders configured for this server.\n    project_name: Name of the project (e.g. \"MyApp\"). Used for the folder\n        name, target name, and scheme name.\n    platform: Target platform - \"ios\" or \"macos\" (case-insensitive).\n        Defaults to \"ios\".\n    bundle_identifier: Bundle identifier (e.g. \"com.mycompany.MyApp\").\n        Defaults to \"com.example.{ProjectName}\".\n    deployment_target: Minimum deployment target version (e.g. \"26.0\").\n        Defaults to \"26.0\".\n\nReturns:\n    JSON string with project_path, project_directory, platform,\n    bundle_identifier, and files_created.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "parent_directory": {
+      "description": "Directory where the project folder will be created. Must be within the allowed folders configured for this server.",
+      "title": "Parent Directory",
+      "type": "string"
+     },
+     "project_name": {
+      "description": "Name of the project (e.g. \"MyApp\"). Used for the folder name, target name, and scheme name.",
+      "title": "Project Name",
+      "type": "string"
+     },
+     "platform": {
+      "default": "ios",
+      "description": "Target platform - \"ios\" or \"macos\" (case-insensitive). Defaults to \"ios\".",
+      "title": "Platform",
+      "type": "string"
+     },
+     "bundle_identifier": {
+      "default": "",
+      "description": "Bundle identifier (e.g. \"com.mycompany.MyApp\"). Defaults to \"com.example.{ProjectName}\".",
+      "title": "Bundle Identifier",
+      "type": "string"
+     },
+     "deployment_target": {
+      "default": "",
+      "description": "Minimum deployment target version (e.g. \"26.0\"). Defaults to \"26.0\".",
+      "title": "Deployment Target",
+      "type": "string"
+     }
+    },
+    "required": [
+     "parent_directory",
+     "project_name"
+    ],
+    "title": "create_projectArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "create_projectOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_run_destinations",
+   "description": "\nList available run destinations (devices and simulators) for a project scheme.\n\nBy default, only destinations the scheme can actually build and run for are\nreturned. xcodebuild also reports destinations whose platform doesn't match\nthe scheme (e.g. every iOS simulator for a macOS-only app); each carries an\n'error' explaining the mismatch. Those are excluded unless\ninclude_incompatible_destinations is True. Excluding them can drop dozens of\nsimulator entries for a single-platform app.\n\n'arch' is included only on destinations that share an 'id' with another\ndestination of a different architecture, since only then does it tell them\napart; otherwise it is omitted.\n\nUse the 'id' field from the results with set_run_destination to change\nwhich device Xcode builds and runs for.\n\nArgs:\n    project_path: Path to an Xcode project (.xcodeproj) or workspace (.xcworkspace).\n    scheme: Scheme name to list destinations for. If not provided, uses the\n        first scheme found via xcodebuild.\n    platform: Return only destinations with exactly this platform, as\n        xcodebuild names it (e.g. \"macOS\", \"iOS\", \"iOS Simulator\",\n        \"watchOS Simulator\"). Case-sensitive; \"iOS\" does not match\n        \"iOS Simulator\". An error naming the reported platforms is raised\n        if none matches. If not provided, all platforms are returned.\n    include_incompatible_destinations: If True, also include destinations\n        whose platform is incompatible with the scheme (each with an 'error'\n        field describing why). Defaults to False.\n\nReturns:\n    JSON array of destinations, each with: name, platform, id, and optionally\n    arch, OS, error, and variant fields.\n\nRaises:\n    InvalidParameterError: If platform is given and no destination reports it.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project (.xcodeproj) or workspace (.xcworkspace).",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Scheme name to list destinations for. If not provided, uses the first scheme found via xcodebuild.",
+      "title": "Scheme"
+     },
+     "platform": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Return only destinations with exactly this platform, as xcodebuild names it (e.g. \"macOS\", \"iOS\", \"iOS Simulator\", \"watchOS Simulator\"). Case-sensitive; \"iOS\" does not match \"iOS Simulator\". An error naming the reported platforms is raised if none matches. If not provided, all platforms are returned.",
+      "title": "Platform"
+     },
+     "include_incompatible_destinations": {
+      "default": false,
+      "description": "If True, also include destinations whose platform is incompatible with the scheme (each with an 'error' field describing why). Defaults to False.",
+      "title": "Include Incompatible Destinations",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "list_run_destinationsArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "list_run_destinationsOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_run_destination",
+   "description": "\nSet the active run destination (device or simulator) in Xcode.\n\nUse list_run_destinations to get available destination IDs, then pass the\ndesired 'id' value here to select it. Subsequent build and run operations\nwill target this destination.\n\nArgs:\n    project_path: Path to an Xcode project (.xcodeproj) or workspace (.xcworkspace).\n    destination_id: The destination identifier (UDID) to select. This must be the\n        'id' field from list_run_destinations output, for example\n        \"E1A98967-DE69-4DF3-8ED4-8715BA6F566C\". The destination's 'name' cannot be\n        used here: only the UDID is matched.\n\nReturns:\n    JSON with the name and id of the destination that was set, the scheme it\n    was set for, and 'active_destination_confirmed': true once Xcode's\n    on-disk workspace state reports it (polled for up to 15 seconds), or\n    false with a 'note' saying what was observed instead — in which case\n    get_active_run_destination may still report the old destination.\n    A Mac reports one device identifier for several destinations (\"My Mac\",\n    \"My Mac (Designed for iPad)\", Mac Catalyst); when the id matches more\n    than one the first is selected and all are listed under\n    'matched_destinations'.\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project (.xcodeproj) or workspace (.xcworkspace).",
+      "title": "Project Path",
+      "type": "string"
+     },
+     "destination_id": {
+      "description": "The destination identifier (UDID) to select. This must be the 'id' field from list_run_destinations output, for example \"E1A98967-DE69-4DF3-8ED4-8715BA6F566C\". The destination's 'name' cannot be used here: only the UDID is matched.",
+      "title": "Destination Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "project_path",
+     "destination_id"
+    ],
+    "title": "set_run_destinationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "set_run_destinationOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_active_run_destination",
+   "description": "\nGet the currently active run destination for a project.\n\nReturns the device or simulator that Xcode will use for the next build or\nrun operation. This reads from Xcode's workspace state file without opening\nthe project in Xcode.\n\nNote: Xcode stores a destination per scheme, and both this tool and\nset_run_destination resolve the same selected scheme from Xcode's own\nworkspace state. Xcode flushes that state lazily, so set_run_destination\nwaits for the write and reports 'active_destination_confirmed': true when it\nlands; after a confirmed set this reports the new destination. If that field\ncame back false, this may still report the previous one briefly.\n\nArgs:\n    project_path: Path to an Xcode project (.xcodeproj) or workspace (.xcworkspace).\n\nReturns:\n    JSON with the active destination's name, id, scheme and 'sdk' (the SDK\n    Xcode records it under, e.g. \"iphonesimulator\" — not the same vocabulary\n    as the 'platform' field of list_run_destinations), plus 'architecture',\n    'sdk_variant' (\"macos\" for My Mac, \"iosmac\" for Mac Catalyst; \"My Mac\n    (Designed for iPad)\" carries none, being the Mac's id under the iphoneos\n    platform) and 'os' when known, and 'identifier', the raw stored value.\n    Raises an error if the active destination cannot be determined (e.g. the\n    project has never been opened in Xcode).\n",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "project_path": {
+      "description": "Path to an Xcode project (.xcodeproj) or workspace (.xcworkspace).",
+      "title": "Project Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "project_path"
+    ],
+    "title": "get_active_run_destinationArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "get_active_run_destinationOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,474 @@
+{
+ "list": "third",
+ "registry": "npm",
+ "package": "devcompass",
+ "version": "7.0.0",
+ "downloads": "5304",
+ "licence": "MIT",
+ "source": "https://github.com/ajaybthorat-20/devcompass",
+ "started": [
+  "devcompass",
+  "mcp"
+ ],
+ "tools": [
+  {
+   "name": "devcompass_check_package",
+   "description": "Pre-install security, supply-chain, and license audit for candidate npm packages BEFORE installing (detects non-existent slopsquatting packages, typosquats, OSV CVEs + KEV/EPSS, install scripts, provenance, maintainer handoffs, and license policy violations).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "packages": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Package names or version specs to inspect (e.g. [\"express@^4.18.0\", \"lodash@4.17.15\"])."
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory for devcompass.config.json policy lookup."
+     },
+     "strict": {
+      "type": "boolean",
+      "description": "Treat warnings as blocking (exitCode: 1)."
+     },
+     "failOn": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low",
+       "kev"
+      ]
+     },
+     "failOnLicenses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "failOnUnknownLicense": {
+      "type": "boolean"
+     },
+     "failOnInvalidLicense": {
+      "type": "boolean"
+     },
+     "failOnIncomplete": {
+      "type": "boolean"
+     },
+     "offline": {
+      "type": "boolean"
+     },
+     "noCache": {
+      "type": "boolean"
+     },
+     "inspectSource": {
+      "type": "boolean",
+      "description": "Download and statically scan tarball source code in memory without installing."
+     }
+    },
+    "required": [
+     "packages"
+    ]
+   }
+  },
+  {
+   "name": "devcompass_analyze",
+   "description": "Audit an existing JavaScript/Node.js project across lockfiles and workspaces for OSV CVEs, CISA KEV/EPSS, supply-chain signals, SPDX license risks, outdated updates, and unused dependencies.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory containing package.json."
+     },
+     "offline": {
+      "type": "boolean",
+      "description": "Run offline-only checks (cve/registry skipped)."
+     },
+     "noCache": {
+      "type": "boolean"
+     },
+     "incremental": {
+      "type": "boolean",
+      "description": "Reuse unchanged collectors, lockfiles, and AST caches across runs (diffing lockfile changes)."
+     },
+     "cacheTtlSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Maximum age in seconds for reusing cached network collectors in incremental mode (default: 3600)."
+     },
+     "onlyDirect": {
+      "type": "boolean"
+     },
+     "includeEcosystem": {
+      "type": "boolean"
+     },
+     "includeUnusedCode": {
+      "type": "boolean",
+      "description": "Also scan unused files, exports, functions, TypeScript types, unlisted deps, and unresolved imports."
+     },
+     "includeContainer": {
+      "type": "boolean",
+      "description": "Also scan Dockerfiles, Compose manifests, container image archives, and OS package CVEs."
+     },
+     "containerImage": {
+      "type": "string",
+      "description": "Optional local Docker/Podman image reference to inspect (implies includeContainer)."
+     },
+     "containerTarball": {
+      "type": "string",
+      "description": "Optional Docker/OCI image tarball path to inspect (implies includeContainer)."
+     },
+     "includePolyglot": {
+      "type": "boolean",
+      "description": "Also scan detected Python, Go, Rust, and Java dependencies alongside JS/TS."
+     },
+     "polyglotLangs": {
+      "type": "string",
+      "description": "Comma-separated multi-language filter (e.g. \"python,go,rust,java\")."
+     },
+     "includeReachability": {
+      "type": "boolean",
+      "description": "Run AST source-import & vulnerable-function reachability analysis (default true)."
+     },
+     "reachableOnly": {
+      "type": "boolean",
+      "description": "Ignore statically proven unreachable vulnerabilities in policy gates."
+     },
+     "failOn": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low",
+       "kev"
+      ]
+     },
+     "failOnLicenses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "failOnUnknownLicense": {
+      "type": "boolean"
+     },
+     "failOnInvalidLicense": {
+      "type": "boolean"
+     },
+     "failOnIncomplete": {
+      "type": "boolean"
+     },
+     "allowIncomplete": {
+      "type": "boolean"
+     },
+     "baseline": {
+      "type": "boolean"
+     },
+     "zeroConfig": {
+      "type": "boolean",
+      "description": "Use comprehensive auto-discovery ScanPlan (default true)."
+     },
+     "orgPolicy": {
+      "type": "string",
+      "description": "Optional path to organization policy JSON file."
+     },
+     "teamPolicy": {
+      "type": "string",
+      "description": "Optional path to team policy JSON file."
+     }
+    }
+   }
+  },
+  {
+   "name": "devcompass_unused_code",
+   "description": "Complete unused code & dead-symbol analysis across JS/TS/JSX/TSX projects and workspaces using Knip + oxc-parser AST scanning (detects unused files, unused exports, unexported dead functions, unused TypeScript types/interfaces/enums, unused dependencies, unlisted imports, and unresolved paths).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory containing package.json."
+     },
+     "types": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ],
+      "description": "Filter categories: \"all\" or subset of [\"files\",\"exports\",\"functions\",\"types\",\"dependencies\",\"unlisted\",\"unresolved\",\"enumMembers\",\"duplicates\"]."
+     },
+     "production": {
+      "type": "boolean",
+      "description": "Analyze only production source code & dependencies."
+     },
+     "includeEntryExports": {
+      "type": "boolean",
+      "description": "Also flag unused exports in entry files."
+     },
+     "ignoreTests": {
+      "type": "boolean",
+      "description": "Keep tests as consumers while filtering findings inside test files."
+     },
+     "workspace": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ],
+      "description": "Filter workspace name(s) or path(s)."
+     },
+     "useKnip": {
+      "type": "boolean",
+      "description": "Use Knip cross-file analyzer when true (default true); falls back to oxc-parser AST."
+     },
+     "includeAst": {
+      "type": "boolean",
+      "description": "Run oxc-parser AST unexported dead-function scan (default true)."
+     },
+     "noCache": {
+      "type": "boolean"
+     },
+     "failOnUnused": {
+      "type": "boolean",
+      "description": "Set exitCode 1 if any unused item is detected."
+     },
+     "maxUnused": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Maximum allowed unused findings before exitCode 1."
+     },
+     "failOnIncomplete": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "devcompass_why",
+   "description": "Trace every installed copy of a package and all dependency paths from the project root lockfile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "packageName": {
+      "type": "string",
+      "description": "Target package name to trace (e.g. \"qs\")."
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory."
+     }
+    },
+    "required": [
+     "packageName"
+    ]
+   }
+  },
+  {
+   "name": "devcompass_reachability",
+   "description": "Analyze whether vulnerabilities or a target package/function are actually imported and invoked from live project entrypoints and transitive node_modules call paths.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory containing package.json."
+     },
+     "packageName": {
+      "type": "string",
+      "description": "Optional specific package name to trace instead of all project CVEs."
+     },
+     "symbols": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ],
+      "description": "Optional comma-separated or array of function/export names to check (e.g. [\"template\",\"merge\"])."
+     },
+     "offline": {
+      "type": "boolean",
+      "description": "Skip OSV lookup and check direct/lockfile package reachability locally."
+     },
+     "production": {
+      "type": "boolean",
+      "description": "Ignore test files when checking reachability."
+     },
+     "inspectNodeModules": {
+      "type": "boolean",
+      "description": "Traverse installed node_modules dependencies along lockfile hops (default true)."
+     },
+     "noCache": {
+      "type": "boolean"
+     },
+     "failOnReachable": {
+      "type": "boolean",
+      "description": "Set exitCode 1 if any target/vulnerability is reachable."
+     },
+     "failOnIncomplete": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "devcompass_fix_plan",
+   "description": "Preview safe, moderate, risky, and manual/override remediation actions without modifying files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "safe",
+       "moderate",
+       "all"
+      ]
+     },
+     "includeOverrides": {
+      "type": "boolean"
+     },
+     "removeUnused": {
+      "type": "boolean"
+     },
+     "offline": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "devcompass_check_config",
+   "description": "Inspect and validate a project devcompass.config.json policy and .devcompass-baseline.json status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory."
+     }
+    }
+   }
+  },
+  {
+   "name": "devcompass_container",
+   "description": "Scan Dockerfiles, Compose YAML, .dockerignore, container image tarballs (Docker save / OCI), rootfs directories, and local images for misconfigurations and OS package CVEs (OSV + KEV/EPSS).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory, Dockerfile, rootfs/OCI dir, or image tarball path."
+     },
+     "dockerfile": {
+      "type": "string",
+      "description": "Optional specific Dockerfile or Compose file path."
+     },
+     "tarball": {
+      "type": "string",
+      "description": "Optional Docker save or OCI image tarball path."
+     },
+     "image": {
+      "type": "string",
+      "description": "Optional local Docker or Podman image reference."
+     },
+     "offline": {
+      "type": "boolean",
+      "description": "Run local Dockerfile/Compose/image extraction without querying OSV."
+     },
+     "noCache": {
+      "type": "boolean"
+     },
+     "failOn": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low",
+       "kev"
+      ]
+     },
+     "failOnIncomplete": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  {
+   "name": "devcompass_polyglot",
+   "description": "Scan Python (PyPI), Go (go.mod/go.sum/go.work), Rust (Cargo.lock/Cargo.toml), and Java (pom.xml/Gradle) dependencies for OSV CVEs, KEV/EPSS, licenses, and transitive paths.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Project directory."
+     },
+     "langs": {
+      "type": "string",
+      "description": "Optional comma-separated ecosystem/language filter (e.g. \"python,go,rust,java\")."
+     },
+     "offline": {
+      "type": "boolean",
+      "description": "Parse lockfiles/manifests locally and use cache without querying OSV."
+     },
+     "noCache": {
+      "type": "boolean"
+     },
+     "onlyDirect": {
+      "type": "boolean"
+     },
+     "baseline": {
+      "type": "boolean"
+     },
+     "failOn": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low",
+       "kev"
+      ]
+     },
+     "failOnLicenses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "failOnIncomplete": {
+      "type": "boolean"
+     }
+    }
+   }
+  }
+ ]
+}
