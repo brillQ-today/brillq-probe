@@ -3,6 +3,7 @@
 import json
 import re
 import runpy
+import sys
 from html import unescape
 from pathlib import Path
 from urllib.parse import unquote
@@ -49,6 +50,14 @@ def test_the_readme_shows_what_lint_prints(monkeypatch, capsys):
     command, shown = re.search(r"```bash\nbrillq-probe (lint \S+)\n```\n\n```text\n(.*?)\n```", read("README.md"), re.S).groups()
     assert main(command.split()) == 1
     assert capsys.readouterr().out.strip() == shown
+
+
+@pytest.mark.parametrize("options", [["--call", "safe", "--", "python", "-m", "brillq_probe.demo_server"], ["--", "python", "-m", "brillq_probe.demo_server", "--legacy", "--poison"]])
+def test_the_readme_shows_what_check_prints(options, capsys):
+    main(["check", *(sys.executable if option == "python" else option for option in options)])
+    said = capsys.readouterr().out.split("\n", 1)[1].strip()  # the first line names the command
+    server = " ".join(options[options.index("--") + 1:])
+    assert f"```bash\nbrillq-probe check {' '.join(options)}\n```\n\n```text\nbrillq-probe: {server}\n{said}\n```" in read("README.md")
 
 
 @pytest.mark.skipif(not (ROOT / "validation").is_dir(), reason="the source archive has no measurement")
