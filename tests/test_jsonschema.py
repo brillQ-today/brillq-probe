@@ -160,8 +160,9 @@ def test_combinations():
     assert problems(1, {"not": number}) == ["$: matches a schema it must not match"]
     branch = {"if": number, "then": {"minimum": 5}, "else": {"minLength": 2}}
     assert problems(1, branch) and problems("a", branch) and not problems(7, branch) and not problems("ab", branch)
-    assert problems([1, 1], {"contains": number, "maxContains": 1}) == ["$: 2 item(s) match contains, expected at most 1"]
-    assert problems([], {"contains": number}) == ["$: 0 item(s) match contains, expected at least 1"]
+    assert problems([1, 1], {"contains": number, "maxContains": 1}) == ["$: 2 items match contains, expected at most 1"]
+    assert problems([], {"contains": number}) == ["$: 0 items match contains, expected at least 1"]
+    assert problems([1, "a"], {"contains": number, "minContains": 2}) == ["$: 1 item matches contains, expected at least 2"]
 
 
 def test_objects():

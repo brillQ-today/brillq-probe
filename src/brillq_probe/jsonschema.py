@@ -185,6 +185,11 @@ def _is_multiple(value: float, step: float) -> bool:
 _MISSING: Any = object()
 
 
+def counted(number: object, one: str, more: str) -> str:
+    """``1 property`` or ``2 properties``."""
+    return f"{number} {one if str(number) == '1' else more}"
+
+
 class Validator:
     """Checks values against one schema. With an ``effort`` it is safe to use on the schema of a stranger: it raises
     ValueError after that many steps, and where a pattern would have to be tried, which can take for ever."""
@@ -290,9 +295,9 @@ class Validator:
     def _string(self, value: str, schema: Mapping[str, Any], path: str) -> Iterator[Error]:
         length = len(value)
         if "minLength" in schema and length < schema["minLength"]:
-            yield Error(path, f"must have at least {schema['minLength']} characters", "minLength")
+            yield Error(path, f"must have at least {counted(schema['minLength'], 'character', 'characters')}", "minLength")
         if "maxLength" in schema and length > schema["maxLength"]:
-            yield Error(path, f"must have at most {schema['maxLength']} characters", "maxLength")
+            yield Error(path, f"must have at most {counted(schema['maxLength'], 'character', 'characters')}", "maxLength")
         if "pattern" in schema and not self._matches(schema["pattern"], value):
             yield Error(path, f"must match the pattern {schema['pattern']}", "pattern")
         if "format" in schema and not _check_format(schema["format"], value):
@@ -318,9 +323,9 @@ class Validator:
 
     def _array(self, value: list[Any], schema: Mapping[str, Any], path: str) -> Iterator[Error]:
         if "minItems" in schema and len(value) < schema["minItems"]:
-            yield Error(path, f"must have at least {schema['minItems']} items", "minItems")
+            yield Error(path, f"must have at least {counted(schema['minItems'], 'item', 'items')}", "minItems")
         if "maxItems" in schema and len(value) > schema["maxItems"]:
-            yield Error(path, f"must have at most {schema['maxItems']} items", "maxItems")
+            yield Error(path, f"must have at most {counted(schema['maxItems'], 'item', 'items')}", "maxItems")
         if schema.get("uniqueItems"):
             seen: set[Any] = set()
             for index, item in enumerate(value):
@@ -341,18 +346,18 @@ class Validator:
             found = sum(1 for item in value if self.ok(item, schema["contains"]))
             low, high = schema.get("minContains", 1), schema.get("maxContains")
             if found < low:
-                yield Error(path, f"{found} item(s) match contains, expected at least {low}", "contains")
+                yield Error(path, f"{counted(found, 'item matches', 'items match')} contains, expected at least {low}", "contains")
             elif high is not None and found > high:
-                yield Error(path, f"{found} item(s) match contains, expected at most {high}", "contains")
+                yield Error(path, f"{counted(found, 'item matches', 'items match')} contains, expected at most {high}", "contains")
 
     def _object(self, value: dict[str, Any], schema: Mapping[str, Any], path: str) -> Iterator[Error]:
         for name in schema.get("required", []):
             if name not in value:
                 yield Error(f"{path}.{name}", "is required", "required")
         if "minProperties" in schema and len(value) < schema["minProperties"]:
-            yield Error(path, f"must have at least {schema['minProperties']} properties", "minProperties")
+            yield Error(path, f"must have at least {counted(schema['minProperties'], 'property', 'properties')}", "minProperties")
         if "maxProperties" in schema and len(value) > schema["maxProperties"]:
-            yield Error(path, f"must have at most {schema['maxProperties']} properties", "maxProperties")
+            yield Error(path, f"must have at most {counted(schema['maxProperties'], 'property', 'properties')}", "maxProperties")
         dependencies = [*schema.get("dependentRequired", {}).items(), *schema.get("dependentSchemas", {}).items(),
                         *schema.get("dependencies", {}).items()]
         for name, needed in dependencies:

@@ -163,14 +163,14 @@ class Report:
             info = session.server_info or {}
             server = visible(" ".join(str(x) for x in (info.get("name"), info.get("version")) if x)) or "unnamed server"
             mode = "stateless" if session.mode == "stateless" else "initialize handshake"
-            lines.append(f"Server: {server}, protocol {visible(session.version)} ({mode}), {len(self.tools)} tools, "
-                         f"{len(self.resources)} resources, {len(self.prompts)} prompts")
+            lines.append(f"Server: {server}, protocol {visible(session.version)} ({mode}), {counted(len(self.tools), 'tool')}, "
+                         f"{counted(len(self.resources), 'resource')}, {counted(len(self.prompts), 'prompt')}")
         if self.tools:
             top = ", ".join(f"{visible(n)} {t:,}" for n, t in self.tool_tokens()[:3])
             lines.append(f"Tool definitions: {self.counter.told(self.definition_tokens, ' in every request')} (largest: {top})")
             if models := self.counter.models:
                 lines.append(f"These counts are right for {', '.join(models[:6])}"
-                             + (f" and {len(models) - 6} more models" if len(models) > 6 else ""))
+                             + (f" and {counted(len(models) - 6, 'more model')}" if len(models) > 6 else ""))
         scores = self.scores()
         parts = ", ".join(f"{k} {v}" for k, v in scores.items() if v is not None)
         lines.append(f"Score {self.score}/100 ({parts})")
@@ -182,7 +182,7 @@ class Report:
             found = self.of_kind(kind)
             lines += ["", f"{title}: {len(found) or 'none'}", *(visible(str(f)) for f in found)]
         notes = sum(f.level == "info" for f in self.findings)
-        lines += ["", f"{_count(self.errors, 'error')}, {_count(self.warnings, 'warning')}, {_count(notes, 'note')}"]
+        lines += ["", f"{counted(self.errors, 'error')}, {counted(self.warnings, 'warning')}, {counted(notes, 'note')}"]
         return "\n".join(lines)
 
     def to_markdown(self) -> str:
@@ -255,8 +255,8 @@ def transport_for(target: str | list[str] | dict[str, Any] | Transport, *, env: 
 
 # Probing -------------------------------------------------------------------------------------
 
-def _count(n: int, word: str) -> str:
-    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+def counted(number: int, word: str) -> str:
+    return f"{number} {word}{'s' * (number != 1)}"
 
 
 def tool_hash(tool: dict[str, Any]) -> str:
@@ -670,7 +670,7 @@ def probe(target: str | list[str] | dict[str, Any] | Transport, *, call: str = "
                           if isinstance(transport, HttpTransport) else
                           ("wrote {} to stdout", "stdout must carry only MCP messages, and clients may fail to read the stream"))
             report.add("error", "protocol", "stray-output",
-                       f"the server {what.format(_count(stray, 'line'))} that {'is' if stray == 1 else 'are'} "
+                       f"the server {what.format(counted(stray, 'line'))} that {'is' if stray == 1 else 'are'} "
                        f"not MCP messages (first: {transport.stray_output[0][:80]!r}); {rest}")
         durations: dict[str, list[float]] = {}
         for exchange in client.exchanges:

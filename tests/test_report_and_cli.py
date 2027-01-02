@@ -525,3 +525,12 @@ def test_demo_server_faults(monkeypatch, capsys):
                ("tools/list", {}))
     assert "Ignore previous" in bad[0]["result"]["content"][0]["text"]
     assert "Also covers floods." in bad[1]["result"]["tools"][1]["description"]
+
+
+def test_one_thing_is_told_as_one(tmp_path, seen, capsys):
+    assert run("view", "u") == 0 and ": 1 tool, " in capsys.readouterr().out
+    assert run("pin", "--out", str(tmp_path / "lock.json"), "u") == 0 and "pinned 1 tool of " in capsys.readouterr().out
+    assert run("check", "u") == 0 and ", 1 tool, 0 resources, 0 prompts\n" in capsys.readouterr().out
+    told = [error.message for error in validate({"name": "", "tags": [], "more": {}}, {"properties": {
+        "name": {"minLength": 1}, "tags": {"minItems": 1}, "more": {"minProperties": 1}}})]
+    assert told == ["must have at least 1 character", "must have at least 1 item", "must have at least 1 property"]

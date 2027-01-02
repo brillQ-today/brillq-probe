@@ -417,7 +417,7 @@ def _of_schema(schema: dict[str, Any], key: str, name: str) -> list[Finding]:
     findings = [Finding(level, "tools", code, f"{key} {pointer}".rstrip() + f": {message}", name, key, pointer)
                 for level, code, pointer, message in found[:_MOST]]
     if len(found) > _MOST:
-        findings.append(Finding(found[_MOST].level, "tools", "invalid-schema", f"{key} has {len(found) - _MOST:,} more problems", name, key))
+        findings.append(Finding(found[_MOST].level, "tools", "invalid-schema", f"{key} has {len(found) - _MOST:,} more problem{'s' * (len(found) - _MOST != 1)}", name, key))
     return findings
 
 

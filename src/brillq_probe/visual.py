@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ._stage import Stage, cell, fit, grid, page, section, wrap
-from .probe import KINDS, LEVELS, Report
+from .probe import KINDS, LEVELS, Report, counted
 from .words import Finding
 
 _AREAS = {"security": "Security", "protocol": "Protocol", "tools": "Tool definitions", "behaviour": "Behaviour"}
@@ -85,7 +85,7 @@ def draw(report: Report) -> Stage:
         if bad:
             stage.cross(676, y + 30, 18, "red", at + 0.6)
     if len(sizes) > len(shown):
-        stage.text(1140, top + row * max(4, len(shown)) + 4, f"and {len(sizes) - len(shown)} more tools", 15, colour="soft", anchor="end", at=2)
+        stage.text(1140, top + row * max(4, len(shown)) + 4, f"and {counted(len(sizes) - len(shown), 'more tool')}", 15, colour="soft", anchor="end", at=2)
     if not sizes:
         general = _worst(report.findings)
         for place, line in enumerate(wrap(general.message if general else "no tools were listed", 660, 28, "hand", 4)):

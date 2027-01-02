@@ -12,7 +12,17 @@ from . import __version__
 from ._console import echo, report_option, run_cli, save_report
 from .badge import badge_svg
 from .checks import visible
-from .probe import LOCK_FORMAT, Report, cross_server, lint, load_config, make_lock, probe, read_json
+from .probe import (
+    LOCK_FORMAT,
+    Report,
+    counted,
+    cross_server,
+    lint,
+    load_config,
+    make_lock,
+    probe,
+    read_json,
+)
 from .tokens import ESTIMATE, TokenCounter, token_counter
 from .words import properties
 
@@ -263,7 +273,7 @@ def _main(argv: list[str] | None = None) -> int:
             code = 2
             continue
         if args.cmd == "view":
-            echo(f"# {visible(name)}: {len(report.tools)} tools, {counter.told(report.definition_tokens, ' in every request')}")
+            echo(f"# {visible(name)}: {counted(len(report.tools), 'tool')}, {counter.told(report.definition_tokens, ' in every request')}")
             if report.session and report.session.instructions:
                 echo(f"\nServer instructions:\n  {visible(' '.join(report.session.instructions.split()))}")
             for tool in report.tools:
@@ -277,7 +287,7 @@ def _main(argv: list[str] | None = None) -> int:
         if args.out:
             Path(args.out).write_text(text, encoding="utf-8")
             count = sum(len(lock["tools"]) for lock in locks.values())
-            echo(f"pinned {count} tools of {', '.join(locks)} in {args.out}")
+            echo(f"pinned {counted(count, 'tool')} of {', '.join(locks)} in {args.out}")
         else:
             echo(text, end="")
     return code
