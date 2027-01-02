@@ -335,13 +335,13 @@ def steered_tools(text: str, own: set[str]) -> list[str]:
 # A tool that does several things names them in its description: operation="get_contract", or a list of them.
 _OPERATION = re.compile(r"(operations?|actions?|command|method|op|subcommand|function)", re.I)
 _NAMED = re.compile(r"(?m)\b(?:operation|action|command|method|op|subcommand|function) ?[=:] ?[`'\"]?([A-Za-z][\w-]{2,80})|"
-                    r"^\s*(?:[-*\u2022]|\d{1,3}[.)])\s*[`'\"*]{0,3}([A-Za-z][\w-]{2,80})[`'\"*]{0,3}\s*(?::|\(|[-\u2013\u2014]\s)")
+                    r"^[^\S\n]*(?:[-*\u2022]|\d{1,3}[.)])\s*[`'\"*]{0,3}([A-Za-z][\w-]{2,80})[`'\"*]{0,3}\s*(?::|\(|[-\u2013\u2014]\s)")
 
 
 def _short_names(names: list[str]) -> set[str]:
     """The names without the beginning that three or more tools of a server share: memlab_largest_objects is also
     spoken of as largest_objects."""
-    split = [re.split(r"[_.-]", name) for name in names]
+    split = [re.split(r"[_.-]", name) for name in names if len(name) <= 200]  # the protocol asks for 128 characters at most
     shared = Counter(tuple(words[:n]) for words in split for n in range(1, len(words)))
     return {one_spelling("".join(words[n:])) for words in split for n in range(1, len(words) - 1) if shared[tuple(words[:n])] >= 3}
 
