@@ -210,9 +210,10 @@ def _main(argv: list[str] | None = None) -> int:
     check.add_argument("--max-result-tokens", type=int, default=10000, help="warn above this result size")
     _tokens_option(check)
     fmt = check.add_mutually_exclusive_group()
-    fmt.add_argument("--json", action="store_true")
-    fmt.add_argument("--markdown", action="store_true")
-    check.add_argument("--fail-on", choices=["error", "warning", "never"], default="error")
+    fmt.add_argument("--json", action="store_true", help="print JSON")
+    fmt.add_argument("--markdown", action="store_true", help="print Markdown, for a pull request or an issue")
+    check.add_argument("--fail-on", choices=["error", "warning", "never"], default="error",
+                       help="exit code 1 on errors (default), also on warnings, or never")
     check.add_argument("--min-score", type=int, help="exit with 1 below this score")
     check.add_argument("--badge", metavar="FILE", help="write an SVG badge with the score, for the server's README")
     report_option(check)
@@ -229,11 +230,12 @@ def _main(argv: list[str] | None = None) -> int:
     lint_parser = sub.add_parser("lint", help="check saved tool definitions without running a server")
     lint_parser.add_argument("file", help="JSON with a tools/list result, a JSON-RPC reply or a list of tools")
     lfmt = lint_parser.add_mutually_exclusive_group()
-    lfmt.add_argument("--json", action="store_true")
-    lfmt.add_argument("--markdown", action="store_true")
+    lfmt.add_argument("--json", action="store_true", help="print JSON")
+    lfmt.add_argument("--markdown", action="store_true", help="print Markdown, for a pull request or an issue")
     report_option(lint_parser)
     _tokens_option(lint_parser)
-    lint_parser.add_argument("--fail-on", choices=["error", "warning", "never"], default="error")
+    lint_parser.add_argument("--fail-on", choices=["error", "warning", "never"], default="error",
+                             help="exit code 1 on errors (default), also on warnings, or never")
 
     args = parser.parse_args(argv)
 
